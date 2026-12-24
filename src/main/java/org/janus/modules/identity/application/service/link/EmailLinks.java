@@ -53,6 +53,15 @@ public class EmailLinks {
     }
 
     /**
+     * The user keeps the old address until somebody uses the link.
+     */
+    @Transactional
+    public void sendEmailChange(UserEntity user, String email) {
+        EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, email);
+        mail.confirmNewEmail(email, create(link, properties.confirmEmailLifetime()));
+    }
+
+    /**
      * The links that the user already has go on working: people open the first e-mail even when they asked for two.
      *
      * @return the token of the link, of which only the hash stays here
@@ -75,6 +84,13 @@ public class EmailLinks {
 
     public void forget(UUID userId, LinkPurpose... purposes) {
         repository.delete(userId, Set.of(purposes));
+    }
+
+    /**
+     * Ends the links that went to other addresses, which are not of the user anymore.
+     */
+    public void keepOnly(UUID userId, String email) {
+        repository.deleteOtherAddresses(userId, email);
     }
 
     /**

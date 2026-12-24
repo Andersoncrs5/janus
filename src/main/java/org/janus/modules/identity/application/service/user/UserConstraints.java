@@ -8,9 +8,9 @@ import java.util.Map;
 /**
  * What to answer when a rule of the users table is broken.
  */
-final class UserConstraints {
+public final class UserConstraints {
 
-    static final Map<String, Result<UserEntity>> ERRORS = Map.of(
+    public static final Map<String, Result<UserEntity>> ERRORS = Map.of(
             "uk_users_active_email", Result.conflict("Email already exists"),
             "uk_users_active_username", Result.conflict("Username already exists"));
 

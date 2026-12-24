@@ -147,6 +147,8 @@ class EndpointAccessTest extends BaseTest {
                 .containsExactlyInAnyOrder(
                         "UserController.delete",
                         "UserController.setPassword",
+                        "UserController.changeEmail",
+                        "UserController.changeEmailById",
                         "MfaController.enroll",
                         "MfaController.disable",
                         "MfaController.renewRecoveryCodes",

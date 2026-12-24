@@ -81,4 +81,29 @@ class AccountMailQueueTest {
                         "https://app.janus.org/reset?lang=en&token=a-token"), EmailMessage::action);
         assertThat(message.getValue().outro()).anySatisfy(text -> assertThat(text).contains("once", "for 7 days"));
     }
+
+    @Test
+    @DisplayName("asks whether the new address of an account is theirs")
+    void confirmNewEmail() {
+        mail.confirmNewEmail("new@janus.org", "a-token");
+
+        verify(queueEmail).execute(message.capture(), eq(Duration.ofDays(1)));
+        assertThat(message.getValue())
+                .returns("new@janus.org", EmailMessage::recipient)
+                .returns("Confirm your new e-mail", EmailMessage::subject)
+                .returns(new EmailMessage.Action("Confirm e-mail", "https://app.janus.org/confirm?token=a-token"),
+                        EmailMessage::action);
+    }
+
+    @Test
+    @DisplayName("tells the old address that the account has another one, but not which one")
+    void emailChanged() {
+        mail.emailChanged("old@janus.org");
+
+        verify(queueEmail).execute(message.capture(), eq(Duration.ofDays(1)));
+        assertThat(message.getValue())
+                .returns("old@janus.org", EmailMessage::recipient)
+                .returns("The e-mail of your account changed", EmailMessage::subject)
+                .returns(null, EmailMessage::action);
+    }
 }

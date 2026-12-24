@@ -9,6 +9,7 @@ import org.janus.modules.identity.domain.event.UserActivated;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IAdministerUsersUseCase;
+import org.janus.modules.identity.port.in.user.IChangeEmailUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
@@ -28,6 +29,7 @@ public class AdministerUsersUseCase implements IAdministerUsersUseCase {
     private final IUpdateUserUseCase updateUser;
     private final IDeleteUserByIdUseCase deleteUser;
     private final ISetPasswordUseCase setPassword;
+    private final IChangeEmailUseCase changeEmail;
     private final Event<DomainEvent> events;
 
     @Override
@@ -79,5 +81,13 @@ public class AdministerUsersUseCase implements IAdministerUsersUseCase {
             return Result.forbidden("Change your own password with the current one");
         }
         return limits.checkUser(userId, operatorId).flatMap(allowed -> setPassword.execute(userId, password));
+    }
+
+    /**
+     * It is not one transaction, because nothing changes until somebody uses the link.
+     */
+    @Override
+    public Result<Void> changeEmail(UUID userId, String email, UUID operatorId) {
+        return limits.checkUser(userId, operatorId).flatMap(allowed -> changeEmail.execute(userId, email));
     }
 }

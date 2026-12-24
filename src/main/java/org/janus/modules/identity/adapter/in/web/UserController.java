@@ -17,12 +17,14 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.modules.identity.application.dto.user.EmailDTO;
 import org.janus.modules.identity.application.dto.user.SetPasswordDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IAdministerUsersUseCase;
+import org.janus.modules.identity.port.in.user.IChangeEmailUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IFindAllUsersUseCase;
@@ -50,6 +52,7 @@ public class UserController {
     private final IDeleteUserByIdUseCase deleteUserById;
     private final IUpdateUserUseCase updateUser;
     private final IFindUserByIdUseCase findUserById;
+    private final IChangeEmailUseCase changeEmail;
     private final IAdministerUsersUseCase administration;
     private final CurrentUser currentUser;
 
@@ -90,6 +93,16 @@ public class UserController {
         Result<UserEntity> result = updateUser.execute(currentUser.id(), dto);
 
         return Responses.of(result, userMapper::toDTO, "User updated!");
+    }
+
+    @PUT
+    @Path("/email")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresSession(recent = true)
+    public Response changeEmail(@NotNull @Valid EmailDTO dto) {
+        Result<Void> result = changeEmail.execute(currentUser.id(), dto.email());
+        return Responses.of(result, "A link is on its way to the new e-mail!");
     }
 
     @POST
@@ -165,5 +178,15 @@ public class UserController {
         Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.id());
 
         return Responses.of(result, "Password changed!");
+    }
+
+    @PUT
+    @Path("/{userId}/email")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission(value = "users:update", recent = true)
+    public Response changeEmailById(@PathParam("userId") UUID userId, @NotNull @Valid EmailDTO dto) {
+        Result<Void> result = administration.changeEmail(userId, dto.email(), currentUser.id());
+        return Responses.of(result, "A link is on its way to the new e-mail!");
     }
 }

@@ -23,4 +23,9 @@ public interface IAdministerUsersUseCase {
     Result<UserEntity> deactivate(UUID userId, UUID operatorId);
 
     Result<Void> setPassword(UUID userId, String password, UUID operatorId);
+
+    /**
+     * Sends a link to the new address, which the user gets once somebody uses the link.
+     */
+    Result<Void> changeEmail(UUID userId, String email, UUID operatorId);
 }

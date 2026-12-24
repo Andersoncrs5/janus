@@ -2,11 +2,15 @@ package org.janus.modules.identity.application.service.link;
 
 import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.EmailChanged;
 import org.janus.modules.identity.domain.event.EmailVerified;
 import org.janus.modules.identity.domain.link.EmailLink;
 import org.janus.modules.identity.domain.link.LinkPurpose;
+import org.janus.modules.identity.port.out.AccountMail;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +23,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -35,6 +40,12 @@ class ConfirmedEmailsTest {
 
     @Mock
     UserRepository repository;
+
+    @Mock
+    EmailLinks links;
+
+    @Mock
+    AccountMail mail;
 
     @Mock
     Event<DomainEvent> events;
@@ -69,7 +80,7 @@ class ConfirmedEmailsTest {
 
         assertThat(confirmedEmails.confirm(LINK).isSuccess()).isTrue();
         verify(repository, never()).save(any());
-        verifyNoInteractions(events);
+        verifyNoInteractions(links, mail, events);
     }
 
     @Test
@@ -79,5 +90,40 @@ class ConfirmedEmailsTest {
 
         assertThat(confirmedEmails.confirm(LINK).getStatus()).isEqualTo(404);
         verifyNoInteractions(events);
+    }
+
+    private static final EmailLink TO_ANOTHER = new EmailLink(ID, LinkPurpose.CONFIRM_EMAIL, "new@janus.org");
+
+    @Test
+    @DisplayName("gives the user the address that the link went to, ends the links to others and tells the old address")
+    void changes() {
+        UserEntity user = user(false);
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(user));
+        when(repository.save(user)).thenReturn(user);
+
+        assertThat(confirmedEmails.confirm(TO_ANOTHER).getData()).isSameAs(user);
+
+        assertThat(user)
+                .returns("new@janus.org", UserEntity::getEmail)
+                .returns(true, UserEntity::getIsEmailVerified);
+        InOrder order = inOrder(repository, links, mail, events);
+        order.verify(repository).save(user);
+        order.verify(links).keepOnly(ID, "new@janus.org");
+        order.verify(mail).emailChanged("ana@janus.org");
+        order.verify(events).fire(new EmailChanged(ID));
+    }
+
+    @Test
+    @DisplayName("is a conflict when somebody got the address in the meantime")
+    void takenMeanwhile() {
+        UserEntity user = user(true);
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(user));
+        when(repository.save(user)).thenThrow(
+                violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_users_active_email"));
+
+        assertThat(confirmedEmails.confirm(TO_ANOTHER))
+                .returns(409, Result::getStatus)
+                .returns("Email already exists", Result::getError);
+        verifyNoInteractions(links, mail, events);
     }
 }

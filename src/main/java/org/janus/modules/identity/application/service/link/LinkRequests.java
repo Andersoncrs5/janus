@@ -17,7 +17,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Answers who asks for a link and is not logged in.
+ * Answers who asks for a link, but not too often.
  */
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -48,9 +48,18 @@ public class LinkRequests {
     }
 
     private Optional<UserEntity> find(String email) {
-        RateLimit limit = new RateLimit(properties.maxPerHour(), Duration.ofHours(1));
         return users.findByEmail(UserEntity.normalizeEmail(email))
                 .filter(UserEntity::getIsActive)
-                .filter(user -> throttle.attempt(USER, user.getId().toString(), limit).isEmpty());
+                .filter(user -> attempt(user).isEmpty());
+    }
+
+    /**
+     * Counts one more link of the user.
+     *
+     * @return how long to wait after too many; the link must not go then
+     */
+    public Optional<Duration> attempt(UserEntity user) {
+        RateLimit limit = new RateLimit(properties.maxPerHour(), Duration.ofHours(1));
+        return throttle.attempt(USER, user.getId().toString(), limit);
     }
 }

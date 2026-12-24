@@ -6,6 +6,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.UserActivated;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
+import org.janus.modules.identity.port.in.user.IChangeEmailUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
@@ -62,6 +63,9 @@ class AdministerUsersUseCaseTest {
     ISetPasswordUseCase setPassword;
 
     @Mock
+    IChangeEmailUseCase changeEmail;
+
+    @Mock
     Event<DomainEvent> events;
 
     @InjectMocks
@@ -81,7 +85,8 @@ class AdministerUsersUseCaseTest {
                 Named.of("delete", useCase -> useCase.delete(USER, OPERATOR)),
                 Named.of("activate", useCase -> useCase.activate(USER, OPERATOR)),
                 Named.of("deactivate", useCase -> useCase.deactivate(USER, OPERATOR)),
-                Named.of("setPassword", useCase -> useCase.setPassword(USER, "the password", OPERATOR)));
+                Named.of("setPassword", useCase -> useCase.setPassword(USER, "the password", OPERATOR)),
+                Named.of("changeEmail", useCase -> useCase.changeEmail(USER, "new@janus.org", OPERATOR)));
     }
 
     @ParameterizedTest
@@ -93,25 +98,29 @@ class AdministerUsersUseCaseTest {
         assertThat(operation.apply(useCase))
                 .returns(403, Result::getStatus)
                 .returns("no", Result::getError);
-        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, events);
+        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, changeEmail, events);
     }
 
     @Test
-    @DisplayName("updates, deletes and sets the password of a user after looking at the limits")
+    @DisplayName("updates, deletes and sets the password and the e-mail of a user after looking at the limits")
     void delegates() {
         when(updateUser.execute(USER, CHANGE)).thenReturn(Result.ok(user));
         when(setPassword.execute(USER, "the password")).thenReturn(Result.ok());
+        when(changeEmail.execute(USER, "new@janus.org")).thenReturn(Result.accepted());
         when(deleteUser.execute(USER)).thenReturn(Result.ok());
 
         assertThat(useCase.update(USER, CHANGE, OPERATOR).getData()).isSameAs(user);
         assertThat(useCase.setPassword(USER, "the password", OPERATOR).isSuccess()).isTrue();
+        assertThat(useCase.changeEmail(USER, "new@janus.org", OPERATOR).getStatus()).isEqualTo(202);
         assertThat(useCase.delete(USER, OPERATOR).isSuccess()).isTrue();
 
-        InOrder order = inOrder(limits, updateUser, setPassword, deleteUser);
+        InOrder order = inOrder(limits, updateUser, setPassword, changeEmail, deleteUser);
         order.verify(limits).checkUser(USER, OPERATOR);
         order.verify(updateUser).execute(USER, CHANGE);
         order.verify(limits).checkUser(USER, OPERATOR);
         order.verify(setPassword).execute(USER, "the password");
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(changeEmail).execute(USER, "new@janus.org");
         order.verify(limits).checkUser(USER, OPERATOR);
         order.verify(deleteUser).execute(USER);
     }

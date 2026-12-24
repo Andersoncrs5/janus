@@ -89,4 +89,23 @@ class EmailLinkRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findForUpdate(LinkPurpose.CONFIRM_EMAIL, email, before)).isPresent();
         assertThat(repository.findForUpdate(LinkPurpose.CHOOSE_PASSWORD, ofAnother, before)).isPresent();
     }
+
+    @Test
+    @DisplayName("forgets the links of one user that went to other addresses")
+    void deletesOtherAddresses() {
+        UserEntity user = initUser();
+        OffsetDateTime before = NOW.minusSeconds(1);
+        String toTheNewOne = anyHash();
+        String toTheOldOne = anyHash();
+        String ofAnother = anyHash();
+        repository.insert(new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, "new@example.org"), toTheNewOne, NOW);
+        linkOf(user, LinkPurpose.CHOOSE_PASSWORD, toTheOldOne);
+        linkOf(initUser(), LinkPurpose.CHOOSE_PASSWORD, ofAnother);
+
+        repository.deleteOtherAddresses(user.getId(), "new@example.org");
+
+        assertThat(repository.findForUpdate(LinkPurpose.CONFIRM_EMAIL, toTheNewOne, before)).isPresent();
+        assertThat(repository.findForUpdate(LinkPurpose.CHOOSE_PASSWORD, toTheOldOne, before)).isEmpty();
+        assertThat(repository.findForUpdate(LinkPurpose.CHOOSE_PASSWORD, ofAnother, before)).isPresent();
+    }
 }

@@ -153,4 +153,28 @@ class EmailLinksTest {
         order.verify(mail).invite(eq("ana@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
+
+    @Test
+    @DisplayName("sends the link that changes the e-mail to the new address")
+    void sendsEmailChange() {
+        OffsetDateTime expiresAt = clock.now().plusDays(1);
+
+        links.sendEmailChange(USER, "new@janus.org");
+
+        InOrder order = inOrder(repository, mail);
+        order.verify(repository).insert(
+                eq(new EmailLink(USER.getId(), LinkPurpose.CONFIRM_EMAIL, "new@janus.org")),
+                hash.capture(),
+                eq(expiresAt));
+        order.verify(mail).confirmNewEmail(eq("new@janus.org"), token.capture());
+        assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
+    }
+
+    @Test
+    @DisplayName("can end the links that went to other addresses")
+    void keepsOnly() {
+        links.keepOnly(USER.getId(), "new@janus.org");
+
+        verify(repository).deleteOtherAddresses(USER.getId(), "new@janus.org");
+    }
 }

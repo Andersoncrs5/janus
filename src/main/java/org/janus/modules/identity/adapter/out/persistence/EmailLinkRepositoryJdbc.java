@@ -64,6 +64,14 @@ public class EmailLinkRepositoryJdbc implements EmailLinkRepository, HasOldRows 
     }
 
     @Override
+    public void deleteOtherAddresses(UUID userId, String email) {
+        jdbc.execute(new Delete(TABLE)
+                .where("user_id", userId)
+                .and("email <> ?", email)
+                .toSql());
+    }
+
+    @Override
     public OldRows oldRows() {
         return new OldRows(TABLE, "expires_at", Duration.ZERO);
     }

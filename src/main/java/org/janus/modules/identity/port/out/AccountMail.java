@@ -10,4 +10,11 @@ public interface AccountMail {
     void invite(String email, String token);
 
     void confirmEmail(String email, String token);
+
+    void confirmNewEmail(String email, String token);
+
+    /**
+     * @param previousEmail the address that the account does not have anymore
+     */
+    void emailChanged(String previousEmail);
 }

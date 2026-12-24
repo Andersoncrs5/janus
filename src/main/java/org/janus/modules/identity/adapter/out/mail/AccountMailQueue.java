@@ -20,6 +20,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AccountMailQueue implements AccountMail {
 
+    /**
+     * How long it makes sense to tell somebody what happened.
+     */
+    private static final Duration NEWS = Duration.ofDays(1);
+
     private final IQueueEmailUseCase queueEmail;
     private final LinkProperties properties;
 
@@ -57,6 +62,29 @@ public class AccountMailQueue implements AccountMail {
                 new EmailMessage.Action("Confirm e-mail", link(properties.confirmEmailPage(), token)),
                 List.of("The link works for " + Words.of(lifetime) + ".",
                         "If it was not you, ignore this message.")), lifetime);
+    }
+
+    @Override
+    public void confirmNewEmail(String email, String token) {
+        Duration lifetime = properties.confirmEmailLifetime();
+        queueEmail.execute(new EmailMessage(
+                email,
+                "Confirm your new e-mail",
+                List.of("Somebody asked to use this address in their account. If it was you, confirm it:"),
+                new EmailMessage.Action("Confirm e-mail", link(properties.confirmEmailPage(), token)),
+                List.of("The link works for " + Words.of(lifetime) + ". The account keeps the old address until then.",
+                        "If it was not you, ignore this message.")), lifetime);
+    }
+
+    @Override
+    public void emailChanged(String previousEmail) {
+        queueEmail.execute(new EmailMessage(
+                previousEmail,
+                "The e-mail of your account changed",
+                List.of("Your account has another e-mail now. This one does not work anymore to log in or to reset the "
+                        + "password."),
+                null,
+                List.of("If it was not you, tell the people who run this service.")), NEWS);
     }
 
     private static String link(URI page, String token) {

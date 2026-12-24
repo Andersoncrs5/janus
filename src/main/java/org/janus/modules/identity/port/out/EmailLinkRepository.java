@@ -19,4 +19,6 @@ public interface EmailLinkRepository {
     Optional<EmailLink> findForUpdate(LinkPurpose purpose, String tokenHash, OffsetDateTime now);
 
     void delete(UUID userId, Set<LinkPurpose> purposes);
+
+    void deleteOtherAddresses(UUID userId, String email);
 }
