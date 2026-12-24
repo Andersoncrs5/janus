@@ -24,6 +24,7 @@
 
         <!-- Test libraries -->
         <assertj.version>3.27.7</assertj.version>
+        <archunit.version>1.5.1</archunit.version>
         <jacoco.version>0.8.16</jacoco.version>
 
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
@@ -163,6 +164,12 @@
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
 
