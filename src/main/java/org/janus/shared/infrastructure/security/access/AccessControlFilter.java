@@ -54,6 +54,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
 
     private static boolean needsRecentLogin(Method endpoint) {
         RequiresSession session = endpoint.getAnnotation(RequiresSession.class);
-        return session != null && session.recent();
+        RequiresPermission permission = endpoint.getAnnotation(RequiresPermission.class);
+        return session != null && session.recent() || permission != null && permission.recent();
     }
 }

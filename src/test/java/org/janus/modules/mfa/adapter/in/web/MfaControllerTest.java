@@ -2,7 +2,6 @@ package org.janus.modules.mfa.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
@@ -126,21 +125,6 @@ class MfaControllerTest extends BaseTest {
 
         assertThat(second).hasSize(10).doesNotContainAnyElementsOf(first);
         asUser().get(PATH).then().body("data.recoveryCodesLeft", equalTo(10));
-    }
-
-    @Test
-    @DisplayName("needs a login of a while ago to be confirmed before anything changes")
-    void recentLogin() {
-        confirm(enroll().codeAt(Instant.now())).statusCode(200);
-        loggedInAnHourAgo(user);
-
-        for (Response refused : List.of(
-                asUser().body("{}").post(PATH + "/authenticator"),
-                asUser().delete(PATH + "/authenticator"),
-                asUser().post(PATH + "/recovery-codes"))) {
-            refused.then().statusCode(401).body("code", equalTo("insufficient_user_authentication"));
-        }
-        asUser().get(PATH).then().statusCode(200).body("data.enabled", equalTo(true));
     }
 
     @Test

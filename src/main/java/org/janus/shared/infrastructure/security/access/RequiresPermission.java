@@ -18,4 +18,10 @@ public @interface RequiresPermission {
      * Slug of the permission.
      */
     String value();
+
+    /**
+     * Whether the user must have proved a short while ago who they are, because this opens an account to somebody else
+     * or breaks something for good.
+     */
+    boolean recent() default false;
 }

@@ -83,7 +83,7 @@ public class MfaController {
     @Path("/user/{userId}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresPermission("mfa:reset")
+    @RequiresPermission(value = "mfa:reset", recent = true)
     public Response reset(@PathParam("userId") UUID userId) {
         return Responses.of(administration.reset(userId, currentUser.id()), "Second factor removed!");
     }

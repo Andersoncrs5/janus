@@ -48,6 +48,9 @@ class AccessControlFilterTest {
         @RequiresPermission("users:read")
         void admin();
 
+        @RequiresPermission(value = "users:read", recent = true)
+        void critical();
+
         void forgotten();
     }
 
@@ -102,13 +105,14 @@ class AccessControlFilterTest {
         assertThatCode(() -> visit("own")).doesNotThrowAnyException();
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"sensitive", "critical"})
     @DisplayName("asks for a recent login before a sensitive change, and only there")
-    void sensitiveEndpoint() throws Exception {
-        givenCaller();
+    void sensitiveEndpoint(String endpoint) throws Exception {
+        givenCaller("users:read");
         doThrow(new StepUpRequiredException(Duration.ofMinutes(10))).when(currentUser).requireRecentLogin();
 
-        assertThatThrownBy(() -> visit("sensitive")).isInstanceOf(StepUpRequiredException.class);
+        assertThatThrownBy(() -> visit(endpoint)).isInstanceOf(StepUpRequiredException.class);
         verify(request, never()).setProperty(any(), any());
 
         assertThatCode(() -> visit("own")).doesNotThrowAnyException();
@@ -124,7 +128,7 @@ class AccessControlFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"own", "sensitive", "admin", "forgotten"})
+    @ValueSource(strings = {"own", "sensitive", "admin", "critical", "forgotten"})
     @DisplayName("asks who is not authenticated to do so")
     void anonymous(String endpoint) {
         when(currentUser.caller()).thenThrow(new UnauthorizedException());

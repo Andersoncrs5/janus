@@ -9,6 +9,7 @@ import io.restassured.specification.RequestSpecification;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.Path;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,7 @@ import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 /**
@@ -127,5 +129,41 @@ class EndpointAccessTest extends BaseTest {
                 .filter(endpoint -> endpoint.handler().isAnnotationPresent(RequiresPermission.class))
                 .map(endpoint -> dynamicTest(endpoint.toString(),
                         () -> assertThat(call(endpoint, token).statusCode()).isEqualTo(403)));
+    }
+
+    private static boolean isSensitive(Endpoint endpoint) {
+        RequiresSession session = endpoint.handler().getAnnotation(RequiresSession.class);
+        RequiresPermission permission = endpoint.handler().getAnnotation(RequiresPermission.class);
+        return session != null && session.recent() || permission != null && permission.recent();
+    }
+
+    @Test
+    @DisplayName("that opens an account to somebody else, or breaks something for good, is sensitive")
+    void sensitiveEndpoints() {
+        assertThat(endpoints())
+                .filteredOn(EndpointAccessTest::isSensitive)
+                .extracting(endpoint -> endpoint.handler().getDeclaringClass().getSimpleName()
+                        + "." + endpoint.handler().getName())
+                .containsExactlyInAnyOrder(
+                        "UserController.delete",
+                        "UserController.setPassword",
+                        "MfaController.enroll",
+                        "MfaController.disable",
+                        "MfaController.renewRecoveryCodes",
+                        "MfaController.reset",
+                        "SigningKeyController.revoke");
+    }
+
+    @TestFactory
+    @DisplayName("that is sensitive asks for a recent login, even from who may do everything")
+    Stream<DynamicTest> needsRecentLogin() {
+        TokenResponse operator = createUserHTTP();
+        initUserRole(operator.user().getId(), roleRepository.findBySlug("master").orElseThrow().getId(), null);
+        loggedInAnHourAgo(operator);
+        return endpoints().stream()
+                .filter(EndpointAccessTest::isSensitive)
+                .map(endpoint -> dynamicTest(endpoint.toString(), () -> call(endpoint, operator.token()).then()
+                        .statusCode(401)
+                        .body("code", equalTo("insufficient_user_authentication"))));
     }
 }

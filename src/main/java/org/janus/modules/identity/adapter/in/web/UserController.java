@@ -160,7 +160,7 @@ public class UserController {
     @Path("/{userId}/password")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresPermission("users:update")
+    @RequiresPermission(value = "users:update", recent = true)
     public Response setPassword(@PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
         Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.id());
 

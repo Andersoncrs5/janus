@@ -48,7 +48,7 @@ public class SigningKeyController {
     @Path("/{kid}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresPermission("signing-keys:revoke")
+    @RequiresPermission(value = "signing-keys:revoke", recent = true)
     public Response revoke(@PathParam("kid") String kid) {
         return Responses.of(manageKeys.revoke(kid), "Signing key revoked!");
     }
