@@ -94,13 +94,17 @@ a deployment:
   that works once, for a minute, and only for who started the login (PKCE) and has the secret of the application. When
   somebody shows a code twice, everything that it gave ends. The user decides what an application of somebody else may
   know and do, and never gives more than they may do themselves. The tokens say which application they are of, so the API
-  of Janus never takes one for the user, and Janus stops answering for them when the user logs out.
+  of Janus never takes one for the user, and Janus stops answering for them when the user logs out. An application goes
+  on without the user only when they allowed it (`offline_access`), for 180 days at most, and until they change their
+  password. An API that has to know whether a token is still good asks Janus, which only answers who the token is of or
+  for.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
   application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on
   in the same session. A passkey works there too, at `/v1/auth/step-up/passkey`.
-- **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
+- **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session,
+  or what the application got from the user when it is one of an application.
 - **Audit log:** every change has a record of who did it, when and from where, written in the same transaction, and so has
   every refused login and every request that a user may not do. The records are signed and each one has the hash of the one
   before, so who changes the database leaves a trace, which a job looks for every night. They stay for two years
