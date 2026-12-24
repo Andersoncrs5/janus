@@ -1,28 +1,41 @@
 package org.janus.modules.authorization.adapter.in.web;
 
-import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import lombok.RequiredArgsConstructor;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.jwt.JsonWebToken;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
-import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
+import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
-import org.janus.modules.authorization.port.in.permission.*;
+import org.janus.modules.authorization.port.in.permission.ICreatePermissionUseCase;
+import org.janus.modules.authorization.port.in.permission.IDeletePermissionByIdUseCase;
+import org.janus.modules.authorization.port.in.permission.IExistsPermissionByNameUseCase;
+import org.janus.modules.authorization.port.in.permission.IExistsPermissionBySlugUseCase;
+import org.janus.modules.authorization.port.in.permission.IFindAllPermissionsUseCase;
+import org.janus.modules.authorization.port.in.permission.IFindPermissionByIdUseCase;
+import org.janus.modules.authorization.port.in.permission.IUpdatePermissionUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
-import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
-@Authenticated
 @Path("/v1/permission")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -37,16 +50,14 @@ public class PermissionController {
     private final ICreatePermissionUseCase createPermission;
     private final IUpdatePermissionUseCase updatePermission;
     private final PermissionMapper permissionMapper;
-    private final JsonWebToken jwt;
+    private final CurrentUser currentUser;
 
     @POST
     @Idempotent
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:create")
+    @RequiresPermission("permissions:create")
     public Response create(@NotNull @Valid CreatePermissionDTO dto) {
-        var userId = UUID.fromString(jwt.getSubject());
-
-        Result<PermissionEntity> result = createPermission.execute(dto, userId);
+        Result<PermissionEntity> result = createPermission.execute(dto, currentUser.id());
 
         return Responses.of(result, permissionMapper::toDTO, "Permission created!");
     }
@@ -55,6 +66,7 @@ public class PermissionController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
+    @RequiresPermission("permissions:read")
     public Response get(@PathParam("id") UUID id) {
         Result<PermissionEntity> result = findPermissionById.execute(id);
 
@@ -65,7 +77,7 @@ public class PermissionController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:delete")
+    @RequiresPermission("permissions:delete")
     public Response delete(@PathParam("id") UUID id) {
         Result<Void> result = permissionByIdUseCase.execute(id);
 
@@ -76,7 +88,7 @@ public class PermissionController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:update")
+    @RequiresPermission("permissions:update")
     public Response update(
             @PathParam("id") UUID id,
             @NotNull @Valid UpdatePermissionDTO dto) {
@@ -88,7 +100,7 @@ public class PermissionController {
     @GET
     @Idempotent
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:read")
+    @RequiresPermission("permissions:read")
     public Response findAll(
             @Valid @BeanParam PermissionFilterDTO dto
     ) {
@@ -98,7 +110,7 @@ public class PermissionController {
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:read")
+    @RequiresPermission("permissions:read")
     public Response existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsPermissionByName.execute(name);
 
@@ -108,7 +120,7 @@ public class PermissionController {
     @GET
     @Path("/exists/slug")
     @RunOnVirtualThread
-    @PermissionsAllowed("permissions:read")
+    @RequiresPermission("permissions:read")
     public Response existsBySlug(@QueryParam("slug") String slug) {
         Result<Boolean> result = existsPermissionBySlug.execute(slug);
 

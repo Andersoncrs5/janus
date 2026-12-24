@@ -1,0 +1,131 @@
+package org.janus.shared.infrastructure.security.access;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import jakarta.annotation.security.PermitAll;
+import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.Path;
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+
+/**
+ * Visits every endpoint of the application, including the ones that do not exist yet.
+ */
+@QuarkusTest
+@DisplayName("Every endpoint")
+class EndpointAccessTest extends BaseTest {
+
+    private record Endpoint(String method, String path, Method handler) {
+
+        @Override
+        public String toString() {
+            return method + " " + path;
+        }
+    }
+
+    private static List<Endpoint> endpoints() {
+        List<Endpoint> endpoints = new ArrayList<>();
+        for (JavaClass controller : new ClassFileImporter().importPackages("org.janus")
+                .that(JavaClass.Predicates.simpleNameEndingWith("Controller"))) {
+            Class<?> type = controller.reflect();
+            for (Method handler : type.getDeclaredMethods()) {
+                httpMethodOf(handler).ifPresent(method -> endpoints.add(new Endpoint(method, pathOf(type, handler), handler)));
+            }
+        }
+        return endpoints;
+    }
+
+    private static Optional<String> httpMethodOf(Method handler) {
+        return Arrays.stream(handler.getAnnotations())
+                .map(annotation -> annotation.annotationType().getAnnotation(HttpMethod.class))
+                .filter(Objects::nonNull)
+                .map(HttpMethod::value)
+                .findFirst();
+    }
+
+    private static String pathOf(Class<?> type, Method handler) {
+        String path = type.getAnnotation(Path.class).value();
+        if (handler.isAnnotationPresent(Path.class)) {
+            path += "/" + handler.getAnnotation(Path.class).value();
+        }
+        return ("/" + path).replaceAll("/+", "/").replaceAll("\\{[^}]+}", UUID.randomUUID().toString());
+    }
+
+    private static Response call(Endpoint endpoint, String token) {
+        RequestSpecification request = given()
+                .contentType(ContentType.JSON)
+                .header("Idempotency-Key", UUID.randomUUID().toString());
+        if (token != null) {
+            request.header("Authorization", "Bearer " + token);
+        }
+        if (!endpoint.method().equals("GET") && !endpoint.method().equals("DELETE")) {
+            request.body("{}");
+        }
+        return request.request(endpoint.method(), endpoint.path());
+    }
+
+    @Test
+    @DisplayName("says who may use it, and only once")
+    void isMarked() {
+        assertThat(endpoints()).hasSizeGreaterThan(30).allSatisfy(endpoint ->
+                assertThat(Stream.of(PermitAll.class, RequiresSession.class, RequiresPermission.class)
+                        .filter(endpoint.handler()::isAnnotationPresent))
+                        .as(endpoint.toString())
+                        .hasSize(1));
+    }
+
+    @Test
+    @DisplayName("asks for a permission that exists")
+    void usesKnownPermissions() {
+        Set<String> known = permissionRepository.findAll().stream()
+                .map(PermissionEntity::getSlug).collect(Collectors.toSet());
+
+        assertThat(endpoints())
+                .filteredOn(endpoint -> endpoint.handler().isAnnotationPresent(RequiresPermission.class))
+                .extracting(endpoint -> endpoint.handler().getAnnotation(RequiresPermission.class).value())
+                .isNotEmpty()
+                .allSatisfy(slug -> assertThat(known).contains(slug));
+    }
+
+    @TestFactory
+    @DisplayName("that is not public refuses who does not log in")
+    Stream<DynamicTest> refusesAnonymous() {
+        return endpoints().stream()
+                .filter(endpoint -> !endpoint.handler().isAnnotationPresent(PermitAll.class))
+                .map(endpoint -> dynamicTest(endpoint.toString(),
+                        () -> assertThat(call(endpoint, null).statusCode()).isEqualTo(401)));
+    }
+
+    @TestFactory
+    @DisplayName("that needs a permission refuses a user without it, before it reads the request")
+    Stream<DynamicTest> refusesCommonUser() {
+        String token = createUserHTTP().token();
+        return endpoints().stream()
+                .filter(endpoint -> endpoint.handler().isAnnotationPresent(RequiresPermission.class))
+                .map(endpoint -> dynamicTest(endpoint.toString(),
+                        () -> assertThat(call(endpoint, token).statusCode()).isEqualTo(403)));
+    }
+}

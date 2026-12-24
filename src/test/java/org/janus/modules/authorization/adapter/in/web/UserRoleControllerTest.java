@@ -454,49 +454,6 @@ public class UserRoleControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("Deve retornar 403 quando não-MASTER tentar remover ADMINISTRADOR")
-        void shouldReturn403WhenNonMasterDeletesAdminRole() {
-
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse operator = createUserHTTP();
-            TokenResponse targetUser = createUserHTTP();
-
-            RoleEntity adminRoleEntity = roleRepository.findBySlug(SystemRoles.ADMIN)
-                    .orElseThrow(() -> new InternalServerErrorException(""));
-
-            RoleDTO adminRole = roleMapper.toDTO(adminRoleEntity);
-
-            UserRoleDTO userRole = createUserRoleHTTP(
-                    master,
-                    targetUser,
-                    adminRole
-            );
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + operator.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .delete(
-                            url + "/" + userRole.getId()
-                    )
-                    .then()
-                    .statusCode(403)
-                    .body(
-                            "detail",
-                            equalTo(
-                                    "Only a master can revoke the admin role"
-                            )
-                    );
-        }
-
-        @Test
         @DisplayName("Deve permitir MASTER remover ADMINISTRADOR")
         void shouldAllowMasterToDeleteAdminRole() {
 

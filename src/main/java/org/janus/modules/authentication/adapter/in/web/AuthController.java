@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.adapter.in.web;
 
-import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
+import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
@@ -11,7 +11,6 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
@@ -20,10 +19,10 @@ import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseC
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
-
-import java.util.UUID;
 
 @Path("/v1/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -32,7 +31,7 @@ import java.util.UUID;
 public class AuthController {
 
     private final ILoginUseCase login;
-    private final JsonWebToken jwt;
+    private final CurrentUser currentUser;
     private final CurrentClient client;
     private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
     private final IRegisterUseCase register;
@@ -41,6 +40,7 @@ public class AuthController {
     @Idempotent
     @Path("/register")
     @RunOnVirtualThread
+    @PermitAll
     public Response register(@NotNull @Valid CreateUserDTO dto) {
 
         Result<TokenResponse> result = register.execute(dto, client.info());
@@ -52,6 +52,7 @@ public class AuthController {
     @Idempotent
     @Path("/login")
     @RunOnVirtualThread
+    @PermitAll
     public Response login(@NotNull @Valid LoginUserDTO dto) {
 
         Result<TokenResponse> result = login.execute(dto, client.info());
@@ -63,11 +64,9 @@ public class AuthController {
     @Idempotent
     @Path("/logout-all")
     @RunOnVirtualThread
-    @Authenticated
+    @RequiresSession
     public Response logoutAll() {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        Result<Void> result = revokeAllUserAccess.execute(userId);
+        Result<Void> result = revokeAllUserAccess.execute(currentUser.id());
 
         return Responses.of(result, "All sessions and tokens revoked successfully!");
     }

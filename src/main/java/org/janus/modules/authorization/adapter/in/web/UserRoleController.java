@@ -1,14 +1,18 @@
 package org.janus.modules.authorization.adapter.in.web;
 
-import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import lombok.RequiredArgsConstructor;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.jwt.JsonWebToken;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
@@ -18,18 +22,19 @@ import org.janus.modules.authorization.port.in.userrole.IExistsActiveByUserIdAnd
 import org.janus.modules.authorization.port.in.userrole.IExistsByUserIdAndRoleIdUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
-@Authenticated
 @Path("/v1/user-role")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
 public class UserRoleController {
     private final UserRoleMapper mapper;
-    private final JsonWebToken jwt;
+    private final CurrentUser currentUser;
     private final ICreateUserRoleUseCase createUserRole;
     private final IExistsActiveByUserIdAndRoleIdUseCase existsActiveByUserIdAndRoleId;
     private final IExistsByUserIdAndRoleIdUseCase existsByUserIdAndRoleId;
@@ -38,6 +43,7 @@ public class UserRoleController {
     @GET
     @Path("/exists/{userId}/{roleId}")
     @RunOnVirtualThread
+    @RequiresPermission("user-roles:read")
     public Response exists(
             @PathParam("userId") UUID userId,
             @PathParam("roleId") UUID roleId) {
@@ -50,6 +56,7 @@ public class UserRoleController {
     @GET
     @Path("/exists/active/{userId}/{roleId}")
     @RunOnVirtualThread
+    @RequiresPermission("user-roles:read")
     public Response existsActive(
             @PathParam("userId") UUID userId,
             @PathParam("roleId") UUID roleId) {
@@ -63,10 +70,9 @@ public class UserRoleController {
     @Path("/{id}")
     @Idempotent
     @RunOnVirtualThread
+    @RequiresPermission("user-roles:revoke")
     public Response delete(UUID id) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        Result<Void> result = deleteRoleById.execute(id, userId);
+        Result<Void> result = deleteRoleById.execute(id, currentUser.id());
 
         return Responses.of(result, "Role removed of user");
     }
@@ -74,10 +80,9 @@ public class UserRoleController {
     @POST
     @Idempotent
     @RunOnVirtualThread
+    @RequiresPermission("user-roles:assign")
     public Response create(@NotNull @Valid CreateUserRoleDTO dto) {
-        UUID userId = UUID.fromString(jwt.getSubject());
-
-        Result<UserRoleEntity> result = createUserRole.execute(dto, userId);
+        Result<UserRoleEntity> result = createUserRole.execute(dto, currentUser.id());
 
         return Responses.of(result, mapper::toDTO, "Role to user!");
     }

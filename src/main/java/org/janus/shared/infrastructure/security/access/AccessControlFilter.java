@@ -1,0 +1,50 @@
+package org.janus.shared.infrastructure.security.access;
+
+import jakarta.annotation.Priority;
+import jakarta.annotation.security.PermitAll;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.Priorities;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerRequestFilter;
+import jakarta.ws.rs.container.ResourceInfo;
+import jakarta.ws.rs.ext.Provider;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.janus.shared.domain.security.Caller;
+
+import java.lang.reflect.Method;
+
+/**
+ * Decides who gets into each endpoint, before the request is read. An endpoint says who may use it with
+ * {@link PermitAll}, {@link RequiresSession} or {@link RequiresPermission}; without any of them nobody gets in.
+ */
+@Slf4j
+@Provider
+@Priority(Priorities.AUTHORIZATION)
+@RequiredArgsConstructor
+public class AccessControlFilter implements ContainerRequestFilter {
+
+    private final CurrentUser currentUser;
+    private final ResourceInfo resource;
+
+    @Override
+    public void filter(ContainerRequestContext request) {
+        Method endpoint = resource.getResourceMethod();
+        if (endpoint.isAnnotationPresent(PermitAll.class)) {
+            return;
+        }
+        Caller caller = currentUser.caller();
+        if (!isAllowed(caller, endpoint)) {
+            log.debug("The user {} may not use {}", caller.userId(), endpoint);
+            throw new ForbiddenException();
+        }
+    }
+
+    private static boolean isAllowed(Caller caller, Method endpoint) {
+        RequiresPermission permission = endpoint.getAnnotation(RequiresPermission.class);
+        if (permission != null) {
+            return caller.can(permission.value());
+        }
+        return endpoint.isAnnotationPresent(RequiresSession.class) && caller.type() == Caller.Type.SESSION;
+    }
+}

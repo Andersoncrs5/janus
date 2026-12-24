@@ -1,6 +1,5 @@
 package org.janus.modules.identity.adapter.in.web;
 
-import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -18,11 +17,11 @@ import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.IUpdateUserCredentialsUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
-@Authenticated
 @Path("/v1/user-credentials")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -36,6 +35,7 @@ public class UserCredentialsController {
     @Path("/{userId}")
     @Idempotent
     @RunOnVirtualThread
+    @RequiresPermission("users:update")
     public Response update(
             @PathParam("userId") UUID userId,
             @NotNull @Valid UpdateUserCredentialsDTO dto) {

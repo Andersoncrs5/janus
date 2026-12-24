@@ -1,28 +1,38 @@
 package org.janus.modules.authorization.adapter.in.web;
 
-import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import lombok.RequiredArgsConstructor;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.eclipse.microprofile.jwt.JsonWebToken;
-import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
+import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
 import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.modules.authorization.port.in.role.*;
+import org.janus.modules.authorization.port.in.role.ICreateRoleUseCase;
+import org.janus.modules.authorization.port.in.role.IDeleteRoleByIdUseCase;
+import org.janus.modules.authorization.port.in.role.IExistsRoleByNameUseCase;
+import org.janus.modules.authorization.port.in.role.IFindAllRolesUseCase;
+import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
+import org.janus.modules.authorization.port.in.role.IUpdateRoleUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
-import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
-@Authenticated
 @Path("/v1/role")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -36,12 +46,11 @@ public class RoleController {
     private final ICreateRoleUseCase createRole;
     private final IUpdateRoleUseCase updateRole;
     private final RoleMapper roleMapper;
-    private final JsonWebToken jwt;
 
     @POST
     @Idempotent
     @RunOnVirtualThread
-    @PermissionsAllowed("roles:create")
+    @RequiresPermission("roles:create")
     public Response create(@NotNull @Valid CreateRoleDTO dto) {
         Result<RoleEntity> result = createRole.execute(dto);
 
@@ -52,6 +61,7 @@ public class RoleController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
+    @RequiresPermission("roles:read")
     public Response get(UUID id) {
         Result<RoleEntity> result = findRoleById.execute(id);
 
@@ -62,7 +72,7 @@ public class RoleController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    @PermissionsAllowed("roles:delete")
+    @RequiresPermission("roles:delete")
     public Response delete(UUID id) {
         Result<Void> result = roleByIdUseCase.execute(id);
 
@@ -73,7 +83,7 @@ public class RoleController {
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    @PermissionsAllowed("roles:update")
+    @RequiresPermission("roles:update")
     public Response update(
             UUID id,
             @NotNull @Valid UpdateRoleDTO dto) {
@@ -85,7 +95,7 @@ public class RoleController {
     @GET
     @Idempotent
     @RunOnVirtualThread
-    @PermissionsAllowed("roles:read")
+    @RequiresPermission("roles:read")
     public Response findAll(
             @Valid @BeanParam RoleFilterDTO dto
     ) {
@@ -95,7 +105,7 @@ public class RoleController {
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
-    @PermissionsAllowed("roles:read")
+    @RequiresPermission("roles:read")
     public Response existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsRoleByName.execute(name);
 
