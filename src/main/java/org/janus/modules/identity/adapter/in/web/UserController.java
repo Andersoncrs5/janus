@@ -8,6 +8,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -15,12 +16,14 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.SetPasswordDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IAdministerUsersUseCase;
+import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IFindAllUsersUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
@@ -42,6 +45,7 @@ import java.util.UUID;
 public class UserController {
 
     private final IFindAllUsersUseCase findAllUsers;
+    private final ICreateUserUseCase createUser;
     private final UserMapper userMapper;
     private final IDeleteUserByIdUseCase deleteUserById;
     private final IUpdateUserUseCase updateUser;
@@ -56,17 +60,6 @@ public class UserController {
         Result<Page<UserEntity>> result = findAllUsers.execute(dto);
 
         return Responses.page(result, userMapper::toDTO);
-    }
-
-    @PUT
-    @Path("/{userId}/password")
-    @Idempotent
-    @RunOnVirtualThread
-    @RequiresPermission("users:update")
-    public Response setPassword(@PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
-        Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.id());
-
-        return Responses.of(result, "Password changed!");
     }
 
     @GET
@@ -86,7 +79,7 @@ public class UserController {
     public Response delete() {
         var result = deleteUserById.execute(currentUser.id());
 
-        return Responses.of(result, "User found!");
+        return Responses.of(result, "User deleted!");
     }
 
     @PATCH
@@ -99,4 +92,78 @@ public class UserController {
         return Responses.of(result, userMapper::toDTO, "User updated!");
     }
 
+    @POST
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:create")
+    public Response create(@NotNull @Valid CreateUserDTO dto) {
+        Result<UserEntity> result = createUser.execute(dto);
+
+        return Responses.of(result, userMapper::toDTO, "User created!");
+    }
+
+    @GET
+    @Path("/{userId}")
+    @RunOnVirtualThread
+    @RequiresPermission("users:read")
+    public Response findById(@PathParam("userId") UUID userId) {
+        Result<UserEntity> result = findUserById.execute(userId);
+
+        return Responses.of(result, userMapper::toDTO, "User found!");
+    }
+
+    @PATCH
+    @Path("/{userId}")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:update")
+    public Response updateById(@PathParam("userId") UUID userId, @NotNull @Valid UpdateUserDTO dto) {
+        Result<UserEntity> result = administration.update(userId, dto, currentUser.id());
+
+        return Responses.of(result, userMapper::toDTO, "User updated!");
+    }
+
+    @DELETE
+    @Path("/{userId}")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:delete")
+    public Response deleteById(@PathParam("userId") UUID userId) {
+        Result<Void> result = administration.delete(userId, currentUser.id());
+
+        return Responses.of(result, "User deleted!");
+    }
+
+    @POST
+    @Path("/{userId}/activate")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:update")
+    public Response activate(@PathParam("userId") UUID userId) {
+        Result<UserEntity> result = administration.activate(userId, currentUser.id());
+
+        return Responses.of(result, userMapper::toDTO, "User activated!");
+    }
+
+    @POST
+    @Path("/{userId}/deactivate")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:update")
+    public Response deactivate(@PathParam("userId") UUID userId) {
+        Result<UserEntity> result = administration.deactivate(userId, currentUser.id());
+
+        return Responses.of(result, userMapper::toDTO, "User deactivated!");
+    }
+
+    @PUT
+    @Path("/{userId}/password")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("users:update")
+    public Response setPassword(@PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
+        Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.id());
+
+        return Responses.of(result, "Password changed!");
+    }
 }

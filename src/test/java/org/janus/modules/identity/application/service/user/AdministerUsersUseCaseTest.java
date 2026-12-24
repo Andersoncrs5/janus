@@ -1,20 +1,38 @@
 package org.janus.modules.identity.application.service.user;
 
+import jakarta.enterprise.event.Event;
+import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
+import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
+import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
+import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.OperatorLimits;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -24,44 +42,121 @@ class AdministerUsersUseCaseTest {
 
     private static final UUID USER = UUID.randomUUID();
     private static final UUID OPERATOR = UUID.randomUUID();
+    private static final UpdateUserDTO CHANGE = new UpdateUserDTO("new_name", null);
 
     @Mock
     OperatorLimits limits;
 
     @Mock
+    UserRepository repository;
+
+    @Mock
+    IUpdateUserUseCase updateUser;
+
+    @Mock
+    IDeleteUserByIdUseCase deleteUser;
+
+    @Mock
     ISetPasswordUseCase setPassword;
+
+    @Mock
+    Event<UserDeactivated> deactivated;
 
     @InjectMocks
     AdministerUsersUseCase useCase;
 
-    @Test
-    @DisplayName("sets the password of a user whom the operator may manage")
-    void setsPassword() {
-        when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.ok());
-        when(setPassword.execute(USER, "the password")).thenReturn(Result.ok());
+    private final UserEntity user = UserEntity.builder().id(USER).isActive(true).build();
 
-        assertThat(useCase.setPassword(USER, "the password", OPERATOR).isSuccess()).isTrue();
-
-        InOrder order = inOrder(limits, setPassword);
-        order.verify(limits).checkUser(USER, OPERATOR);
-        order.verify(setPassword).execute(USER, "the password");
+    @BeforeEach
+    void setUp() {
+        lenient().when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.ok());
+        lenient().when(repository.findByIdForUpdate(USER)).thenReturn(Optional.of(user));
     }
 
-    @Test
-    @DisplayName("changes nothing of a user whom the operator may not manage")
-    void refusesPassword() {
+    static Stream<Named<Function<AdministerUsersUseCase, Result<?>>>> operations() {
+        return Stream.of(
+                Named.of("update", useCase -> useCase.update(USER, CHANGE, OPERATOR)),
+                Named.of("delete", useCase -> useCase.delete(USER, OPERATOR)),
+                Named.of("activate", useCase -> useCase.activate(USER, OPERATOR)),
+                Named.of("deactivate", useCase -> useCase.deactivate(USER, OPERATOR)),
+                Named.of("setPassword", useCase -> useCase.setPassword(USER, "the password", OPERATOR)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("operations")
+    @DisplayName("does nothing to a user whom the operator may not manage")
+    void refuses(Function<AdministerUsersUseCase, Result<?>> operation) {
         when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.forbidden("no"));
 
-        assertThat(useCase.setPassword(USER, "the password", OPERATOR).getStatus()).isEqualTo(403);
-        verifyNoInteractions(setPassword);
+        assertThat(operation.apply(useCase))
+                .returns(403, Result::getStatus)
+                .returns("no", Result::getError);
+        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, deactivated);
     }
 
     @Test
-    @DisplayName("does not let operators change their own password without the current one")
-    void ownPassword() {
+    @DisplayName("updates, deletes and sets the password of a user after looking at the limits")
+    void delegates() {
+        when(updateUser.execute(USER, CHANGE)).thenReturn(Result.ok(user));
+        when(setPassword.execute(USER, "the password")).thenReturn(Result.ok());
+        when(deleteUser.execute(USER)).thenReturn(Result.ok());
+
+        assertThat(useCase.update(USER, CHANGE, OPERATOR).getData()).isSameAs(user);
+        assertThat(useCase.setPassword(USER, "the password", OPERATOR).isSuccess()).isTrue();
+        assertThat(useCase.delete(USER, OPERATOR).isSuccess()).isTrue();
+
+        InOrder order = inOrder(limits, updateUser, setPassword, deleteUser);
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(updateUser).execute(USER, CHANGE);
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(setPassword).execute(USER, "the password");
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(deleteUser).execute(USER);
+    }
+
+    @Test
+    @DisplayName("deactivates a user and then tells the others")
+    void deactivates() {
+        assertThat(useCase.deactivate(USER, OPERATOR).isSuccess()).isTrue();
+
+        assertThat(user.getIsActive()).isFalse();
+        InOrder order = inOrder(repository, deactivated);
+        order.verify(repository).save(user);
+        order.verify(deactivated).fire(new UserDeactivated(USER));
+    }
+
+    @Test
+    @DisplayName("activates a user again")
+    void activates() {
+        user.setIsActive(false);
+
+        assertThat(useCase.activate(USER, OPERATOR).isSuccess()).isTrue();
+
+        assertThat(user.getIsActive()).isTrue();
+        verify(repository).save(user);
+        verifyNoInteractions(deactivated);
+    }
+
+    @Test
+    @DisplayName("has nothing to activate when there is no such user")
+    void unknownUser() {
+        when(repository.findByIdForUpdate(USER)).thenReturn(Optional.empty());
+
+        assertThat(useCase.activate(USER, OPERATOR)).returns(404, Result::getStatus);
+        assertThat(useCase.deactivate(USER, OPERATOR)).returns(404, Result::getStatus);
+        verify(repository, never()).save(any());
+        verifyNoInteractions(deactivated);
+    }
+
+    @Test
+    @DisplayName("does not let operators lock themselves out, nor change their password without the current one")
+    void themselves() {
+        assertThat(useCase.deactivate(OPERATOR, OPERATOR))
+                .returns(403, Result::getStatus)
+                .returns("You cannot deactivate your own account", Result::getError);
         assertThat(useCase.setPassword(OPERATOR, "the password", OPERATOR))
                 .returns(403, Result::getStatus)
                 .returns("Change your own password with the current one", Result::getError);
-        verifyNoInteractions(limits, setPassword);
+        verifyNoInteractions(limits, repository, setPassword, deactivated);
     }
 }

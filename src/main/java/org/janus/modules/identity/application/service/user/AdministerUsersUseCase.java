@@ -1,9 +1,16 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IAdministerUsersUseCase;
+import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
+import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
+import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -15,7 +22,51 @@ import java.util.UUID;
 public class AdministerUsersUseCase implements IAdministerUsersUseCase {
 
     private final OperatorLimits limits;
+    private final UserRepository repository;
+    private final IUpdateUserUseCase updateUser;
+    private final IDeleteUserByIdUseCase deleteUser;
     private final ISetPasswordUseCase setPassword;
+    private final Event<UserDeactivated> deactivated;
+
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> update(UUID userId, UpdateUserDTO dto, UUID operatorId) {
+        return limits.checkUser(userId, operatorId).flatMap(allowed -> updateUser.execute(userId, dto));
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<Void> delete(UUID userId, UUID operatorId) {
+        return limits.checkUser(userId, operatorId).flatMap(allowed -> deleteUser.execute(userId));
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> activate(UUID userId, UUID operatorId) {
+        return limits.checkUser(userId, operatorId).flatMap(allowed -> change(userId, true));
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> deactivate(UUID userId, UUID operatorId) {
+        if (userId.equals(operatorId)) {
+            return Result.forbidden("You cannot deactivate your own account");
+        }
+        return limits.checkUser(userId, operatorId).flatMap(allowed -> change(userId, false));
+    }
+
+    private Result<UserEntity> change(UUID userId, boolean active) {
+        UserEntity user = repository.findByIdForUpdate(userId).orElse(null);
+        if (user == null) {
+            return Result.notFound("User not found");
+        }
+        user.setIsActive(active);
+        repository.save(user);
+        if (!active) {
+            deactivated.fire(new UserDeactivated(userId));
+        }
+        return Result.ok(user);
+    }
 
     @Override
     @ResultTransaction
