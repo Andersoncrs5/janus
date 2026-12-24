@@ -17,6 +17,7 @@ import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.UUID;
@@ -34,14 +35,14 @@ public class UpdateRolePermissionUseCase implements IUpdateRolePermissionUseCase
 
     @Override
     @ResultTransaction
-    public Result<RolePermissionEntity> execute(UpdateRolePermissionDTO dto, UUID id, UUID operatorId) {
+    public Result<RolePermissionEntity> execute(UpdateRolePermissionDTO dto, UUID id, Caller operator) {
         RolePermissionEntity grant = repository.findByIdForUpdate(id).orElse(null);
         if (grant == null) {
             return Result.notFound("Role Permission not found");
         }
         RoleEntity role = roleRepository.findByIdWithDeleted(grant.getRoleId()).orElseThrow();
         PermissionEntity permission = permissionRepository.findByIdWithDeleted(grant.getPermissionId()).orElseThrow();
-        return privilegeGuard.checkGrant(role, permission, operatorId).flatMap(allowed -> {
+        return privilegeGuard.checkGrant(role, permission, operator).flatMap(allowed -> {
             mapper.updateEntityFromDto(dto, grant);
             RolePermissionEntity saved = repository.save(grant);
             events.fire(new RolePermissionChanged(grant.getRoleId(), grant.getPermissionId(), Change.UPDATED));

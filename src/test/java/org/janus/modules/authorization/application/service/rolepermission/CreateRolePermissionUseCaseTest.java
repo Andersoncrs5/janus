@@ -16,6 +16,7 @@ import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("CreateRolePermissionUseCase")
 class CreateRolePermissionUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final CreateRolePermissionDTO DTO = new CreateRolePermissionDTO(
             UUID.randomUUID(), UUID.randomUUID(), PermissionEffectEnum.DENY, null, OffsetDateTime.now().plusDays(1));
     private static final RoleEntity ROLE = RoleEntity.builder().id(DTO.roleId()).build();
@@ -101,7 +102,7 @@ class CreateRolePermissionUseCaseTest {
                 .returns(DTO.permissionId(), RolePermissionEntity::getPermissionId)
                 .returns(PermissionEffectEnum.DENY, RolePermissionEntity::getEffect)
                 .returns(DTO.expiresAt(), RolePermissionEntity::getExpiresAt)
-                .returns(OPERATOR, RolePermissionEntity::getAssignedBy);
+                .returns(OPERATOR.userId(), RolePermissionEntity::getAssignedBy);
     }
 
     @Test

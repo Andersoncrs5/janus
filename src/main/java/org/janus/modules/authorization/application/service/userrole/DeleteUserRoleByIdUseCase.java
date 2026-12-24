@@ -13,6 +13,7 @@ import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.UUID;
@@ -28,13 +29,13 @@ public class DeleteUserRoleByIdUseCase implements IDeleteUserRoleByIdUseCase {
 
     @Override
     @ResultTransaction
-    public Result<Void> execute(UUID id, UUID operatorId) {
+    public Result<Void> execute(UUID id, Caller operator) {
         UserRoleEntity assignment = repository.findById(id).orElse(null);
         if (assignment == null) {
             return Result.notFound("User Role not found");
         }
         RoleEntity role = roleRepository.findByIdWithDeleted(assignment.getRoleId()).orElseThrow();
-        return privilegeGuard.checkRevocation(role, operatorId).flatMap(allowed -> {
+        return privilegeGuard.checkRevocation(role, operator).flatMap(allowed -> {
             repository.deleteById(id);
             events.fire(new UserRoleChanged(assignment.getUserId(), role.getId(), Change.DELETED));
             return Result.ok();

@@ -13,6 +13,7 @@ import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +41,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("CreateUserRoleUseCase")
 class CreateUserRoleUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final CreateUserRoleDTO DTO =
             new CreateUserRoleDTO(UUID.randomUUID(), UUID.randomUUID(), OffsetDateTime.now().plusDays(1));
 
@@ -90,7 +91,7 @@ class CreateUserRoleUseCaseTest {
                 .returns(DTO.userId(), UserRoleEntity::getUserId)
                 .returns(DTO.roleId(), UserRoleEntity::getRoleId)
                 .returns(DTO.expiresAt(), UserRoleEntity::getExpiresAt)
-                .returns(OPERATOR, UserRoleEntity::getAssignedById);
+                .returns(OPERATOR.userId(), UserRoleEntity::getAssignedById);
     }
 
     @Test
@@ -109,7 +110,10 @@ class CreateUserRoleUseCaseTest {
     @Test
     @DisplayName("refuses an operator who assigns a role to themselves")
     void selfAssignment() {
-        assertThat(useCase.execute(DTO, DTO.userId()).getStatus()).isEqualTo(403);
+        Caller themselves = Caller.builder().userId(DTO.userId()).build();
+
+        assertThat(useCase.execute(DTO, themselves).getStatus()).isEqualTo(403);
+
         verifyNoInteractions(roleRepository, privilegeGuard, repository);
     }
 

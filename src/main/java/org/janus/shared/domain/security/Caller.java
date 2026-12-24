@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param type                how they proved who they are
  * @param credentialId        what they proved it with: the session
  * @param userId              the user, or the user that a key or an application acts for
+ * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user has none
  * @param permissions         slugs of the permissions in force right now
  * @param secondFactorMissing whether they have more permissions, which wait for a login with a second factor
  * @param loggedInAt          when the user proved who they are for the last time
@@ -21,6 +22,7 @@ public record Caller(
         Type type,
         UUID credentialId,
         UUID userId,
+        Set<String> roles,
         Set<String> permissions,
         boolean secondFactorMissing,
         OffsetDateTime loggedInAt
@@ -32,7 +34,12 @@ public record Caller(
     }
 
     public Caller {
+        roles = roles == null ? Set.of() : Set.copyOf(roles);
         permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
+    }
+
+    public boolean hasRole(String role) {
+        return roles.contains(role);
     }
 
     public boolean can(String permission) {

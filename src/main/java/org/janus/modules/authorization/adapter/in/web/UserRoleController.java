@@ -86,7 +86,7 @@ public class UserRoleController {
     @RunOnVirtualThread
     @RequiresPermission("user-roles:revoke")
     public Response delete(UUID id) {
-        Result<Void> result = deleteRoleById.execute(id, currentUser.id());
+        Result<Void> result = deleteRoleById.execute(id, currentUser.caller());
 
         return Responses.of(result, "Role removed of user");
     }
@@ -96,7 +96,7 @@ public class UserRoleController {
     @RunOnVirtualThread
     @RequiresPermission("user-roles:assign")
     public Response create(@NotNull @Valid CreateUserRoleDTO dto) {
-        Result<UserRoleEntity> result = createUserRole.execute(dto, currentUser.id());
+        Result<UserRoleEntity> result = createUserRole.execute(dto, currentUser.caller());
 
         return Responses.of(result, mapper::toDTO, "Role to user!");
     }

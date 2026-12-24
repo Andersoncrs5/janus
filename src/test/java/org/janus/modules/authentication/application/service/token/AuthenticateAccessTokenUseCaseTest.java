@@ -83,6 +83,7 @@ class AuthenticateAccessTokenUseCaseTest {
                 .type(Caller.Type.SESSION)
                 .credentialId(SESSION)
                 .userId(USER)
+                .roles(Set.of("support"))
                 .permissions(Set.of("users:read"))
                 .secondFactorMissing(true)
                 .loggedInAt(LOGIN)

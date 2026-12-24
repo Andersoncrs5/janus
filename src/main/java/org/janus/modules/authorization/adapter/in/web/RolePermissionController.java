@@ -76,7 +76,7 @@ public class RolePermissionController {
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:assign")
     public Response create(@NotNull @Valid CreateRolePermissionDTO dto) {
-        Result<RolePermissionEntity> result = createRolePermissionUse.execute(dto, currentUser.id());
+        Result<RolePermissionEntity> result = createRolePermissionUse.execute(dto, currentUser.caller());
 
         return Responses.of(result, mapper::toDTO, "Permission added to role!");
     }
@@ -89,7 +89,7 @@ public class RolePermissionController {
     public Response update(
             UUID id,
             @NotNull @Valid UpdateRolePermissionDTO dto) {
-        Result<RolePermissionEntity> result = updateRolePermission.execute(dto, id, currentUser.id());
+        Result<RolePermissionEntity> result = updateRolePermission.execute(dto, id, currentUser.caller());
 
         return Responses.of(result, mapper::toDTO, "OK");
     }
@@ -100,7 +100,7 @@ public class RolePermissionController {
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:revoke")
     public Response delete(UUID id) {
-        Result<Void> result = deleteRolePermissionById.execute(id, currentUser.id());
+        Result<Void> result = deleteRolePermissionById.execute(id, currentUser.caller());
 
         return Responses.of(result, "Removed!!");
     }

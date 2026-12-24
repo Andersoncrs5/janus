@@ -39,6 +39,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
                     .type(Caller.Type.SESSION)
                     .credentialId(sessionId)
                     .userId(userId)
+                    .roles(access.access().roles())
                     .permissions(access.access().permissions())
                     .secondFactorMissing(access.secondFactorMissing())
                     .loggedInAt(session.getAuthentication().at())

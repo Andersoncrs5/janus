@@ -15,6 +15,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +43,7 @@ import static org.mockito.Mockito.when;
 class UpdateRolePermissionUseCaseTest {
 
     private static final UUID ID = UUID.randomUUID();
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UpdateRolePermissionDTO DTO =
             new UpdateRolePermissionDTO(PermissionEffectEnum.DENY, null, null);
     private static final RoleEntity ROLE = RoleEntity.builder().id(UUID.randomUUID()).build();

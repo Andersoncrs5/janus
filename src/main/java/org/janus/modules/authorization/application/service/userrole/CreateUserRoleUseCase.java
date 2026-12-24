@@ -15,10 +15,10 @@ import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.Map;
-import java.util.UUID;
 
 import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
@@ -34,8 +34,8 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
 
     @Override
     @ResultTransaction
-    public Result<UserRoleEntity> execute(CreateUserRoleDTO dto, UUID operatorId) {
-        if (dto.userId().equals(operatorId)) {
+    public Result<UserRoleEntity> execute(CreateUserRoleDTO dto, Caller operator) {
+        if (dto.userId().equals(operator.userId())) {
             return Result.forbidden("Cannot assign roles to yourself");
         }
         RoleEntity role = roleRepository.findById(dto.roleId()).orElse(null);
@@ -45,12 +45,12 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
         if (!role.getIsActive()) {
             return Result.badRequest("The requested role is inactive");
         }
-        return privilegeGuard.checkAssignment(role, operatorId).flatMap(allowed -> assign(dto, operatorId));
+        return privilegeGuard.checkAssignment(role, operator).flatMap(allowed -> assign(dto, operator));
     }
 
-    private Result<UserRoleEntity> assign(CreateUserRoleDTO dto, UUID operatorId) {
+    private Result<UserRoleEntity> assign(CreateUserRoleDTO dto, Caller operator) {
         UserRoleEntity assignment = mapper.toEntity(dto);
-        assignment.setAssignedById(operatorId);
+        assignment.setAssignedById(operator.userId());
         return guard(() -> Result.created(repository.insert(assignment)), Map.of(
                 "uk_user_roles_active", Result.conflict("The user already has this role assigned"),
                 "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.userId() + "'")))

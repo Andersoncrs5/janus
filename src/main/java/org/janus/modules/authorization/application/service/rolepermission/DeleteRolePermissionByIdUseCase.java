@@ -15,6 +15,7 @@ import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.UUID;
@@ -31,14 +32,14 @@ public class DeleteRolePermissionByIdUseCase implements IDeleteRolePermissionByI
 
     @Override
     @ResultTransaction
-    public Result<Void> execute(UUID id, UUID operatorId) {
+    public Result<Void> execute(UUID id, Caller operator) {
         RolePermissionEntity grant = repository.findById(id).orElse(null);
         if (grant == null) {
             return Result.notFound("Role Permission not found");
         }
         RoleEntity role = roleRepository.findByIdWithDeleted(grant.getRoleId()).orElseThrow();
         PermissionEntity permission = permissionRepository.findByIdWithDeleted(grant.getPermissionId()).orElseThrow();
-        return privilegeGuard.checkGrant(role, permission, operatorId).flatMap(allowed -> {
+        return privilegeGuard.checkGrant(role, permission, operator).flatMap(allowed -> {
             repository.deleteById(id);
             events.fire(new RolePermissionChanged(grant.getRoleId(), grant.getPermissionId(), Change.DELETED));
             return Result.ok();
