@@ -59,7 +59,7 @@ class GiveTokensUseCaseTest {
     @DisplayName("gives tokens in the way that the application asks for, once it knows which one it is")
     void gives() {
         TokenRequest request = request("client_credentials");
-        OAuthTokens tokens = new OAuthTokens("token", "Bearer", 900, null);
+        OAuthTokens tokens = OAuthTokens.builder().accessToken("token").build();
         when(authenticator.authenticate(WHO)).thenReturn(Result.ok(SERVICE));
         when(grant.give(SERVICE, request)).thenReturn(Result.ok(tokens));
 

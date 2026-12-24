@@ -80,7 +80,9 @@ class ClientCredentialsGrantTest {
         signing();
 
         assertThat(ask("users:read", "roles:read").getData())
-                .isEqualTo(new OAuthTokens("signed", "Bearer", 900, "roles:read users:read"));
+                .isEqualTo(OAuthTokens.builder()
+                        .accessToken("signed").tokenType("Bearer").expiresIn(900).scope("roles:read users:read")
+                        .build());
 
         assertThat(claims.getValue()).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "sub", client.getClientId(),

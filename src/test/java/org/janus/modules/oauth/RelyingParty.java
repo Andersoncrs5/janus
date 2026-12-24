@@ -32,6 +32,10 @@ public class RelyingParty {
     @Getter
     private final Browser browser = new Browser();
 
+    public String clientId() {
+        return application.client().getClientId();
+    }
+
     public RelyingParty logIn(TokenResponse user) {
         browser.open("/login?switch=true")
                 .submit(Map.of("email", user.user().getEmail(), "password", BaseTest.PASSWORD));
@@ -44,7 +48,7 @@ public class RelyingParty {
      */
     public String loginPage(String scopes, Map<String, String> more) {
         Map<String, String> parameters = new LinkedHashMap<>(Map.of(
-                "client_id", application.client().getClientId(),
+                "client_id", clientId(),
                 "redirect_uri", CALLBACK,
                 "response_type", "code",
                 "scope", scopes,
@@ -74,8 +78,8 @@ public class RelyingParty {
      */
     public ValidatableResponse token(Map<String, String> form) {
         RequestSpecification request = application.secret() == null
-                ? given().formParam("client_id", application.client().getClientId())
-                : given().auth().preemptive().basic(application.client().getClientId(), application.secret());
+                ? given().formParam("client_id", clientId())
+                : given().auth().preemptive().basic(clientId(), application.secret());
         return request.formParams(form).when().post("/oauth2/token").then();
     }
 

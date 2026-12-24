@@ -67,6 +67,7 @@ public class ClientCredentialsGrant implements TokenGrant {
         }
         Duration lifetime = properties.accessLifetime();
         String token = tokenSigner.sign(TokenType.ACCESS, claims, lifetime).value();
-        return new OAuthTokens(token, "Bearer", lifetime.toSeconds(), scope);
+        return OAuthTokens.builder()
+                .accessToken(token).tokenType("Bearer").expiresIn(lifetime.toSeconds()).scope(scope).build();
     }
 }

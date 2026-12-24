@@ -97,7 +97,7 @@ public class AuthorizationCodeGrant implements TokenGrant {
                     .expiresAt(opened.session().getExpiresAt())
                     .build();
             grants.insert(grant);
-            return tokens.issue(client, grant, opened.user(), audience);
+            return tokens.issue(client, grant, opened.user(), audience, code.nonce());
         });
     }
 

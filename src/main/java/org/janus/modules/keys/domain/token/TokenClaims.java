@@ -27,6 +27,11 @@ public final class TokenClaims {
      */
     public static final String SESSION_ID = "sid";
 
+    /**
+     * The slugs of the roles of the user.
+     */
+    public static final String ROLES = "roles";
+
     private TokenClaims() {
     }
 }

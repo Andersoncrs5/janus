@@ -3,6 +3,7 @@ package org.janus.modules.oauth.adapter.in.web;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Application;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
@@ -68,6 +69,24 @@ class AuthorizationCodeTest extends BaseTest {
                 .returns(List.of("user"), claims -> claims.getClaim("roles"))
                 .returns(List.of("pwd"), claims -> claims.getClaim("amr"));
         request().header("Authorization", "Bearer " + token).when().get("/v1/user/me").then().statusCode(401);
+    }
+
+    @Test
+    @DisplayName("gives an ID token that tells the application who logged in, as it asked")
+    void idToken() throws Exception {
+        JsonPath tokens = shop.exchange(shop.code("openid email")).statusCode(200).extract().jsonPath();
+
+        SignedJWT idToken = SignedJWT.parse(tokens.getString("id_token"));
+        assertThat(idToken.getHeader().getType().getType()).isEqualTo("JWT");
+        assertThat(idToken.getJWTClaimsSet())
+                .returns("http://localhost:8081", JWTClaimsSet::getIssuer)
+                .returns(List.of(shop.clientId()), JWTClaimsSet::getAudience)
+                .returns(user.user().getId().toString(), JWTClaimsSet::getSubject)
+                .returns("n-0S6", claims -> claims.getClaim("nonce"))
+                .returns(user.user().getEmail(), claims -> claims.getClaim("email"))
+                .returns(false, claims -> claims.getClaim("email_verified"))
+                .returns(claimsOf(tokens.getString("access_token")).getClaim("sid"), claims -> claims.getClaim("sid"));
+        as(tokens.getString("id_token")).when().get("/v1/user/me").then().statusCode(401);
     }
 
     @Test

@@ -1,11 +1,11 @@
 package org.janus.modules.oauth.application.service.token;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
@@ -13,10 +13,10 @@ import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.domain.scope.OidcScope;
+import org.janus.modules.oauth.domain.scope.UserClaims;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,17 +36,21 @@ public class UserTokenIssuer {
     static final String GRANT_ID = "grant_id";
 
     private final ITokenSigner tokenSigner;
+    private final IdTokenIssuer idTokens;
     private final IResolveSessionAccessUseCase resolveAccess;
     private final TokenProperties properties;
 
     /**
      * @param audience the API that the access token is for
+     * @param nonce    what the application sent with the browser, for the ID token
      */
-    public OAuthTokens issue(OAuthClientEntity client, UserGrant grant, UserEntity user, String audience) {
+    public OAuthTokens issue(
+            OAuthClientEntity client, UserGrant grant, UserEntity user, String audience, @Nullable String nonce) {
         UserAccess access = resolveAccess.execute(user.getId(), grant.authentication()).access();
         Set<String> scopes = scopesOf(client, grant, access);
         String scope = scopes.isEmpty() ? null : String.join(" ", scopes);
-        Map<String, Object> claims = new HashMap<>(grant.authentication().toClaims());
+        Map<String, Object> aboutUser = UserClaims.of(user, access.roles(), scopes);
+        Map<String, Object> claims = grant.toClaims();
         claims.put(TokenClaims.SUBJECT, user.getId().toString());
         claims.put(TokenClaims.CLIENT_ID, client.getClientId());
         claims.put(TokenClaims.AUDIENCE, audiencesOf(audience, scopes));
@@ -54,15 +58,20 @@ public class UserTokenIssuer {
         if (scope != null) {
             claims.put(TokenClaims.SCOPE, scope);
         }
-        if (grant.sessionId() != null) {
-            claims.put(TokenClaims.SESSION_ID, grant.sessionId().toString());
-        }
-        if (scopes.contains(OidcScope.ROLES.getValue())) {
-            claims.put("roles", access.roles().stream().sorted().toList());
+        if (aboutUser.containsKey(TokenClaims.ROLES)) {
+            claims.put(TokenClaims.ROLES, aboutUser.get(TokenClaims.ROLES));
         }
         Duration lifetime = properties.accessLifetime();
-        SignedToken token = tokenSigner.sign(TokenType.ACCESS, claims, lifetime);
-        return new OAuthTokens(token.value(), "Bearer", lifetime.toSeconds(), scope);
+        String token = tokenSigner.sign(TokenType.ACCESS, claims, lifetime).value();
+        return OAuthTokens.builder()
+                .accessToken(token)
+                .tokenType("Bearer")
+                .expiresIn(lifetime.toSeconds())
+                .scope(scope)
+                .idToken(scopes.contains(OidcScope.OPENID.getValue())
+                        ? idTokens.issue(client, grant, aboutUser, token, nonce)
+                        : null)
+                .build();
     }
 
     /**

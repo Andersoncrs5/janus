@@ -3,9 +3,12 @@ package org.janus.modules.oauth.domain.login;
 import jakarta.annotation.Nullable;
 import lombok.Builder;
 import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,6 +34,17 @@ public record UserGrant(
         OffsetDateTime lastUsedAt,
         OffsetDateTime expiresAt
 ) {
+
+    /**
+     * @return what the tokens of this say about the login
+     */
+    public Map<String, Object> toClaims() {
+        Map<String, Object> claims = new HashMap<>(authentication.toClaims());
+        if (sessionId != null) {
+            claims.put(TokenClaims.SESSION_ID, sessionId.toString());
+        }
+        return claims;
+    }
 
     /**
      * @return whether the application goes on after the user logs out

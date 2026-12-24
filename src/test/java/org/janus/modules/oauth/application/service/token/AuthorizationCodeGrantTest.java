@@ -82,7 +82,7 @@ class AuthorizationCodeGrantTest {
             .authentication(new Authentication(NOW.minusHours(1), Set.of(AuthenticationMethod.PASSWORD)))
             .expiresAt(NOW.plusDays(20))
             .build();
-    private static final OAuthTokens TOKENS = new OAuthTokens("token", "Bearer", 900, "openid");
+    private static final OAuthTokens TOKENS = OAuthTokens.builder().accessToken("token").build();
 
     @Mock
     AuthorizationCodeRepository codes;
@@ -138,14 +138,14 @@ class AuthorizationCodeGrantTest {
         AuthorizationCode code = code().build();
         used(code, 1);
         when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
-        when(tokens.issue(any(), any(), any(), any())).thenReturn(TOKENS);
+        when(tokens.issue(any(), any(), any(), any(), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request().build()).getData()).isSameAs(TOKENS);
 
         InOrder order = inOrder(codes, grants, tokens);
         order.verify(codes).use(SecretTokens.hash("secret"));
         order.verify(grants).insert(stored.capture());
-        order.verify(tokens).issue(SHOP, stored.getValue(), ANA, API);
+        order.verify(tokens).issue(SHOP, stored.getValue(), ANA, API, "n-0S6");
         assertThat(stored.getValue()).isEqualTo(UserGrant.builder()
                 .id(code.id())
                 .clientId(SHOP.getId())
@@ -179,7 +179,7 @@ class AuthorizationCodeGrantTest {
     void right(AuthorizationCode.AuthorizationCodeBuilder code, TokenRequest.TokenRequestBuilder request, String api) {
         used(code.build(), 1);
         when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
-        when(tokens.issue(any(), any(), any(), eq(api))).thenReturn(TOKENS);
+        when(tokens.issue(any(), any(), any(), eq(api), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request.build()).getData()).isSameAs(TOKENS);
     }

@@ -38,6 +38,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +55,8 @@ class UserTokenIssuerTest {
 
     @Mock
     ITokenSigner tokenSigner;
+    @Mock
+    IdTokenIssuer idTokens;
     @Mock
     IResolveSessionAccessUseCase resolveAccess;
     @Spy
@@ -77,7 +80,7 @@ class UserTokenIssuerTest {
     }
 
     private Map<String, Object> claimsOf(UserGrant grant) {
-        issuer.issue(SHOP, grant, ANA, API);
+        issuer.issue(SHOP, grant, ANA, API, "n-0S6");
         verify(tokenSigner).sign(eq(TokenType.ACCESS), claims.capture(), eq(Duration.ofMinutes(5)));
         return claims.getValue();
     }
@@ -108,7 +111,7 @@ class UserTokenIssuerTest {
     @Test
     @DisplayName("says that Janus is who the token is for only once")
     void ownAudience() {
-        issuer.issue(SHOP, GRANT, ANA, ISSUER);
+        issuer.issue(SHOP, GRANT, ANA, ISSUER, null);
 
         verify(tokenSigner).sign(any(), claims.capture(), any());
         assertThat(claims.getValue()).containsEntry("aud", List.of(ISSUER));
@@ -127,9 +130,10 @@ class UserTokenIssuerTest {
         UserGrant grant = GRANT.toBuilder()
                 .scopes(Set.of("openid", "orders:read", "orders:delete", "users:read")).build();
 
-        OAuthTokens tokens = issuer.issue(SHOP, grant, ANA, API);
+        OAuthTokens tokens = issuer.issue(SHOP, grant, ANA, API, "n-0S6");
 
-        assertThat(tokens).isEqualTo(new OAuthTokens("signed", "Bearer", 300, "openid orders:read"));
+        assertThat(tokens).isEqualTo(OAuthTokens.builder()
+                .accessToken("signed").tokenType("Bearer").expiresIn(300).scope("openid orders:read").build());
     }
 
     @Test
@@ -137,10 +141,24 @@ class UserTokenIssuerTest {
     void nothingLeft() {
         UserGrant grant = GRANT.toBuilder().scopes(Set.of("orders:delete")).build();
 
-        assertThat(issuer.issue(SHOP, grant, ANA, API)).isEqualTo(new OAuthTokens("signed", "Bearer", 300, null));
+        assertThat(issuer.issue(SHOP, grant, ANA, API, null).scope()).isNull();
 
         verify(tokenSigner).sign(any(), claims.capture(), any());
         assertThat(claims.getValue()).doesNotContainKey("scope");
+    }
+
+    @Test
+    @DisplayName("gives an ID token too, when the application wants to know who logged in")
+    void idToken() {
+        UserGrant grant = GRANT.toBuilder().scopes(Set.of("openid", "roles", "email")).build();
+        when(idTokens.issue(any(), any(), any(), any(), any())).thenReturn("id token");
+
+        assertThat(issuer.issue(SHOP, grant, ANA, API, "n-0S6").idToken()).isEqualTo("id token");
+        assertThat(issuer.issue(SHOP, GRANT.toBuilder().scopes(Set.of("roles")).build(), ANA, API, null).idToken())
+                .isNull();
+
+        verify(idTokens, times(1)).issue(SHOP, grant,
+                Map.of("sub", ANA.getId().toString(), "roles", List.of("admin", "support")), "signed", "n-0S6");
     }
 
     @Test
