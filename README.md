@@ -79,7 +79,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Roles                       | `/v1/role`              | Create, list, retrieve, update, delete, and check roles                                     |
 | User-role assignments       | `/v1/user-role`         | Assign roles to users, remove assignments, and check assignments                            |
 | Role-permission assignments | `/v1/role-permission`   | Assign, list, update, and remove permissions for roles                                      |
-| Refresh tokens              | `/api/v1/refresh-token` | Revoke all refresh tokens for the authenticated user or delete a token by ID                |
+| Refresh tokens              | `/v1/refresh-token` | Revoke all refresh tokens for the authenticated user or delete a token by ID                |
 | Inbox                       | `/v1/inbox`             | List, retrieve, update, delete, and check Inbox records                                     |
 
 The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document

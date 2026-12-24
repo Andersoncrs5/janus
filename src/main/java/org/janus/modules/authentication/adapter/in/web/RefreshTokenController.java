@@ -22,7 +22,7 @@ import org.janus.shared.infrastructure.web.Responses;
 import java.util.UUID;
 
 @Authenticated
-@Path("/api/v1/refresh-token")
+@Path("/v1/refresh-token")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @ApplicationScoped
