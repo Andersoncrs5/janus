@@ -3,13 +3,17 @@ package org.janus.modules.identity.application.dto.user;
 import jakarta.ws.rs.QueryParam;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.FilterBaseDTO;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 
+@Getter
+@Setter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -41,30 +45,6 @@ public class UserFilterDTO extends FilterBaseDTO {
     @Builder.Default
     private List<UserOrder> orders = List.of(UserOrder.CREATED_AT);
 
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
     public Boolean getEmailVerified() {
         return isEmailVerified;
     }
@@ -73,35 +53,11 @@ public class UserFilterDTO extends FilterBaseDTO {
         isEmailVerified = emailVerified;
     }
 
-    public OffsetDateTime getLastLoginAtFrom() {
-        return lastLoginAtFrom;
-    }
-
-    public void setLastLoginAtFrom(OffsetDateTime lastLoginAtFrom) {
-        this.lastLoginAtFrom = lastLoginAtFrom;
-    }
-
-    public OffsetDateTime getLastLoginAtTo() {
-        return lastLoginAtTo;
-    }
-
-    public void setLastLoginAtTo(OffsetDateTime lastLoginAtTo) {
-        this.lastLoginAtTo = lastLoginAtTo;
-    }
-
     public Boolean getActive() {
         return isActive;
     }
 
     public void setActive(Boolean active) {
         isActive = active;
-    }
-
-    public List<UserOrder> getOrders() {
-        return orders;
-    }
-
-    public void setOrders(List<UserOrder> orders) {
-        this.orders = orders;
     }
 }
