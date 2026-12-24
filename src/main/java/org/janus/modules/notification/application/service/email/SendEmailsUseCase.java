@@ -8,6 +8,7 @@ import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.shared.domain.retry.DoublingDelay;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -28,8 +29,7 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
      */
     private static final Duration CLAIM = Duration.ofMinutes(2);
 
-    private static final Duration FIRST_WAIT = Duration.ofSeconds(30);
-    private static final Duration LONGEST_WAIT = Duration.ofHours(1);
+    private static final DoublingDelay WAIT = new DoublingDelay(Duration.ofSeconds(30), Duration.ofHours(1));
 
     private final EmailRepository repository;
     private final EmailContents contents;
@@ -58,20 +58,12 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
     }
 
     private void tryLater(QueuedEmail email) {
-        OffsetDateTime next = OffsetDateTime.now(clock).plus(waitAfter(email.attempts()));
+        OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.after(email.attempts()));
         if (next.isBefore(email.expiresAt())) {
             repository.postpone(email.id(), next);
             return;
         }
         repository.delete(email.id());
         log.error("E-mail {} was not sent in {} attempts, and is of no use anymore", email.id(), email.attempts());
-    }
-
-    private static Duration waitAfter(int attempts) {
-        Duration wait = FIRST_WAIT;
-        for (int attempt = 1; attempt < attempts && wait.compareTo(LONGEST_WAIT) < 0; attempt++) {
-            wait = wait.multipliedBy(2);
-        }
-        return wait.compareTo(LONGEST_WAIT) > 0 ? LONGEST_WAIT : wait;
     }
 }

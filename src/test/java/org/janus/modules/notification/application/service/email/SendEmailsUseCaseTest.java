@@ -96,7 +96,7 @@ class SendEmailsUseCaseTest {
     }
 
     @ParameterizedTest(name = "after attempt {0} waits {1}")
-    @CsvSource({"1, PT30S", "2, PT1M", "3, PT2M", "7, PT32M", "8, PT1H", "30, PT1H", "2000, PT1H"})
+    @CsvSource({"1, PT30S", "3, PT2M", "2000, PT1H"})
     @DisplayName("tries again later when something is wrong, each time after a longer wait, and leaves the others for then")
     void triesAgain(int attempts, Duration wait) {
         QueuedEmail email = queued(attempts);

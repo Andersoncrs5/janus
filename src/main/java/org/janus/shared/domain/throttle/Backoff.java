@@ -1,5 +1,7 @@
 package org.janus.shared.domain.throttle;
 
+import org.janus.shared.domain.retry.DoublingDelay;
+
 import java.time.Duration;
 import java.time.OffsetDateTime;
 
@@ -15,8 +17,6 @@ import java.time.OffsetDateTime;
 public record Backoff(int freeAttempts, Duration firstDelay, Duration maxDelay, Duration forgetAfter)
         implements ThrottlePolicy {
 
-    private static final int MAX_DOUBLINGS = 20;
-
     @Override
     public ThrottleState next(ThrottleState state, OffsetDateTime now) {
         int attempt = state.nextAttempt(now);
@@ -24,10 +24,8 @@ public record Backoff(int freeAttempts, Duration firstDelay, Duration maxDelay, 
     }
 
     private Duration delayAfter(int attempt) {
-        if (attempt < freeAttempts) {
-            return Duration.ZERO;
-        }
-        Duration delay = firstDelay.multipliedBy(1L << Math.min(attempt - freeAttempts, MAX_DOUBLINGS));
-        return delay.compareTo(maxDelay) > 0 ? maxDelay : delay;
+        return attempt < freeAttempts
+                ? Duration.ZERO
+                : new DoublingDelay(firstDelay, maxDelay).after(attempt - freeAttempts + 1);
     }
 }
