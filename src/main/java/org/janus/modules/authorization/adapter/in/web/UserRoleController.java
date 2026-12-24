@@ -21,9 +21,9 @@ import org.janus.modules.authorization.port.in.userrole.IDeleteUserRoleByIdUseCa
 import org.janus.modules.authorization.port.in.userrole.IExistsActiveByUserIdAndRoleIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IExistsByUserIdAndRoleIdUseCase;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;

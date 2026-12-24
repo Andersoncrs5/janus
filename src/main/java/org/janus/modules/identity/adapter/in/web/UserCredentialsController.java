@@ -16,8 +16,8 @@ import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.IUpdateUserCredentialsUseCase;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;

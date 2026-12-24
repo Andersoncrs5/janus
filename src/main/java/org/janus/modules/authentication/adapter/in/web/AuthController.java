@@ -18,10 +18,10 @@ import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.CurrentClient;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 @Path("/v1/auth")
@@ -49,7 +49,6 @@ public class AuthController {
     }
 
     @POST
-    @Idempotent
     @Path("/login")
     @RunOnVirtualThread
     @PermitAll

@@ -38,6 +38,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
             log.debug("The user {} may not use {}", caller.userId(), endpoint);
             throw new ForbiddenException();
         }
+        request.setProperty(CurrentUser.CALLER, caller);
     }
 
     private static boolean isAllowed(Caller caller, Method endpoint) {

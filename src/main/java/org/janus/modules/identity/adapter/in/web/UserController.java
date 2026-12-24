@@ -23,10 +23,10 @@ import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 @Path("/v1/user")
@@ -43,7 +43,6 @@ public class UserController {
     private final CurrentUser currentUser;
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:read")
     public Response findAll(@Valid @BeanParam UserFilterDTO dto) {
@@ -53,7 +52,6 @@ public class UserController {
     }
 
     @GET
-    @Idempotent
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession

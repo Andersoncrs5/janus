@@ -26,9 +26,9 @@ import org.janus.modules.authorization.port.in.rolepermission.IFindAllRolePermis
 import org.janus.modules.authorization.port.in.rolepermission.IUpdateRolePermissionUseCase;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
@@ -49,7 +49,6 @@ public class RolePermissionController {
     private final RolePermissionMapper mapper;
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:read")
     public Response findAll(
@@ -61,7 +60,6 @@ public class RolePermissionController {
     }
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @Path("/exists/role/permission/{roleId}/{permissionId}")
     @RequiresPermission("role-permissions:read")

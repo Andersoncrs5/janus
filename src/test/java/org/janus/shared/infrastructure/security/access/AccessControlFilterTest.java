@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.security.access;
 import io.quarkus.security.UnauthorizedException;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ResourceInfo;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +20,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,12 +49,15 @@ class AccessControlFilterTest {
     @Mock
     ResourceInfo resource;
 
+    @Mock
+    ContainerRequestContext request;
+
     @InjectMocks
     AccessControlFilter filter;
 
     private void visit(String endpoint) throws NoSuchMethodException {
         when(resource.getResourceMethod()).thenReturn(Endpoints.class.getDeclaredMethod(endpoint));
-        filter.filter(null);
+        filter.filter(request);
     }
 
     private void givenCaller(String... permissions) {
@@ -73,8 +79,11 @@ class AccessControlFilterTest {
         givenCaller("users:read", "users:update");
         assertThatCode(() -> visit("admin")).doesNotThrowAnyException();
 
+        verify(request).setProperty(CurrentUser.CALLER, currentUser.caller());
+
         givenCaller("users:update");
         assertThatThrownBy(() -> visit("admin")).isInstanceOf(ForbiddenException.class);
+        verifyNoMoreInteractions(request);
     }
 
     @Test

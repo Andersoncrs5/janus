@@ -27,8 +27,8 @@ import org.janus.modules.authorization.port.in.role.IFindAllRolesUseCase;
 import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.role.IUpdateRoleUseCase;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
@@ -58,7 +58,6 @@ public class RoleController {
     }
 
     @GET
-    @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
@@ -93,7 +92,6 @@ public class RoleController {
     }
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
     public Response findAll(

@@ -29,9 +29,9 @@ import org.janus.modules.authorization.port.in.permission.IFindAllPermissionsUse
 import org.janus.modules.authorization.port.in.permission.IFindPermissionByIdUseCase;
 import org.janus.modules.authorization.port.in.permission.IUpdatePermissionUseCase;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
@@ -63,7 +63,6 @@ public class PermissionController {
     }
 
     @GET
-    @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
@@ -98,7 +97,6 @@ public class PermissionController {
     }
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
     public Response findAll(

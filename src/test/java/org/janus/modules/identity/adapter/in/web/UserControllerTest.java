@@ -2,10 +2,10 @@ package org.janus.modules.identity.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.janus.support.BaseTest;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -60,20 +60,6 @@ public class UserControllerTest extends BaseTest {
                     .get(url + "/me")
                     .then()
                     .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Should fail when Idempotency-Key header is missing (400)")
-        void failIdempotency() {
-            TokenResponse tokenResponse = createUserHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + tokenResponse.token())
-                    .when()
-                    .get(url + "/me")
-                    .then()
-                    .statusCode(400);
         }
     }
 
@@ -597,20 +583,6 @@ public class UserControllerTest extends BaseTest {
                     .get(url)
                     .then()
                     .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Should fail when Idempotency-Key header is missing (400)")
-        void failIdempotency() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(400);
         }
     }
 }

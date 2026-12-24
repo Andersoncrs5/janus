@@ -27,8 +27,8 @@ import org.janus.modules.reliability.port.in.inbox.IFindInboxByMessageKeyAndCons
 import org.janus.modules.reliability.port.in.inbox.IUpdateInboxUseCase;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
@@ -48,7 +48,6 @@ public class InboxController {
     private final IUpdateInboxUseCase updateInbox;
 
     @GET
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("reliability:inbox:read")
     public Response findAll(
@@ -63,7 +62,6 @@ public class InboxController {
 
     @GET
     @Path("/{id}")
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("reliability:inbox:read")
     public Response findById(@PathParam("id") UUID id) {
@@ -85,7 +83,6 @@ public class InboxController {
 
     @GET
     @Path("/exists/message-key")
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("reliability:inbox:read")
     public Response existsByMessageKey(@QueryParam("messageKey") String messageKey) {
@@ -97,7 +94,6 @@ public class InboxController {
 
     @GET
     @Path("/exists/message-key-consumer-group")
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("reliability:inbox:read")
     public Response existsByMessageKeyAndConsumerGroup(
@@ -110,7 +106,6 @@ public class InboxController {
 
     @GET
     @Path("/by-message-key-and-consumer-group")
-    @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("reliability:inbox:read")
     public Response findByMessageKeyAndConsumerGroup(
