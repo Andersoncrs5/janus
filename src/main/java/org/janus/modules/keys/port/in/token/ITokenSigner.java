@@ -29,4 +29,12 @@ public interface ITokenSigner {
      * @return the claims, or empty when the token is not of this kind, was not issued here, was changed or expired
      */
     Optional<Map<String, Object>> read(TokenType type, String token);
+
+    /**
+     * Reads a token that was issued here at any time. It says who or what the token was about, and nothing about now,
+     * so it must not let anybody in.
+     *
+     * @return the claims, or empty when the token is not of this kind, was not issued here or was changed
+     */
+    Optional<Map<String, Object>> recognize(TokenType type, String token);
 }

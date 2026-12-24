@@ -33,6 +33,7 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -138,6 +139,32 @@ class TokenSignerTest {
     }
 
     @Test
+    @DisplayName("recognizes a token of any age that it signed, also after another key took the place of its key")
+    void recognizes() {
+        String token = signer.sign(TokenType.ID, Map.of("sub", "someone", "aud", "shop"), LIFETIME).value();
+        clock.advance(Duration.ofDays(400));
+        when(repository.findPublished()).thenReturn(List.of());
+        when(repository.findByKid(KEY.getKid())).thenReturn(Optional.of(KEY));
+
+        assertThat(signer.read(TokenType.ID, token)).isEmpty();
+        assertThat(signer.recognize(TokenType.ID, token)).get(InstanceOfAssertFactories.MAP)
+                .containsEntry("sub", "someone").containsEntry("aud", "shop");
+    }
+
+    @Test
+    @DisplayName("does not recognize a token of another kind, of another issuer, or that somebody changed")
+    void doesNotRecognize() {
+        String token = token();
+        String foreign = signer("https://other.org", repository).sign(TokenType.ACCESS, CLAIMS, LIFETIME).value();
+
+        assertThat(signer.recognize(TokenType.ACCESS, token)).isPresent();
+        assertThat(signer.recognize(TokenType.ID, token)).isEmpty();
+        assertThat(signer.recognize(TokenType.ACCESS, foreign)).isEmpty();
+        assertThat(signer.recognize(TokenType.ACCESS, changed(token))).isEmpty();
+        assertThat(signer.recognize(TokenType.ACCESS, "garbage")).isEmpty();
+    }
+
+    @Test
     @DisplayName("refuses a token of another issuer, even if it used the same key")
     void otherIssuer() {
         String token = signer("https://other.org", repository).sign(TokenType.ACCESS, CLAIMS, LIFETIME).value();
@@ -157,12 +184,15 @@ class TokenSignerTest {
     @Test
     @DisplayName("refuses claims that were changed after the signature")
     void changedClaims() {
-        String[] parts = token().split("\\.");
+        assertThat(signer.verify(TokenType.ACCESS, "janus", changed(token()))).isEmpty();
+    }
+
+    private static String changed(String token) {
+        String[] parts = token.split("\\.");
         String claims = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8)
                 .replace("someone", "another");
         parts[1] = Base64.getUrlEncoder().withoutPadding().encodeToString(claims.getBytes(StandardCharsets.UTF_8));
-
-        assertThat(signer.verify(TokenType.ACCESS, "janus", String.join(".", parts))).isEmpty();
+        return String.join(".", parts);
     }
 
     @ParameterizedTest

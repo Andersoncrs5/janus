@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -115,6 +116,22 @@ class KeyRingTest {
         clock.advance(Duration.ofSeconds(30));
         assertThat(ring.find(OLD.getKid())).isEmpty();
         assertThat(ring.published()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("still knows a key that another one replaced long ago, unless it was revoked")
+    void keysOfAnyAge() {
+        SigningKeyEntity replaced = KeySamples.quickCodec().generate(at(Duration.ofDays(-400)));
+        replaced.setExpiresAt(at(Duration.ofDays(-300)));
+        when(repository.findByKid(replaced.getKid())).thenReturn(Optional.of(replaced));
+
+        assertThat(ring.findOfAnyAge(OLD.getKid())).map(SigningKey::kid).contains(OLD.getKid());
+        assertThat(ring.find(replaced.getKid())).isEmpty();
+        assertThat(ring.findOfAnyAge(replaced.getKid())).map(SigningKey::kid).contains(replaced.getKid());
+
+        replaced.setRevokedAt(at(Duration.ofDays(-1)));
+        assertThat(ring.findOfAnyAge(replaced.getKid())).isEmpty();
+        assertThat(ring.findOfAnyAge("unknown")).isEmpty();
     }
 
     @Test

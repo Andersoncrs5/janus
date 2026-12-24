@@ -82,14 +82,21 @@ public class TokenSigner implements ITokenSigner {
         return claimsOf(type, token, JwtConsumerBuilder::setSkipDefaultAudienceValidation);
     }
 
-    private Optional<Map<String, Object>> claimsOf(
-            TokenType type, String token, UnaryOperator<JwtConsumerBuilder> audience) {
-        return keyIdOf(token).flatMap(keyRing::find).flatMap(key -> claimsOf(type, token, audience, key));
+    @Override
+    public Optional<Map<String, Object>> recognize(TokenType type, String token) {
+        return keyIdOf(token).flatMap(keyRing::findOfAnyAge).flatMap(key -> claimsOf(type, token, key, checks -> checks
+                .setSkipDefaultAudienceValidation()
+                .setAllowedClockSkewInSeconds(Integer.MAX_VALUE)));
     }
 
     private Optional<Map<String, Object>> claimsOf(
-            TokenType type, String token, UnaryOperator<JwtConsumerBuilder> audience, SigningKey key) {
-        JwtConsumer consumer = audience.apply(new JwtConsumerBuilder())
+            TokenType type, String token, UnaryOperator<JwtConsumerBuilder> checks) {
+        return keyIdOf(token).flatMap(keyRing::find).flatMap(key -> claimsOf(type, token, key, checks));
+    }
+
+    private Optional<Map<String, Object>> claimsOf(
+            TokenType type, String token, SigningKey key, UnaryOperator<JwtConsumerBuilder> checks) {
+        JwtConsumer consumer = checks.apply(new JwtConsumerBuilder()
                 .setVerificationKey(key.publicKey())
                 .setJwsAlgorithmConstraints(AlgorithmConstraints.ConstraintType.PERMIT, ALGORITHM)
                 .setExpectedType(true, type.getHeader())
@@ -97,7 +104,7 @@ public class TokenSigner implements ITokenSigner {
                 .setRequireSubject()
                 .setRequireExpirationTime()
                 .setAllowedClockSkewInSeconds((int) properties.clockSkew().toSeconds())
-                .setEvaluationTime(NumericDate.fromMilliseconds(clock.millis()))
+                .setEvaluationTime(NumericDate.fromMilliseconds(clock.millis())))
                 .build();
         try {
             return Optional.of(consumer.processToClaims(token).getClaimsMap());

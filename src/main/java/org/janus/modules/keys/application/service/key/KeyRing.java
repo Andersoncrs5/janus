@@ -54,6 +54,16 @@ public class KeyRing {
         return find(kid, properties.refreshInterval()).or(() -> find(kid, UNKNOWN_KEY_INTERVAL));
     }
 
+    /**
+     * @return the key with this id, also when another one took its place long ago. A revoked one does not count,
+     * because somebody else may have it
+     */
+    public Optional<SigningKey> findOfAnyAge(String kid) {
+        return find(kid).or(() -> repository.findByKid(kid)
+                .filter(key -> key.getRevokedAt() == null)
+                .map(codec::read));
+    }
+
     private Optional<SigningKey> find(String kid, Duration maximumAge) {
         return keys(maximumAge).stream().filter(key -> key.kid().equals(kid)).findFirst();
     }
