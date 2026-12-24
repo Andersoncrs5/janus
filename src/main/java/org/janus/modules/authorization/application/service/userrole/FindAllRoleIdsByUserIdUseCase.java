@@ -18,7 +18,7 @@ public class FindAllRoleIdsByUserIdUseCase implements IFindAllRoleIdsByUserIdUse
     public Result<List<UUID>> execute(UUID userId) {
         List<UUID> list = this.repository.findAllRoleIdsByUserId(userId);
 
-        return Result.success(list);
+        return Result.ok(list);
     }
 
 }

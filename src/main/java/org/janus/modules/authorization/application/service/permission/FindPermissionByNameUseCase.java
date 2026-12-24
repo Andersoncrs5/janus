@@ -22,7 +22,7 @@ public class FindPermissionByNameUseCase implements IFindPermissionByNameUseCase
 
         Optional<PermissionEntity> permissionOpt = repository.findByName(name);
 
-        return permissionOpt.map(Result::success).orElseGet(() -> Result.failure("Permission with name '" + name + "' not found", 404));
+        return permissionOpt.map(Result::ok).orElseGet(() -> Result.failure("Permission with name '" + name + "' not found", 404));
 
     }
 }

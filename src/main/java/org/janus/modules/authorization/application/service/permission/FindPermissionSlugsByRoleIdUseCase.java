@@ -25,7 +25,7 @@ public class FindPermissionSlugsByRoleIdUseCase implements IFindPermissionSlugsB
         }
 
         List<String> permissions = permissionRepository.findPermissionSlugsByRoleId(roleId);
-        return Result.success(permissions);
+        return Result.ok(permissions);
     }
 
     @Override
@@ -36,6 +36,6 @@ public class FindPermissionSlugsByRoleIdUseCase implements IFindPermissionSlugsB
         }
 
         List<String> permissions = permissionRepository.findPermissionSlugsByRoleIds(roleIds);
-        return Result.success(permissions);
+        return Result.ok(permissions);
     }
 }

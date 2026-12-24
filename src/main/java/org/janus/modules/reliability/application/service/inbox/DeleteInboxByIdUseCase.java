@@ -20,6 +20,6 @@ public class DeleteInboxByIdUseCase implements IDeleteInboxByIdUseCase {
     public Result<Void> execute(UUID id) {
         return repository.deleteById(id) == 0
                 ? Result.notFound("Inbox record not found for deletion with ID: " + id)
-                : Result.success();
+                : Result.ok();
     }
 }

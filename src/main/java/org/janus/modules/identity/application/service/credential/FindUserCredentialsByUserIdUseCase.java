@@ -20,7 +20,7 @@ public class FindUserCredentialsByUserIdUseCase implements IFindUserCredentialsB
     public Result<UserCredentialsEntity> execute(UUID userId) {
         Optional<UserCredentialsEntity> credentials = repository.findByUserId(userId);
 
-        return credentials.map(Result::success)
+        return credentials.map(Result::ok)
                 .orElseGet(() -> Result.notFound("User credentials not found"));
 
     }

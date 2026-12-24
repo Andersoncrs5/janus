@@ -50,8 +50,7 @@ class DeleteLoginAttemptByIdUseCaseTest {
             Result<Void> result = useCase.execute(id);
 
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).isEqualTo("Login attempt not found");
+            assertThat(result.getFirstError()).isEqualTo("Login attempt not found");
             verify(repository).deleteById(id);
         }
 
@@ -64,8 +63,7 @@ class DeleteLoginAttemptByIdUseCaseTest {
             Result<Void> result = useCase.execute(id);
 
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).contains("More than one login attempt was deleted");
+            assertThat(result.getFirstError()).contains("More than one login attempt was deleted");
             verify(repository).deleteById(id);
         }
     }

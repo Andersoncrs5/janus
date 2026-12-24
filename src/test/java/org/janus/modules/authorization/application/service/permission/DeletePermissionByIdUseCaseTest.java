@@ -31,8 +31,7 @@ class DeletePermissionByIdUseCaseTest {
         Result<Void> result = useCase.execute(null);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission id should be defined");
+        assertThat(result.getFirstError()).isEqualTo("Permission id should be defined");
         verifyNoInteractions(repository);
     }
 
@@ -45,8 +44,7 @@ class DeletePermissionByIdUseCaseTest {
         Result<Void> result = useCase.execute(id);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission not found");
+        assertThat(result.getFirstError()).isEqualTo("Permission not found");
         verify(repository, times(1)).findById(id);
         verify(repository, never()).deleteById(any());
     }
@@ -65,8 +63,7 @@ class DeletePermissionByIdUseCaseTest {
         Result<Void> result = useCase.execute(id);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("System permissions cannot be deleted");
+        assertThat(result.getFirstError()).isEqualTo("System permissions cannot be deleted");
         verify(repository, times(1)).findById(id);
         verify(repository, never()).deleteById(any());
     }
@@ -86,8 +83,7 @@ class DeletePermissionByIdUseCaseTest {
         Result<Void> result = useCase.execute(id);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission not found during deletion");
+        assertThat(result.getFirstError()).isEqualTo("Permission not found during deletion");
         verify(repository, times(1)).findById(id);
         verify(repository, times(1)).deleteById(id);
     }

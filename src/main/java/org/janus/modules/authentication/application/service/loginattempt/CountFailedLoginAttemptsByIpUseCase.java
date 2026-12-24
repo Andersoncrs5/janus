@@ -28,6 +28,6 @@ public class CountFailedLoginAttemptsByIpUseCase implements ICountFailedLoginAtt
 
         long count = repository.countFailedAttemptsByIpAddress(ipAddress.trim(), since);
 
-        return Result.success(count);
+        return Result.ok(count);
     }
 }

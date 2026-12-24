@@ -26,6 +26,6 @@ public class DeleteSessionByIdUseCase implements IDeleteSessionByIdUseCase {
         if (deleted > 1)
             return Result.failure("More than one session was deleted for ID: " + id, 500);
 
-        return Result.success();
+        return Result.ok();
     }
 }

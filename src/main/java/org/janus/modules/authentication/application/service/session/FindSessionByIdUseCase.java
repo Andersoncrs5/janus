@@ -23,6 +23,6 @@ public class FindSessionByIdUseCase implements IFindSessionByIdUseCase {
             return Result.notFound("Session not found");
         }
 
-        return Result.success(role);
+        return Result.ok(role);
     }
 }

@@ -27,6 +27,6 @@ public class UpdateInboxUseCase implements IUpdateInboxUseCase {
             return Result.notFound("Inbox not found");
         }
         mapper.updateEntityFromDto(dto, inbox);
-        return Result.success(repository.save(inbox));
+        return Result.ok(repository.save(inbox));
     }
 }

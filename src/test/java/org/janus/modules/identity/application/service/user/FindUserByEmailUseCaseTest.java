@@ -62,9 +62,8 @@ class FindUserByEmailUseCaseTest {
         Result<UserEntity> result = useCase.execute(email);
 
         assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatusCode());
-        assertTrue(result.getMessage().isPresent());
-        assertEquals("User not found", result.getMessage().get());
+        assertEquals(404, result.getStatus());
+        assertEquals("User not found", result.getFirstError());
 
         verify(repository, times(1)).findByEmail(email);
     }

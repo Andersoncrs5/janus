@@ -57,7 +57,7 @@ class FindActiveSessionsByUserIdUseCaseTest {
 
             assertNotNull(result);
             assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
+            assertEquals(400, result.getStatus());
             assertTrue(result.getFirstError().contains("User ID cannot be null"));
             verifyNoInteractions(repository);
         }
@@ -77,10 +77,10 @@ class FindActiveSessionsByUserIdUseCaseTest {
 
             assertNotNull(result);
             assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatusCode());
-            assertNotNull(result.getValue());
-            assertEquals(1, result.getValue().size());
-            assertEquals(sessionEntity.getId(), result.getValue().get(0).getId());
+            assertEquals(200, result.getStatus());
+            assertNotNull(result.getData());
+            assertEquals(1, result.getData().size());
+            assertEquals(sessionEntity.getId(), result.getData().get(0).getId());
 
             verify(repository, times(1)).findActiveByUserId(userId);
         }
@@ -94,9 +94,9 @@ class FindActiveSessionsByUserIdUseCaseTest {
 
             assertNotNull(result);
             assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatusCode());
-            assertNotNull(result.getValue());
-            assertTrue(result.getValue().isEmpty());
+            assertEquals(200, result.getStatus());
+            assertNotNull(result.getData());
+            assertTrue(result.getData().isEmpty());
 
             verify(repository, times(1)).findActiveByUserId(userId);
         }

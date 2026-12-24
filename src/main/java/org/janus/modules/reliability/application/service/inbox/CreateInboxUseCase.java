@@ -24,7 +24,7 @@ public class CreateInboxUseCase implements ICreateInboxUseCase {
     @Override
     @ResultTransaction
     public Result<InboxEntity> execute(CreateInboxDTO dto) {
-        return guard(() -> Result.success(repository.insert(mapper.toEntity(dto))), Map.of(
+        return guard(() -> Result.ok(repository.insert(mapper.toEntity(dto))), Map.of(
                 "uk_inbox_message_group", Result.conflict("Inbox already exists with message key: '"
                         + dto.messageKey() + "' and group: '" + dto.consumerGroup() + "'")));
     }

@@ -24,15 +24,15 @@ public class DeleteUserRoleByIdUseCase implements IDeleteUserRoleByIdUseCase {
     public Result<Void> execute(UUID id, UUID operatorId) {
         Result<String> roleName = findRoleNameById.execute(id);
         if (roleName.isFailure()) {
-            return Result.failure(roleName.getFirstError(), roleName.getStatus());
+            return roleName.asFailure();
         }
         if ("MASTER".equalsIgnoreCase(roleName.getData())) {
-            return Result.forb("MASTER role cannot be deleted");
+            return Result.forbidden("MASTER role cannot be deleted");
         }
         if ("ADMINISTRADOR".equalsIgnoreCase(roleName.getData())
                 && !findRoleNames.execute(operatorId).getData().contains("MASTER")) {
-            return Result.forb("Only MASTER users can revoke the ADMINISTRADOR role");
+            return Result.forbidden("Only MASTER users can revoke the ADMINISTRADOR role");
         }
-        return repository.deleteById(id) == 0 ? Result.notFound("User Role not found") : Result.success();
+        return repository.deleteById(id) == 0 ? Result.notFound("User Role not found") : Result.ok();
     }
 }

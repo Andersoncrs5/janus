@@ -95,7 +95,7 @@ class DeleteUserRoleByIdUseCaseTest {
             // Assert
             assertNotNull(result);
             assertFalse(result.isSuccess());
-            assertEquals(403, result.getStatusCode());
+            assertEquals(403, result.getStatus());
             assertTrue(result.getFirstError().contains("This role is of system"));
 
             verify(repository, times(1)).findById(roleId);

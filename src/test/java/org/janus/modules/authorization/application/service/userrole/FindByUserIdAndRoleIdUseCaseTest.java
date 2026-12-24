@@ -62,8 +62,8 @@ class FindByUserIdAndRoleIdUseCaseTest {
         Result<UserRoleEntity> result = useCase.execute(userId, roleId);
 
         assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatusCode());
-        assertEquals("User Role not found", result.getMessage().get());
+        assertEquals(404, result.getStatus());
+        assertEquals("User Role not found", result.getFirstError());
 
         verify(repository, times(1)).findByUserIdAndRoleId(userId, roleId);
     }

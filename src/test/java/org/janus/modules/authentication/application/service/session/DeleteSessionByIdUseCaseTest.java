@@ -50,8 +50,7 @@ class DeleteSessionByIdUseCaseTest {
             Result<Void> result = useCase.execute(sessionId);
 
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).isEqualTo("Session not found");
+            assertThat(result.getFirstError()).isEqualTo("Session not found");
             verify(repository).deleteById(sessionId);
         }
 
@@ -64,8 +63,7 @@ class DeleteSessionByIdUseCaseTest {
             Result<Void> result = useCase.execute(sessionId);
 
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).contains("More than one session was deleted");
+            assertThat(result.getFirstError()).contains("More than one session was deleted");
             verify(repository).deleteById(sessionId);
         }
     }

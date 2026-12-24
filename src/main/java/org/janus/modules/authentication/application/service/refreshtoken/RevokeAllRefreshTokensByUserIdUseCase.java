@@ -22,6 +22,6 @@ public class RevokeAllRefreshTokensByUserIdUseCase implements IRevokeAllRefreshT
 
         int revokedCount = repository.revokeAllByUserId(userId);
 
-        return Result.success(Integer.valueOf(revokedCount));
+        return Result.ok(Integer.valueOf(revokedCount));
     }
 }

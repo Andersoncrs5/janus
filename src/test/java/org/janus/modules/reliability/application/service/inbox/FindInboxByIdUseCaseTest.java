@@ -2,7 +2,6 @@ package org.janus.modules.reliability.application.service.inbox;
 
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
-import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +47,7 @@ class FindInboxByIdUseCaseTest {
         Result<InboxEntity> result = useCase.execute(id);
 
         assertThat(result.isSuccess()).isTrue();
-        assertThat(result.getStatusCode()).isEqualTo(200);
+        assertThat(result.getStatus()).isEqualTo(200);
         assertThat(result.getData()).isNotNull().isEqualTo(entity);
         assertThat(result.getData().getId()).isEqualTo(id);
 
@@ -63,7 +62,7 @@ class FindInboxByIdUseCaseTest {
         Result<InboxEntity> result = useCase.execute(id);
 
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getStatusCode()).isEqualTo(404);
+        assertThat(result.getStatus()).isEqualTo(404);
         assertThat(result.getFirstError()).isEqualTo("Inbox record not found with ID: " + id);
 
         verify(repository, times(1)).findById(id);

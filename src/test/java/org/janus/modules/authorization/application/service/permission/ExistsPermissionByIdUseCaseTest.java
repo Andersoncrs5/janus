@@ -43,7 +43,7 @@ class ExistsPermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage()).contains("Permission id should be defined");
+            assertThat(result.getFirstError()).contains("Permission id should be defined");
             verifyNoInteractions(repository);
         }
 

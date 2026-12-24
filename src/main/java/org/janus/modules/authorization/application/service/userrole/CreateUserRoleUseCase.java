@@ -31,22 +31,22 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
     @ResultTransaction
     public Result<UserRoleEntity> execute(CreateUserRoleDTO dto, UUID operatorId) {
         if (dto.getUserId().equals(operatorId)) {
-            return Result.forb("Cannot assign roles to yourself");
+            return Result.forbidden("Cannot assign roles to yourself");
         }
         Result<RoleEntity> found = findRoleById.execute(dto.getRoleId());
         if (found.isFailure()) {
-            return Result.failure(found.getFirstError(), found.getStatus());
+            return found.asFailure();
         }
         RoleEntity role = found.getData();
         if (Boolean.FALSE.equals(role.getActive())) {
             return Result.badRequest("The requested role is inactive");
         }
         if ("MASTER".equalsIgnoreCase(role.getName())) {
-            return Result.forb("Assigning the MASTER role is not allowed");
+            return Result.forbidden("Assigning the MASTER role is not allowed");
         }
         if ("ADMINISTRADOR".equalsIgnoreCase(role.getName())
                 && !findRoleNames.execute(operatorId).getData().contains("MASTER")) {
-            return Result.forb("Only MASTER users can assign the ADMINISTRADOR role");
+            return Result.forbidden("Only MASTER users can assign the ADMINISTRADOR role");
         }
         UserRoleEntity assignment = mapper.toEntity(dto);
         assignment.setAssignedById(operatorId);

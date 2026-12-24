@@ -1,5 +1,7 @@
 package org.janus.modules.authentication.application.service.auth;
 
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
 import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
@@ -13,17 +15,15 @@ import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshToken
 import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
-import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.authentication.port.in.token.ITokenService;
-import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
@@ -141,12 +141,12 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(3L));
+            )).thenReturn(Result.ok(3L));
 
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(null)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             Result<TokenResponse> result =
                     useCase.execute(
@@ -178,20 +178,20 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
-                    .thenReturn(Result.success(userEntity));
+                    .thenReturn(Result.ok(userEntity));
 
             when(countFailedAttemptsByUserId.execute(
                     eq(userId),
                     any()
-            )).thenReturn(Result.success(3L));
+            )).thenReturn(Result.ok(3L));
 
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             Result<TokenResponse> result =
                     useCase.execute(
@@ -228,7 +228,7 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
                     .thenReturn(
@@ -241,7 +241,7 @@ class LoginUseCaseTest {
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(null)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             Result<TokenResponse> result =
                     useCase.execute(
@@ -268,15 +268,15 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
-                    .thenReturn(Result.success(userEntity));
+                    .thenReturn(Result.ok(userEntity));
 
             when(countFailedAttemptsByUserId.execute(
                     eq(userId),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(getUserCredentialsByUserId.execute(userId))
                     .thenReturn(
@@ -289,7 +289,7 @@ class LoginUseCaseTest {
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             Result<TokenResponse> result =
                     useCase.execute(
@@ -314,18 +314,18 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
-                    .thenReturn(Result.success(userEntity));
+                    .thenReturn(Result.ok(userEntity));
 
             when(countFailedAttemptsByUserId.execute(
                     eq(userId),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(getUserCredentialsByUserId.execute(userId))
-                    .thenReturn(Result.success(credentialsEntity));
+                    .thenReturn(Result.ok(credentialsEntity));
 
             when(passwordEncoder.matches(
                     loginDTO.password(),
@@ -335,7 +335,7 @@ class LoginUseCaseTest {
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             Result<TokenResponse> result =
                     useCase.execute(
@@ -360,7 +360,7 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
                     .thenReturn(
@@ -401,18 +401,18 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
-                    .thenReturn(Result.success(userEntity));
+                    .thenReturn(Result.ok(userEntity));
 
             when(countFailedAttemptsByUserId.execute(
                     eq(userId),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(getUserCredentialsByUserId.execute(userId))
-                    .thenReturn(Result.success(credentialsEntity));
+                    .thenReturn(Result.ok(credentialsEntity));
 
             when(passwordEncoder.matches(
                     loginDTO.password(),
@@ -422,7 +422,7 @@ class LoginUseCaseTest {
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
         }
 
         @Test
@@ -454,7 +454,7 @@ class LoginUseCaseTest {
             List<String> roles = List.of("ROLE_USER");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
                     .thenReturn(
@@ -483,10 +483,10 @@ class LoginUseCaseTest {
             List<String> permissions = List.of("users:read");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
@@ -518,16 +518,16 @@ class LoginUseCaseTest {
             List<String> permissions = List.of("users:read");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
                     roles,
                     permissions
-            )).thenReturn(Result.success("jwt_token"));
+            )).thenReturn(Result.ok("jwt_token"));
 
             when(revokeAllUserSessions.execute(userId))
                     .thenReturn(
@@ -558,19 +558,19 @@ class LoginUseCaseTest {
             List<String> permissions = List.of("users:read");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
                     roles,
                     permissions
-            )).thenReturn(Result.success("jwt_token"));
+            )).thenReturn(Result.ok("jwt_token"));
 
             when(revokeAllUserSessions.execute(userId))
-                    .thenReturn(Result.success(1));
+                    .thenReturn(Result.ok(1));
 
             when(createSession.execute(
                     any(CreateSessionDTO.class)
@@ -609,23 +609,23 @@ class LoginUseCaseTest {
             List<String> permissions = List.of("users:read");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
                     roles,
                     permissions
-            )).thenReturn(Result.success("jwt_token"));
+            )).thenReturn(Result.ok("jwt_token"));
 
             when(revokeAllUserSessions.execute(userId))
-                    .thenReturn(Result.success(1));
+                    .thenReturn(Result.ok(1));
 
             when(createSession.execute(
                     any(CreateSessionDTO.class)
-            )).thenReturn(Result.success(sessionEntity));
+            )).thenReturn(Result.ok(sessionEntity));
 
             when(revokeAllTokenByUserId.execute(userId))
                     .thenReturn(
@@ -663,26 +663,26 @@ class LoginUseCaseTest {
             List<String> permissions = List.of("users:read");
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
                     roles,
                     permissions
-            )).thenReturn(Result.success("jwt_token"));
+            )).thenReturn(Result.ok("jwt_token"));
 
             when(revokeAllUserSessions.execute(userId))
-                    .thenReturn(Result.success(1));
+                    .thenReturn(Result.ok(1));
 
             when(createSession.execute(
                     any(CreateSessionDTO.class)
-            )).thenReturn(Result.success(sessionEntity));
+            )).thenReturn(Result.ok(sessionEntity));
 
             when(revokeAllTokenByUserId.execute(userId))
-                    .thenReturn(Result.success(2));
+                    .thenReturn(Result.ok(2));
 
             when(createRefreshToken.execute(
                     any(CreateRefreshTokenDTO.class)
@@ -741,18 +741,18 @@ class LoginUseCaseTest {
             when(countFailedAttemptsByIp.execute(
                     eq(ipAddress),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(findUserByEmail.execute(loginDTO.email()))
-                    .thenReturn(Result.success(userEntity));
+                    .thenReturn(Result.ok(userEntity));
 
             when(countFailedAttemptsByUserId.execute(
                     eq(userId),
                     any()
-            )).thenReturn(Result.success(0L));
+            )).thenReturn(Result.ok(0L));
 
             when(getUserCredentialsByUserId.execute(userId))
-                    .thenReturn(Result.success(credentialsEntity));
+                    .thenReturn(Result.ok(credentialsEntity));
 
             when(passwordEncoder.matches(
                     loginDTO.password(),
@@ -762,33 +762,33 @@ class LoginUseCaseTest {
             when(createLoginAttempts.execute(
                     any(CreateLoginAttemptDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(loginAttemptEntity));
+            )).thenReturn(Result.ok(loginAttemptEntity));
 
             when(findRolesOnlyNameByUserId.execute(userId))
-                    .thenReturn(Result.success(roles));
+                    .thenReturn(Result.ok(roles));
 
             when(findPermissionSlugsByRoleName.execute(roles))
-                    .thenReturn(Result.success(permissions));
+                    .thenReturn(Result.ok(permissions));
 
             when(tokenService.generateToken(
                     userEntity,
                     roles,
                     permissions
-            )).thenReturn(Result.success("generated_jwt_token"));
+            )).thenReturn(Result.ok("generated_jwt_token"));
 
             when(revokeAllUserSessions.execute(userId))
-                    .thenReturn(Result.success(1));
+                    .thenReturn(Result.ok(1));
 
             when(createSession.execute(
                     any(CreateSessionDTO.class)
-            )).thenReturn(Result.success(sessionEntity));
+            )).thenReturn(Result.ok(sessionEntity));
 
             when(revokeAllTokenByUserId.execute(userId))
-                    .thenReturn(Result.success(2));
+                    .thenReturn(Result.ok(2));
 
             when(createRefreshToken.execute(
                     any(CreateRefreshTokenDTO.class)
-            )).thenReturn(Result.success(refreshTokenEntity));
+            )).thenReturn(Result.ok(refreshTokenEntity));
 
             when(userMapper.toDTO(userEntity))
                     .thenReturn(userDTO);

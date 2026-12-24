@@ -51,7 +51,7 @@ class DeleteRefreshTokenByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(204);
+            assertThat(result.getStatus()).isEqualTo(204);
 
             InOrder inOrder = inOrder(repository);
             inOrder.verify(repository).deleteById(tokenId);
@@ -72,7 +72,7 @@ class DeleteRefreshTokenByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(404);
+            assertThat(result.getStatus()).isEqualTo(404);
             assertThat(result.getFirstError()).contains("Refresh token not found with id: '" + tokenId + "'");
 
             InOrder inOrder = inOrder(repository);

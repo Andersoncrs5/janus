@@ -57,9 +57,8 @@ class FindUserCredentialsByUserIdUseCaseTest {
         Result<UserCredentialsEntity> result = service.execute(userId);
 
         assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatusCode());
-        assertTrue(result.getMessage().isPresent());
-        assertEquals("User credentials not found", result.getMessage().get());
+        assertEquals(404, result.getStatus());
+        assertEquals("User credentials not found", result.getFirstError());
         verify(repository, times(1)).findByUserId(userId);
     }
 }

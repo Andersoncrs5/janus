@@ -25,6 +25,6 @@ public class FindPermissionByIdUseCase implements IFindPermissionByIdUseCase {
             return Result.notFound("Permission not found");
         }
 
-        return Result.success(permission);
+        return Result.ok(permission);
     }
 }

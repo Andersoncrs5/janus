@@ -52,8 +52,8 @@ public class ExistsRolePermissionByRoleIdAndPermissionIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(200);
-            assertThat(result.getValue()).isTrue();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isTrue();
 
             verify(repository, times(1)).existsByRoleIdAndPermissionId(roleId, permissionId);
         }
@@ -73,8 +73,8 @@ public class ExistsRolePermissionByRoleIdAndPermissionIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(200);
-            assertThat(result.getValue()).isFalse();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isFalse();
 
             verify(repository, times(1)).existsByRoleIdAndPermissionId(roleId, permissionId);
         }

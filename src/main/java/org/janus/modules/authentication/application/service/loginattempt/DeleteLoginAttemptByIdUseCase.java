@@ -28,6 +28,6 @@ public class DeleteLoginAttemptByIdUseCase implements IDeleteLoginAttemptByIdUse
             return Result.failure("More than one login attempt was deleted for ID: " + id, 500);
         }
 
-        return Result.success();
+        return Result.ok();
     }
 }

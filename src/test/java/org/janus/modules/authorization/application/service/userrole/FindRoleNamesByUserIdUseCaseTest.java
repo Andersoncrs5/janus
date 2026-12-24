@@ -53,9 +53,9 @@ class FindRoleNamesByUserIdUseCaseTest {
 
             assertNotNull(result);
             assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatusCode());
-            assertEquals(2, result.getValue().size());
-            assertEquals(expectedRoles, result.getValue());
+            assertEquals(200, result.getStatus());
+            assertEquals(2, result.getData().size());
+            assertEquals(expectedRoles, result.getData());
 
             verify(repository, times(1)).findRolesOnlyNameByUserId(userId);
         }
@@ -69,8 +69,8 @@ class FindRoleNamesByUserIdUseCaseTest {
 
             assertNotNull(result);
             assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatusCode());
-            assertTrue(result.getValue().isEmpty());
+            assertEquals(200, result.getStatus());
+            assertTrue(result.getData().isEmpty());
 
             verify(repository, times(1)).findRolesOnlyNameByUserId(userId);
         }

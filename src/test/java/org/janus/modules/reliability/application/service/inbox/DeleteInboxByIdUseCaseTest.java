@@ -39,7 +39,7 @@ class DeleteInboxByIdUseCaseTest {
         Result<Void> result = useCase.execute(id);
 
         assertThat(result.isSuccess()).isTrue();
-        assertThat(result.getStatusCode()).isEqualTo(200);
+        assertThat(result.getStatus()).isEqualTo(200);
 
         verify(repository, times(1)).deleteById(id);
     }
@@ -52,7 +52,7 @@ class DeleteInboxByIdUseCaseTest {
         Result<Void> result = useCase.execute(id);
 
         assertThat(result.isSuccess()).isFalse();
-        assertThat(result.getStatusCode()).isEqualTo(404);
+        assertThat(result.getStatus()).isEqualTo(404);
         assertThat(result.getFirstError()).isEqualTo("Inbox record not found for deletion with ID: " + id);
 
         verify(repository, times(1)).deleteById(id);

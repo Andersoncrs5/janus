@@ -55,7 +55,7 @@ class FindRoleByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError())
                     .isEqualTo("ID is required");
 
@@ -77,7 +77,7 @@ class FindRoleByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(200);
+            assertThat(result.getStatus()).isEqualTo(200);
             assertThat(result.getData()).isNotNull();
             assertThat(result.getData()).isSameAs(sampleRole);
             assertThat(result.getData().getId()).isEqualTo(roleId);
@@ -103,7 +103,7 @@ class FindRoleByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(404);
+            assertThat(result.getStatus()).isEqualTo(404);
             assertThat(result.getFirstError())
                     .isEqualTo("Role not found");
             assertThat(result.getData()).isNull();

@@ -29,12 +29,12 @@ public class RevokeAllUserAccessUseCase implements IRevokeAllUserAccessUseCase {
     public Result<Void> execute(UUID userId) {
         Result<Integer> result1 = revokeAllTokenByUserId.execute(userId);
         if (result1.isFailure())
-            return Result.failure(result1.getFirstError(), result1.getStatus());
+            return result1.asFailure();
 
         Result<Integer> result = revokeAllUserSessions.execute(userId);
         if (result.isFailure())
-            return Result.failure(result.getFirstError(), result.getStatus());
+            return result.asFailure();
 
-        return Result.success();
+        return Result.ok();
     }
 }

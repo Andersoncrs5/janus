@@ -37,7 +37,7 @@ class CountFailedLoginAttemptsByIpUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("IP address cannot be null or blank");
 
             verifyNoInteractions(repository);
@@ -52,7 +52,7 @@ class CountFailedLoginAttemptsByIpUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("IP address cannot be null or blank");
 
             verifyNoInteractions(repository);
@@ -67,7 +67,7 @@ class CountFailedLoginAttemptsByIpUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("Since timestamp cannot be null");
 
             verifyNoInteractions(repository);
@@ -92,7 +92,7 @@ class CountFailedLoginAttemptsByIpUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).isEqualTo(expectedCount);
+            assertThat(result.getData()).isEqualTo(expectedCount);
 
             verify(repository).countFailedAttemptsByIpAddress(trimmedIpAddress, since);
         }
@@ -109,7 +109,7 @@ class CountFailedLoginAttemptsByIpUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).isEqualTo(0L);
+            assertThat(result.getData()).isEqualTo(0L);
 
             verify(repository).countFailedAttemptsByIpAddress(ipAddress, since);
         }

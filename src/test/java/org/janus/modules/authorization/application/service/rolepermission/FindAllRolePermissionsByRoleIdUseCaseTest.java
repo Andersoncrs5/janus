@@ -58,8 +58,8 @@ public class FindAllRolePermissionsByRoleIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(200);
-            assertThat(result.getValue()).isEqualTo(expectedList);
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isEqualTo(expectedList);
 
             verify(repository, times(1)).findAllByRoleId(roleId);
         }

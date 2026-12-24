@@ -84,8 +84,8 @@ class CreateUserCredentialsUseCaseTest {
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
 
         assertFalse(result.isSuccess());
-        assertEquals(409, result.getStatusCode());
-        assertEquals("User already have one credential", result.getMessage().get());
+        assertEquals(409, result.getStatus());
+        assertEquals("User already have one credential", result.getFirstError());
         verify(repository, times(1)).insert(any());
     }
 
@@ -101,8 +101,8 @@ class CreateUserCredentialsUseCaseTest {
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
 
         assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatusCode());
-        assertEquals("User not found", result.getMessage().get());
+        assertEquals(404, result.getStatus());
+        assertEquals("User not found", result.getFirstError());
         verify(repository, times(1)).insert(any());
     }
 

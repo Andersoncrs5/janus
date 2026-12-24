@@ -36,8 +36,7 @@ public class DeleteRolePermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage()).contains("Role Permission not found");
+            assertThat(result.getFirstError()).contains("Role Permission not found");
             verify(repository, times(1)).deleteById(id);
         }
 

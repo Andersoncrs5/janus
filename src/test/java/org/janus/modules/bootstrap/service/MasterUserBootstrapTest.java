@@ -1,9 +1,9 @@
 package org.janus.modules.bootstrap.service;
 
+import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.service.user.CreateUserUseCase;
 import org.janus.modules.identity.application.service.user.ExistsUserByEmailUseCase;
-import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
@@ -99,10 +99,10 @@ class MasterUserBootstrapTest {
         void shouldCreateMasterUserAndCredentialsSuccessfully() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.success(masterUser));
+                    .thenReturn(Result.ok(masterUser));
 
             UserCredentialsEntity credentials =
                     new UserCredentialsEntity();
@@ -110,7 +110,7 @@ class MasterUserBootstrapTest {
             when(createUserCredential.execute(
                     any(CreateUserCredentialsDTO.class),
                     any(UUID.class)
-            )).thenReturn(Result.success(credentials));
+            )).thenReturn(Result.ok(credentials));
 
             useCase.execute();
 
@@ -129,15 +129,15 @@ class MasterUserBootstrapTest {
         void shouldCreateUserWithConfiguredValues() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.success(masterUser));
+                    .thenReturn(Result.ok(masterUser));
 
             when(createUserCredential.execute(
                     any(CreateUserCredentialsDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(new UserCredentialsEntity()));
+            )).thenReturn(Result.ok(new UserCredentialsEntity()));
 
             useCase.execute();
 
@@ -167,15 +167,15 @@ class MasterUserBootstrapTest {
         void shouldCreateCredentialsWithArgon2Id() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.success(masterUser));
+                    .thenReturn(Result.ok(masterUser));
 
             when(createUserCredential.execute(
                     any(CreateUserCredentialsDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(new UserCredentialsEntity()));
+            )).thenReturn(Result.ok(new UserCredentialsEntity()));
 
             useCase.execute();
 
@@ -199,15 +199,15 @@ class MasterUserBootstrapTest {
         void shouldExecuteOperationsInCorrectOrder() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.success(masterUser));
+                    .thenReturn(Result.ok(masterUser));
 
             when(createUserCredential.execute(
                     any(CreateUserCredentialsDTO.class),
                     eq(userId)
-            )).thenReturn(Result.success(new UserCredentialsEntity()));
+            )).thenReturn(Result.ok(new UserCredentialsEntity()));
 
             useCase.execute();
 
@@ -241,7 +241,7 @@ class MasterUserBootstrapTest {
         void shouldSkipCreationWhenMasterUserAlreadyExists() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(true));
+                    .thenReturn(Result.ok(true));
 
             useCase.execute();
 
@@ -292,7 +292,7 @@ class MasterUserBootstrapTest {
         void shouldThrowWhenMasterUserCreationFails() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
                     .thenReturn(
@@ -354,7 +354,7 @@ class MasterUserBootstrapTest {
         void shouldPropagateUnexpectedExceptionFromUserCreation() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
                     .thenThrow(
@@ -379,10 +379,10 @@ class MasterUserBootstrapTest {
         void shouldPropagateUnexpectedExceptionFromCredentialCreation() {
 
             when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.success(false));
+                    .thenReturn(Result.ok(false));
 
             when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.success(masterUser));
+                    .thenReturn(Result.ok(masterUser));
 
             when(createUserCredential.execute(
                     any(CreateUserCredentialsDTO.class),
@@ -403,4 +403,3 @@ class MasterUserBootstrapTest {
         }
     }
 }
-

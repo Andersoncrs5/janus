@@ -29,6 +29,6 @@ public class UpdateUserUseCase implements IUpdateUserUseCase {
             return Result.notFound("User not found");
         }
         mapper.updateEntityFromDto(dto, user);
-        return guard(() -> Result.success(repository.save(user)), UserConstraints.ERRORS);
+        return guard(() -> Result.ok(repository.save(user)), UserConstraints.ERRORS);
     }
 }

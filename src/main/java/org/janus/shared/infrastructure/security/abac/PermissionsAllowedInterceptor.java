@@ -55,7 +55,7 @@ public class PermissionsAllowedInterceptor {
             if (Result.class.isAssignableFrom(
                     context.getMethod().getReturnType())) {
 
-                return Result.forb(errorMessage);
+                return Result.forbidden(errorMessage);
             }
 
             throw new ForbiddenException(errorMessage);

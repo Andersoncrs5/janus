@@ -29,6 +29,6 @@ public class CountFailedLoginAttemptsByUserIdUseCase implements ICountFailedLogi
 
         long count = repository.countFailedAttemptsByUserId(userId, since);
 
-        return Result.success(count);
+        return Result.ok(count);
     }
 }

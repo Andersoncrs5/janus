@@ -14,6 +14,6 @@ public class ExistsInboxByMessageKeyUseCase implements IExistsInboxByMessageKeyU
 
     @Override
     public Result<Boolean> execute(String messageKey) {
-        return Result.success(repository.existsByMessageKey(messageKey));
+        return Result.ok(repository.existsByMessageKey(messageKey));
     }
 }

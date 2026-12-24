@@ -32,7 +32,7 @@ public class CreateUserCredentialsUseCase implements ICreateUserCredentialsUseCa
         credentials.setUserId(userId);
         credentials.setPasswordHash(passwordEncoder.encode(dto.passwordHash()));
         credentials.setAlgorithm(PasswordAlgorithmEnum.ARGON2ID.getValue());
-        return guard(() -> Result.success(repository.insert(credentials)), Map.of(
+        return guard(() -> Result.ok(repository.insert(credentials)), Map.of(
                 "uk_user_credentials_active", Result.conflict("User already have one credential"),
                 "fk_user_credentials_user", Result.notFound("User not found")));
     }

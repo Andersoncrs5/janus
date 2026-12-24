@@ -39,7 +39,7 @@ public class DeleteRoleByIdUseCase implements IDeleteRoleByIdUseCase {
             return Result.notFound("More of one role deleted");
         }
 
-        return Result.success();
+        return Result.ok();
     }
 
 }

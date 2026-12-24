@@ -85,11 +85,10 @@ class CreateInboxUseCaseTest {
         Result<InboxEntity> result = useCase.execute(dto);
 
         assertFalse(result.isSuccess());
-        assertEquals(409, result.getStatusCode());
-        assertTrue(result.getMessage().isPresent());
+        assertEquals(409, result.getStatus());
         assertEquals(
                 "Inbox already exists with message key: 'order-created-key-123' and group: 'order-processing-group'",
-                result.getMessage().get()
+                result.getFirstError()
         );
 
         verify(mapper, times(1)).toEntity(dto);

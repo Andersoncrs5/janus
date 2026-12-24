@@ -113,10 +113,10 @@ class RolesBootstrapTest {
                 ));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         RoleEntity adminEntity = new RoleEntity();
         adminEntity.setId(UUID.randomUUID());
@@ -125,8 +125,8 @@ class RolesBootstrapTest {
         userEntity.setId(UUID.randomUUID());
 
         when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.success(adminEntity))
-                .thenReturn(Result.success(userEntity));
+                .thenReturn(Result.ok(adminEntity))
+                .thenReturn(Result.ok(userEntity));
 
         useCase.execute();
 
@@ -188,7 +188,7 @@ class RolesBootstrapTest {
                 .thenReturn(List.of(adminRoleConfig));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(true));
+                .thenReturn(Result.ok(true));
 
         useCase.execute();
 
@@ -210,16 +210,16 @@ class RolesBootstrapTest {
                 ));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(true));
+                .thenReturn(Result.ok(true));
 
         when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         RoleEntity userEntity = new RoleEntity();
         userEntity.setId(UUID.randomUUID());
 
         when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.success(userEntity));
+                .thenReturn(Result.ok(userEntity));
 
         useCase.execute();
 
@@ -298,7 +298,7 @@ class RolesBootstrapTest {
                 ));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
                 .thenReturn(
@@ -358,7 +358,7 @@ class RolesBootstrapTest {
                 .thenReturn(List.of(adminRoleConfig));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         RuntimeException exception =
                 new RuntimeException("Unexpected creation failure");
@@ -387,7 +387,7 @@ class RolesBootstrapTest {
                 ));
 
         when(existsRoleByNameUseCase.execute(anyString()))
-                .thenReturn(Result.success(false));
+                .thenReturn(Result.ok(false));
 
         RoleEntity adminEntity = new RoleEntity();
         adminEntity.setId(UUID.randomUUID());
@@ -396,8 +396,8 @@ class RolesBootstrapTest {
         userEntity.setId(UUID.randomUUID());
 
         when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.success(adminEntity))
-                .thenReturn(Result.success(userEntity));
+                .thenReturn(Result.ok(adminEntity))
+                .thenReturn(Result.ok(userEntity));
 
         useCase.execute();
 
@@ -432,10 +432,10 @@ class RolesBootstrapTest {
                 ));
 
         when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.success(true));
+                .thenReturn(Result.ok(true));
 
         when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.success(true));
+                .thenReturn(Result.ok(true));
 
         useCase.execute();
 

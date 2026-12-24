@@ -63,8 +63,8 @@ class FindRefreshTokenByHashUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatusCode()).isEqualTo(200);
-            assertThat(result.getValue()).isEqualTo(mockEntity);
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isEqualTo(mockEntity);
 
             InOrder inOrder = inOrder(repository);
             inOrder.verify(repository).findByTokenHash(validTokenHash);
@@ -85,7 +85,7 @@ class FindRefreshTokenByHashUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(404);
+            assertThat(result.getStatus()).isEqualTo(404);
             assertThat(result.getFirstError()).contains("Refresh token not found");
 
             InOrder inOrder = inOrder(repository);

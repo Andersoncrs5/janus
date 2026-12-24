@@ -30,27 +30,27 @@ class ExistsInboxByMessageKeyUseCaseTest {
     }
 
     @Test
-    @DisplayName("Should return Result.success(true) when inbox record exists")
+    @DisplayName("Should return Result.ok(true) when inbox record exists")
     void shouldReturnSuccessTrueWhenRecordExists() {
         when(repository.existsByMessageKey(messageKey)).thenReturn(true);
 
         Result<Boolean> result = useCase.execute(messageKey);
 
         assertTrue(result.isSuccess());
-        assertEquals(200, result.getStatusCode());
+        assertEquals(200, result.getStatus());
         assertTrue(result.getData());
         verify(repository, times(1)).existsByMessageKey(messageKey);
     }
 
     @Test
-    @DisplayName("Should return Result.success(false) when inbox record does not exist")
+    @DisplayName("Should return Result.ok(false) when inbox record does not exist")
     void shouldReturnSuccessFalseWhenRecordDoesNotExist() {
         when(repository.existsByMessageKey(messageKey)).thenReturn(false);
 
         Result<Boolean> result = useCase.execute(messageKey);
 
         assertTrue(result.isSuccess());
-        assertEquals(200, result.getStatusCode());
+        assertEquals(200, result.getStatus());
         assertFalse(result.getData());
         verify(repository, times(1)).existsByMessageKey(messageKey);
     }

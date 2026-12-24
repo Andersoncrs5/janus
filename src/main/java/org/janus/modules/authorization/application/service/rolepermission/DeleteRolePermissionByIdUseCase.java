@@ -19,6 +19,6 @@ public class DeleteRolePermissionByIdUseCase implements IDeleteRolePermissionByI
     @Override
     @ResultTransaction
     public Result<RolePermissionEntity> execute(UUID id) {
-        return repository.deleteById(id) == 0 ? Result.notFound("Role Permission not found") : Result.success();
+        return repository.deleteById(id) == 0 ? Result.notFound("Role Permission not found") : Result.ok();
     }
 }

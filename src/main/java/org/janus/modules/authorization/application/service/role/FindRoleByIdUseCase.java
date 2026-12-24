@@ -29,7 +29,7 @@ public class FindRoleByIdUseCase implements IFindRoleByIdUseCase {
             return Result.notFound("Role not found");
         }
 
-        return Result.success(role);
+        return Result.ok(role);
     }
 
 }

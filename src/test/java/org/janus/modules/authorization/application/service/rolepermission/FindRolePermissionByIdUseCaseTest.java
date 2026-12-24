@@ -34,8 +34,7 @@ public class FindRolePermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).contains("Role Permission Id should be defined");
+            assertThat(result.getFirstError()).contains("Role Permission Id should be defined");
             verifyNoInteractions(repository);
         }
 
@@ -48,8 +47,7 @@ public class FindRolePermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).contains("Role Permission not found");
+            assertThat(result.getFirstError()).contains("Role Permission not found");
             verify(repository, times(1)).findById(id);
         }
 

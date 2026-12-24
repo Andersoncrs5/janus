@@ -69,9 +69,9 @@ class MasterRoleBootstrapTest {
     @Test
     @DisplayName("Should link the MASTER role to the master user when the link does not exist")
     void shouldLinkRoleToUser() {
-        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.success(user));
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.success(role));
-        when(existsByUserIdAndRoleId.execute(user.getId(), role.getId())).thenReturn(Result.success(false));
+        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(user));
+        when(findRoleByName.execute("MASTER")).thenReturn(Result.ok(role));
+        when(existsByUserIdAndRoleId.execute(user.getId(), role.getId())).thenReturn(Result.ok(false));
 
         useCase.execute();
 
@@ -91,9 +91,9 @@ class MasterRoleBootstrapTest {
     @Test
     @DisplayName("Should do nothing when the master user already has the role")
     void shouldSkipWhenAlreadyLinked() {
-        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.success(user));
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.success(role));
-        when(existsByUserIdAndRoleId.execute(user.getId(), role.getId())).thenReturn(Result.success(true));
+        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(user));
+        when(findRoleByName.execute("MASTER")).thenReturn(Result.ok(role));
+        when(existsByUserIdAndRoleId.execute(user.getId(), role.getId())).thenReturn(Result.ok(true));
 
         useCase.execute();
 
@@ -116,7 +116,7 @@ class MasterRoleBootstrapTest {
     @Test
     @DisplayName("Should fail when the MASTER role does not exist")
     void shouldFailWhenRoleIsMissing() {
-        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.success(user));
+        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(user));
         when(findRoleByName.execute("MASTER")).thenReturn(Result.notFound("Role not found"));
 
         assertThatThrownBy(() -> useCase.execute())
@@ -130,8 +130,8 @@ class MasterRoleBootstrapTest {
     @Test
     @DisplayName("Should fail when the existing link cannot be checked")
     void shouldFailWhenLinkCheckFails() {
-        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.success(user));
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.success(role));
+        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(user));
+        when(findRoleByName.execute("MASTER")).thenReturn(Result.ok(role));
         when(existsByUserIdAndRoleId.execute(user.getId(), role.getId()))
                 .thenReturn(Result.failure("Database error", 500));
 

@@ -23,7 +23,7 @@ public class DeleteUserCredentialsByUserIdUseCase implements IDeleteUserCredenti
 
         if (!deleted) return Result.notFound("User not found");
 
-        return Result.success();
+        return Result.ok();
     }
 
 }

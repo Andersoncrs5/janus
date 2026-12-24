@@ -43,7 +43,7 @@ class RestorePermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage()).contains("Permission id should be defined");
+            assertThat(result.getFirstError()).contains("Permission id should be defined");
             verifyNoInteractions(repository);
         }
 
@@ -56,7 +56,7 @@ class RestorePermissionByIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage()).contains("Permission not found or not deleted with ID: " + permissionId);
+            assertThat(result.getFirstError()).contains("Permission not found or not deleted with ID: " + permissionId);
             verify(repository, times(1)).restoreById(permissionId);
         }
 

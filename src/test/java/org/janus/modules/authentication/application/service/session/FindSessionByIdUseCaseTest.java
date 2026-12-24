@@ -58,8 +58,7 @@ class FindSessionByIdUseCaseTest {
             Result<SessionEntity> result = useCase.execute(sessionId);
 
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage().get()).isEqualTo("Session not found");
+            assertThat(result.getFirstError()).isEqualTo("Session not found");
             verify(repository).findById(sessionId);
         }
     }

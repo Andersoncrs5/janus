@@ -19,6 +19,6 @@ public class FindUserByEmailUseCase implements IFindUserByEmailUseCase {
     public Result<UserEntity> execute(String email) {
         Optional<UserEntity> user = repository.findByEmail(email);
 
-        return user.map(Result::success).orElseGet(() -> Result.notFound("User not found"));
+        return user.map(Result::ok).orElseGet(() -> Result.notFound("User not found"));
     }
 }

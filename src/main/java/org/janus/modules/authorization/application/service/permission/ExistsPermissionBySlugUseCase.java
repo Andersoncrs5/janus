@@ -19,6 +19,6 @@ public class ExistsPermissionBySlugUseCase implements IExistsPermissionBySlugUse
         }
 
         boolean exists = repository.existsBySlug(slug);
-        return Result.success(exists);
+        return Result.ok(exists);
     }
 }

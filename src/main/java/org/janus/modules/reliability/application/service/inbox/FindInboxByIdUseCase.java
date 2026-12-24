@@ -18,7 +18,7 @@ public class FindInboxByIdUseCase implements IFindInboxByIdUseCase {
     @Override
     public Result<InboxEntity> execute(UUID id) {
         return repository.findById(id)
-                .map(Result::success)
+                .map(Result::ok)
                 .orElseGet(() -> Result.notFound("Inbox record not found with ID: " + id));
     }
 }

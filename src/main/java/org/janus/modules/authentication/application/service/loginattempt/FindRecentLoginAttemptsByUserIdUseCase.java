@@ -30,6 +30,6 @@ public class FindRecentLoginAttemptsByUserIdUseCase implements IFindRecentLoginA
 
         List<LoginAttemptEntity> attempts = repository.findRecentByUserId(userId, limit);
 
-        return Result.success(attempts);
+        return Result.ok(attempts);
     }
 }

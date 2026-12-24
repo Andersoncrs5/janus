@@ -29,8 +29,7 @@ class ExistsPermissionBySlugUseCaseTest {
         Result<Boolean> result = useCase.execute(null);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission slug should be defined");
+        assertThat(result.getFirstError()).isEqualTo("Permission slug should be defined");
         verifyNoInteractions(repository);
     }
 
@@ -41,8 +40,7 @@ class ExistsPermissionBySlugUseCaseTest {
         Result<Boolean> result = useCase.execute(slug);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission slug should be defined");
+        assertThat(result.getFirstError()).isEqualTo("Permission slug should be defined");
         verifyNoInteractions(repository);
     }
 

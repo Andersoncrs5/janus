@@ -20,7 +20,7 @@ public class FindUserByIdUseCase implements IFindUserByIdUseCase {
     public Result<UserEntity> execute(UUID id) {
         Optional<UserEntity> user = this.repository.findById(id);
 
-        return user.map(Result::success).orElseGet(() -> Result.notFound("User not found"));
+        return user.map(Result::ok).orElseGet(() -> Result.notFound("User not found"));
     }
 
 }

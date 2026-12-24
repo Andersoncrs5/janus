@@ -14,7 +14,7 @@ public class ExistsUserByEmailUseCase implements IExistsUserByEmailUseCase {
 
     @Override
     public Result<Boolean> execute(String email) {
-        return Result.success(
+        return Result.ok(
                 repository.existsByEmail(email)
         );
     }

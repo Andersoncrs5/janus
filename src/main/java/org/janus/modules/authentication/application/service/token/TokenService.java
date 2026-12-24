@@ -7,10 +7,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.microprofile.jwt.Claims;
 import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.authentication.port.in.token.ITokenService;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.JwtProperties;
@@ -24,7 +24,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
-import java.util.*;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @ApplicationScoped
@@ -48,7 +54,7 @@ public class TokenService implements ITokenService {
         }
 
         if (Boolean.FALSE.equals(user.getIsActive())) {
-            return Result.forb("User is unactive");
+            return Result.forbidden("User is unactive");
         }
 
         try {
@@ -85,7 +91,7 @@ public class TokenService implements ITokenService {
 
             String token = signClaims(claims);
 
-            return Result.success(token);
+            return Result.ok(token);
 
         } catch (Exception e) {
             log.error("Could not sign the access token", e);
@@ -111,12 +117,12 @@ public class TokenService implements ITokenService {
             );
         }
 
-        return Result.success(claims);
+        return Result.ok(claims);
     }
 
     @Override
     public Result<String> validateToken(String token) {
-        return Result.success(
+        return Result.ok(
                 parseToken(token).getSubject()
         );
     }

@@ -22,7 +22,7 @@ public class DeleteUserByIdUseCase implements IDeleteUserByIdUseCase {
 
         if (deleted <= 0) return Result.notFound("User not found");
 
-        return Result.success();
+        return Result.ok();
     }
 
 }

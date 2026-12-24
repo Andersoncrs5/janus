@@ -2,12 +2,15 @@ package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
 import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByIpUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByUserIdUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
@@ -15,17 +18,14 @@ import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshToken
 import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
-import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
-import org.janus.modules.authentication.port.in.token.ITokenService;
-import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
@@ -66,7 +66,7 @@ public class LoginUseCase implements ILoginUseCase {
         OffsetDateTime windowStart = OffsetDateTime.now().minusMinutes(LOCKOUT_MINUTES);
 
         Result<Long> ipFailedCountResult = countFailedAttemptsByIp.execute(ipAddress, windowStart);
-        if (ipFailedCountResult.isSuccess() && ipFailedCountResult.getValue() >= MAX_FAILED_ATTEMPTS) {
+        if (ipFailedCountResult.isSuccess() && ipFailedCountResult.getData() >= MAX_FAILED_ATTEMPTS) {
             recordFailedAttempt(dto.email(), null, ipAddress, userAgent, "IP_TEMPORARILY_BLOCKED");
             return Result.failure("Too many failed attempts from this address. Try again later", 429);
         }
@@ -80,7 +80,7 @@ public class LoginUseCase implements ILoginUseCase {
         UserEntity user = userResult.getData();
 
         Result<Long> userFailedCountResult = countFailedAttemptsByUserId.execute(user.getId(), windowStart);
-        if (userFailedCountResult.isSuccess() && userFailedCountResult.getValue() >= MAX_FAILED_ATTEMPTS) {
+        if (userFailedCountResult.isSuccess() && userFailedCountResult.getData() >= MAX_FAILED_ATTEMPTS) {
             recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "USER_TEMPORARILY_LOCKED");
             return Result.failure("Account temporarily locked. Try again later", 423);
         }
@@ -102,9 +102,9 @@ public class LoginUseCase implements ILoginUseCase {
         recordSuccessfulAttempt(dto.email(), user.getId(), ipAddress, userAgent);
 
         Result<TokenResponse> tokensResult = generateToken(user, ipAddress, userAgent);
-        if (tokensResult.isFailure()) return Result.failure(tokensResult.getFirstError(), tokensResult.getStatus());
+        if (tokensResult.isFailure()) return tokensResult.asFailure();
 
-        return Result.success(tokensResult.getData());
+        return Result.ok(tokensResult.getData());
     }
 
     private void recordFailedAttempt(String email, java.util.UUID userId, String ip, String userAgent, String reason) {
@@ -137,18 +137,18 @@ public class LoginUseCase implements ILoginUseCase {
 
         Result<List<String>> findRoleNameResult = findRolesOnlyNameByUserId.execute(user.getId());
         if (findRoleNameResult.isFailure())
-            return Result.failure(findRoleNameResult.getFirstError(), findRoleNameResult.getStatus());
+            return findRoleNameResult.asFailure();
         var rolesName = findRoleNameResult.getData();
 
         Result<List<String>> listResult = findPermissionSlugsByRoleName.execute(rolesName);
         if (listResult.isFailure())
-            return Result.failure(listResult.getFirstError(), listResult.getStatus());
+            return listResult.asFailure();
 
         Result<String> tokenResult = tokenService.generateToken(user, rolesName, listResult.getData());
-        if (tokenResult.isFailure()) return Result.failure(tokenResult.getFirstError(), tokenResult.getStatus());
+        if (tokenResult.isFailure()) return tokenResult.asFailure();
 
         Result<Integer> revokeResult = revokeAllUserSessions.execute(user.getId());
-        if (revokeResult.isFailure()) return Result.failure(revokeResult.getFirstError(), revokeResult.getStatus());
+        if (revokeResult.isFailure()) return revokeResult.asFailure();
 
         Result<SessionEntity> sessionResult = createSession.execute(new CreateSessionDTO(
                 user.getId(),
@@ -157,19 +157,19 @@ public class LoginUseCase implements ILoginUseCase {
                 jwtProperties.exp().session()
         ));
         if (sessionResult.isFailure())
-            return Result.failure(sessionResult.getFirstError(), sessionResult.getStatus());
+            return sessionResult.asFailure();
         SessionEntity session = sessionResult.getData();
 
         Result<Integer> revokeAllRefreshTokenResult = revokeAllTokenByUserId.execute(user.getId());
         if (revokeAllRefreshTokenResult.isFailure())
-            return Result.failure(revokeAllRefreshTokenResult.getFirstError(), revokeAllRefreshTokenResult.getStatus());
+            return revokeAllRefreshTokenResult.asFailure();
 
         Result<RefreshTokenEntity> refreshTokenResult = createRefreshToken.execute(new CreateRefreshTokenDTO(
                 session.getId(),
                 user.getId()
         ));
         if (refreshTokenResult.isFailure())
-            return Result.failure(refreshTokenResult.getFirstError(), refreshTokenResult.getStatus());
+            return refreshTokenResult.asFailure();
         RefreshTokenEntity refreshToken = refreshTokenResult.getData();
 
         TokenResponse tokens = new TokenResponse(
@@ -181,6 +181,6 @@ public class LoginUseCase implements ILoginUseCase {
                 rolesName
         );
 
-        return Result.success(tokens);
+        return Result.ok(tokens);
     }
 }

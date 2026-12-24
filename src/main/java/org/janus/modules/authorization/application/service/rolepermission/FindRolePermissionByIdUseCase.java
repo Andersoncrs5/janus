@@ -22,7 +22,7 @@ public class FindRolePermissionByIdUseCase implements IFindRolePermissionByIdUse
         }
 
         return repository.findById(id)
-                .map(Result::success)
+                .map(Result::ok)
                 .orElseGet(() -> Result.notFound("Role Permission not found"));
     }
 }

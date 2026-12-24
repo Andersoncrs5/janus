@@ -19,7 +19,7 @@ public class FindActiveSessionsByUserIdUseCase implements IFindActiveSessionsByU
     public Result<List<SessionEntity>> execute(UUID userId) {
         if (userId == null) return Result.badRequest("User ID cannot be null");
         
-        return Result.success(repository.findActiveByUserId(userId));
+        return Result.ok(repository.findActiveByUserId(userId));
     }
 
 }

@@ -16,7 +16,7 @@ public class ExistsByUserIdAndRoleIdUseCase implements IExistsByUserIdAndRoleIdU
 
     @Override
     public Result<Boolean> execute(UUID userId, UUID roleId) {
-        return Result.success(repository.existsByUserIdAndRoleId(userId, roleId));
+        return Result.ok(repository.existsByUserIdAndRoleId(userId, roleId));
     }
 
 }

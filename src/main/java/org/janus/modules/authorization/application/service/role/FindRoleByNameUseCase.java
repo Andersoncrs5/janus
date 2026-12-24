@@ -20,6 +20,6 @@ public class FindRoleByNameUseCase implements IFindRoleByNameUseCase {
             return Result.notFound("Role not found");
         }
 
-        return Result.success(role);
+        return Result.ok(role);
     }
 }

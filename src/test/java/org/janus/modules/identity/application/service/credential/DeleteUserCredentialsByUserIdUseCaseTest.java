@@ -13,7 +13,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -52,9 +51,8 @@ class DeleteUserCredentialsByUserIdUseCaseTest {
         Result<UserCredentialsEntity> result = service.execute(userId);
 
         assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatusCode());
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertEquals("User not found", result.getMessage().get());
+        assertEquals(404, result.getStatus());
+        assertEquals("User not found", result.getFirstError());
         verify(repository, times(1)).deleteByUserId(userId);
     }
 }

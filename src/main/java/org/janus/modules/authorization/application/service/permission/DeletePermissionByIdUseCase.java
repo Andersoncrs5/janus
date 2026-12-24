@@ -39,6 +39,6 @@ public class DeletePermissionByIdUseCase implements IDeletePermissionByIdUseCase
             return Result.notFound("Permission not found during deletion");
         }
 
-        return Result.success();
+        return Result.ok();
     }
 }

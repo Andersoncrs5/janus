@@ -32,7 +32,7 @@ class ResponsesTest {
     @Test
     @DisplayName("does not call the converter when there is no value")
     void skipsConverterWithoutValue() {
-        Result<Integer> empty = Result.success();
+        Result<Integer> empty = Result.ok();
 
         try (Response response = Responses.of(empty, n -> n.toString(), "Done")) {
             assertThat(response.getStatus()).isEqualTo(200);

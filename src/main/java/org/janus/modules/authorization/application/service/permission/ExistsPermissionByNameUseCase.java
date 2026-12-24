@@ -19,6 +19,6 @@ public class ExistsPermissionByNameUseCase implements IExistsPermissionByNameUse
         }
 
         boolean exists = repository.existsByName(name);
-        return Result.success(exists);
+        return Result.ok(exists);
     }
 }

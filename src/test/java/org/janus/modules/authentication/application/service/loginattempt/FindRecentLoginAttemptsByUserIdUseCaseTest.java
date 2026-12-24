@@ -38,7 +38,7 @@ class FindRecentLoginAttemptsByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("User ID cannot be null");
 
             verifyNoInteractions(repository);
@@ -53,7 +53,7 @@ class FindRecentLoginAttemptsByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("Limit must be greater than zero");
 
             verifyNoInteractions(repository);
@@ -84,7 +84,7 @@ class FindRecentLoginAttemptsByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).hasSize(2).isEqualTo(expectedAttempts);
+            assertThat(result.getData()).hasSize(2).isEqualTo(expectedAttempts);
 
             verify(repository).findRecentByUserId(userId, limit);
         }
@@ -101,7 +101,7 @@ class FindRecentLoginAttemptsByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).isEmpty();
+            assertThat(result.getData()).isEmpty();
 
             verify(repository).findRecentByUserId(userId, limit);
         }

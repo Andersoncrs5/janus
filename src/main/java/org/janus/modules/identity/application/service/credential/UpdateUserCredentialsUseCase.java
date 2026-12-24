@@ -29,6 +29,6 @@ public class UpdateUserCredentialsUseCase implements IUpdateUserCredentialsUseCa
         }
         credentials.setPasswordHash(passwordEncoder.encode(dto.passwordHash()));
         credentials.setAlgorithm(PasswordAlgorithmEnum.ARGON2ID.getValue());
-        return Result.success(repository.save(credentials));
+        return Result.ok(repository.save(credentials));
     }
 }

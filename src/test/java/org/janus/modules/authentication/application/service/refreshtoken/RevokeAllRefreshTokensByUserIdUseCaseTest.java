@@ -35,7 +35,7 @@ class RevokeAllRefreshTokensByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
+            assertThat(result.getStatus()).isEqualTo(400);
             assertThat(result.getFirstError()).contains("User ID cannot be null");
 
             verifyNoInteractions(repository);
@@ -58,7 +58,7 @@ class RevokeAllRefreshTokensByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).isEqualTo(expectedRevokedCount);
+            assertThat(result.getData()).isEqualTo(expectedRevokedCount);
 
             verify(repository).revokeAllByUserId(userId);
         }
@@ -74,7 +74,7 @@ class RevokeAllRefreshTokensByUserIdUseCaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getValue()).isEqualTo(0);
+            assertThat(result.getData()).isEqualTo(0);
 
             verify(repository).revokeAllByUserId(userId);
         }
