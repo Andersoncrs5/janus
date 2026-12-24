@@ -15,6 +15,8 @@ separating web adapters, application use cases, domain entities, and persistence
   permission checks at the application boundary.
 - **Token and login security** — refresh-token revocation/deletion, session and refresh-token domain services, and
   login-attempt tracking.
+- **API keys** — programs that work for an operator without a password, with the permissions, the networks and the time
+  that the operator chose ([guide](docs/API_KEYS.md)).
 - **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
   database while the mail server is out.
 - **Events** — other systems hear about users, roles, permissions and sessions through Kafka
@@ -23,8 +25,7 @@ separating web adapters, application use cases, domain entities, and persistence
   without leaving a trace ([guide](docs/AUDIT.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
-- **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, password history, API keys, and login
-  attempts.
+- **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, password history, and login attempts.
 - **Database migrations** — Flyway migrations are configured to run when the application starts.
 - **Observability support** — Quarkus health checks, Micrometer/Prometheus metrics, and OpenTelemetry dependencies.
 - **Automated tests** — unit and HTTP-level tests using Quarkus testing utilities, REST Assured, Mockito, and AssertJ.
@@ -84,6 +85,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Sessions                    | `/v1/session`                 | See and end your own sessions, or those of other users as an operator                                                                                                                    |
 | Second factor               | `/v1/mfa`                     | Add, confirm and remove an authenticator app, and get recovery codes; as an operator, remove it for who lost it                                                                          |
 | Passkeys                    | `/v1/passkey`                 | Add, see, rename and remove your passkeys ([guide for front-ends](docs/PASSKEYS.md)); as an operator, see and remove those of other users                                                |
+| API keys                    | `/v1/api-key`                 | Create, see and revoke the keys of your programs, which go in the header `X-API-Key` ([guide](docs/API_KEYS.md)); as an operator, see and revoke those of others                         |
 | Users                       | `/v1/user`                    | See, update and delete yourself, and change your e-mail; as an operator, create, see, update, (de)activate and delete users, and give them another password or e-mail                    |
 | Permissions                 | `/v1/permission`              | Create, list, retrieve, update, delete, and check permissions                                                                                                                            |
 | Roles                       | `/v1/role`                    | Create, list, retrieve, update, delete, and check roles                                                                                                                                  |
@@ -148,14 +150,14 @@ In development mode nothing is needed: the application uses a public encryption 
 
 Everywhere else the application has no default for these and does not start without them:
 
-| Variable                          | What it is                                                                      |
-|-----------------------------------|---------------------------------------------------------------------------------|
-| `JANUS_ISSUER`                    | Public address of the installation, for example `https://id.example.com`        |
+| Variable                          | What it is                                                                       |
+|-----------------------------------|----------------------------------------------------------------------------------|
+| `JANUS_ISSUER`                    | Public address of the installation, for example `https://id.example.com`         |
 | `JANUS_ENCRYPTION_KEY`            | Encrypts the secrets of the database. Generate it with `openssl rand -base64 32` |
-| `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the master user. Only the first start needs it                      |
-| `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                            |
-| `QUARKUS_DATASOURCE_USERNAME`     | User of the database                                                            |
-| `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                        |
+| `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the master user. Only the first start needs it                       |
+| `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                             |
+| `QUARKUS_DATASOURCE_USERNAME`     | User of the database                                                             |
+| `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                         |
 
 `JANUS_BOOTSTRAP_MASTER_EMAIL`, `JANUS_BOOTSTRAP_MASTER_USERNAME` and `JANUS_BOOTSTRAP_MASTER_FULL_NAME` change who the
 master user is. Use an e-mail address that you control. The master user is there to let the others in: once somebody else

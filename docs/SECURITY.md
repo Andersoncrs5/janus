@@ -63,7 +63,8 @@ a deployment:
   the link that goes to the new address, and then the old address hears about it. The e-mails never repeat what somebody
   typed, such as a name: anybody can register the address of somebody else.
 - **Security notices:** who confirmed the e-mail gets a message when the password changes, when a second factor or a passkey
-  comes or goes, when somebody uses a recovery code, and when a session ends because it seems to be copied.
+  comes or goes, when there is a new API key, when somebody uses a recovery code, and when a session ends because it
+  seems to be copied.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the
@@ -75,6 +76,12 @@ a deployment:
   browser only offers it to the domain it was made for, and the device has to recognize the user, so it is worth two
   factors. Each challenge works once, for five minutes. The login does not ask for an e-mail, so it does not tell who has an
   account. All the passkeys stop working if `PASSKEY_DOMAIN` changes. The [guide](PASSKEYS.md) has the other decisions.
+- **API keys:** a program acts for the operator who created its key, with the permissions that both have at that moment.
+  Janus only keeps the hash of a key. It works for the time that its owner chose, a year at most, and only from the
+  networks that they chose, if any. It never deals with what is of a person, such as the password or the sessions, and
+  it cannot create other keys or give permissions that it does not have. The owner gets an e-mail when a key appears and
+  before it expires. All the keys start with `janus_`, so the tools that look for secrets in code find them. The
+  [guide](API_KEYS.md) says what to do when somebody else gets one.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, and revoking a signing
   key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
