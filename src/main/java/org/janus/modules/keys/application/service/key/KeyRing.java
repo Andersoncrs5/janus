@@ -4,8 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.keys.domain.event.SigningKeyEvent;
 import org.janus.modules.keys.domain.key.SigningKey;
-import org.janus.modules.keys.domain.key.SigningKeysChanged;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
 import org.janus.shared.infrastructure.properties.SigningKeyProperties;
 
@@ -65,7 +65,7 @@ public class KeyRing {
         return keys(properties.refreshInterval());
     }
 
-    void onChange(@Observes(during = TransactionPhase.AFTER_SUCCESS) SigningKeysChanged event) {
+    void onChange(@Observes(during = TransactionPhase.AFTER_SUCCESS) SigningKeyEvent event) {
         snapshot = null;
     }
 

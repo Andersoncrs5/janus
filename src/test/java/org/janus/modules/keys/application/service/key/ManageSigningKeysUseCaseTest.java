@@ -2,8 +2,10 @@ package org.janus.modules.keys.application.service.key;
 
 import jakarta.enterprise.event.Event;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
-import org.janus.modules.keys.domain.key.SigningKeysChanged;
+import org.janus.modules.keys.domain.event.SigningKeyCreated;
+import org.janus.modules.keys.domain.event.SigningKeyRevoked;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.janus.support.TestClock;
@@ -33,7 +35,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -54,7 +55,7 @@ class ManageSigningKeysUseCaseTest {
     SigningKeyRepository repository;
 
     @Mock
-    Event<SigningKeysChanged> changes;
+    Event<DomainEvent> events;
 
     @Captor
     ArgumentCaptor<SigningKeyEntity> stored;
@@ -65,7 +66,7 @@ class ManageSigningKeysUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new ManageSigningKeysUseCase(
-                lock, repository, KeySamples.codec(), KeySamples.properties(), changes, clock);
+                lock, repository, KeySamples.codec(), KeySamples.properties(), events, clock);
         lenient().when(repository.insert(any())).then(returnsFirstArg());
         lenient().when(repository.save(any())).then(returnsFirstArg());
     }
@@ -87,11 +88,12 @@ class ManageSigningKeysUseCaseTest {
 
             useCase.ensure();
 
-            InOrder order = inOrder(lock, repository, changes);
+            InOrder order = inOrder(lock, repository, events);
             order.verify(lock).acquire(LOCK);
             order.verify(repository).findPublished();
             order.verify(repository).insert(stored.capture());
-            order.verify(changes).fire(any());
+            order.verify(events).fire(new SigningKeyCreated(stored.getValue().getKid()));
+
             assertThat(stored.getValue().getActiveFrom()).isEqualTo(clock.now());
         }
 
@@ -103,7 +105,7 @@ class ManageSigningKeysUseCaseTest {
             useCase.ensure();
 
             verify(repository, never()).insert(any());
-            verifyNoInteractions(changes);
+            verifyNoInteractions(events);
         }
 
         @Test
@@ -133,7 +135,7 @@ class ManageSigningKeysUseCaseTest {
             order.verify(lock).acquire(LOCK);
             order.verify(repository).insert(stored.capture());
             order.verify(repository).expireOthers(stored.getValue().getKid(), clock.now().plusDays(2));
-            verify(changes).fire(any());
+            verify(events).fire(new SigningKeyCreated(stored.getValue().getKid()));
             assertThat(stored.getValue().getActiveFrom()).isEqualTo(clock.now().plusDays(1));
         }
 
@@ -193,7 +195,7 @@ class ManageSigningKeysUseCaseTest {
         @DisplayName("never happens where the operators prefer to do it themselves")
         void turnedOff() {
             useCase = new ManageSigningKeysUseCase(lock, repository, KeySamples.codec(),
-                    KeySamples.properties(Map.of("janus.security.signing-keys.rotate-every", "")), changes, clock);
+                    KeySamples.properties(Map.of("janus.security.signing-keys.rotate-every", "")), events, clock);
 
             useCase.rotateWhenDue();
 
@@ -214,11 +216,12 @@ class ManageSigningKeysUseCaseTest {
 
             assertThat(useCase.revoke(compromised.getKid()).isSuccess()).isTrue();
 
-            InOrder order = inOrder(lock, repository, changes);
+            InOrder order = inOrder(lock, repository, events);
             order.verify(lock).acquire(LOCK);
             order.verify(repository).save(stored.capture());
+            order.verify(events).fire(new SigningKeyRevoked(compromised.getKid()));
             order.verify(repository).insert(stored.capture());
-            order.verify(changes, atLeastOnce()).fire(any());
+            order.verify(events).fire(new SigningKeyCreated(stored.getValue().getKid()));
             assertThat(stored.getAllValues().getFirst().getRevokedAt()).isEqualTo(clock.now());
             assertThat(stored.getAllValues().getLast().getActiveFrom()).isEqualTo(clock.now());
         }
@@ -233,7 +236,7 @@ class ManageSigningKeysUseCaseTest {
             assertThat(useCase.revoke(retired.getKid()).isSuccess()).isTrue();
 
             verify(repository, never()).insert(any());
-            verify(changes).fire(any());
+            verify(events).fire(new SigningKeyRevoked(retired.getKid()));
         }
 
         @Test
@@ -253,7 +256,7 @@ class ManageSigningKeysUseCaseTest {
             when(repository.findByKid("unknown")).thenReturn(Optional.empty());
 
             assertThat(useCase.revoke("unknown").getStatus()).isEqualTo(404);
-            verifyNoInteractions(changes);
+            verifyNoInteractions(events);
         }
     }
 }

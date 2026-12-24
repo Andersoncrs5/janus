@@ -1,8 +1,8 @@
 package org.janus.modules.keys.application.service.key;
 
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
+import org.janus.modules.keys.domain.event.SigningKeyCreated;
 import org.janus.modules.keys.domain.key.SigningKey;
-import org.janus.modules.keys.domain.key.SigningKeysChanged;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
 import org.janus.shared.infrastructure.properties.SigningKeyProperties;
 import org.janus.support.ConfigMappings;
@@ -100,7 +100,7 @@ class KeyRingTest {
     @DisplayName("forgets everything when the keys change")
     void changes() {
         ring.current();
-        ring.onChange(new SigningKeysChanged());
+        ring.onChange(new SigningKeyCreated("another"));
         ring.current();
 
         verify(repository, times(2)).findPublished();

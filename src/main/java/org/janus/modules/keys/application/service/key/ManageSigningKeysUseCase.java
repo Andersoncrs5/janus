@@ -6,9 +6,11 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
-import org.janus.modules.keys.domain.key.SigningKeysChanged;
+import org.janus.modules.keys.domain.event.SigningKeyCreated;
+import org.janus.modules.keys.domain.event.SigningKeyRevoked;
 import org.janus.modules.keys.port.in.key.IManageSigningKeysUseCase;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -30,7 +32,7 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
     private final SigningKeyRepository repository;
     private final SigningKeyCodec codec;
     private final SigningKeyProperties properties;
-    private final Event<SigningKeysChanged> changes;
+    private final Event<DomainEvent> events;
     private final Clock clock;
 
     @Override
@@ -87,11 +89,11 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
         }
         key.setRevokedAt(now());
         repository.save(key);
+        events.fire(new SigningKeyRevoked(kid));
         log.warn("Signing key {} revoked: the tokens that it signed are not valid anymore", kid);
         if (nothingSigns(repository.findPublished())) {
             create(now());
         }
-        changes.fire(new SigningKeysChanged());
         return Result.noContent();
     }
 
@@ -102,7 +104,7 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
 
     private SigningKeyEntity create(OffsetDateTime activeFrom) {
         SigningKeyEntity key = repository.insert(codec.generate(activeFrom));
-        changes.fire(new SigningKeysChanged());
+        events.fire(new SigningKeyCreated(key.getKid()));
         log.info("Signing key {} created: it signs from {}", key.getKid(), activeFrom);
         return key;
     }
