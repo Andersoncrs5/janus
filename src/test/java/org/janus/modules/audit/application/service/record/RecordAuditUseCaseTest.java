@@ -1,6 +1,9 @@
 package org.janus.modules.audit.application.service.record;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.janus.modules.audit.AuditSamples;
+import org.janus.modules.audit.application.service.chain.RecordSignatures;
+import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.domain.record.Outcome;
@@ -22,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,13 +70,16 @@ class RecordAuditUseCaseTest {
     JsonCodec json = new JsonCodec(new ObjectMapper());
 
     @Spy
+    RecordSignatures signatures = AuditSamples.signatures();
+
+    @Spy
     TestClock clock = new TestClock();
 
     @InjectMocks
     RecordAuditUseCase useCase;
 
     @Captor
-    ArgumentCaptor<AuditRecord> stored;
+    ArgumentCaptor<SignedRecord> stored;
 
     @Test
     @DisplayName("keeps what happened, when, who did it and from where")
@@ -83,7 +90,8 @@ class RecordAuditUseCaseTest {
         useCase.execute(EVENT, new Provenance(caller, CLIENT, "0af7651916cd43dd8448eb211c80319c"));
 
         verify(repository).insert(stored.capture());
-        assertThat(stored.getValue()).isEqualTo(AuditRecord.builder()
+        assertThat(signatures.isRight(stored.getValue())).isTrue();
+        assertThat(stored.getValue().record()).isEqualTo(AuditRecord.builder()
                 .occurredAt(clock.now())
                 .event("door.opened")
                 .outcome(Outcome.SUCCESS)
@@ -101,7 +109,8 @@ class RecordAuditUseCaseTest {
         useCase.execute(new DoorStayedClosed("wrong_key"), new Provenance(null, CLIENT, null));
 
         verify(repository).insert(stored.capture());
-        assertThat(stored.getValue()).isEqualTo(AuditRecord.builder()
+        assertThat(signatures.isRight(stored.getValue())).isTrue();
+        assertThat(stored.getValue().record()).isEqualTo(AuditRecord.builder()
                 .occurredAt(clock.now())
                 .event("door.stayed-closed")
                 .outcome(Outcome.REFUSED)
@@ -109,5 +118,16 @@ class RecordAuditUseCaseTest {
                 .client(CLIENT)
                 .data("{\"reason\":\"wrong_key\"}")
                 .build());
+    }
+
+    @Test
+    @DisplayName("keeps the time as precisely as the database, or else the signature would be wrong later")
+    void precision() {
+        clock.advance(Duration.ofNanos(123_456_789));
+
+        useCase.execute(EVENT, new Provenance(null, null, null));
+
+        verify(repository).insert(stored.capture());
+        assertThat(stored.getValue().record().occurredAt().getNano()).isEqualTo(123_456_000);
     }
 }

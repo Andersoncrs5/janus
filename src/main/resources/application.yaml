@@ -85,6 +85,7 @@ janus:
 
   jobs:
     publish-events-every: 1s
+    chain-audit-records-every: 1s
     send-emails-every: 2s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?

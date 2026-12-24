@@ -3,21 +3,16 @@ package org.janus.modules.audit.adapter.out.persistence;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.audit.domain.record.Actor;
+import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
-import org.janus.modules.audit.domain.record.Outcome;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.json;
@@ -26,14 +21,13 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.js
 @RequiredArgsConstructor
 public class AuditLogRepositoryJdbc implements AuditLogRepository {
 
-    private static final String TABLE = "audit_logs";
-
     private final JdbcExecutor jdbc;
 
     @Override
-    public void insert(AuditRecord record) {
+    public void insert(SignedRecord signed) {
+        AuditRecord record = signed.record();
         ClientInfo client = requireNonNullElse(record.client(), new ClientInfo(null, null));
-        jdbc.execute(new Insert(TABLE)
+        jdbc.execute(new Insert(AuditRows.TABLE)
                 .set("occurred_at", record.occurredAt())
                 .set("event", record.event())
                 .set("outcome", record.outcome().name())
@@ -45,12 +39,13 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
                 .set("user_agent", client.userAgent())
                 .set("trace_id", record.traceId())
                 .set("data", json(record.data()))
+                .set("signature", signed.signature())
                 .toSql());
     }
 
     @Override
     public List<AuditRecord> find(AuditFilter filter, @Nullable Long before, int limit) {
-        Select select = withEvent(new Select(TABLE), filter.event())
+        Select select = withEvent(new Select(AuditRows.TABLE), filter.event())
                 .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("subject", filter.subject())
@@ -60,31 +55,12 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
         if (before != null) {
             select.and("id < ?", before);
         }
-        return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), AuditLogRepositoryJdbc::recordOf);
+        return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), AuditRows::recordOf);
     }
 
     private static Select withEvent(Select select, @Nullable String event) {
         return event != null && event.endsWith("*")
                 ? select.filterStartsWith("event", event.substring(0, event.length() - 1))
                 : select.filterEqual("event", event);
-    }
-
-    private static AuditRecord recordOf(ResultSet rs) throws SQLException {
-        String ipAddress = rs.getString("ip_address");
-        String userAgent = rs.getString("user_agent");
-        return AuditRecord.builder()
-                .id(rs.getLong("id"))
-                .occurredAt(rs.getObject("occurred_at", OffsetDateTime.class))
-                .event(rs.getString("event"))
-                .outcome(Outcome.valueOf(rs.getString("outcome")))
-                .actor(new Actor(
-                        Actor.Type.valueOf(rs.getString("actor_type")),
-                        rs.getObject("actor_id", UUID.class),
-                        rs.getObject("credential_id", UUID.class)))
-                .subject(rs.getString("subject"))
-                .client(ipAddress == null && userAgent == null ? null : new ClientInfo(ipAddress, userAgent))
-                .traceId(rs.getString("trace_id"))
-                .data(rs.getString("data"))
-                .build();
     }
 }

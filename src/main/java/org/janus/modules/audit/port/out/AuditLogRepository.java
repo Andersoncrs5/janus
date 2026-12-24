@@ -1,6 +1,7 @@
 package org.janus.modules.audit.port.out;
 
 import jakarta.annotation.Nullable;
+import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
 
@@ -8,7 +9,7 @@ import java.util.List;
 
 public interface AuditLogRepository {
 
-    void insert(AuditRecord record);
+    void insert(SignedRecord record);
 
     /**
      * @param before the id of the last record that the reader already has, {@code null} to start with the newest one
