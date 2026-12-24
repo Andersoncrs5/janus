@@ -154,6 +154,7 @@ janus:
           - "passkeys:*"
           - "signing-keys:read"
           - "api-keys:*"
+          - "oauth-clients:*"
           - "audit:*"
           - "system:metrics:read"
           - "system:settings:read"
@@ -474,6 +475,47 @@ janus:
         resource: "system-setting"
         action: "update"
         risk-level: "CRITICAL"
+        is-system: true
+        is-active: true
+
+      # --- Applications that log users in or act for themselves ---
+      - name: "Create Application"
+        slug: "oauth-clients:create"
+        description: "Register an application, which gets tokens for its users or for itself"
+        module: "oauth"
+        resource: "oauth-client"
+        action: "create"
+        risk-level: "CRITICAL"
+        is-system: true
+        is-active: true
+
+      - name: "View Applications"
+        slug: "oauth-clients:read"
+        description: "List the applications and their settings"
+        module: "oauth"
+        resource: "oauth-client"
+        action: "read"
+        risk-level: "LOW"
+        is-system: true
+        is-active: true
+
+      - name: "Update Application"
+        slug: "oauth-clients:update"
+        description: "Change the settings and the secrets of an application"
+        module: "oauth"
+        resource: "oauth-client"
+        action: "update"
+        risk-level: "CRITICAL"
+        is-system: true
+        is-active: true
+
+      - name: "Delete Application"
+        slug: "oauth-clients:delete"
+        description: "Delete an application, which ends all its tokens"
+        module: "oauth"
+        resource: "oauth-client"
+        action: "delete"
+        risk-level: "HIGH"
         is-system: true
         is-active: true
 

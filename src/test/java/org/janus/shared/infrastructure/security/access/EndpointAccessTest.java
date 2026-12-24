@@ -168,6 +168,9 @@ class EndpointAccessTest extends BaseTest {
                         "PasskeyController.remove",
                         "PasskeyController.revoke",
                         "ApiKeyController.create",
+                        "OAuthClientController.create",
+                        "OAuthClientController.update",
+                        "OAuthClientController.delete",
                         "SigningKeyController.revoke");
     }
 

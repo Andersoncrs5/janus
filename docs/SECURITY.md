@@ -82,9 +82,13 @@ a deployment:
   it cannot create other keys or give permissions that it does not have. The owner gets an e-mail when a key appears and
   before it expires. All the keys start with `janus_`, so the tools that look for secrets in code find them. The
   [guide](API_KEYS.md) says what to do when somebody else gets one.
+- **Applications (OAuth):** an application registers exactly where a browser may return to after a login, with HTTPS or a
+  scheme that only it has, and nobody gets the id of an application that is gone. Its secret starts with `janus_client_`
+  and only the hash is stored. An application may do what its scopes say, so operators only create or change the ones that
+  can do no more than them.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
-  login of the last 10 minutes. So does what lets an operator into the account of somebody else, and revoking a signing
-  key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
+  login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
+  application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on
   in the same session. A passkey works there too, at `/v1/auth/step-up/passkey`.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.

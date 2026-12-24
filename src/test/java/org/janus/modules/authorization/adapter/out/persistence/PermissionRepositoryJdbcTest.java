@@ -7,6 +7,7 @@ import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -202,5 +203,20 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
             int deleted = permissionRepository.deleteById(UUID.randomUUID());
             assertThat(deleted).isEqualTo(0);
         }
+    }
+
+    @Test
+    @DisplayName("tells which slugs are permissions that count")
+    void findsActiveSlugs() {
+        PermissionEntity active = initPermission(null);
+        PermissionEntity off = createSamplePermissionEntity(null);
+        off.setIsActive(false);
+        permissionRepository.insert(off);
+        PermissionEntity gone = initPermission(null);
+        permissionRepository.deleteById(gone.getId());
+
+        assertThat(permissionRepository.findActiveSlugs(
+                Set.of(active.getSlug(), off.getSlug(), gone.getSlug(), "nothing:at-all")))
+                .containsExactly(active.getSlug());
     }
 }

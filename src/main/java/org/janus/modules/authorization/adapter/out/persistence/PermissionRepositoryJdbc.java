@@ -10,6 +10,7 @@ import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -102,5 +103,11 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
         permission.setMetadata(rs.getString("metadata"));
         permission.setCreatedBy(rs.getObject("created_by", UUID.class));
         return permission;
+    }
+
+    @Override
+    public Set<String> findActiveSlugs(Set<String> slugs) {
+        Select active = select().columns("slug").whereIn("slug", slugs).where("is_active", true);
+        return Set.copyOf(jdbc.list(active.toSql(), rs -> rs.getString("slug")));
     }
 }

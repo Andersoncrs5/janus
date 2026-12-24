@@ -1,0 +1,89 @@
+package org.janus.modules.oauth.domain.client;
+
+import jakarta.annotation.Nullable;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+
+/**
+ * Which addresses an application may have. A browser takes an authorization code to some of them, and a wrong one would
+ * take it to somebody else.
+ */
+public final class ClientUris {
+
+    private static final Set<String> SAME_DEVICE = Set.of("localhost", "127.0.0.1", "[::1]");
+
+    private ClientUris() {
+    }
+
+    /**
+     * @param uri where a browser returns to: a page, or an app on the device of the user (RFC 8252)
+     * @return what is wrong with it, if anything is
+     */
+    public static Optional<String> problemOfRedirect(String uri) {
+        return problemOf(uri, parsed -> isPage(parsed) ? problemOfScheme(parsed) : problemOfAppScheme(parsed));
+    }
+
+    /**
+     * @param uri what the users see a link to
+     * @return what is wrong with it, if anything is
+     */
+    public static Optional<String> problemOfPage(String uri) {
+        return problemOf(uri, parsed -> isPage(parsed) ? problemOfScheme(parsed) : notPage());
+    }
+
+    /**
+     * @param uri a server that Janus calls, which may be in an internal network
+     * @return what is wrong with it, if anything is
+     */
+    public static Optional<String> problemOfServer(String uri) {
+        return problemOf(uri, parsed -> isPage(parsed) ? Optional.empty() : notPage());
+    }
+
+    private static Optional<String> problemOf(String text, Function<URI, Optional<String>> next) {
+        URI uri = parse(text);
+        if (uri == null) {
+            return Optional.of("must be a complete URI");
+        }
+        if (uri.getRawFragment() != null) {
+            return Optional.of("must not have a fragment");
+        }
+        if (uri.getRawAuthority() != null && uri.getRawAuthority().contains("@")) {
+            return Optional.of("must not have a user");
+        }
+        return isPage(uri) && uri.getHost() == null ? Optional.of("must have a host") : next.apply(uri);
+    }
+
+    @Nullable
+    private static URI parse(String text) {
+        try {
+            URI uri = new URI(text);
+            return uri.isAbsolute() && uri.toASCIIString().equals(text) ? uri : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    private static boolean isPage(URI uri) {
+        return uri.getScheme().equals("https") || uri.getScheme().equals("http");
+    }
+
+    private static Optional<String> problemOfScheme(URI uri) {
+        return uri.getScheme().equals("https") || SAME_DEVICE.contains(uri.getHost())
+                ? Optional.empty()
+                : Optional.of("must use https, except on the device of the user");
+    }
+
+    private static Optional<String> problemOfAppScheme(URI uri) {
+        return uri.getScheme().contains(".")
+                ? Optional.empty()
+                : Optional.of("must have a scheme that no other application has, such as com.example.app");
+    }
+
+    private static Optional<String> notPage() {
+        return Optional.of("must be the address of a page");
+    }
+}

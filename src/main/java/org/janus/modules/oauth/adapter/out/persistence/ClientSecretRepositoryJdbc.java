@@ -1,0 +1,43 @@
+package org.janus.modules.oauth.adapter.out.persistence;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.oauth.domain.entity.ClientSecretEntity;
+import org.janus.modules.oauth.port.out.ClientSecretRepository;
+import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.query.Columns;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+@ApplicationScoped
+public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecretEntity>
+        implements ClientSecretRepository {
+
+    @Override
+    protected String getTableName() {
+        return "oauth_client_secrets";
+    }
+
+    @Override
+    protected void writeColumns(ClientSecretEntity secret, Columns columns) {
+        columns.setOnInsert("oauth_client_id", secret.getClient())
+                .setOnInsert("secret_start", secret.getStart())
+                .setOnInsert("secret_hash", secret.getHash())
+                .setOnInsert("expires_at", secret.getExpiresAt())
+                .set("last_used_at", secret.getLastUsedAt());
+    }
+
+    @Override
+    protected ClientSecretEntity mapRow(ResultSet rs) throws SQLException {
+        ClientSecretEntity secret = new ClientSecretEntity();
+        mapBaseFields(secret, rs);
+        secret.setClient(rs.getObject("oauth_client_id", UUID.class));
+        secret.setStart(rs.getString("secret_start"));
+        secret.setHash(rs.getString("secret_hash"));
+        secret.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
+        secret.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));
+        return secret;
+    }
+}
