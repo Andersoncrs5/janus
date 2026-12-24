@@ -1,10 +1,10 @@
 package org.janus.shared.infrastructure.web.page;
 
+import org.janus.shared.domain.security.Hashes;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
 /**
@@ -18,9 +18,8 @@ record Inline(String text, String source) {
         try (InputStream stream = Inline.class.getResourceAsStream(resource)) {
             // A browser counts every line break as one character before it checks the hash
             String text = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n").strip();
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-            return new Inline(text, "'sha256-" + Base64.getEncoder().encodeToString(hash) + "'");
-        } catch (IOException | NoSuchAlgorithmException e) {
+            return new Inline(text, "'sha256-" + Base64.getEncoder().encodeToString(Hashes.sha256(text)) + "'");
+        } catch (IOException e) {
             throw new IllegalStateException("Cannot read " + resource, e);
         }
     }

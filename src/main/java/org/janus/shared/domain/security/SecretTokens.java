@@ -1,8 +1,5 @@
 package org.janus.shared.domain.security;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 
@@ -32,11 +29,6 @@ public final class SecretTokens {
      * @return the SHA-256 of the token, in base64url
      */
     public static String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return BASE64_URL.encodeToString(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("Every Java platform has SHA-256", e);
-        }
+        return BASE64_URL.encodeToString(Hashes.sha256(token));
     }
 }
