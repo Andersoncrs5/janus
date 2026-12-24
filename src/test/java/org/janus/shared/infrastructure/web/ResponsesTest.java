@@ -41,6 +41,15 @@ class ResponsesTest {
     }
 
     @Test
+    @DisplayName("sends no body with 204")
+    void sendsNoBodyWithNoContent() {
+        try (Response response = Responses.of(Result.noContent(), "Removed")) {
+            assertThat(response.getStatus()).isEqualTo(204);
+            assertThat(response.hasEntity()).isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("returns a page without the envelope, with converted items")
     void returnsPage() {
         Result<Page<Integer>> page = Result.ok(Page.of(List.of(1, 2), 7, 0, 2));

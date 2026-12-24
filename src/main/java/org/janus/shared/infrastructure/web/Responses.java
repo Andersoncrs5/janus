@@ -25,6 +25,9 @@ public final class Responses {
         if (result.isFailure()) {
             return problem(result.getStatus(), result.getFirstError());
         }
+        if (result.getStatus() == 204) {
+            return Response.noContent().build();
+        }
         R body = result.getData() == null ? null : toBody.apply(result.getData());
         return Response.status(result.getStatus()).entity(ResponseHTTP.ok(body, message)).build();
     }
