@@ -1,0 +1,53 @@
+package org.janus.modules.reliability.adapter.out.persistence;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.reliability.domain.outbox.OutboxEvent;
+import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Delete;
+import org.janus.shared.infrastructure.persistence.query.Insert;
+import org.janus.shared.infrastructure.persistence.query.Select;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.jsonb;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class OutboxRepositoryJdbc implements OutboxRepository {
+
+    private static final String TABLE = "outbox";
+
+    private final JdbcExecutor jdbc;
+
+    @Override
+    public void insert(OutboxEvent event) {
+        jdbc.execute(new Insert(TABLE)
+                .set("id", event.id())
+                .set("type", event.type())
+                .set("subject", event.subject())
+                .set("data", jsonb(event.data()))
+                .set("occurred_at", event.occurredAt())
+                .set("traceparent", event.traceparent())
+                .toSql());
+    }
+
+    @Override
+    public List<OutboxEvent> findOldest(int limit) {
+        return jdbc.list(new Select(TABLE).orderBy("position").limit(limit).toSql(), rs -> new OutboxEvent(
+                rs.getObject("id", UUID.class),
+                rs.getString("type"),
+                rs.getString("subject"),
+                rs.getString("data"),
+                rs.getObject("occurred_at", OffsetDateTime.class),
+                rs.getString("traceparent")));
+    }
+
+    @Override
+    public void delete(List<UUID> ids) {
+        jdbc.execute(new Delete(TABLE).whereIn("id", ids).toSql());
+    }
+}

@@ -60,6 +60,10 @@ janus:
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
 
+  events:
+    # Whether other systems are told, through Kafka, about what happens here
+    enabled: ${EVENTS_ENABLED:false}
+
   housekeeping:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
@@ -579,6 +583,8 @@ janus:
       cors:
         origins: ${FRONT_URL:http://localhost:3000}
   janus:
+    events:
+      enabled: ${EVENTS_ENABLED:true}
     bootstrap:
       master:
         password: MasterPassword123!
@@ -605,6 +611,8 @@ janus:
     flyway:
       migrate-at-start: true
   janus:
+    events:
+      enabled: true
     bootstrap:
       master:
         password: MasterPassword123!
