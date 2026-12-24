@@ -54,6 +54,9 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("sessions", "sessions", "user_agent", HALF_A_YEAR,
                         "user_id, user_agent, expires_at, created_at, authenticated_at, authentication_methods",
                         USER + ", mark, at, before, before, '{PASSWORD}'"),
+                argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
+                        "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
+                        USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
                 argumentSet("login attempts", "login_attempts", "user_agent", HALF_A_YEAR,
                         "email_attempted, user_agent, success, failure_reason, created_at",
                         "'someone@example.org', mark, false, 'test', at"));

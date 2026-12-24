@@ -87,7 +87,8 @@ a deployment:
   (`KEEP_AUDIT_LOG_FOR`) and never have passwords, tokens, names or e-mails. The [guide](AUDIT.md) says what to keep
   somewhere else, and what to do when there is a problem.
 - **Old records:** every night the application deletes the expired tokens, challenges and answers to repeated requests. The
-  sessions and login attempts, which say who logged in, when and from where, go 185 days later (`KEEP_ACCESS_RECORDS_FOR`).
+  sessions, API keys and login attempts, which say who got in, when and from where, go 185 days later
+  (`KEEP_ACCESS_RECORDS_FOR`).
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
   framed, run, guessed to be something else or, under `/v1`, kept in a cache.
 - **Large requests:** a body has at most 1 MB.

@@ -2,13 +2,17 @@ package org.janus.modules.apikey.adapter.out.persistence;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,7 +24,10 @@ import java.util.UUID;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository {
+public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository, HasOldRows {
+
+    @Inject
+    HousekeepingProperties housekeeping;
 
     @Override
     public Page<ApiKeyEntity> findAll(ApiKeyFilterDTO filter) {
@@ -60,6 +67,11 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> im
     @Override
     public long countActive(UUID userId, OffsetDateTime now) {
         return count(select().where("user_id", userId).and("expires_at > ?", now));
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(getTableName(), "expires_at", housekeeping.keepAccessRecordsFor());
     }
 
     @Override
