@@ -7,7 +7,6 @@ import org.janus.modules.authentication.adapter.out.persistence.RefreshTokenRepo
 import org.janus.modules.authentication.adapter.out.persistence.SessionRepositoryJdbc;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
@@ -126,50 +125,6 @@ public class BaseTest {
         assertThat(result.getRoleId()).isEqualTo(roleHTTTP.getId());
 
         return result;
-    }
-
-    protected LoginAttemptEntity createSampleLoginAttempt(UUID userId, String email) {
-        LoginAttemptEntity loginAttempt = new LoginAttemptEntity();
-
-        loginAttempt.setUserId(userId);
-        loginAttempt.setEmailAttempted(email);
-        loginAttempt.setIpAddress("192.168.1.1");
-        loginAttempt.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-        loginAttempt.setSuccess(false);
-        loginAttempt.setFailureReason("any");
-
-        return loginAttempt;
-    }
-
-    protected LoginAttemptEntity createSampleLoginAttempt(
-            UUID userId,
-            String email,
-            Boolean success
-    ) {
-        LoginAttemptEntity loginAttempt = new LoginAttemptEntity();
-
-        loginAttempt.setUserId(userId);
-        loginAttempt.setEmailAttempted(email);
-        loginAttempt.setIpAddress("192.168.1.1");
-        loginAttempt.setUserAgent(
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-        );
-        loginAttempt.setSuccess(success);
-        loginAttempt.setFailureReason(
-                Boolean.TRUE.equals(success)
-                        ? null
-                        : "INVALID_CREDENTIALS"
-        );
-
-        return loginAttempt;
-    }
-
-    protected LoginAttemptEntity initLoginAttempt(UUID userId, String email) {
-        return createSampleLoginAttempt(userId, email);
-    }
-
-    protected LoginAttemptEntity initLoginAttempt(UUID userId, String email, Boolean success) {
-        return createSampleLoginAttempt(userId, email, success);
     }
 
     protected TokenResponse loginMasterHTTP() {

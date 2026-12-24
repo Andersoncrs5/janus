@@ -43,10 +43,15 @@ a deployment:
   session is still open, so a logout or the end of an account works at once.
 - **Authorization:** every endpoint declares who may use it and is closed otherwise. The permissions are read from the
   database on each request, so changes to roles and permissions work at once.
-- **Login-attempt tracking:** failed and successful login attempts are recorded. The current login use case checks a
-  threshold of three failed attempts within a 15-minute window for the supplied IP address and user account. This is not
-  a substitute for edge-level rate limiting, and its behavior must be validated under concurrency and database failures.
-- **Refresh tokens:** only their SHA-256 is stored.
+- **Guessing passwords:** five mistakes with an account make the next attempt wait 30 seconds, and each one after it
+  twice as long, up to 15 minutes. Twenty mistakes from one address in 15 minutes block it until the end of that time; an
+  IPv6 address counts as its /64 network. An attempt counts before it is made, so many at the same time do not get
+  through. Accounts that do not exist behave the same way and take the same time, so the answers do not tell who has an
+  account. The numbers are in `janus.security.login`. Somebody can keep an account waiting on purpose, but that does not
+  touch the sessions that are open.
+- **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
+  days without use.
+- **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
 - **Idempotency:** a request that changes something carries an `Idempotency-Key`. It runs once, and its repetitions get
   the first answer, which is kept encrypted for a day.
 
@@ -74,7 +79,6 @@ with credentialed requests.
   privilege.
 - Avoid returning parser, database, or internal exception details to clients. Keep detailed diagnostics in
   access-controlled logs with secrets and personal data redacted.
-- Confirm that changes to a user's roles and permissions are handled correctly while JWTs remain valid.
 
 ### 3. Protect audit and login telemetry
 
@@ -88,9 +92,7 @@ Before release, include automated tests for at least:
 
 - Missing, malformed, expired, incorrectly signed, and wrong-issuer JWTs.
 - Authentication and authorization failures, including cross-user access and privilege escalation.
-- Brute-force protection, spoofed forwarding headers, concurrent login attempts, and database failure behavior.
-- Refresh-token digest lookup, expiry, rotation, replay, and revocation.
-- Logout and permission changes while previously issued access tokens remain unexpired.
+- Spoofed forwarding headers and database failure behavior.
 - Idempotency-key reuse and concurrent duplicate requests.
 
 Run dependency and secret scanning in CI, keep Quarkus and dependencies patched, review security advisories, and avoid

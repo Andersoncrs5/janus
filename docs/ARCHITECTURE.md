@@ -136,13 +136,13 @@ repository SQL for the exact columns and constraints.
 
 Contains state and use cases related to authentication lifecycle management:
 
-- Sessions and session revocation.
-- Refresh-token records and revocation.
-- Successful and failed login-attempt tracking.
-- Queries used to detect repeated failed login attempts.
+- Sessions of a user on several devices, and how they end.
+- Refresh tokens, which work once each.
+- The record of every login, good or bad.
+- Limits for who guesses passwords.
 
-The login use case currently checks the number of failed attempts within a time window before validating credentials.
-The implementation defines a threshold of three failures and a 15-minute lockout window for the relevant user/IP checks.
+A session is what a login gives. Access tokens name it and stop working when it ends, and refresh tokens renew it. A
+refresh token that comes back after it was used is in somebody else's hands, so it ends the session.
 
 ### 4.4 Reliability
 
@@ -221,42 +221,34 @@ The following sequence summarizes the login path implemented by the identity mod
 sequenceDiagram
     participant C as Client
     participant R as AuthController
-    participant L as LoginUserCase
-    participant I as Identity Repositories
-    participant A as Authentication Use Cases
-    participant Z as Authorization Use Cases
-    participant T as Token Signer
-    participant DB as PostgreSQL
+    participant L as LoginUseCase
+    participant T as Throttle
+    participant I as Identity
+    participant S as OpenSessionUseCase
+    participant Z as Authorization
+    participant K as Keys
     C ->> R: POST /v1/auth/login
-    R ->> L: execute(credentials, IP, user-agent)
-    L ->> A: Count recent failed attempts
-    A ->> DB: Query login attempts
-    DB -->> A: Counts
-    A -->> L: Attempt counts
-    L ->> I: Find user and credentials
-    I ->> DB: Read user and credential records
-    DB -->> I: User and credential data
-    I -->> L: User and credential data
-    L ->> L: Verify password hash
-    L ->> A: Record successful login attempt
-    L ->> Z: Resolve role names and permission slugs
-    Z ->> DB: Query role/permission assignments
-    DB -->> Z: Role and permission data
-    Z -->> L: Roles and permissions
-    L ->> T: Generate signed access token
-    T -->> L: JWT
-    L ->> A: Revoke old sessions and refresh tokens
-    L ->> A: Create session and refresh token
-    A ->> DB: Persist authentication state
-    DB -->> A: Persisted records
-    A -->> L: Session and refresh-token data
-    L -->> R: Token response
-    R -->> C: HTTP response
+    R ->> L: e-mail, password, address, user agent
+    L ->> T: Count the attempt for the address and the account
+    alt too many mistakes
+        T -->> L: How long to wait
+        L -->> C: 429 with Retry-After
+    end
+    L ->> I: Find the user and verify the password
+    alt wrong password or no such user
+        L -->> C: 401, the same answer in the same time
+    end
+    L ->> T: Forget the mistakes of the account
+    L ->> S: Open a session
+    S ->> Z: Roles and permissions of the user
+    S ->> K: Sign the access token
+    S -->> L: Access token and refresh token
+    L -->> R: Result
+    R -->> C: 200
 ```
 
-This is a conceptual view of the current login implementation; exact repository calls and transaction boundaries are
-defined in the code. Failed attempts follow error paths that record the attempt and return an appropriate failure
-result.
+Whatever the outcome is, the use case records the attempt. The login is not one transaction, because a refused one must
+not undo what it counted and recorded.
 
 The `keys` module signs the access token with a key that it manages. The token names the user, the session, the roles and
 the permission slugs. Janus itself reads the permissions in force on each request; those in the token are for services

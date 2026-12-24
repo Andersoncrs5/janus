@@ -4,138 +4,61 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.support.BaseTest;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
-public class LoginAttemptRepositoryJdbcTest extends BaseTest {
-    @Nested
-    class Insert {
+@DisplayName("LoginAttemptRepositoryJdbc")
+class LoginAttemptRepositoryJdbcTest extends BaseTest {
 
-        @Test
-        void shouldInsertSuccessfulLoginAttempt() {
-            UserEntity user = initUser();
-            LoginAttemptEntity attempt = createSampleLoginAttempt(user.getId(), user.getEmail(), true);
-            attempt.setFailureReason(null);
-            LoginAttemptEntity saved = loginAttemptRepository.insert(attempt);
-            assertThat(saved.getSuccess()).isTrue();
-            assertThat(saved.getFailureReason()).isNull();
-        }
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "true, null",
+            "false, invalid_credentials",
+    })
+    @DisplayName("stores who tried to log in, from where and how it ended")
+    void inserts(boolean success, String failure) {
+        UserEntity user = initUser();
+        LoginAttemptEntity attempt = LoginAttemptEntity.builder()
+                .userId(user.getId())
+                .emailAttempted(user.getEmail())
+                .ipAddress("10.0.0.7")
+                .userAgent("JUnit")
+                .success(success)
+                .failureReason(failure)
+                .build();
 
-        @Test
-        void shouldInsertFailedLoginAttemptWithFailureReason() {
-            UserEntity user = initUser();
-            LoginAttemptEntity attempt = createSampleLoginAttempt(user.getId(), user.getEmail(), false);
-            attempt.setFailureReason("INVALID_CREDENTIALS");
-            LoginAttemptEntity saved = loginAttemptRepository.insert(attempt);
-            assertThat(saved.getSuccess()).isFalse();
-            assertThat(saved.getFailureReason()).isEqualTo("INVALID_CREDENTIALS");
-        }
+        UUID id = loginAttemptRepository.insert(attempt).getId();
+
+        assertThat(loginAttemptRepository.findById(id)).get()
+                .returns(user.getId(), LoginAttemptEntity::getUserId)
+                .returns(user.getEmail(), LoginAttemptEntity::getEmailAttempted)
+                .returns("10.0.0.7", LoginAttemptEntity::getIpAddress)
+                .returns("JUnit", LoginAttemptEntity::getUserAgent)
+                .returns(success, LoginAttemptEntity::getSuccess)
+                .returns(failure, LoginAttemptEntity::getFailureReason);
     }
 
-    @Nested
-    class CountFailedAttemptsByUserId {
-        @Test
-        void shouldCountOnlyFailedAttemptsForUser() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), true);
-            UserEntity otherUser = initUser();
-            insertAttempt(otherUser.getId(), otherUser.getEmail(), false);
-            long count = loginAttemptRepository.countFailedAttemptsByUserId(user.getId(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isEqualTo(2);
-        }
+    @Test
+    @DisplayName("stores an attempt with an e-mail that nobody has, from an unknown place")
+    void unknownUser() {
+        LoginAttemptEntity attempt = LoginAttemptEntity.builder()
+                .emailAttempted("nobody@example.com")
+                .success(false)
+                .failureReason("invalid_credentials")
+                .build();
 
-        @Test
-        void shouldReturnZeroWhenUserHasNoFailedAttempts() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), true);
-            long count = loginAttemptRepository.countFailedAttemptsByUserId(user.getId(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
+        UUID id = loginAttemptRepository.insert(attempt).getId();
 
-        @Test
-        void shouldCountOnlyAttemptsAfterSince() {
-            UserEntity user = initUser();
-            LoginAttemptEntity oldAttempt = createSampleLoginAttempt(user.getId(), user.getEmail(), false);
-            oldAttempt.setCreatedAt(OffsetDateTime.now().minusHours(2));
-            loginAttemptRepository.insert(oldAttempt);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            long count = loginAttemptRepository.countFailedAttemptsByUserId(user.getId(), OffsetDateTime.now().minusMinutes(30));
-            assertThat(count).isEqualTo(1);
-        }
-    }
-
-    @Nested
-    class CountFailedAttemptsByIpAddress {
-        @Test
-        void shouldCountFailedAttemptsForIpAddress() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.100");
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.100");
-            insertAttempt(user.getId(), user.getEmail(), true, "192.168.1.100");
-            insertAttempt(user.getId(), user.getEmail(), false, "10.0.0.1");
-            long count = loginAttemptRepository.countFailedAttemptsByIpAddress("192.168.1.100", OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isEqualTo(2);
-        }
-
-        @Test
-        void shouldReturnZeroForBlankIpAddress() {
-            long count = loginAttemptRepository.countFailedAttemptsByIpAddress(" ", OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
-
-        @Test
-        void shouldReturnZeroForNullIpAddress() {
-            long count = loginAttemptRepository.countFailedAttemptsByIpAddress(null, OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
-    }
-
-    @Nested
-    class CountFailedAttemptsByEmail {
-        @Test
-        void shouldCountFailedAttemptsIgnoringEmailCase() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail().toLowerCase(), false);
-            long count = loginAttemptRepository.countFailedAttemptsByEmail(user.getEmail().toUpperCase(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isEqualTo(1);
-        }
-
-        @Test
-        void shouldReturnZeroWhenEmailHasNoFailedAttempts() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), true);
-            long count = loginAttemptRepository.countFailedAttemptsByEmail(user.getEmail(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
-
-        @Test
-        void shouldReturnZeroForBlankEmail() {
-            long count = loginAttemptRepository.countFailedAttemptsByEmail(" ", OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
-
-        @Test
-        void shouldReturnZeroForNullEmail() {
-            long count = loginAttemptRepository.countFailedAttemptsByEmail(null, OffsetDateTime.now().minusMinutes(5));
-            assertThat(count).isZero();
-        }
-    }
-
-    private LoginAttemptEntity insertAttempt(UUID userId, String email, boolean success) {
-        return insertAttempt(userId, email, success, "192.168.1.1");
-    }
-
-    private LoginAttemptEntity insertAttempt(UUID userId, String email, boolean success, String ipAddress) {
-        LoginAttemptEntity attempt = createSampleLoginAttempt(userId, email, success);
-        attempt.setIpAddress(ipAddress);
-        return loginAttemptRepository.insert(attempt);
+        assertThat(loginAttemptRepository.findById(id)).get()
+                .returns(null, LoginAttemptEntity::getUserId)
+                .returns(null, LoginAttemptEntity::getIpAddress)
+                .returns(null, LoginAttemptEntity::getUserAgent);
     }
 }

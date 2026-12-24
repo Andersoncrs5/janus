@@ -5,40 +5,15 @@ import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
-import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
 public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttemptEntity> implements LoginAttemptRepository {
-
-    @Override
-    public long countFailedAttemptsByUserId(UUID userId, OffsetDateTime since) {
-        return count(failuresSince(since).where("user_id", userId));
-    }
-
-    @Override
-    public long countFailedAttemptsByIpAddress(String ipAddress, OffsetDateTime since) {
-        return isBlank(ipAddress) ? 0 : count(failuresSince(since).where("ip_address", ipAddress));
-    }
-
-    @Override
-    public long countFailedAttemptsByEmail(String email, OffsetDateTime since) {
-        return isBlank(email) ? 0 : count(failuresSince(since).whereIgnoreCase("email_attempted", email));
-    }
-
-    private Select failuresSince(OffsetDateTime since) {
-        return select().where("success", false).filterFrom("created_at", since);
-    }
-
-    private static boolean isBlank(String text) {
-        return text == null || text.isBlank();
-    }
 
     @Override
     protected String getTableName() {

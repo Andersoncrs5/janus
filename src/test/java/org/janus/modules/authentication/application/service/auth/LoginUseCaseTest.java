@@ -2,23 +2,21 @@ package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
-import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByIpUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByUserIdUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
-import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
+import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
+import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
@@ -26,16 +24,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -45,117 +45,111 @@ import static org.mockito.Mockito.when;
 class LoginUseCaseTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
-    private static final LoginUserDTO DTO = new LoginUserDTO("user@janus.org", "the password");
-    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(DTO.email()).build();
+    private static final String EMAIL = "user@janus.org";
+    private static final LoginUserDTO DTO = new LoginUserDTO(" User@Janus.org ", "the password");
+    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
+
+    @Mock
+    LoginLimits limits;
 
     @Mock
     IFindUserByEmailUseCase findUserByEmail;
 
     @Mock
-    IFindUserCredentialsByUserIdUseCase findCredentials;
-
-    @Mock
-    PasswordEncoderPort passwordEncoder;
-
-    @Mock
-    ICreateLoginAttemptUseCase createLoginAttempt;
-
-    @Mock
-    ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;
-
-    @Mock
-    ICountFailedLoginAttemptsByIpUseCase countFailedAttemptsByIp;
+    IVerifyPasswordUseCase verifyPassword;
 
     @Mock
     IOpenSessionUseCase openSession;
+
+    @Mock
+    LoginAttemptRepository attempts;
 
     @InjectMocks
     LoginUseCase useCase;
 
     @Captor
-    ArgumentCaptor<CreateLoginAttemptDTO> attempt;
+    ArgumentCaptor<LoginAttemptEntity> attempt;
 
     @BeforeEach
     void setUp() {
-        lenient().when(countFailedAttemptsByIp.execute(eq("10.0.0.7"), any())).thenReturn(Result.ok(0L));
-        lenient().when(countFailedAttemptsByUserId.execute(eq(USER.getId()), any())).thenReturn(Result.ok(0L));
-        lenient().when(findUserByEmail.execute(DTO.email())).thenReturn(Result.ok(USER));
-        lenient().when(findCredentials.execute(USER.getId()))
-                .thenReturn(Result.ok(UserCredentialsEntity.builder().passwordHash("hash").build()));
-        lenient().when(createLoginAttempt.execute(any(), any())).thenReturn(Result.created(new LoginAttemptEntity()));
+        lenient().when(limits.attempt(EMAIL, CLIENT)).thenReturn(Optional.empty());
+        lenient().when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(USER));
     }
 
     private void assertRecorded(UUID userId, String failure) {
-        verify(createLoginAttempt).execute(attempt.capture(), eq(userId));
-        assertThat(attempt.getValue()).isEqualTo(
-                new CreateLoginAttemptDTO("user@janus.org", "10.0.0.7", "JUnit", failure == null, failure));
+        verify(attempts).insert(attempt.capture());
+        assertThat(attempt.getValue())
+                .returns(userId, LoginAttemptEntity::getUserId)
+                .returns(EMAIL, LoginAttemptEntity::getEmailAttempted)
+                .returns("10.0.0.7", LoginAttemptEntity::getIpAddress)
+                .returns("JUnit", LoginAttemptEntity::getUserAgent)
+                .returns(failure == null, LoginAttemptEntity::getSuccess)
+                .returns(failure, LoginAttemptEntity::getFailureReason);
     }
 
     @Test
-    @DisplayName("records the attempt and then opens a session")
+    @DisplayName("opens a session for who knows the password")
     void logsIn() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
-        when(passwordEncoder.matches("the password", "hash")).thenReturn(true);
+        when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
         when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok(tokens));
 
-        Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(tokens);
 
-        assertThat(result.getData()).isSameAs(tokens);
         assertRecorded(USER.getId(), null);
-        InOrder order = inOrder(createLoginAttempt, openSession);
-        order.verify(createLoginAttempt).execute(any(), any());
+        InOrder order = inOrder(limits, verifyPassword, openSession, attempts);
+        order.verify(limits).attempt(EMAIL, CLIENT);
+        order.verify(verifyPassword).execute(any(), any());
+        order.verify(limits).succeeded(EMAIL, CLIENT);
         order.verify(openSession).execute(USER, CLIENT);
+        order.verify(attempts).insert(any());
     }
 
-    @Test
-    @DisplayName("gives the same answer for an unknown e-mail, a missing password and a wrong one")
-    void invalidCredentials() {
-        when(passwordEncoder.matches(any(), any())).thenReturn(false);
-        Result<TokenResponse> wrongPassword = useCase.execute(DTO, CLIENT);
-        when(findCredentials.execute(USER.getId())).thenReturn(Result.notFound("none"));
-        Result<TokenResponse> withoutPassword = useCase.execute(DTO, CLIENT);
-        when(findUserByEmail.execute(DTO.email())).thenReturn(Result.notFound("none"));
-        Result<TokenResponse> unknownEmail = useCase.execute(DTO, CLIENT);
+    static Stream<Arguments> strangers() {
+        return Stream.of(
+                argumentSet("wrong password", Result.ok(USER), USER.getId()),
+                argumentSet("unknown e-mail", Result.notFound("none"), null));
+    }
 
-        assertThat(List.of(wrongPassword, withoutPassword, unknownEmail)).allSatisfy(result -> {
-            assertThat(result.getStatus()).isEqualTo(401);
-            assertThat(result.getFirstError()).isEqualTo("Invalid credentials");
-        });
-        verify(createLoginAttempt, times(3)).execute(attempt.capture(), any());
-        assertThat(attempt.getAllValues()).extracting(CreateLoginAttemptDTO::failureReason)
-                .containsExactly("INVALID_PASSWORD", "CREDENTIALS_NOT_FOUND", "USER_NOT_FOUND");
+    @ParameterizedTest
+    @MethodSource("strangers")
+    @DisplayName("gives the same answer for a wrong password and for an unknown e-mail")
+    void invalidCredentials(Result<UserEntity> user, UUID userId) {
+        when(findUserByEmail.execute(EMAIL)).thenReturn(user);
+        when(verifyPassword.execute(userId, "the password")).thenReturn(false);
+
+        assertThat(useCase.execute(DTO, CLIENT))
+                .returns(401, Result::getStatus)
+                .returns("invalid_credentials", Result::getCode)
+                .returns("Invalid credentials", Result::getFirstError);
+
+        assertRecorded(userId, "invalid_credentials");
+        verify(limits, never()).succeeded(any(), any());
         verifyNoInteractions(openSession);
     }
 
     @Test
-    @DisplayName("blocks an address with too many failures before it looks at the user")
-    void blocksAddress() {
-        when(countFailedAttemptsByIp.execute(eq("10.0.0.7"), any())).thenReturn(Result.ok(3L));
+    @DisplayName("does not even look at the password after too many mistakes")
+    void blocked() {
+        when(limits.attempt(EMAIL, CLIENT)).thenReturn(Optional.of(Duration.ofSeconds(30)));
 
-        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(429);
-        assertRecorded(null, "IP_TEMPORARILY_BLOCKED");
-        verifyNoInteractions(findUserByEmail, passwordEncoder, openSession);
+        assertThat(useCase.execute(DTO, CLIENT))
+                .returns(429, Result::getStatus)
+                .returns("too_many_attempts", Result::getCode)
+                .returns(Duration.ofSeconds(30), Result::getRetryAfter);
+
+        assertRecorded(null, "too_many_attempts");
+        verifyNoInteractions(findUserByEmail, verifyPassword, openSession);
     }
 
     @Test
-    @DisplayName("locks an account with too many failures before it looks at the password")
-    void locksAccount() {
-        when(countFailedAttemptsByUserId.execute(eq(USER.getId()), any())).thenReturn(Result.ok(3L));
+    @DisplayName("records why somebody with the right password did not get in")
+    void refusedSession() {
+        when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
+        when(openSession.execute(USER, CLIENT))
+                .thenReturn(Result.<TokenResponse>forbidden("not active").withCode("account_not_active"));
 
-        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(423);
-        assertRecorded(USER.getId(), "USER_TEMPORARILY_LOCKED");
-        verifyNoInteractions(passwordEncoder, openSession);
-    }
-
-    @Test
-    @DisplayName("lets nobody in when the attempt cannot be recorded")
-    void withoutRecord() {
-        when(passwordEncoder.matches(any(), any())).thenReturn(true);
-        when(createLoginAttempt.execute(any(), any())).thenReturn(Result.badRequest("Invalid address"));
-
-        assertThatThrownBy(() -> useCase.execute(DTO, CLIENT))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Invalid address");
-        verifyNoInteractions(openSession);
+        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(403);
+        assertRecorded(USER.getId(), "account_not_active");
     }
 }

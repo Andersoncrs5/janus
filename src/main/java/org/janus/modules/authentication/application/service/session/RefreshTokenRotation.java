@@ -48,6 +48,7 @@ public class RefreshTokenRotation {
     }
 
     private static Result<TokenResponse> refused() {
-        return Result.unauthorized("The refresh token is invalid or has expired");
+        return Result.<TokenResponse>unauthorized("The refresh token is invalid or has expired")
+                .withCode("invalid_refresh_token");
     }
 }

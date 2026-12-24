@@ -177,6 +177,7 @@ class RefreshTokenTest extends BaseTest {
                 .when().post("/v1/auth/logout-all").then().statusCode(200);
 
         refresh(login.refreshToken()).statusCode(401)
+                .body("code", equalTo("invalid_refresh_token"))
                 .body("detail", equalTo("The refresh token is invalid or has expired"));
     }
 

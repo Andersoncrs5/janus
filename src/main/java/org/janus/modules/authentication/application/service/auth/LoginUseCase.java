@@ -4,87 +4,64 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByIpUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByUserIdUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
-import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
+import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
+import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.domain.security.PasswordEncoderPort;
-import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
-import java.time.OffsetDateTime;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 public class LoginUseCase implements ILoginUseCase {
 
-    private static final int MAX_FAILED_ATTEMPTS = 3;
-    private static final int LOCKOUT_MINUTES = 15;
-
+    private final LoginLimits limits;
     private final IFindUserByEmailUseCase findUserByEmail;
-    private final IFindUserCredentialsByUserIdUseCase findCredentials;
-    private final PasswordEncoderPort passwordEncoder;
-    private final ICreateLoginAttemptUseCase createLoginAttempt;
-    private final ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;
-    private final ICountFailedLoginAttemptsByIpUseCase countFailedAttemptsByIp;
+    private final IVerifyPasswordUseCase verifyPassword;
     private final IOpenSessionUseCase openSession;
-
-    @Override
-    @ResultTransaction
-    public Result<TokenResponse> execute(LoginUserDTO dto, ClientInfo client) {
-        OffsetDateTime windowStart = OffsetDateTime.now().minusMinutes(LOCKOUT_MINUTES);
-
-        if (countFailedAttemptsByIp.execute(client.ipAddress(), windowStart).getData() >= MAX_FAILED_ATTEMPTS) {
-            record(dto, null, client, "IP_TEMPORARILY_BLOCKED");
-            return Result.failure("Too many failed attempts from this address. Try again later", 429);
-        }
-
-        UserEntity user = findUserByEmail.execute(dto.email()).getData();
-        if (user == null) {
-            record(dto, null, client, "USER_NOT_FOUND");
-            return invalidCredentials();
-        }
-
-        if (countFailedAttemptsByUserId.execute(user.getId(), windowStart).getData() >= MAX_FAILED_ATTEMPTS) {
-            record(dto, user.getId(), client, "USER_TEMPORARILY_LOCKED");
-            return Result.failure("Account temporarily locked. Try again later", 423);
-        }
-
-        UserCredentialsEntity credentials = findCredentials.execute(user.getId()).getData();
-        if (credentials == null) {
-            record(dto, user.getId(), client, "CREDENTIALS_NOT_FOUND");
-            return invalidCredentials();
-        }
-        if (!passwordEncoder.matches(dto.password(), credentials.getPasswordHash())) {
-            record(dto, user.getId(), client, "INVALID_PASSWORD");
-            return invalidCredentials();
-        }
-
-        record(dto, user.getId(), client, null);
-        return openSession.execute(user, client);
-    }
-
-    private static Result<TokenResponse> invalidCredentials() {
-        return Result.unauthorized("Invalid credentials");
-    }
+    private final LoginAttemptRepository attempts;
 
     /**
-     * @param failure why the attempt failed, {@code null} when it succeeded
+     * It is not one transaction, because a failure must not undo the record of the attempt.
      */
-    private void record(LoginUserDTO dto, UUID userId, ClientInfo client, String failure) {
-        Result<LoginAttemptEntity> attempt = createLoginAttempt.execute(new CreateLoginAttemptDTO(
-                dto.email(), client.ipAddress(), client.userAgent(), failure == null, failure), userId);
-        if (attempt.isFailure()) {
-            throw new IllegalStateException("Could not record the login attempt: " + attempt.getFirstError());
+    @Override
+    public Result<TokenResponse> execute(LoginUserDTO dto, ClientInfo client) {
+        String email = dto.email().strip().toLowerCase(Locale.ROOT);
+        Optional<Duration> wait = limits.attempt(email, client);
+        if (wait.isPresent()) {
+            return record(email, null, client, Result.<TokenResponse>tooManyRequests(
+                    "Too many failed attempts. Try again later", wait.get()).withCode("too_many_attempts"));
         }
+
+        UserEntity user = findUserByEmail.execute(email).getData();
+        UUID userId = user == null ? null : user.getId();
+        if (!verifyPassword.execute(userId, dto.password())) {
+            return record(email, userId, client,
+                    Result.<TokenResponse>unauthorized("Invalid credentials").withCode("invalid_credentials"));
+        }
+
+        limits.succeeded(email, client);
+        return record(email, userId, client, openSession.execute(user, client));
+    }
+
+    private Result<TokenResponse> record(
+            String email, UUID userId, ClientInfo client, Result<TokenResponse> result) {
+        attempts.insert(LoginAttemptEntity.builder()
+                .userId(userId)
+                .emailAttempted(email)
+                .ipAddress(client.ipAddress())
+                .userAgent(client.userAgent())
+                .success(result.isSuccess())
+                .failureReason(result.getCode())
+                .build());
+        return result;
     }
 }

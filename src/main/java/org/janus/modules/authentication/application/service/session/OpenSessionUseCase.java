@@ -28,7 +28,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
     @ResultTransaction
     public Result<TokenResponse> execute(UserEntity user, ClientInfo client) {
         if (!user.getIsActive()) {
-            return Result.forbidden("This account is not active");
+            return Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         SessionEntity session = sessions.insert(SessionEntity.builder()
