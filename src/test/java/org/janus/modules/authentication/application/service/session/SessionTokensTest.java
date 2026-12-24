@@ -81,7 +81,7 @@ class SessionTokensTest {
 
     @BeforeEach
     void setUp() {
-        when(resolveAccess.execute(any())).thenReturn(new SessionAccess(ACCESS, false));
+        when(resolveAccess.execute(eq(USER.getId()), any())).thenReturn(new SessionAccess(ACCESS, false));
         when(accessTokens.issue(eq(USER), any(), eq(ACCESS)))
                 .thenReturn(new SignedToken("signed", "id", NOW.plusMinutes(15)));
         lenient().when(refreshTokens.insert(any())).then(returnsFirstArg());

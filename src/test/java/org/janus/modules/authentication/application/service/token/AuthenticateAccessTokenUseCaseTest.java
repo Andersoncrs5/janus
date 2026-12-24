@@ -78,8 +78,9 @@ class AuthenticateAccessTokenUseCaseTest {
                 .authentication(new Authentication(LOGIN, Set.of(AuthenticationMethod.PASSWORD)))
                 .build();
         when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(session));
-        when(resolveAccess.execute(session)).thenReturn(new SessionAccess(new UserAccess(Set.of("support"), List.of(
-                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))), true));
+        UserAccess access = new UserAccess(Set.of("support"), List.of(
+                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null)));
+        when(resolveAccess.execute(USER, session.getAuthentication())).thenReturn(new SessionAccess(access, true));
 
         assertThat(useCase.execute("token")).contains(Caller.builder()
                 .type(Caller.Type.SESSION)

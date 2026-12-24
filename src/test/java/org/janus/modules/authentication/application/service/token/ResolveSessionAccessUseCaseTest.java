@@ -1,7 +1,6 @@
 package org.janus.modules.authentication.application.service.token;
 
 import org.janus.modules.authentication.application.dto.session.SessionAccess;
-import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
@@ -48,10 +47,7 @@ class ResolveSessionAccessUseCaseTest {
                 MfaProperties.class, Map.of("janus.security.mfa.required-roles", "admin,master")));
         when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of(rolesOfTheUser), List.of(
                 new Grant(rolesOfTheUser[0], "users:read", PermissionEffectEnum.ALLOW, null))));
-        return useCase.execute(SessionEntity.builder()
-                .userId(USER)
-                .authentication(new Authentication(OffsetDateTime.now(), methods))
-                .build());
+        return useCase.execute(USER, new Authentication(OffsetDateTime.now(), methods));
     }
 
     static Stream<Arguments> complete() {
@@ -84,10 +80,7 @@ class ResolveSessionAccessUseCaseTest {
         SessionAccess access = new ResolveSessionAccessUseCase(
                 resolveUserAccess, ConfigMappings.of(
                         MfaProperties.class, Map.of("janus.security.mfa.required-roles", "")))
-                .execute(SessionEntity.builder()
-                        .userId(USER)
-                        .authentication(new Authentication(OffsetDateTime.now(), PASSWORD))
-                        .build());
+                .execute(USER, new Authentication(OffsetDateTime.now(), PASSWORD));
 
         assertThat(access.secondFactorMissing()).isFalse();
     }

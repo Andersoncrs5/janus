@@ -39,7 +39,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
         UUID userId = UUID.fromString((String) claims.get("sub"));
         UUID sessionId = UUID.fromString((String) claims.get(AccessTokenIssuer.SESSION_ID));
         return sessions.findActive(sessionId, userId, OffsetDateTime.now(clock)).map(session -> {
-            SessionAccess access = resolveAccess.execute(session);
+            SessionAccess access = resolveAccess.execute(userId, session.getAuthentication());
             return Caller.builder()
                     .type(Caller.Type.SESSION)
                     .credentialId(sessionId)

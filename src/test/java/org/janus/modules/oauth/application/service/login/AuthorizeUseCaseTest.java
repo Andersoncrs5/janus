@@ -138,7 +138,7 @@ class AuthorizeUseCaseTest {
     private void allowed(String... permissions) {
         List<Grant> grants = Stream.of(permissions)
                 .map(slug -> new Grant("support", slug, PermissionEffectEnum.ALLOW, null)).toList();
-        when(resolveAccess.execute(SESSION.session()))
+        when(resolveAccess.execute(ANA.getId(), SESSION.session().getAuthentication()))
                 .thenReturn(new SessionAccess(new UserAccess(Set.of("support"), grants), false));
     }
 

@@ -168,7 +168,8 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
         Set<String> scopes = new HashSet<>(request.scopes());
         Set<String> permissions = OidcScope.permissionsIn(scopes);
         if (!permissions.isEmpty()) {
-            permissions.removeAll(resolveAccess.execute(opened.session()).access().permissions());
+            permissions.removeAll(resolveAccess
+                    .execute(opened.user().getId(), opened.session().getAuthentication()).access().permissions());
             scopes.removeAll(permissions);
         }
         return scopes;
