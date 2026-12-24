@@ -1,8 +1,7 @@
-package org.janus.modules.reliability.service.inbox;
+package org.janus.modules.reliability.application.service.inbox;
 
-import org.janus.modules.reliability.application.dto.inbox.request.UpdateInboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.UpdateInboxDTO;
 import org.janus.modules.reliability.application.mapper.InboxMapper;
-import org.janus.modules.reliability.application.service.inbox.UpdateInboxUseCase;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;

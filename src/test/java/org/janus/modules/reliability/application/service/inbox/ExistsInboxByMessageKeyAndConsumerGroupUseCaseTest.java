@@ -1,6 +1,5 @@
-package org.janus.modules.reliability.service.inbox;
+package org.janus.modules.reliability.application.service.inbox;
 
-import org.janus.modules.reliability.application.service.inbox.ExistsInboxByMessageKeyAndConsumerGroupUseCase;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.junit.jupiter.api.BeforeEach;

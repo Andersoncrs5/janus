@@ -1,8 +1,8 @@
 package org.janus.modules.reliability.application.mapper;
 
-import org.janus.modules.reliability.application.dto.inbox.request.CreateInboxDTO;
-import org.janus.modules.reliability.application.dto.inbox.response.InboxDTO;
-import org.janus.modules.reliability.application.dto.inbox.request.UpdateInboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.CreateInboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.InboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.UpdateInboxDTO;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;

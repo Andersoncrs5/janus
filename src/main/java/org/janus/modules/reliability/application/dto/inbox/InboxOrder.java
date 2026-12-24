@@ -1,4 +1,4 @@
-package org.janus.modules.reliability.application.dto.inbox.filter;
+package org.janus.modules.reliability.application.dto.inbox;
 
 import lombok.Getter;
 

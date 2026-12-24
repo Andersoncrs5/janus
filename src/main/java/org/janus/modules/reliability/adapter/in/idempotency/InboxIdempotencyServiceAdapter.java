@@ -2,7 +2,7 @@ package org.janus.modules.reliability.adapter.in.idempotency;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.janus.modules.reliability.application.dto.inbox.request.CreateInboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.CreateInboxDTO;
 import org.janus.modules.reliability.port.in.inbox.ICreateInboxUseCase;
 import org.janus.modules.reliability.port.in.inbox.IExistsInboxByMessageKeyAndConsumerGroupUseCase;
 import org.janus.shared.domain.enums.InboxStatusEnum;

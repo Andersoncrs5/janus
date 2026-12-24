@@ -1,4 +1,4 @@
-package org.janus.modules.reliability.adapter.in.web.controller.inbox;
+package org.janus.modules.reliability.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
@@ -6,8 +6,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxFilterDTO;
-import org.janus.modules.reliability.application.dto.inbox.request.UpdateInboxDTO;
+import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
+import org.janus.modules.reliability.application.dto.inbox.UpdateInboxDTO;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.in.inbox.*;
 import org.janus.shared.domain.api.ResponseHTTP;

@@ -2,7 +2,7 @@ package org.janus.modules.reliability.application.service.inbox;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxFilterDTO;
+import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.in.inbox.IFindAllInboxUseCase;
 import org.janus.modules.reliability.port.out.InboxRepository;

@@ -1,4 +1,4 @@
-package org.janus.modules.reliability.application.dto.inbox.response;
+package org.janus.modules.reliability.application.dto.inbox;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

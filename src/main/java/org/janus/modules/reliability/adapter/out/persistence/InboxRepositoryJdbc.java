@@ -1,8 +1,8 @@
-package org.janus.modules.reliability.adapter.out.persistence.repository;
+package org.janus.modules.reliability.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxFilterDTO;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxOrder;
+import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
+import org.janus.modules.reliability.application.dto.inbox.InboxOrder;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;

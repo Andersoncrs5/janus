@@ -1,9 +1,9 @@
-package org.janus.modules.reliability.repository;
+package org.janus.modules.reliability.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.help.BaseTest;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxFilterDTO;
-import org.janus.modules.reliability.application.dto.inbox.filter.InboxOrder;
+import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
+import org.janus.modules.reliability.application.dto.inbox.InboxOrder;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.page.Page;
