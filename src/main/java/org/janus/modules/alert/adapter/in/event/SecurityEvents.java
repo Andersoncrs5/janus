@@ -1,0 +1,49 @@
+package org.janus.modules.alert.adapter.in.event;
+
+import jakarta.annotation.Nullable;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.alert.domain.notice.SecurityNotice;
+import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.authentication.domain.event.RefreshTokenReused;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserEvent;
+import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
+import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
+import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
+import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
+import org.janus.modules.passkey.domain.event.PasskeyAdded;
+import org.janus.modules.passkey.domain.event.PasskeyRemoved;
+
+/**
+ * Runs in the transaction of who caused the event, so nobody hears about something that did not happen.
+ */
+@ApplicationScoped
+@RequiredArgsConstructor
+public class SecurityEvents {
+
+    private final ISendNoticeUseCase sendNotice;
+
+    void tell(@Observes UserEvent event) {
+        SecurityNotice notice = noticeOf(event);
+        if (notice != null) {
+            sendNotice.execute(event.userId(), notice);
+        }
+    }
+
+    @Nullable
+    private static SecurityNotice noticeOf(UserEvent event) {
+        return switch (event) {
+            case PasswordChanged _ -> SecurityNotice.PASSWORD_CHANGED;
+            case SecondFactorEnabled _ -> SecurityNotice.SECOND_FACTOR_ENABLED;
+            case SecondFactorDisabled _ -> SecurityNotice.SECOND_FACTOR_DISABLED;
+            case RecoveryCodesRenewed _ -> SecurityNotice.RECOVERY_CODES_RENEWED;
+            case RecoveryCodeUsed _ -> SecurityNotice.RECOVERY_CODE_USED;
+            case PasskeyAdded _ -> SecurityNotice.PASSKEY_ADDED;
+            case PasskeyRemoved _ -> SecurityNotice.PASSKEY_REMOVED;
+            case RefreshTokenReused _ -> SecurityNotice.SESSION_COPIED;
+            default -> null;
+        };
+    }
+}

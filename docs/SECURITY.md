@@ -62,6 +62,8 @@ a deployment:
   With `REQUIRE_VERIFIED_EMAIL=true` nobody logs in before that. An account only gets another e-mail when somebody uses
   the link that goes to the new address, and then the old address hears about it. The e-mails never repeat what somebody
   typed, such as a name: anybody can register the address of somebody else.
+- **Security notices:** who confirmed the e-mail gets a message when the password changes, when a second factor or a passkey
+  comes or goes, when somebody uses a recovery code, and when a session ends because it seems to be copied.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the

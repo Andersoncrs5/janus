@@ -15,6 +15,8 @@ separating web adapters, application use cases, domain entities, and persistence
   permission checks at the application boundary.
 - **Token and login security** — refresh-token revocation/deletion, session and refresh-token domain services, and
   login-attempt tracking.
+- **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
+  database while the mail server is out.
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
 - **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, audit logs, password history, API

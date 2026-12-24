@@ -1,0 +1,82 @@
+package org.janus.modules.alert.adapter.in.event;
+
+import io.quarkus.test.InjectMock;
+import io.quarkus.test.TestTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
+import org.janus.modules.alert.domain.notice.SecurityNotice;
+import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.authentication.domain.event.RefreshTokenReused;
+import org.janus.modules.authentication.domain.event.SessionStarted;
+import org.janus.modules.authorization.domain.event.RoleChanged;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserUpdated;
+import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
+import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
+import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
+import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
+import org.janus.modules.passkey.domain.event.PasskeyAdded;
+import org.janus.modules.passkey.domain.event.PasskeyRemoved;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+
+@QuarkusTest
+@TestTransaction
+@DisplayName("SecurityEvents")
+class SecurityEventsTest {
+
+    private static final UUID USER = UUID.randomUUID();
+    private static final UUID OTHER = UUID.randomUUID();
+
+    @InjectMock
+    ISendNoticeUseCase sendNotice;
+
+    @Inject
+    Event<DomainEvent> events;
+
+    static Stream<Arguments> events() {
+        return Stream.of(
+                arguments(new PasswordChanged(USER), SecurityNotice.PASSWORD_CHANGED),
+                arguments(new SecondFactorEnabled(USER), SecurityNotice.SECOND_FACTOR_ENABLED),
+                arguments(new SecondFactorDisabled(USER), SecurityNotice.SECOND_FACTOR_DISABLED),
+                arguments(new RecoveryCodesRenewed(USER), SecurityNotice.RECOVERY_CODES_RENEWED),
+                arguments(new RecoveryCodeUsed(USER), SecurityNotice.RECOVERY_CODE_USED),
+                arguments(new PasskeyAdded(USER, OTHER), SecurityNotice.PASSKEY_ADDED),
+                arguments(new PasskeyRemoved(USER, OTHER), SecurityNotice.PASSKEY_REMOVED),
+                arguments(new RefreshTokenReused(USER, OTHER), SecurityNotice.SESSION_COPIED));
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("events")
+    @DisplayName("tells the user about what somebody who got into the account would do")
+    void tells(DomainEvent event, SecurityNotice notice) {
+        events.fire(event);
+
+        verify(sendNotice).execute(USER, notice);
+        verifyNoMoreInteractions(sendNotice);
+    }
+
+    @Test
+    @DisplayName("says nothing about what happens every day")
+    void ignores() {
+        events.fire(new SessionStarted(USER, OTHER));
+        events.fire(new UserUpdated(USER));
+        events.fire(new RoleChanged(OTHER, Change.CREATED));
+
+        verifyNoInteractions(sendNotice);
+    }
+}

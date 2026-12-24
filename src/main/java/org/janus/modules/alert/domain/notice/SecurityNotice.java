@@ -1,0 +1,50 @@
+package org.janus.modules.alert.domain.notice;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
+
+/**
+ * What the users get to know about their accounts, because somebody who got into one would do the same.
+ */
+@Getter
+@Accessors(fluent = true)
+@RequiredArgsConstructor
+public enum SecurityNotice {
+    PASSWORD_CHANGED(
+            "Your password changed",
+            "Your account has another password. Every device has to log in again.",
+            "If it was not you, reset your password now, and tell the people who run this service."),
+    SECOND_FACTOR_ENABLED(
+            "Login in two steps is on",
+            "From now on your account asks for a code after the password."),
+    SECOND_FACTOR_DISABLED(
+            "Login in two steps is off",
+            "Your account does not ask for a code after the password anymore."),
+    RECOVERY_CODES_RENEWED(
+            "You have new recovery codes",
+            "Your account has new recovery codes. The ones from before do not work anymore."),
+    RECOVERY_CODE_USED(
+            "One of your recovery codes was used",
+            "Somebody used one of your recovery codes in place of the authenticator app. It does not work again."),
+    PASSKEY_ADDED(
+            "Your account has a new passkey",
+            "Whoever has the new passkey can log in without your password."),
+    PASSKEY_REMOVED(
+            "Your account has a passkey less",
+            "One of your passkeys does not work anymore."),
+    SESSION_COPIED(
+            "One of your devices has to log in again",
+            "The same login was used in two places, so it does not work in either of them anymore. Somebody may have "
+                    + "copied it from your device.",
+            "Look for programs that you do not know on your device, and then choose another password.");
+
+    private final String subject;
+    private final String text;
+    private final String advice;
+
+    SecurityNotice(String subject, String text) {
+        this(subject, text,
+                "If it was not you, choose another password now, and tell the people who run this service.");
+    }
+}
