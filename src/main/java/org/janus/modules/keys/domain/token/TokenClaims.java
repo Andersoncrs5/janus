@@ -22,6 +22,11 @@ public final class TokenClaims {
      */
     public static final String SCOPE = "scope";
 
+    /**
+     * The session of the user in Janus.
+     */
+    public static final String SESSION_ID = "sid";
+
     private TokenClaims() {
     }
 }

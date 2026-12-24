@@ -4,6 +4,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,5 +40,14 @@ class AuthenticationTest {
     void withoutMethods() {
         assertThatThrownBy(() -> new Authentication(OffsetDateTime.now(), Set.of()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("writes in a token when it was and how, with the names of OpenID Connect")
+    void claims() {
+        OffsetDateTime at = OffsetDateTime.parse("2030-01-01T00:00:00Z");
+
+        assertThat(new Authentication(at, Set.of(AuthenticationMethod.PASSWORD)).toClaims()).isEqualTo(Map.of(
+                "auth_time", 1893456000L, "amr", List.of("pwd"), "acr", "urn:janus:acr:1fa"));
     }
 }

@@ -6,6 +6,7 @@ import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -26,6 +27,13 @@ public record Authentication(OffsetDateTime at, Set<AuthenticationMethod> method
 
     public AssuranceLevel level() {
         return isMultiFactor() ? AssuranceLevel.TWO_FACTORS : AssuranceLevel.ONE_FACTOR;
+    }
+
+    /**
+     * @return what a token says about this, with the names of OpenID Connect
+     */
+    public Map<String, Object> toClaims() {
+        return Map.of("auth_time", at.toEpochSecond(), "amr", references(), "acr", level().getReference());
     }
 
     /**

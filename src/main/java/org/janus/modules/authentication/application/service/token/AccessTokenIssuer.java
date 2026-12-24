@@ -6,6 +6,7 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
+import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -23,19 +24,14 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AccessTokenIssuer {
 
-    static final String SESSION_ID = "sid";
-
     private final ITokenSigner tokenSigner;
     private final TokenProperties properties;
 
     public SignedToken issue(UserEntity user, SessionEntity session, UserAccess access) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("sub", user.getId().toString());
-        claims.put("aud", properties.audience());
-        claims.put(SESSION_ID, session.getId().toString());
-        claims.put("auth_time", session.getAuthentication().at().toEpochSecond());
-        claims.put("amr", session.getAuthentication().references());
-        claims.put("acr", session.getAuthentication().level().getReference());
+        Map<String, Object> claims = new HashMap<>(session.getAuthentication().toClaims());
+        claims.put(TokenClaims.SUBJECT, user.getId().toString());
+        claims.put(TokenClaims.AUDIENCE, properties.audience());
+        claims.put(TokenClaims.SESSION_ID, session.getId().toString());
         claims.put("email", user.getEmail());
         claims.put("nickname", user.getUsername());
         claims.put("groups", sorted(access.roles()));
