@@ -4,206 +4,99 @@ import org.janus.modules.authorization.application.dto.permission.UpdatePermissi
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.janus.support.Violations.violationOf;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("UpdatePermissionUseCase")
 class UpdatePermissionUseCaseTest {
 
-    @Mock
-    private PermissionRepository repository;
+    private static final UUID ID = UUID.randomUUID();
+    private static final UpdatePermissionDTO DTO = new UpdatePermissionDTO(
+            "Read all reports", null, null, null, null, null, PermissionRiskLevel.HIGH, false, null, null);
 
     @Mock
-    private PermissionMapper mapper;
+    PermissionRepository repository;
+
+    @Spy
+    PermissionMapper mapper = Mappers.getMapper(PermissionMapper.class);
 
     @InjectMocks
-    private UpdatePermissionUseCase useCase;
+    UpdatePermissionUseCase useCase;
 
-    private UpdatePermissionDTO createSampleDto() {
-        return new UpdatePermissionDTO(
-                "Updated Permission",
-                "users:updated",
-                "Updated description",
-                PermissionModule.IDENTITY,
-                PermissionResource.USER,
-                "update",
-                PermissionRiskLevel.MEDIUM,
-                true,
-                false,
-                "{\"updated\":true}"
-        );
+    private static PermissionEntity permission() {
+        PermissionEntity permission = new PermissionEntity();
+        permission.setId(ID);
+        permission.setName("Read reports");
+        permission.setSlug("reports:read");
+        permission.setRiskLevel(PermissionRiskLevel.LOW);
+        permission.setIsActive(true);
+        return permission;
     }
 
     @Test
-    @DisplayName("Should return bad request when DTO is null")
-    void shouldReturnBadRequestWhenDtoIsNull() {
-        UUID id = UUID.randomUUID();
+    @DisplayName("locks the permission, changes only what was sent and saves it")
+    void changesOnlyWhatWasSent() {
+        PermissionEntity permission = permission();
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(permission));
+        when(repository.save(permission)).thenReturn(permission);
 
-        Result<PermissionEntity> result = useCase.execute(null, id);
+        Result<PermissionEntity> result = useCase.execute(DTO, ID);
 
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission data must be provided");
-        verifyNoInteractions(mapper, repository);
+        assertThat(result.getStatus()).isEqualTo(200);
+        assertThat(result.getData())
+                .returns("Read all reports", PermissionEntity::getName)
+                .returns(PermissionRiskLevel.HIGH, PermissionEntity::getRiskLevel)
+                .returns(false, PermissionEntity::getIsActive)
+                .returns("reports:read", PermissionEntity::getSlug);
+        InOrder order = inOrder(repository);
+        order.verify(repository).findByIdForUpdate(ID);
+        order.verify(repository).save(permission);
     }
 
     @Test
-    @DisplayName("Should return bad request when ID is null")
-    void shouldReturnBadRequestWhenIdIsNull() {
-        UpdatePermissionDTO dto = createSampleDto();
+    @DisplayName("is not found when there is no such permission")
+    void unknownPermission() {
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
-        Result<PermissionEntity> result = useCase.execute(dto, null);
-
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Id should be defined");
-        verifyNoInteractions(mapper, repository);
-    }
-
-    @Test
-    @DisplayName("Should return not found when permission does not exist")
-    void shouldReturnNotFoundWhenPermissionDoesNotExist() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.empty());
-
-        Result<PermissionEntity> result = useCase.execute(dto, id);
-
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission not found");
-        verify(repository, times(1)).findByIdForUpdate(id);
-        verifyNoInteractions(mapper);
+        assertThat(useCase.execute(DTO, ID).getStatus()).isEqualTo(404);
         verify(repository, never()).save(any());
     }
 
-    @Test
-    @DisplayName("Should update permission successfully")
-    void shouldUpdatePermissionSuccessfully() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
+    @ParameterizedTest
+    @ValueSource(strings = {"uk_permissions_slug_active", "uk_permissions_name_active"})
+    @DisplayName("is a conflict when the new name or slug is taken")
+    void rejectsTakenValues(String constraint) {
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(permission()));
+        when(repository.save(any())).thenThrow(
+                violationOf(DataIntegrityViolationException.Kind.UNIQUE, constraint));
 
-        PermissionEntity existingEntity = PermissionEntity.builder()
-                .id(id)
-                .name("Old Name")
-                .slug("users:old")
-                .build();
+        Result<PermissionEntity> result = useCase.execute(DTO, ID);
 
-        PermissionEntity savedEntity = PermissionEntity.builder()
-                .id(id)
-                .name(dto.name())
-                .slug(dto.slug())
-                .build();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(mapper).updateEntityFromDto(dto, existingEntity);
-        when(repository.save(existingEntity)).thenReturn(savedEntity);
-
-        Result<PermissionEntity> result = useCase.execute(dto, id);
-
-        assertThat(result.isSuccess()).isTrue();
-        assertThat(result.getData()).isNotNull();
-        assertThat(result.getData().getId()).isEqualTo(id);
-        assertThat(result.getData().getName()).isEqualTo("Updated Permission");
-
-        verify(repository, times(1)).findByIdForUpdate(id);
-        verify(mapper, times(1)).updateEntityFromDto(dto, existingEntity);
-        verify(repository, times(1)).save(existingEntity);
-    }
-
-    @Test
-    @DisplayName("Should return 409 conflict when updated slug already exists")
-    void shouldReturnConflictWhenSlugAlreadyExists() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
-        PermissionEntity existingEntity = PermissionEntity.builder().id(id).build();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(mapper).updateEntityFromDto(dto, existingEntity);
-        when(repository.save(existingEntity)).thenThrow(
-                new DataIntegrityViolationException("duplicate key value violates unique constraint \"uk_permissions_slug\"")
-        );
-
-        Result<PermissionEntity> result = useCase.execute(dto, id);
-
-        assertThat(result.isFailure()).isTrue();
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission already exists with slug: '" + dto.slug() + "'");
-    }
-
-    @Test
-    @DisplayName("Should return 409 conflict when updated name already exists")
-    void shouldReturnConflictWhenNameAlreadyExists() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
-        PermissionEntity existingEntity = PermissionEntity.builder().id(id).build();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(mapper).updateEntityFromDto(dto, existingEntity);
-        when(repository.save(existingEntity)).thenThrow(
-                new DataIntegrityViolationException("duplicate key value violates unique constraint \"uk_permissions_name\"")
-        );
-
-        Result<PermissionEntity> result = useCase.execute(dto, id);
-
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission already exists with name: '" + dto.name() + "'");
-    }
-
-    @Test
-    @DisplayName("Should return bad request when slug check constraint fails on update")
-    void shouldReturnBadRequestWhenSlugCheckConstraintFails() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
-        PermissionEntity existingEntity = PermissionEntity.builder().id(id).build();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(mapper).updateEntityFromDto(dto, existingEntity);
-        when(repository.save(existingEntity)).thenThrow(
-                new DataIntegrityViolationException("violates check constraint \"ck_permissions_slug_not_empty\"")
-        );
-
-        Result<PermissionEntity> result = useCase.execute(dto, id);
-
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getMessage().isPresent()).isTrue();
-        assertThat(result.getMessage().get()).isEqualTo("Permission slug cannot be empty or blank");
-    }
-
-    @Test
-    @DisplayName("Should throw InternalServerErrorException on unexpected exception during update")
-    void shouldThrowInternalServerErrorExceptionOnUnexpectedError() {
-        UUID id = UUID.randomUUID();
-        UpdatePermissionDTO dto = createSampleDto();
-        PermissionEntity existingEntity = PermissionEntity.builder().id(id).build();
-
-        when(repository.findByIdForUpdate(id)).thenReturn(Optional.of(existingEntity));
-        doNothing().when(mapper).updateEntityFromDto(dto, existingEntity);
-        when(repository.save(existingEntity)).thenThrow(new RuntimeException("Database timeout"));
-
-        assertThatThrownBy(() -> useCase.execute(dto, id))
-                .isInstanceOf(InternalServerErrorException.class)
-                .hasMessage("Database timeout");
+        assertThat(result.getFirstError()).startsWith("Permission already exists with this");
     }
 }

@@ -8,597 +8,155 @@ import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("CreateUserRoleUseCase")
 class CreateUserRoleUseCaseTest {
 
-    @Mock
-    private UserRoleRepository repository;
+    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final CreateUserRoleDTO DTO =
+            new CreateUserRoleDTO(UUID.randomUUID(), UUID.randomUUID(), null, OffsetDateTime.now().plusDays(1));
 
     @Mock
-    private UserRoleMapper mapper;
+    UserRoleRepository repository;
+
+    @Spy
+    UserRoleMapper mapper = Mappers.getMapper(UserRoleMapper.class);
 
     @Mock
-    private IFindRoleByIdUseCase findRoleById;
+    IFindRoleByIdUseCase findRoleById;
 
     @Mock
-    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
+    IFindRoleNamesByUserIdUseCase findRoleNames;
 
     @InjectMocks
-    private CreateUserRoleUseCase useCase;
+    CreateUserRoleUseCase useCase;
 
-    private CreateUserRoleDTO dto;
-    private UserRoleEntity entity;
+    @Captor
+    ArgumentCaptor<UserRoleEntity> assignment;
 
-    private RoleEntity userRoleEntity;
-    private RoleEntity adminRoleEntity;
-    private RoleEntity masterRoleEntity;
-
-    private UUID assignId;
-    private UUID userId;
-    private UUID roleId;
-
-    @BeforeEach
-    void setUp() {
-        assignId = UUID.randomUUID();
-        userId = UUID.randomUUID();
-        roleId = UUID.randomUUID();
-
-        dto = new CreateUserRoleDTO();
-        dto.setUserId(userId);
-        dto.setRoleId(roleId);
-        dto.setAssignedById(assignId);
-
-        entity = new UserRoleEntity();
-        entity.setUserId(userId);
-        entity.setRoleId(roleId);
-        entity.setAssignedById(assignId);
-
-        userRoleEntity = RoleEntity.builder()
-                .id(roleId)
-                .name("USER")
-                .isActive(true)
-                .build();
-
-        adminRoleEntity = RoleEntity.builder()
-                .id(roleId)
-                .name("ADMINISTRADOR")
-                .isActive(true)
-                .build();
-
-        masterRoleEntity = RoleEntity.builder()
-                .id(roleId)
-                .name("MASTER")
-                .isActive(true)
-                .build();
-    }
-
-    // ============================================================
-    // SUCCESS
-    // ============================================================
-
-    @Test
-    @DisplayName("Should create user role successfully when valid data is provided")
-    void shouldCreateUserRoleSuccessfully() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-
-        assertEquals(userId, result.getData().getUserId());
-        assertEquals(roleId, result.getData().getRoleId());
-        assertEquals(assignId, result.getData().getAssignedById());
-
-        verify(findRoleById).execute(roleId);
-        verify(findRolesOnlyNameByUserId).execute(assignId);
-        verify(mapper).toEntity(dto);
-        verify(repository).insert(entity);
+    private void givenRole(String name, boolean active) {
+        RoleEntity role = new RoleEntity();
+        role.setId(DTO.getRoleId());
+        role.setName(name);
+        role.setActive(active);
+        when(findRoleById.execute(DTO.getRoleId())).thenReturn(Result.ok(role));
     }
 
     @Test
-    @DisplayName("Should succeed when MASTER operator assigns ADMINISTRADOR role")
-    void shouldSucceedWhenMasterAssignsAdminRole() {
+    @DisplayName("assigns the role and records who did it")
+    void assigns() {
+        givenRole("Support", true);
+        when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
 
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(adminRoleEntity));
+        Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("MASTER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isSuccess());
-
-        verify(repository).insert(entity);
+        assertThat(result.getStatus()).isEqualTo(201);
+        InOrder order = inOrder(findRoleById, repository);
+        order.verify(findRoleById).execute(DTO.getRoleId());
+        order.verify(repository).insert(assignment.capture());
+        assertThat(assignment.getValue())
+                .returns(DTO.getUserId(), UserRoleEntity::getUserId)
+                .returns(DTO.getRoleId(), UserRoleEntity::getRoleId)
+                .returns(DTO.getExpiresAt(), UserRoleEntity::getExpiresAt)
+                .returns(OPERATOR, UserRoleEntity::getAssignedById);
     }
 
     @Test
-    @DisplayName("Should allow ADMINISTRADOR operator to assign normal role")
-    void shouldAllowAdminToAssignNormalRole() {
+    @DisplayName("lets only MASTER assign the administrator role")
+    void administratorRole() {
+        givenRole("ADMINISTRADOR", true);
+        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("ADMINISTRADOR")));
 
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(403);
+        verifyNoInteractions(repository);
 
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("ADMINISTRADOR")));
+        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("MASTER")));
+        when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
 
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isSuccess());
-
-        verify(repository).insert(entity);
-    }
-
-    // ============================================================
-    // VALIDATION
-    // ============================================================
-
-    @Test
-    @DisplayName("Should return 400 when DTO is null")
-    void shouldReturn400WhenDtoIsNull() {
-
-        Result<UserRoleEntity> result =
-                useCase.execute(null, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(400, result.getStatus());
-        assertEquals(
-                "CreateUserRoleDTO cannot be null",
-                result.getFirstError()
-        );
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRoleById,
-                findRolesOnlyNameByUserId
-        );
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(201);
     }
 
     @Test
-    @DisplayName("Should return 400 when user ID is null")
-    void shouldReturn400WhenUserIdIsNull() {
+    @DisplayName("never assigns the MASTER role")
+    void masterRole() {
+        givenRole("MASTER", true);
 
-        dto.setUserId(null);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(400, result.getStatus());
-        assertEquals(
-                "User, role, and operator IDs are required",
-                result.getFirstError()
-        );
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRoleById,
-                findRolesOnlyNameByUserId
-        );
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(403);
+        verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("Should return 400 when role ID is null")
-    void shouldReturn400WhenRoleIdIsNull() {
-
-        dto.setRoleId(null);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(400, result.getStatus());
-        assertEquals(
-                "User, role, and operator IDs are required",
-                result.getFirstError()
-        );
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRoleById,
-                findRolesOnlyNameByUserId
-        );
+    @DisplayName("refuses an operator who assigns a role to themselves")
+    void selfAssignment() {
+        assertThat(useCase.execute(DTO, DTO.getUserId()).getStatus()).isEqualTo(403);
+        verifyNoInteractions(findRoleById, repository);
     }
 
     @Test
-    @DisplayName("Should return 400 when assign ID is null")
-    void shouldReturn400WhenAssignIdIsNull() {
+    @DisplayName("refuses an inactive role")
+    void inactiveRole() {
+        givenRole("Support", false);
 
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, null);
-
-        assertTrue(result.isFailure());
-        assertEquals(400, result.getStatus());
-        assertEquals(
-                "User, role, and operator IDs are required",
-                result.getFirstError()
-        );
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRoleById,
-                findRolesOnlyNameByUserId
-        );
-    }
-
-    // ============================================================
-    // BUSINESS RULES
-    // ============================================================
-
-    @Test
-    @DisplayName("Should return 403 when user attempts to assign role to self")
-    void shouldReturn403WhenAssigningToSelf() {
-
-        dto.setUserId(assignId);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(403, result.getStatus());
-        assertEquals(
-                "Cannot assign roles to yourself",
-                result.getFirstError()
-        );
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRoleById,
-                findRolesOnlyNameByUserId
-        );
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(400);
+        verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("Should return role lookup failure when role cannot be found")
-    void shouldReturnRoleLookupFailure() {
+    @DisplayName("repeats the answer of the role lookup when there is no such role")
+    void unknownRole() {
+        when(findRoleById.execute(DTO.getRoleId())).thenReturn(Result.notFound("Role not found"));
 
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.notFound("Role not found"));
+        Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(404, result.getStatus());
-        assertEquals(
-                "Role not found",
-                result.getFirstError()
-        );
-
-        verify(findRoleById).execute(roleId);
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRolesOnlyNameByUserId
-        );
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).isEqualTo("Role not found");
+        verifyNoInteractions(repository);
     }
 
     @Test
-    @DisplayName("Should return 400 when requested role is inactive")
-    void shouldReturn400WhenRoleIsInactive() {
+    @DisplayName("names the user of the request when that user does not exist")
+    void unknownUser() {
+        givenRole("Support", true);
+        when(repository.insert(any())).thenThrow(
+                violationOf(DataIntegrityViolationException.Kind.FOREIGN_KEY, "fk_user_roles_user"));
 
-        userRoleEntity.deactivate();
+        Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(400, result.getStatus());
-        assertEquals(
-                "The requested role is inactive",
-                result.getFirstError()
-        );
-
-        verify(findRoleById).execute(roleId);
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRolesOnlyNameByUserId
-        );
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).contains(DTO.getUserId().toString());
     }
 
     @Test
-    @DisplayName("Should return 403 when attempting to assign MASTER role")
-    void shouldReturn403WhenAssigningMasterRole() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(masterRoleEntity));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(403, result.getStatus());
-        assertEquals(
-                "Assigning the MASTER role is not allowed",
-                result.getFirstError()
-        );
-
-        verify(findRoleById).execute(roleId);
-
-        verifyNoInteractions(
-                repository,
-                mapper,
-                findRolesOnlyNameByUserId
-        );
-    }
-
-    @Test
-    @DisplayName("Should return 403 when non-MASTER operator attempts to assign ADMINISTRADOR role")
-    void shouldReturn403WhenNonMasterAssignsAdminRole() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(adminRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("ADMINISTRADOR")));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(403, result.getStatus());
-        assertEquals(
-                "Only MASTER users can assign the ADMINISTRADOR role",
-                result.getFirstError()
-        );
-
-        verify(findRoleById).execute(roleId);
-        verify(findRolesOnlyNameByUserId).execute(assignId);
-
-        verifyNoInteractions(
-                repository,
-                mapper
-        );
-    }
-
-    @Test
-    @DisplayName("Should return operator roles lookup failure")
-    void shouldReturnOperatorRolesLookupFailure() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.failure(
-                        "Unable to load operator roles",
-                        500
-                ));
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(500, result.getStatus());
-        assertEquals(
-                "Unable to load operator roles",
-                result.getFirstError()
-        );
-
-        verify(findRoleById).execute(roleId);
-        verify(findRolesOnlyNameByUserId).execute(assignId);
-
-        verifyNoInteractions(
-                repository,
-                mapper
-        );
-    }
-
-    // ============================================================
-    // DATABASE CONSTRAINTS
-    // ============================================================
-
-    @Test
-    @DisplayName("Should return 409 when role is already assigned")
-    void shouldReturnConflictWhenRoleIsAlreadyAssigned() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "duplicate key value violates unique constraint " +
-                                "\"uk_user_role_ids_user_roles\""
-                );
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenThrow(exception);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(409, result.getStatus());
-        assertEquals(
-                "The user already has this role assigned",
-                result.getFirstError()
-        );
-
-        verify(repository).insert(entity);
-    }
-
-    @Test
-    @DisplayName("Should return 404 when user does not exist")
-    void shouldReturnNotFoundWhenUserDoesNotExist() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Key (user_id)=(" + userId + ") " +
-                                "is not present in table users. " +
-                                "Constraint: fk_user_roles_user"
-                );
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenThrow(exception);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(404, result.getStatus());
-
-    }
-
-    @Test
-    @DisplayName("Should return 404 when role does not exist")
-    void shouldReturnNotFoundWhenRoleDoesNotExist() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Key (role_id)=(" + roleId + ") " +
-                                "is not present in table roles. " +
-                                "Constraint: fk_user_roles_role"
-                );
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenThrow(exception);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(404, result.getStatus());
-
-    }
-
-    @Test
-    @DisplayName("Should return 404 when assigned-by user does not exist")
-    void shouldReturnNotFoundWhenAssignedByUserDoesNotExist() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        DataIntegrityViolationException exception =
-                new DataIntegrityViolationException(
-                        "Key (assigned_by)=(" + assignId + ") " +
-                                "is not present in table users. " +
-                                "Constraint: fk_user_roles_assigned_by"
-                );
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenThrow(exception);
-
-        Result<UserRoleEntity> result =
-                useCase.execute(dto, assignId);
-
-        assertTrue(result.isFailure());
-        assertEquals(404, result.getStatus());
-
-    }
-
-    // ============================================================
-    // UNEXPECTED ERROR
-    // ============================================================
-
-    @Test
-    @DisplayName("Should throw InternalServerErrorException on unexpected error")
-    void shouldThrowInternalServerErrorExceptionOnGenericError() {
-
-        when(findRoleById.execute(roleId))
-                .thenReturn(Result.success(userRoleEntity));
-
-        when(findRolesOnlyNameByUserId.execute(assignId))
-                .thenReturn(Result.success(List.of("USER")));
-
-        when(mapper.toEntity(dto))
-                .thenReturn(entity);
-
-        when(repository.insert(any(UserRoleEntity.class)))
-                .thenThrow(
-                        new RuntimeException(
-                                "Database connection timeout"
-                        )
-                );
-
-        assertThrows(
-                InternalServerErrorException.class,
-                () -> useCase.execute(dto, assignId)
-        );
-
-        verify(repository).insert(entity);
+    @DisplayName("is a conflict when the user already has the role")
+    void alreadyAssigned() {
+        givenRole("Support", true);
+        when(repository.insert(any())).thenThrow(
+                violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_user_roles_active"));
+
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(409);
     }
 }

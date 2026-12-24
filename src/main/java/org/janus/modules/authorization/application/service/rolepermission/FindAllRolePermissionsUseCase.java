@@ -6,7 +6,6 @@ import org.janus.modules.authorization.application.dto.rolepermission.RolePermis
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.rolepermission.IFindAllRolePermissionsUseCase;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 
@@ -18,15 +17,6 @@ public class FindAllRolePermissionsUseCase implements IFindAllRolePermissionsUse
 
     @Override
     public Result<Page<RolePermissionEntity>> execute(RolePermissionFilterDTO filter) {
-        if (filter == null) {
-            return Result.badRequest("RolePermissionFilterDTO must not be null");
-        }
-
-        try {
-            Page<RolePermissionEntity> result = repository.findAll(filter);
-            return Result.ok(result);
-        } catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
-        }
+        return Result.ok(repository.findAll(filter));
     }
 }

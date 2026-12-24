@@ -8,13 +8,13 @@ import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshTokenUseCase;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.shared.domain.base64.GeneratorBase64;
-import org.janus.shared.domain.database.DatabaseConstraintHandler;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.JwtProperties;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
+
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
 public class CreateRefreshTokenUseCase implements ICreateRefreshTokenUseCase {
@@ -44,14 +44,10 @@ public class CreateRefreshTokenUseCase implements ICreateRefreshTokenUseCase {
 
         RefreshTokenEntity entity = buildEntity(dto);
 
-        try {
-            RefreshTokenEntity savedEntity = repository.insert(entity);
-            return Result.created(savedEntity);
-        } catch (DataIntegrityViolationException e) {
-            return handleConstraintViolation(e, dto);
-        } catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
-        }
+        return guard(() -> Result.created(repository.insert(entity)), Map.of(
+                "fk_refresh_tokens_session", Result.notFound("Session not found with id: '" + dto.sessionId() + "'"),
+                "fk_refresh_tokens_user", Result.notFound("User not found with id: '" + dto.userId() + "'"),
+                "uk_refresh_tokens_token_hash", Result.conflict("Refresh token hash already exists")));
     }
 
     private RefreshTokenEntity buildEntity(CreateRefreshTokenDTO dto) {
@@ -72,38 +68,5 @@ public class CreateRefreshTokenUseCase implements ICreateRefreshTokenUseCase {
         }
 
         return entity;
-    }
-
-    private Result<RefreshTokenEntity> handleConstraintViolation(
-            DataIntegrityViolationException e,
-            CreateRefreshTokenDTO dto
-    ) {
-        String message = e.getMessage();
-        if (message == null) {
-            return DatabaseConstraintHandler.handle(e);
-        }
-
-        String lowerMessage = message.toLowerCase();
-
-        if (lowerMessage.contains("fk_refresh_tokens_session")) {
-            return Result.notFound("Session not found with id: '" + dto.sessionId() + "'");
-        }
-        if (lowerMessage.contains("fk_refresh_tokens_user")) {
-            return Result.notFound("User not found with id: '" + dto.userId() + "'");
-        }
-        if (lowerMessage.contains("uk_refresh_tokens_token_hash")) {
-            return Result.conflict("Refresh token hash already exists");
-        }
-        if (lowerMessage.contains("ck_refresh_tokens_token_hash_not_empty")) {
-            return Result.badRequest("Token hash cannot be empty");
-        }
-        if (lowerMessage.contains("ck_refresh_tokens_expires_after_created")) {
-            return Result.badRequest("Expiration date (expiresAt) must be in the future relative to creation time");
-        }
-        if (lowerMessage.contains("ck_refresh_tokens_version")) {
-            return Result.badRequest("Refresh token version cannot be negative");
-        }
-
-        return DatabaseConstraintHandler.handle(e);
     }
 }

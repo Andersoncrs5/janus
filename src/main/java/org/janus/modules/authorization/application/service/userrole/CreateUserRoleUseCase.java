@@ -1,7 +1,6 @@
 package org.janus.modules.authorization.application.service.userrole;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
@@ -11,157 +10,48 @@ import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
-import java.util.function.Supplier;
+
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
-public class CreateUserRoleUseCase
-        extends BaseUseCase<UserRoleEntity>
-        implements ICreateUserRoleUseCase {
+@RequiredArgsConstructor
+public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
 
-    @Inject
-    private UserRoleRepository repository;
-    @Inject
-    private UserRoleMapper mapper;
-    @Inject
-    private IFindRoleByIdUseCase findRoleById;
-    @Inject
-    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
+    private final UserRoleRepository repository;
+    private final UserRoleMapper mapper;
+    private final IFindRoleByIdUseCase findRoleById;
+    private final IFindRoleNamesByUserIdUseCase findRoleNames;
 
     @Override
     @ResultTransaction
-    public Result<UserRoleEntity> execute(
-            CreateUserRoleDTO dto,
-            UUID assignId
-    ) {
-        if (dto == null) {
-            return Result.badRequest("CreateUserRoleDTO cannot be null");
+    public Result<UserRoleEntity> execute(CreateUserRoleDTO dto, UUID operatorId) {
+        if (dto.getUserId().equals(operatorId)) {
+            return Result.forb("Cannot assign roles to yourself");
         }
-
-        if (dto.getUserId() == null || dto.getRoleId() == null || assignId == null) {
-
-            return Result.badRequest(
-                    "User, role, and operator IDs are required"
-            );
+        Result<RoleEntity> found = findRoleById.execute(dto.getRoleId());
+        if (found.isFailure()) {
+            return Result.failure(found.getFirstError(), found.getStatus());
         }
-
-        if (Objects.equals(dto.getUserId(), assignId)) {
-            return Result.failure(
-                    "Cannot assign roles to yourself",
-                    403
-            );
-        }
-
-        Result<RoleEntity> roleResult =
-                findRoleById.execute(dto.getRoleId());
-
-        if (roleResult.isFailure()) {
-            return Result.failure(
-                    roleResult.getFirstError(),
-                    roleResult.getStatus()
-            );
-        }
-
-        RoleEntity role = roleResult.getData();
-
+        RoleEntity role = found.getData();
         if (Boolean.FALSE.equals(role.getActive())) {
-            return Result.failure(
-                    "The requested role is inactive",
-                    400
-            );
+            return Result.badRequest("The requested role is inactive");
         }
-
         if ("MASTER".equalsIgnoreCase(role.getName())) {
-            return Result.failure(
-                    "Assigning the MASTER role is not allowed",
-                    403
-            );
+            return Result.forb("Assigning the MASTER role is not allowed");
         }
-
-        Result<List<String>> operatorRolesResult =
-                findRolesOnlyNameByUserId.execute(assignId);
-
-        if (operatorRolesResult.isFailure()) {
-            return Result.failure(
-                    operatorRolesResult.getFirstError(),
-                    operatorRolesResult.getStatus()
-            );
+        if ("ADMINISTRADOR".equalsIgnoreCase(role.getName())
+                && !findRoleNames.execute(operatorId).getData().contains("MASTER")) {
+            return Result.forb("Only MASTER users can assign the ADMINISTRADOR role");
         }
-
-        List<String> operatorRoles = operatorRolesResult.getData();
-
-        boolean isOperatorMaster = operatorRoles.stream()
-                .anyMatch("MASTER"::equalsIgnoreCase);
-
-        if (role.nameEquals(List.of("ADMINISTRADOR"))
-                && !isOperatorMaster) {
-
-            return Result.failure(
-                    "Only MASTER users can assign the ADMINISTRADOR role",
-                    403
-            );
-        }
-
-        UserRoleEntity entity = mapper.toEntity(dto);
-        entity.setAssignedById(assignId);
-
-        return executeSafely(() -> {
-            UserRoleEntity inserted = repository.insert(entity);
-            return Result.created(inserted);
-        });
+        UserRoleEntity assignment = mapper.toEntity(dto);
+        assignment.setAssignedById(operatorId);
+        return guard(() -> Result.created(repository.insert(assignment)), Map.of(
+                "uk_user_roles_active", Result.conflict("The user already has this role assigned"),
+                "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.getUserId() + "'")));
     }
-
-    @Override
-    protected Map<String, Supplier<Result<UserRoleEntity>>>
-    getConstraintHandlers() {
-
-        return Map.ofEntries(
-
-                Map.entry(
-                        "uk_user_role",
-                        () -> Result.failure(
-                                "The user already has this role assigned",
-                                409
-                        )
-                ),
-
-                Map.entry(
-                        "fk_user_roles_user",
-                        () -> Result.notFound(
-                                "User not found with ID: '"
-                                        + currentUserId
-                                        + "'"
-                        )
-                ),
-
-                Map.entry(
-                        "fk_user_roles_role",
-                        () -> Result.notFound(
-                                "Role not found with ID: '"
-                                        + currentRoleId
-                                        + "'"
-                        )
-                ),
-
-                Map.entry(
-                        "fk_user_roles_assigned_by",
-                        () -> Result.notFound(
-                                "Assigned-by user not found with ID: '"
-                                        + currentAssignId
-                                        + "'"
-                        )
-                )
-        );
-    }
-
-    private UUID currentUserId;
-    private UUID currentRoleId;
-    private UUID currentAssignId;
 }

@@ -192,8 +192,8 @@ public class RolePermissionControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("Should return 400 Bad Request when role permission does not exist")
-        void shouldReturn400WhenRolePermissionNotFound() {
+        @DisplayName("Should return 404 when role permission does not exist")
+        void shouldReturn404WhenRolePermissionNotFound() {
             TokenResponse master = loginMasterHTTP();
             UUID nonexistentId = UUID.randomUUID();
 
@@ -211,7 +211,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .when()
                     .patch(url + "/" + nonexistentId)
                     .then()
-                    .statusCode(400)
+                    .statusCode(404)
                     .body("detail", equalTo("Role Permission not found"));
         }
 

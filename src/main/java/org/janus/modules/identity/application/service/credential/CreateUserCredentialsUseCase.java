@@ -7,15 +7,15 @@ import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
-import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
+import java.util.Map;
 import java.util.UUID;
+
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -30,44 +30,10 @@ public class CreateUserCredentialsUseCase implements ICreateUserCredentialsUseCa
     public Result<UserCredentialsEntity> execute(CreateUserCredentialsDTO dto, UUID userId) {
         UserCredentialsEntity credentials = mapper.toEntity(dto);
         credentials.setUserId(userId);
-
-        String hashedPassword = passwordEncoder.encode(dto.passwordHash());
-        credentials.setPasswordHash(hashedPassword);
-
-        if (credentials.getAlgorithm() == null) {
-            credentials.setAlgorithm(PasswordAlgorithmEnum.ARGON2ID.getValue());
-        }
-
-        try {
-            UserCredentialsEntity inserted = repository.insert(credentials);
-            return Result.success(inserted);
-
-        } catch (DataIntegrityViolationException e) {
-
-            String message = e.getMessage();
-
-            if (message == null) {
-                return DatabaseConstraintHandler.handle(e);
-            }
-
-            if (message.toLowerCase().contains("uk_user_credentials_active")) {
-                return Result.failure(
-                        "User already have one credential",
-                        409
-                );
-            }
-
-            if (message.toLowerCase().contains("fk_user_credentials_user")) {
-                return Result.failure(
-                        "User not found",
-                        404
-                );
-            }
-
-            return DatabaseConstraintHandler.handle(e);
-
-        }  catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
-        }
+        credentials.setPasswordHash(passwordEncoder.encode(dto.passwordHash()));
+        credentials.setAlgorithm(PasswordAlgorithmEnum.ARGON2ID.getValue());
+        return guard(() -> Result.success(repository.insert(credentials)), Map.of(
+                "uk_user_credentials_active", Result.conflict("User already have one credential"),
+                "fk_user_credentials_user", Result.notFound("User not found")));
     }
 }

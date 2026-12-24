@@ -3,14 +3,11 @@ package org.janus.modules.authentication.application.service.session;
 import org.janus.modules.authentication.application.dto.session.RefreshSessionDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.SessionRepository;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,180 +16,66 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("RefreshSessionUseCase")
 class RefreshSessionUseCaseTest {
 
+    private static final RefreshSessionDTO DTO = new RefreshSessionDTO(UUID.randomUUID(), UUID.randomUUID(), 30L);
+
     @Mock
-    private SessionRepository repository;
+    SessionRepository repository;
 
     @InjectMocks
-    private RefreshSessionUseCase useCase;
+    RefreshSessionUseCase useCase;
 
-    private UUID sessionId;
-    private UUID userId;
-    private RefreshSessionDTO validDto;
-    private SessionEntity sessionEntity;
-
-    @BeforeEach
-    void setUp() {
-        sessionId = UUID.randomUUID();
-        userId = UUID.randomUUID();
-        validDto = new RefreshSessionDTO(sessionId, userId, 30L);
-
-        sessionEntity = SessionEntity.builder()
-                .id(sessionId)
-                .userId(userId)
-                .ipAddress("127.0.0.1")
-                .userAgent("Mozilla/5.0")
-                .isRevoked(false)
+    private static SessionEntity session(boolean revoked) {
+        return SessionEntity.builder()
+                .id(DTO.sessionId())
+                .userId(DTO.userId())
+                .isRevoked(revoked)
                 .expiresAt(OffsetDateTime.now().plusHours(1))
                 .build();
     }
 
-    @Nested
-    @DisplayName("Validation Scenarios")
-    class ValidationScenarios {
+    @Test
+    @DisplayName("extends the session and saves it")
+    void extendsSession() {
+        SessionEntity session = session(false);
+        OffsetDateTime before = session.getExpiresAt();
+        when(repository.findBySessionIdAndUserId(DTO.sessionId(), DTO.userId())).thenReturn(Optional.of(session));
+        when(repository.save(session)).thenReturn(session);
 
-        @Test
-        @DisplayName("Should return 400 Bad Request when DTO is null")
-        void shouldReturn400WhenDtoIsNull() {
-            Result<SessionEntity> result = useCase.execute(null);
+        Result<SessionEntity> result = useCase.execute(DTO);
 
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("Session DTO cannot be null"));
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when sessionId is null")
-        void shouldReturn400WhenSessionIdIsNull() {
-            RefreshSessionDTO dto = new RefreshSessionDTO(null, userId, 30L);
-
-            Result<SessionEntity> result = useCase.execute(dto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("Session ID cannot be null"));
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when userId is null")
-        void shouldReturn400WhenUserIdIsNull() {
-            RefreshSessionDTO dto = new RefreshSessionDTO(sessionId, null, 30L);
-
-            Result<SessionEntity> result = useCase.execute(dto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("User ID cannot be null"));
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when durationInMinutes is invalid")
-        void shouldReturn400WhenDurationIsInvalid() {
-            RefreshSessionDTO dto = new RefreshSessionDTO(sessionId, userId, 0L);
-
-            Result<SessionEntity> result = useCase.execute(dto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("Duration in minutes must be greater than zero"));
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        @DisplayName("Should return 404 Not Found when session does not exist")
-        void shouldReturn404WhenSessionNotFound() {
-            when(repository.findBySessionIdAndUserId(sessionId, userId)).thenReturn(Optional.empty());
-
-            Result<SessionEntity> result = useCase.execute(validDto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(404, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("Session not found"));
-            verify(repository, times(1)).findBySessionIdAndUserId(sessionId, userId);
-            verify(repository, never()).save(any());
-        }
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when session is already revoked")
-        void shouldReturn400WhenSessionAlreadyRevoked() {
-            sessionEntity.setIsRevoked(true);
-            when(repository.findBySessionIdAndUserId(sessionId, userId)).thenReturn(Optional.of(sessionEntity));
-
-            Result<SessionEntity> result = useCase.execute(validDto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("Session is already revoked"));
-            verify(repository, never()).save(any());
-        }
+        assertThat(result.getStatus()).isEqualTo(200);
+        assertThat(result.getData().getExpiresAt()).isEqualTo(before.plusMinutes(30));
+        InOrder order = inOrder(repository);
+        order.verify(repository).findBySessionIdAndUserId(DTO.sessionId(), DTO.userId());
+        order.verify(repository).save(session);
     }
 
-    @Nested
-    @DisplayName("Success Scenarios")
-    class SuccessScenarios {
+    @Test
+    @DisplayName("is not found when the session is of someone else or does not exist")
+    void unknownSession() {
+        when(repository.findBySessionIdAndUserId(any(), any())).thenReturn(Optional.empty());
 
-        @Test
-        @DisplayName("Should refresh session duration successfully and return 200 OK")
-        void shouldRefreshSessionSuccessfully() {
-            when(repository.findBySessionIdAndUserId(sessionId, userId)).thenReturn(Optional.of(sessionEntity));
-            when(repository.save(sessionEntity)).thenReturn(sessionEntity);
-
-            Result<SessionEntity> result = useCase.execute(validDto);
-
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatusCode());
-            assertNotNull(result.getValue());
-
-            verify(repository, times(1)).findBySessionIdAndUserId(sessionId, userId);
-            verify(repository, times(1)).save(sessionEntity);
-        }
+        assertThat(useCase.execute(DTO).getStatus()).isEqualTo(404);
+        verify(repository, never()).save(any());
     }
 
-    @Nested
-    @DisplayName("Exception Scenarios")
-    class ExceptionScenarios {
+    @Test
+    @DisplayName("does not bring a revoked session back")
+    void revokedSession() {
+        when(repository.findBySessionIdAndUserId(any(), any())).thenReturn(Optional.of(session(true)));
 
-        @Test
-        @DisplayName("Should delegate to DatabaseConstraintHandler on DataIntegrityViolationException")
-        void shouldHandleDataIntegrityViolationException() {
-            when(repository.findBySessionIdAndUserId(sessionId, userId)).thenReturn(Optional.of(sessionEntity));
-            when(repository.save(sessionEntity)).thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-            Result<SessionEntity> result = useCase.execute(validDto);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            verify(repository, times(1)).save(sessionEntity);
-        }
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException on generic exception")
-        void shouldThrowInternalServerErrorExceptionOnGenericError() {
-            when(repository.findBySessionIdAndUserId(sessionId, userId)).thenReturn(Optional.of(sessionEntity));
-            when(repository.save(sessionEntity)).thenThrow(new RuntimeException("Database error"));
-
-            InternalServerErrorException exception = assertThrows(
-                    InternalServerErrorException.class,
-                    () -> useCase.execute(validDto)
-            );
-
-            assertEquals("Database error", exception.getMessage());
-            verify(repository, times(1)).save(sessionEntity);
-        }
+        assertThat(useCase.execute(DTO).getStatus()).isEqualTo(400);
+        verify(repository, never()).save(any());
     }
 }

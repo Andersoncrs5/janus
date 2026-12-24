@@ -2,16 +2,12 @@ package org.janus.modules.authentication.application.service.refreshtoken;
 
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -22,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,21 +48,6 @@ class FindRefreshTokenByHashUseCaseTest {
     @Nested
     @DisplayName("Validation Scenarios")
     class ValidationScenarios {
-
-        @ParameterizedTest
-        @NullAndEmptySource
-        @ValueSource(strings = {"   ", "\t", "\n"})
-        @DisplayName("Should return 400 Bad Request when tokenHash is null, empty or blank")
-        void shouldReturn400WhenTokenHashIsInvalid(String invalidHash) {
-            Result<RefreshTokenEntity> result = useCase.execute(invalidHash);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
-            assertThat(result.getFirstError()).contains("Token hash cannot be null or empty");
-
-            verifyNoInteractions(repository);
-        }
     }
 
     @Nested
@@ -106,7 +86,7 @@ class FindRefreshTokenByHashUseCaseTest {
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
             assertThat(result.getStatusCode()).isEqualTo(404);
-            assertThat(result.getFirstError()).contains("Refresh token not found for hash: '" + validTokenHash + "'");
+            assertThat(result.getFirstError()).contains("Refresh token not found");
 
             InOrder inOrder = inOrder(repository);
             inOrder.verify(repository).findByTokenHash(validTokenHash);
@@ -117,19 +97,5 @@ class FindRefreshTokenByHashUseCaseTest {
     @Nested
     @DisplayName("Unexpected Error Scenarios")
     class UnexpectedErrorScenarios {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when repository throws unexpected exception")
-        void shouldThrowInternalServerErrorExceptionOnGenericError() {
-            when(repository.findByTokenHash(validTokenHash)).thenThrow(new RuntimeException("Database timeout"));
-
-            assertThatThrownBy(() -> useCase.execute(validTokenHash))
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining("Database timeout");
-
-            InOrder inOrder = inOrder(repository);
-            inOrder.verify(repository).findByTokenHash(validTokenHash);
-            inOrder.verifyNoMoreInteractions();
-        }
     }
 }

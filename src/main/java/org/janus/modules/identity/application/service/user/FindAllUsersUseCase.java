@@ -1,36 +1,24 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.core.SecurityContext;
-import org.eclipse.microprofile.jwt.JsonWebToken;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindAllUsersUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
-import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
 
 @ApplicationScoped
-public class FindAllUsersUseCase extends BaseUseCase<Page<UserEntity>> implements IFindAllUsersUseCase {
+@RequiredArgsConstructor
+public class FindAllUsersUseCase implements IFindAllUsersUseCase {
 
-    private final UserRepository userRepository;
-
-    @Inject
-    public FindAllUsersUseCase(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
+    private final UserRepository repository;
 
     @Override
-    @ResultTransaction
     @PermissionsAllowed("users:read")
     public Result<Page<UserEntity>> execute(UserFilterDTO filter) {
-        return executeSafely(() -> {
-            Page<UserEntity> usersPage = userRepository.findAll(filter);
-            return Result.success(usersPage);
-        });
+        return Result.ok(repository.findAll(filter));
     }
 }

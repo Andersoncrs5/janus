@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.rolepermission.IFindAllRolePermissionsByRoleIdUseCase;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 
 import java.util.List;
@@ -19,15 +18,6 @@ public class FindAllRolePermissionsByRoleIdUseCase implements IFindAllRolePermis
 
     @Override
     public Result<List<RolePermissionEntity>> execute(UUID roleId) {
-        if (roleId == null) {
-            return Result.badRequest("Role ID should be defined");
-        }
-
-        try {
-            List<RolePermissionEntity> result = repository.findAllByRoleId(roleId);
-            return Result.ok(result);
-        } catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
-        }
+        return Result.ok(repository.findAllByRoleId(roleId));
     }
 }

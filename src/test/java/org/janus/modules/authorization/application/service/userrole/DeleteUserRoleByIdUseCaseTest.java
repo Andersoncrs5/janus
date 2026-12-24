@@ -3,14 +3,11 @@ package org.janus.modules.authorization.application.service.userrole;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNameByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,233 +15,84 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("DeleteUserRoleByIdUseCase")
 class DeleteUserRoleByIdUseCaseTest {
-    @Mock
-    private UserRoleRepository repository;
+
+    private static final UUID ID = UUID.randomUUID();
+    private static final UUID OPERATOR = UUID.randomUUID();
 
     @Mock
-    private IFindRoleNameByIdUseCase findRoleNameById;
+    UserRoleRepository repository;
 
     @Mock
-    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
+    IFindRoleNameByIdUseCase findRoleNameById;
+
+    @Mock
+    IFindRoleNamesByUserIdUseCase findRoleNames;
 
     @InjectMocks
-    private DeleteUserRoleByIdUseCase useCase;
+    DeleteUserRoleByIdUseCase useCase;
 
-    private UUID userRoleId;
-    private UUID operatorUserId;
+    @Test
+    @DisplayName("revokes a common role after looking it up")
+    void revokes() {
+        when(findRoleNameById.execute(ID)).thenReturn(Result.ok("Support"));
+        when(repository.deleteById(ID)).thenReturn(1);
 
-    @BeforeEach
-    void setUp() {
-        userRoleId = UUID.randomUUID();
-        operatorUserId = UUID.randomUUID();
+        assertThat(useCase.execute(ID, OPERATOR).isSuccess()).isTrue();
+        InOrder order = inOrder(findRoleNameById, repository);
+        order.verify(findRoleNameById).execute(ID);
+        order.verify(repository).deleteById(ID);
     }
 
-    @Nested
-    @DisplayName("Success Scenarios")
-    class SuccessScenarios {
+    @Test
+    @DisplayName("lets only MASTER revoke the administrator role")
+    void administratorRole() {
+        when(findRoleNameById.execute(ID)).thenReturn(Result.ok("ADMINISTRADOR"));
+        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("ADMINISTRADOR")));
 
-        @Test
-        @DisplayName("Should successfully delete a common role by a non-master user")
-        void shouldDeleteCommonRoleSuccessfully() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("OPERATOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("COMMON_USER"));
-            when(repository.deleteById(userRoleId)).thenReturn(1);
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(403);
+        verify(repository, never()).deleteById(any());
 
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
+        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("MASTER")));
+        when(repository.deleteById(ID)).thenReturn(1);
 
-            // Assert
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-
-            verify(findRolesOnlyNameByUserId, times(1)).execute(operatorUserId);
-            verify(findRoleNameById, times(1)).execute(userRoleId);
-            verify(repository, times(1)).deleteById(userRoleId);
-        }
-
-        @Test
-        @DisplayName("Should successfully delete ADMINISTRADOR role when operator is MASTER")
-        void shouldDeleteAdminRoleWhenOperatorIsMaster() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("MASTER", "ADMINISTRADOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("ADMINISTRADOR"));
-            when(repository.deleteById(userRoleId)).thenReturn(1);
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-
-            verify(repository, times(1)).deleteById(userRoleId);
-        }
+        assertThat(useCase.execute(ID, OPERATOR).isSuccess()).isTrue();
     }
 
-    @Nested
-    @DisplayName("Validation and Rule Violation Scenarios")
-    class ValidationAndRuleScenarios {
+    @Test
+    @DisplayName("never revokes the MASTER role")
+    void masterRole() {
+        when(findRoleNameById.execute(ID)).thenReturn(Result.ok("MASTER"));
 
-        @Test
-        @DisplayName("Should return badRequest when userRoleId or operatorUserId is null")
-        void shouldReturnBadRequestWhenParametersAreNull() {
-            // Act
-            Result<Void> resultNullId = useCase.execute(null, operatorUserId);
-            Result<Void> resultNullUser = useCase.execute(userRoleId, null);
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(403);
+        verifyNoInteractions(repository);
+    }
 
-            // Assert
-            assertFalse(resultNullId.isSuccess());
-            assertTrue(resultNullId.getFirstError().contains("UserID and Id are required"));
+    @Test
+    @DisplayName("is not found when there is no such assignment")
+    void unknownAssignment() {
+        when(findRoleNameById.execute(ID)).thenReturn(Result.notFound("Role name not found"));
 
-            assertFalse(resultNullUser.isSuccess());
-            assertTrue(resultNullUser.getFirstError().contains("UserID and Id are required"));
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(404);
+        verifyNoInteractions(repository);
+    }
 
-            verifyNoInteractions(findRolesOnlyNameByUserId, findRoleNameById, repository);
-        }
+    @Test
+    @DisplayName("is not found when someone else revoked it in the meantime")
+    void alreadyRevoked() {
+        when(findRoleNameById.execute(ID)).thenReturn(Result.ok("Support"));
+        when(repository.deleteById(ID)).thenReturn(0);
 
-        @Test
-        @DisplayName("Should return failure when findRolesOnlyNameByUserId fails")
-        void shouldReturnFailureWhenOperatorRolesLookupFails() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.failure("User roles error", 500));
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals("User roles error", result.getFirstError());
-
-            verify(findRoleNameById, never()).execute(any());
-            verify(repository, never()).deleteById(any());
-        }
-
-        @Test
-        @DisplayName("Should return failure when findRoleNameById fails")
-        void shouldReturnFailureWhenTargetRoleNameLookupFails() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("OPERATOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.notFound("Role not found"));
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals("Role not found", result.getFirstError());
-
-            verify(repository, never()).deleteById(any());
-        }
-
-        @Test
-        @DisplayName("Should return 403 when attempting to delete MASTER role")
-        void shouldReturnForbiddenWhenDeletingMasterRole() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("MASTER")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("MASTER"));
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(403, result.getStatus());
-            assertTrue(result.getFirstError().contains("MASTER role cannot be deleted"));
-
-            verify(repository, never()).deleteById(any());
-        }
-
-        @Test
-        @DisplayName("Should return 403 when non-MASTER operator attempts to delete ADMINISTRADOR role")
-        void shouldReturnForbiddenWhenNonMasterDeletesAdminRole() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("ADMINISTRADOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("ADMINISTRADOR"));
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(403, result.getStatus());
-            assertTrue(result.getFirstError().contains("Only MASTER users can revoke the ADMINISTRADOR role"));
-
-            verify(repository, never()).deleteById(any());
-        }
-
-        @Test
-        @DisplayName("Should return notFound when deleteById affects 0 rows")
-        void shouldReturnNotFoundWhenZeroRowsDeleted() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("OPERATOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("COMMON_USER"));
-            when(repository.deleteById(userRoleId)).thenReturn(0);
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertTrue(result.getFirstError().contains("User Role not found"));
-
-            verify(repository, times(1)).deleteById(userRoleId);
-        }
-
-        @Test
-        @DisplayName("Should return failure when deleteById affects more than 1 row")
-        void shouldReturnErrorWhenMultipleRowsDeleted() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenReturn(Result.success(List.of("OPERATOR")));
-            when(findRoleNameById.execute(userRoleId))
-                    .thenReturn(Result.success("COMMON_USER"));
-            when(repository.deleteById(userRoleId)).thenReturn(2);
-
-            // Act
-            Result<Void> result = useCase.execute(userRoleId, operatorUserId);
-
-            // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(500, result.getStatus());
-
-            verify(repository, times(1)).deleteById(userRoleId);
-        }
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException on unexpected runtime exception")
-        void shouldThrowInternalServerErrorOnException() {
-            // Arrange
-            when(findRolesOnlyNameByUserId.execute(operatorUserId))
-                    .thenThrow(new RuntimeException("Database error"));
-
-            // Act & Assert
-            assertThrows(InternalServerErrorException.class, () -> useCase.execute(userRoleId, operatorUserId));
-        }
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(404);
     }
 }

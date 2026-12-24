@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.in.inbox.IFindInboxByIdUseCase;
 import org.janus.modules.reliability.port.out.InboxRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
@@ -18,16 +17,8 @@ public class FindInboxByIdUseCase implements IFindInboxByIdUseCase {
 
     @Override
     public Result<InboxEntity> execute(UUID id) {
-        if (id == null) {
-            return Result.failure("ID cannot be null", 400);
-        }
-
-        try {
-            return repository.findById(id)
-                    .map(Result::success)
-                    .orElseGet(() -> Result.notFound("Inbox record not found with ID: " + id));
-        } catch (Exception e) {
-            throw new InternalServerErrorException("Error searching inbox record by ID: " + id, e);
-        }
+        return repository.findById(id)
+                .map(Result::success)
+                .orElseGet(() -> Result.notFound("Inbox record not found with ID: " + id));
     }
 }

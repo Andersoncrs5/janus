@@ -6,7 +6,6 @@ import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.janus.support.Violations.violationOf;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -78,9 +78,7 @@ class CreateUserCredentialsUseCaseTest {
         when(mapper.toEntity(dto)).thenReturn(entity);
         when(passwordEncoder.encode(any())).thenReturn("hashedPassword");
 
-        DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                "Key (user_id)=(...) already exists. Constraint: uk_user_credentials_active"
-        );
+        DataIntegrityViolationException exception = violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_user_credentials_active");
         when(repository.insert(any())).thenThrow(exception);
 
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
@@ -97,9 +95,7 @@ class CreateUserCredentialsUseCaseTest {
         when(mapper.toEntity(dto)).thenReturn(entity);
         when(passwordEncoder.encode(any())).thenReturn("hashedPassword");
 
-        DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                "Key (user_id)=(...) is not present in table user. Constraint: fk_user_credentials_user"
-        );
+        DataIntegrityViolationException exception = violationOf(DataIntegrityViolationException.Kind.FOREIGN_KEY, "fk_user_credentials_user");
         when(repository.insert(any())).thenThrow(exception);
 
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
@@ -110,14 +106,4 @@ class CreateUserCredentialsUseCaseTest {
         verify(repository, times(1)).insert(any());
     }
 
-    @Test
-    @DisplayName("Should throw InternalServerErrorException on unexpected generic exception")
-    void shouldThrowInternalServerErrorExceptionOnGenericError() {
-        when(mapper.toEntity(dto)).thenReturn(entity);
-        when(passwordEncoder.encode(any())).thenReturn("hashedPassword");
-        when(repository.insert(any())).thenThrow(new RuntimeException("Database connection timeout"));
-
-        assertThrows(InternalServerErrorException.class, () -> useCase.execute(dto, userId));
-        verify(repository, times(1)).insert(any());
-    }
 }

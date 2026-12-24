@@ -12,153 +12,46 @@ import org.janus.modules.authorization.port.in.permission.ICreatePermissionUseCa
 import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
-import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
+
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreatePermissionUseCase
-        extends BaseUseCase<PermissionEntity>
-        implements ICreatePermissionUseCase {
+public class CreatePermissionUseCase implements ICreatePermissionUseCase {
 
     private final IFindRoleByNameUseCase findRoleByName;
-
     private final ICreateRolePermissionUseCase createRolePermission;
-
     private final PermissionRepository repository;
-
     private final PermissionMapper mapper;
 
     @Override
-    protected Map<String, Supplier<Result<PermissionEntity>>> getConstraintHandlers() {
-        return Map.ofEntries(
-                Map.entry(
-                        "uk_permissions_slug",
-                        () -> Result.conflict(
-                                "Permission already exists with this slug"
-                        )
-                ),
-                Map.entry(
-                        "uk_permissions_slug_active",
-                        () -> Result.conflict(
-                                "Permission already exists with this slug"
-                        )
-                ),
-                Map.entry(
-                        "uk_permissions_name",
-                        () -> Result.conflict(
-                                "Permission already exists with this name"
-                        )
-                ),
-                Map.entry(
-                        "uk_permissions_name_active",
-                        () -> Result.conflict(
-                                "Permission already exists with this name"
-                        )
-                ),
-                Map.entry(
-                        "uk_permissions_module_resource_action_active",
-                        () -> Result.conflict(
-                                "Permission already exists for this module, resource, and action combination"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_slug_not_empty",
-                        () -> Result.badRequest(
-                                "Permission slug cannot be empty or blank"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_name_not_empty",
-                        () -> Result.badRequest(
-                                "Permission name cannot be empty or blank"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_action_not_empty",
-                        () -> Result.badRequest(
-                                "Permission action cannot be empty or blank"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_slug_format",
-                        () -> Result.badRequest(
-                                "Permission slug contains invalid format"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_action_format",
-                        () -> Result.badRequest(
-                                "Permission action contains invalid format"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_version",
-                        () -> Result.badRequest(
-                                "Invalid record version"
-                        )
-                ),
-                Map.entry(
-                        "ck_permissions_metadata_is_object",
-                        () -> Result.badRequest(
-                                "Metadata must be a valid JSON object"
-                        )
-                ),
-                Map.entry(
-                        "fk_permissions_created_by",
-                        () -> Result.badRequest(
-                                "User specified in 'createdBy' does not exist"
-                        )
-                )
-        );
-    }
-
-    @Override
     @ResultTransaction
-    public Result<PermissionEntity> execute(
-            CreatePermissionDTO dto,
-            UUID createdBy
-    ) {
-        return executeSafely(() -> {
-            PermissionEntity permission = mapper.toEntity(dto);
-            permission.setCreatedBy(createdBy);
-
-            PermissionEntity saved = repository.insert(permission);
-
-            linkPermissionToMaster(saved);
-
-            return Result.created(saved);
-        });
+    public Result<PermissionEntity> execute(CreatePermissionDTO dto, UUID createdBy) {
+        PermissionEntity permission = mapper.toEntity(dto);
+        permission.setCreatedBy(createdBy);
+        Result<PermissionEntity> created =
+                guard(() -> Result.created(repository.insert(permission)), PermissionConstraints.ERRORS);
+        if (created.isSuccess()) {
+            grantToMaster(created.getData());
+        }
+        return created;
     }
 
-    private void linkPermissionToMaster(PermissionEntity permission) {
-        Result<RoleEntity> role = findRoleByName.execute("MASTER");
-
-        if (role.isFailure()) {
-            throw new InternalServerErrorException("Failed to find MASTER role");
+    private void grantToMaster(PermissionEntity permission) {
+        Result<RoleEntity> master = findRoleByName.execute("MASTER");
+        if (master.isFailure()) {
+            throw new IllegalStateException("The MASTER role does not exist");
         }
-
-        CreateRolePermissionDTO grant = new CreateRolePermissionDTO(
-                role.getData().getId(),
-                permission.getId(),
-                PermissionEffectEnum.ALLOW,
-                null,
-                null
-        );
-
-        Result<RolePermissionEntity> result = createRolePermission.execute(grant, permission.getCreatedBy());
-
-        if (result.isFailure()) {
-            throw new InternalServerErrorException(
-                    "Failed to link permission to MASTER role: " + result.getFirstError()
-            );
+        Result<RolePermissionEntity> grant = createRolePermission.execute(new CreateRolePermissionDTO(
+                master.getData().getId(), permission.getId(), PermissionEffectEnum.ALLOW, null, null
+        ), permission.getCreatedBy());
+        if (grant.isFailure()) {
+            throw new IllegalStateException("Could not grant the permission to MASTER: " + grant.getFirstError());
         }
     }
 }

@@ -7,10 +7,8 @@ import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.rolepermission.IUpdateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.database.DatabaseConstraintHandler;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.UUID;
 
@@ -22,34 +20,13 @@ public class UpdateRolePermissionUseCase implements IUpdateRolePermissionUseCase
     private final RolePermissionMapper mapper;
 
     @Override
+    @ResultTransaction
     public Result<RolePermissionEntity> execute(UpdateRolePermissionDTO dto, UUID id) {
-        if (dto == null)
-            return Result.badRequest("CreateRolePermissionDTO must not be null");
-
-        if (id == null)
-            return Result.badRequest("Role Permission Id should be defined");
-
-        RolePermissionEntity entity = repository.findById(id).orElse(null);
-
-        if (entity == null)
-            return Result.badRequest("Role Permission not found");
-
-        mapper.updateEntityFromDto(dto, entity);
-
-        try {
-            RolePermissionEntity saved = repository.save(entity);
-
-            return Result.ok(saved);
-        } catch (DataIntegrityViolationException e) {
-            String message = e.getMessage();
-
-            if (message == null) {
-                return DatabaseConstraintHandler.handle(e);
-            }
-
-            return DatabaseConstraintHandler.handle(e);
-        } catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
+        RolePermissionEntity grant = repository.findByIdForUpdate(id).orElse(null);
+        if (grant == null) {
+            return Result.notFound("Role Permission not found");
         }
+        mapper.updateEntityFromDto(dto, grant);
+        return Result.ok(repository.save(grant));
     }
 }

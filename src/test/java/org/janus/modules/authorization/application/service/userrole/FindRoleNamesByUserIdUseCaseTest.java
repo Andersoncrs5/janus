@@ -1,7 +1,6 @@
 package org.janus.modules.authorization.application.service.userrole;
 
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,18 +37,6 @@ class FindRoleNamesByUserIdUseCaseTest {
     @Nested
     @DisplayName("Validation Scenarios")
     class ValidationScenarios {
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when userId is null")
-        void shouldReturn400WhenUserIdIsNull() {
-            Result<List<String>> result = useCase.execute(null);
-
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatusCode());
-            assertTrue(result.getFirstError().contains("User ID cannot be null"));
-            verifyNoInteractions(repository);
-        }
     }
 
     @Nested
@@ -92,20 +79,5 @@ class FindRoleNamesByUserIdUseCaseTest {
     @Nested
     @DisplayName("Unexpected Error Scenarios")
     class UnexpectedErrorScenarios {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when repository throws exception")
-        void shouldThrowInternalServerErrorExceptionOnRepositoryFailure() {
-            when(repository.findRolesOnlyNameByUserId(userId))
-                    .thenThrow(new RuntimeException("Database connection failed"));
-
-            InternalServerErrorException exception = assertThrows(
-                    InternalServerErrorException.class,
-                    () -> useCase.execute(userId)
-            );
-
-            assertTrue(exception.getMessage().contains("Error retrieving role names for userId: " + userId));
-            verify(repository, times(1)).findRolesOnlyNameByUserId(userId);
-        }
     }
 }

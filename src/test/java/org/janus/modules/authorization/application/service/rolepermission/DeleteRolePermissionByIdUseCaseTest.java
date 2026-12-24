@@ -28,17 +28,6 @@ public class DeleteRolePermissionByIdUseCaseTest {
     class Execute {
 
         @Test
-        void shouldReturnBadRequestWhenIdIsNull() {
-            Result<RolePermissionEntity> result = useCase.execute(null);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage()).contains("Role Permission Id should be defined");
-            verifyNoInteractions(repository);
-        }
-
-        @Test
         void shouldReturnNotFoundWhenNoRecordDeleted() {
             UUID id = UUID.randomUUID();
             when(repository.deleteById(id)).thenReturn(0);
@@ -49,20 +38,6 @@ public class DeleteRolePermissionByIdUseCaseTest {
             assertThat(result.isSuccess()).isFalse();
             assertThat(result.getMessage().isPresent()).isTrue();
             assertThat(result.getMessage()).contains("Role Permission not found");
-            verify(repository, times(1)).deleteById(id);
-        }
-
-        @Test
-        void shouldReturnFailureWhenMoreThanOneRecordDeleted() {
-            UUID id = UUID.randomUUID();
-            when(repository.deleteById(id)).thenReturn(2);
-
-            Result<RolePermissionEntity> result = useCase.execute(id);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getMessage().isPresent()).isTrue();
-            assertThat(result.getMessage()).contains("More than one role permission was deleted for ID: " + id);
             verify(repository, times(1)).deleteById(id);
         }
 

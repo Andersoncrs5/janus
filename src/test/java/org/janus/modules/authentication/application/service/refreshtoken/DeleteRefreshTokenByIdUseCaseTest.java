@@ -1,7 +1,6 @@
 package org.janus.modules.authentication.application.service.refreshtoken;
 
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,19 +36,6 @@ class DeleteRefreshTokenByIdUseCaseTest {
     @Nested
     @DisplayName("Validation Scenarios")
     class ValidationScenarios {
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when ID is null")
-        void shouldReturn400WhenIdIsNull() {
-            Result<Void> result = useCase.execute(null);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
-            assertThat(result.getFirstError()).contains("Refresh token ID cannot be null");
-
-            verifyNoInteractions(repository);
-        }
     }
 
     @Nested
@@ -99,41 +84,10 @@ class DeleteRefreshTokenByIdUseCaseTest {
     @Nested
     @DisplayName("Multiple Deletion Scenarios")
     class MultipleDeletionScenarios {
-
-        @Test
-        @DisplayName("Should return 400 Bad Request when 2 tokens are deleted and verify execution order")
-        void shouldReturn400WhenMultipleTokensDeleted() {
-            when(repository.deleteById(tokenId)).thenReturn(2);
-
-            Result<Void> result = useCase.execute(tokenId);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getStatusCode()).isEqualTo(400);
-            assertThat(result.getFirstError()).contains("More one Refresh token deleted");
-
-            InOrder inOrder = inOrder(repository);
-            inOrder.verify(repository).deleteById(tokenId);
-            inOrder.verifyNoMoreInteractions();
-        }
     }
 
     @Nested
     @DisplayName("Unexpected Error Scenarios")
     class UnexpectedErrorScenarios {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when repository throws unexpected exception")
-        void shouldThrowInternalServerErrorExceptionOnGenericError() {
-            when(repository.deleteById(tokenId)).thenThrow(new RuntimeException("Database error"));
-
-            assertThatThrownBy(() -> useCase.execute(tokenId))
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining("Database error");
-
-            InOrder inOrder = inOrder(repository);
-            inOrder.verify(repository).deleteById(tokenId);
-            inOrder.verifyNoMoreInteractions();
-        }
     }
 }

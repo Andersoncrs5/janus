@@ -1,84 +1,36 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.database.DatabaseConstraintHandler;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
+import java.util.Map;
 import java.util.UUID;
 
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
+
 @ApplicationScoped
+@RequiredArgsConstructor
 public class CreateRolePermissionUseCase implements ICreateRolePermissionUseCase {
 
-    @Inject
-    RolePermissionRepository repository;
-
-    @Inject
-    RolePermissionMapper mapper;
+    private final RolePermissionRepository repository;
+    private final RolePermissionMapper mapper;
 
     @Override
     @ResultTransaction
-    public Result<RolePermissionEntity> execute(
-            CreateRolePermissionDTO dto,
-            UUID assignedBy
-    ) {
-        if (dto == null) {
-            return Result.badRequest("CreateRolePermissionDTO must not be null");
-        }
-
-        RolePermissionEntity entity = mapper.toEntity(dto);
-        entity.setAssignedBy(assignedBy);
-
-        try {
-
-            RolePermissionEntity inserted = repository.insert(entity);
-            return Result.created(inserted);
-
-        } catch (DataIntegrityViolationException e) {
-
-            String message = e.getCause() != null &&
-                    e.getCause().getMessage() != null
-                    ? e.getCause().getMessage()
-                    : e.getMessage();
-
-            if (message == null) {
-                return DatabaseConstraintHandler.handle(e);
-            }
-
-            String lower = message.toLowerCase();
-
-            if (lower.contains("uk_role_permissions_active")) {
-                return Result.failure("Permission is already assigned to this role", 409);
-            }
-
-            if (lower.contains("fk_role_permissions_role")) {
-                return Result.notFound("Role not found with ID: " + dto.roleId());
-            }
-
-            if (lower.contains("fk_role_permissions_permission")) {
-                return Result.notFound("Permission not found with ID: " + dto.permissionId());
-            }
-
-            if (lower.contains("fk_role_permissions_assigned_by")) {
-                return Result.badRequest("User assigned by not found with ID: " + assignedBy);
-            }
-
-            if (lower.contains("ck_role_permissions_expires_at_future")) {
-                return Result.badRequest("Expiration date must be in the future");
-            }
-
-            return DatabaseConstraintHandler.handle(e);
-
-        } catch (Exception e) {
-            throw new InternalServerErrorException(e.getMessage(), e);
-        }
+    public Result<RolePermissionEntity> execute(CreateRolePermissionDTO dto, UUID assignedBy) {
+        RolePermissionEntity grant = mapper.toEntity(dto);
+        grant.setAssignedBy(assignedBy);
+        return guard(() -> Result.created(repository.insert(grant)), Map.of(
+                "uk_role_permissions_active", Result.conflict("Permission is already assigned to this role"),
+                "fk_role_permissions_role", Result.notFound("Role not found with ID: " + dto.roleId()),
+                "fk_role_permissions_permission",
+                Result.notFound("Permission not found with ID: " + dto.permissionId())));
     }
 }

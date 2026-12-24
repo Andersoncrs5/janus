@@ -4,319 +4,73 @@ import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.janus.shared.domain.exception.DataIntegrityViolationException.Kind.UNIQUE;
+import static org.janus.support.Violations.violationOf;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("CreateRoleUseCase")
 class CreateRoleUseCaseTest {
 
-    @Mock
-    private RoleRepository repository;
+    private static final CreateRoleDTO DTO = new CreateRoleDTO("Support", "Answers tickets", "support");
 
     @Mock
-    private RoleMapper mapper;
+    RoleRepository repository;
+
+    @Spy
+    RoleMapper mapper = Mappers.getMapper(RoleMapper.class);
 
     @InjectMocks
-    private CreateRoleUseCase useCase;
+    CreateRoleUseCase useCase;
 
-    private CreateRoleDTO createRoleDTO;
-    private RoleEntity roleEntity;
+    @Captor
+    ArgumentCaptor<RoleEntity> role;
 
-    @BeforeEach
-    void setUp() {
-        createRoleDTO = new CreateRoleDTO(
-                "admin",
-                "Administrator",
-                "admin"
-        );
+    @Test
+    @DisplayName("creates the role with the values sent")
+    void createsRole() {
+        RoleEntity stored = new RoleEntity();
+        when(repository.insert(any())).thenReturn(stored);
 
-        roleEntity = new RoleEntity();
-        roleEntity.setName(createRoleDTO.name());
-        roleEntity.setDescription(createRoleDTO.description());
-        roleEntity.setSlug(createRoleDTO.slug());
+        Result<RoleEntity> result = useCase.execute(DTO);
+
+        assertThat(result.getStatus()).isEqualTo(201);
+        assertThat(result.getData()).isSameAs(stored);
+        verify(repository).insert(role.capture());
+        assertThat(role.getValue().getName()).isEqualTo("Support");
+        assertThat(role.getValue().getDescription()).isEqualTo("Answers tickets");
+        assertThat(role.getValue().getSlug()).isEqualTo("support");
     }
 
-    @Nested
-    @DisplayName("Validation Scenarios")
-    class ValidationScenarios {
+    @ParameterizedTest
+    @CsvSource({
+            "uk_roles_slug_active, Role already exists with this slug",
+            "uk_roles_name_active, Role already exists with this name",
+    })
+    @DisplayName("is a conflict when the name or the slug is taken")
+    void rejectsTakenValues(String constraint, String message) {
+        when(repository.insert(any())).thenThrow(violationOf(UNIQUE, constraint));
 
-        @Test
-        @DisplayName("Should return 400 when DTO is null")
-        void shouldReturnBadRequestWhenDtoIsNull() {
-            Result<RoleEntity> result = useCase.execute(null);
+        Result<RoleEntity> result = useCase.execute(DTO);
 
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(400);
-            assertThat(result.getFirstError())
-                    .isEqualTo("Role data must be provided");
-
-            verifyNoInteractions(
-                    repository,
-                    mapper
-            );
-        }
-    }
-
-    @Nested
-    @DisplayName("Success Scenarios")
-    class SuccessScenarios {
-
-        @Test
-        @DisplayName("Should create a role successfully and return 201")
-        void shouldCreateRoleSuccessfully() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenReturn(roleEntity);
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(201);
-            assertThat(result.getData()).isSameAs(roleEntity);
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
-
-        @Test
-        @DisplayName("Should map DTO before inserting role")
-        void shouldMapBeforeInsert() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenReturn(roleEntity);
-
-            useCase.execute(createRoleDTO);
-
-            InOrder inOrder = inOrder(mapper, repository);
-
-            inOrder.verify(mapper)
-                    .toEntity(createRoleDTO);
-
-            inOrder.verify(repository)
-                    .insert(roleEntity);
-        }
-    }
-
-    @Nested
-    @DisplayName("Data Integrity Scenarios")
-    class DataIntegrityScenarios {
-
-        @Test
-        @DisplayName("Should return 409 when slug already exists")
-        void shouldReturnConflictWhenSlugAlreadyExists() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(
-                                    "duplicate key value violates unique constraint \"uk_roles_slug\""
-                            )
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(409);
-            assertThat(result.getFirstError())
-                    .isEqualTo("Role already exists with this slug");
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
-
-        @Test
-        @DisplayName("Should return 409 when name already exists")
-        void shouldReturnConflictWhenNameAlreadyExists() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(
-                                    "duplicate key value violates unique constraint \"uk_roles_name\""
-                            )
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(409);
-            assertThat(result.getFirstError())
-                    .isEqualTo("Role already exists with this name");
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
-
-        @Test
-        @DisplayName("Should return 400 when role name violates check constraint")
-        void shouldReturnBadRequestWhenNameIsEmpty() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(
-                                    "violates check constraint \"ck_roles_name_not_empty\""
-                            )
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(400);
-            assertThat(result.getFirstError())
-                    .isEqualTo("Role name cannot be empty");
-        }
-
-        @Test
-        @DisplayName("Should return 400 when role version is invalid")
-        void shouldReturnBadRequestWhenVersionIsInvalid() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(
-                                    "violates check constraint \"ck_roles_version\""
-                            )
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(400);
-            assertThat(result.getFirstError())
-                    .isEqualTo("Invalid record version");
-        }
-
-        @Test
-        @DisplayName("Should delegate unknown constraint to DatabaseConstraintHandler")
-        void shouldDelegateUnknownConstraint() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(
-                                    "some_unknown_constraint"
-                            )
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getFirstError()).isNotBlank();
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
-
-        @Test
-        @DisplayName("Should delegate to DatabaseConstraintHandler when exception message is null")
-        void shouldDelegateWhenExceptionMessageIsNull() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new DataIntegrityViolationException(null)
-                    );
-
-            Result<RoleEntity> result =
-                    useCase.execute(createRoleDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getFirstError()).isNotBlank();
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
-    }
-
-    @Nested
-    @DisplayName("Unexpected Error Scenarios")
-    class UnexpectedErrorScenarios {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when mapper fails")
-        void shouldThrowInternalServerErrorWhenMapperFails() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Unexpected mapper failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute(createRoleDTO)
-            )
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining(
-                            "Unexpected mapper failure"
-                    );
-
-            verify(mapper).toEntity(createRoleDTO);
-            verifyNoInteractions(repository);
-        }
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when repository fails")
-        void shouldThrowInternalServerErrorWhenRepositoryFails() {
-            when(mapper.toEntity(createRoleDTO))
-                    .thenReturn(roleEntity);
-
-            when(repository.insert(roleEntity))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Database connection timeout"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute(createRoleDTO)
-            )
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining(
-                            "Database connection timeout"
-                    );
-
-            verify(mapper).toEntity(createRoleDTO);
-            verify(repository).insert(roleEntity);
-        }
+        assertThat(result.getStatus()).isEqualTo(409);
+        assertThat(result.getErrors()).containsExactly(message);
     }
 }

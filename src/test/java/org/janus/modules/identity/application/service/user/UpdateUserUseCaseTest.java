@@ -5,262 +5,83 @@ import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.mapstruct.factory.Mappers;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.*;
+import static org.janus.support.Violations.violationOf;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class UpdateUserUseCaseTest {
+@DisplayName("UpdateUserUseCase")
+class UpdateUserUseCaseTest {
+
+    private static final UUID ID = UUID.randomUUID();
+    private static final UpdateUserDTO DTO = UpdateUserDTO.builder().fullName("New Name").build();
+
+    @Mock
+    UserRepository repository;
+
+    @Spy
+    UserMapper mapper = Mappers.getMapper(UserMapper.class);
 
     @InjectMocks
-    private UpdateUserUseCase updateUserUseCase;
+    UpdateUserUseCase useCase;
 
-    @Mock
-    private UserRepository repository;
-
-    @Mock
-    private UserMapper mapper;
-
-    private UUID userId;
-    private UserEntity existingEntity;
-    private UpdateUserDTO updateDTO;
-
-    @BeforeEach
-    void setUp() {
-        userId = UUID.randomUUID();
-
-        existingEntity = UserEntity.builder()
-                .id(userId)
-                .email("test@janus.org")
-                .username("janus_user")
-                .fullName("Janus User")
-                .isActive(true)
-                .build();
-
-        updateDTO = new UpdateUserDTO();
+    private static UserEntity user() {
+        return UserEntity.builder().id(ID).email("test@janus.org").username("janus_user").fullName("Old Name").build();
     }
 
-    @Nested
-    @DisplayName("Success Scenarios")
-    class SuccessCases {
+    @Test
+    @DisplayName("locks the user, changes only what was sent and saves it")
+    void changesOnlyWhatWasSent() {
+        UserEntity user = user();
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(user));
+        when(repository.save(user)).thenReturn(user);
 
-        @Test
-        @DisplayName("Should update user successfully when ID exists")
-        void shouldUpdateUserSuccessfully() {
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenReturn(existingEntity);
+        Result<UserEntity> result = useCase.execute(ID, DTO);
 
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(200);
-            assertThat(result.getData()).isNotNull();
-            assertThat(result.getData().getId()).isEqualTo(userId);
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData())
+                .returns("New Name", UserEntity::getFullName)
+                .returns("janus_user", UserEntity::getUsername)
+                .returns("test@janus.org", UserEntity::getEmail);
+        InOrder order = inOrder(repository);
+        order.verify(repository).findByIdForUpdate(ID);
+        order.verify(repository).save(user);
     }
 
-    @Nested
-    @DisplayName("Not Found Scenarios")
-    class NotFoundCases {
+    @Test
+    @DisplayName("is not found when there is no such user")
+    void unknownUser() {
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
-        @Test
-        @DisplayName("Should return HTTP 404 failure when user ID does not exist")
-        void shouldReturnNotFoundWhenUserDoesNotExist() {
-            when(repository.findById(userId)).thenReturn(Optional.empty());
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(404);
-            assertThat(result.getFirstError()).isEqualTo("User not found");
-
-            verify(repository).findById(userId);
-            verifyNoInteractions(mapper);
-            verifyNoMoreInteractions(repository);
-        }
+        assertThat(useCase.execute(ID, DTO).getStatus()).isEqualTo(404);
+        verify(repository, never()).save(any());
     }
 
-    @Nested
-    @DisplayName("Duplicate Key Scenarios")
-    class DuplicateKeyCases {
+    @Test
+    @DisplayName("is a conflict when the username is taken")
+    void rejectsTakenUsername() {
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(user()));
+        when(repository.save(any())).thenThrow(
+                violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_users_active_username"));
 
-        @Test
-        @DisplayName("Should return HTTP 409 conflict when email already exists")
-        void shouldReturnConflictWhenEmailAlreadyExists() {
-            DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "Key (email)=(test@janus.org) already exists. Constraint: uk_users_active_email"
-            );
-
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(exception);
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(409);
-            assertThat(result.getFirstError()).isEqualTo("Email already exists");
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
-
-        @Test
-        @DisplayName("Should return HTTP 409 conflict when username already exists")
-        void shouldReturnConflictWhenUsernameAlreadyExists() {
-            DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "Key (username)=(janus_user) already exists. Constraint: uk_users_active_username"
-            );
-
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(exception);
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(409);
-            assertThat(result.getFirstError()).isEqualTo("Username already exists");
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
-    }
-
-    @Nested
-    @DisplayName("Check Constraint Validation Scenarios")
-    class CheckConstraintCases {
-
-        @ParameterizedTest(name = "Constraint: {0} -> Message: ''{1}''")
-        @CsvSource({
-                "ck_users_email_not_empty, Email cannot be empty",
-                "ck_users_email_lowercase, Email must be lowercase",
-                "ck_users_username_not_empty, Username cannot be empty",
-                "ck_users_username_no_spaces, Username cannot contain spaces",
-                "ck_users_full_name_not_empty, Full name cannot be empty",
-                "ck_users_failed_login_attempts, Invalid login attempts counter",
-                "ck_users_version, Invalid record version"
-        })
-        @DisplayName("Should return HTTP 400 Bad Request when check constraint is violated")
-        void shouldReturnBadRequestForCheckConstraintViolations(String constraintName, String expectedErrorMessage) {
-            DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "violates check constraint \"" + constraintName + "\""
-            );
-
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(exception);
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(400);
-            assertThat(result.getFirstError()).isEqualTo(expectedErrorMessage);
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
-    }
-
-    @Nested
-    @DisplayName("Constraint Handler Fallback Scenarios")
-    class ConstraintHandlerCases {
-
-        @Test
-        @DisplayName("Should fallback to DatabaseConstraintHandler when exception message is null")
-        void shouldHandleNullMessageInDataIntegrityException() {
-            DataIntegrityViolationException exception = new DataIntegrityViolationException(null);
-
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(exception);
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
-
-        @Test
-        @DisplayName("Should fallback to DatabaseConstraintHandler on unmapped integrity exception")
-        void shouldHandleGenericDataIntegrityViolation() {
-            DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "foreign key constraint failed"
-            );
-
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(exception);
-
-            Result<UserEntity> result = updateUserUseCase.execute(userId, updateDTO);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
-    }
-
-    @Nested
-    @DisplayName("Unexpected Error Scenarios")
-    class UnexpectedErrorCases {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException on unexpected error")
-        void shouldThrowInternalServerErrorExceptionOnUnexpectedError() {
-            when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
-            doNothing().when(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            when(repository.save(existingEntity)).thenThrow(new RuntimeException("Unexpected DB Connection Failure"));
-
-            assertThatThrownBy(() -> updateUserUseCase.execute(userId, updateDTO))
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining("Unexpected DB Connection Failure");
-
-            verify(repository).findById(userId);
-            verify(mapper).updateEntityFromDto(updateDTO, existingEntity);
-            verify(repository).save(existingEntity);
-            verifyNoMoreInteractions(repository, mapper);
-        }
+        assertThat(useCase.execute(ID, DTO).getStatus()).isEqualTo(409);
     }
 }

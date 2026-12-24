@@ -6,7 +6,6 @@ import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.janus.support.Violations.violationOf;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -79,9 +79,7 @@ class CreateInboxUseCaseTest {
     void shouldReturnConflictWhenUniqueConstraintIsViolated() {
         when(mapper.toEntity(dto)).thenReturn(entity);
 
-        DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                "Key (message_key, consumer_group)=(order-created-key-123, order-processing-group) already exists. Constraint: uk_inbox_message_group"
-        );
+        DataIntegrityViolationException exception = violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_inbox_message_group");
         when(repository.insert(any())).thenThrow(exception);
 
         Result<InboxEntity> result = useCase.execute(dto);
@@ -118,9 +116,7 @@ class CreateInboxUseCaseTest {
     void shouldHandleDataIntegrityViolationForUnknownConstraint() {
         when(mapper.toEntity(dto)).thenReturn(entity);
 
-        DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                "Value too long for column 'message_key'. Constraint: fk_other_table"
-        );
+        DataIntegrityViolationException exception = violationOf(DataIntegrityViolationException.Kind.FOREIGN_KEY, "fk_other_table");
         when(repository.insert(any())).thenThrow(exception);
 
         Result<InboxEntity> result = useCase.execute(dto);
@@ -130,15 +126,4 @@ class CreateInboxUseCaseTest {
         verify(repository, times(1)).insert(entity);
     }
 
-    @Test
-    @DisplayName("Should throw InternalServerErrorException on unexpected generic exception")
-    void shouldThrowInternalServerErrorExceptionOnGenericError() {
-        when(mapper.toEntity(dto)).thenReturn(entity);
-        when(repository.insert(any())).thenThrow(new RuntimeException("Database connection timeout"));
-
-        assertThrows(InternalServerErrorException.class, () -> useCase.execute(dto));
-
-        verify(mapper, times(1)).toEntity(dto);
-        verify(repository, times(1)).insert(entity);
-    }
 }

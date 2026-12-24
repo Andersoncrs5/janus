@@ -3,13 +3,10 @@ package org.janus.modules.reliability.application.service.inbox;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -75,50 +72,4 @@ class FindInboxByMessageKeyAndConsumerGroupUseCaseTest {
         verify(repository, times(1)).findByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
     }
 
-    @ParameterizedTest
-    @CsvSource({
-            "'', group-1",
-            "'   ', group-1",
-            "key-1, ''",
-            "key-1, '   '"
-    })
-    @DisplayName("Should return empty Optional without querying repository when parameters are blank")
-    void shouldReturnEmptyWhenParametersAreBlank(String key, String group) {
-        Optional<InboxEntity> result = useCase.execute(key, group);
-
-        assertTrue(result.isEmpty());
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("Should return empty Optional without querying repository when messageKey is null")
-    void shouldReturnEmptyWhenMessageKeyIsNull() {
-        Optional<InboxEntity> result = useCase.execute(null, consumerGroup);
-
-        assertTrue(result.isEmpty());
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("Should return empty Optional without querying repository when consumerGroup is null")
-    void shouldReturnEmptyWhenConsumerGroupIsNull() {
-        Optional<InboxEntity> result = useCase.execute(messageKey, null);
-
-        assertTrue(result.isEmpty());
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("Should throw InternalServerErrorException on unexpected repository error")
-    void shouldThrowInternalServerErrorExceptionOnGenericError() {
-        when(repository.findByMessageKeyAndConsumerGroup(messageKey, consumerGroup))
-                .thenThrow(new RuntimeException("Database connection timeout"));
-
-        assertThrows(
-                InternalServerErrorException.class,
-                () -> useCase.execute(messageKey, consumerGroup)
-        );
-
-        verify(repository, times(1)).findByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
-    }
 }

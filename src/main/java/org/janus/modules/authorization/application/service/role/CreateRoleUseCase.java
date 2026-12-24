@@ -7,18 +7,14 @@ import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.in.role.ICreateRoleUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
-import java.util.Map;
-import java.util.function.Supplier;
+import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateRoleUseCase
-        extends BaseUseCase<RoleEntity>
-        implements ICreateRoleUseCase {
+public class CreateRoleUseCase implements ICreateRoleUseCase {
 
     private final RoleRepository repository;
     private final RoleMapper mapper;
@@ -26,23 +22,6 @@ public class CreateRoleUseCase
     @Override
     @ResultTransaction
     public Result<RoleEntity> execute(CreateRoleDTO dto) {
-        if (dto == null) {
-            return Result.badRequest("Role data must be provided");
-        }
-
-        return executeSafely(() -> {
-            RoleEntity role = mapper.toEntity(dto);
-            return Result.created(repository.insert(role));
-        });
-    }
-
-    @Override
-    protected Map<String, Supplier<Result<RoleEntity>>> getConstraintHandlers() {
-        return Map.of(
-                "uk_roles_slug", () -> Result.conflict("Role already exists with this slug"),
-                "uk_roles_name", () -> Result.conflict("Role already exists with this name"),
-                "ck_roles_name_not_empty", () -> Result.badRequest("Role name cannot be empty"),
-                "ck_roles_version", () -> Result.badRequest("Invalid record version")
-        );
+        return guard(() -> Result.created(repository.insert(mapper.toEntity(dto))), RoleConstraints.ERRORS);
     }
 }
