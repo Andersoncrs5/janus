@@ -12,8 +12,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.oauth.application.dto.token.TokenRequest;
-import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
 
 /**
@@ -26,28 +24,14 @@ import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
 public class OAuthTokenController {
 
     private final IGiveTokensUseCase giveTokens;
+    private final ApplicationRequests requests;
 
     @POST
     @PermitAll
     @RunOnVirtualThread
     public Response give(
             @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization, MultivaluedMap<String, String> form) {
-        OAuthParameters parameters = new OAuthParameters(form);
-        String repeated = parameters.repeated().orElse(null);
-        if (repeated != null) {
-            return OAuthResponses.of(
-                    OAuthError.INVALID_REQUEST.because("The parameter " + repeated + " is there more than once"));
-        }
-        TokenRequest request = TokenRequest.builder()
-                .grantType(parameters.get("grant_type"))
-                .scopes(parameters.words("scope"))
-                .resource(parameters.get("resource"))
-                .code(parameters.get("code"))
-                .redirectUri(parameters.get("redirect_uri"))
-                .codeVerifier(parameters.get("code_verifier"))
-                .refreshToken(parameters.get("refresh_token"))
-                .build();
-        return OAuthResponses.of(parameters.authentication(authorization)
-                .flatMap(authentication -> giveTokens.execute(request, authentication)));
+        return requests.answer(authorization, form,
+                (client, parameters) -> giveTokens.execute(client, parameters.tokenRequest()));
     }
 }

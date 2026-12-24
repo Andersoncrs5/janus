@@ -4,10 +4,8 @@ import io.quarkus.arc.All;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
-import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
-import org.janus.modules.oauth.application.service.client.ClientAuthenticator;
 import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
@@ -24,18 +22,11 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 public class GiveTokensUseCase implements IGiveTokensUseCase {
 
-    private final ClientAuthenticator authenticator;
     private final Map<GrantType, TokenGrant> grants;
 
     @Inject
-    public GiveTokensUseCase(ClientAuthenticator authenticator, @All List<TokenGrant> grants) {
-        this.authenticator = authenticator;
+    public GiveTokensUseCase(@All List<TokenGrant> grants) {
         this.grants = grants.stream().collect(Collectors.toMap(TokenGrant::type, Function.identity()));
-    }
-
-    @Override
-    public Result<OAuthTokens> execute(TokenRequest request, ClientAuthentication authentication) {
-        return authenticator.authenticate(authentication).flatMap(client -> give(client, request));
     }
 
     @Override
@@ -43,7 +34,8 @@ public class GiveTokensUseCase implements IGiveTokensUseCase {
         return Collections.unmodifiableSet(new TreeSet<>(grants.keySet()));
     }
 
-    private Result<OAuthTokens> give(AuthenticatedClient client, TokenRequest request) {
+    @Override
+    public Result<OAuthTokens> execute(AuthenticatedClient client, TokenRequest request) {
         if (request.grantType() == null) {
             return OAuthError.INVALID_REQUEST.because("The parameter grant_type is missing");
         }

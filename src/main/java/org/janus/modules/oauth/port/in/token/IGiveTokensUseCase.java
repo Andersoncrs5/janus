@@ -1,6 +1,6 @@
 package org.janus.modules.oauth.port.in.token;
 
-import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
+import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.client.GrantType;
@@ -12,7 +12,7 @@ public interface IGiveTokensUseCase {
     /**
      * @return the tokens, or a failure with one of the codes of OAuth 2.0
      */
-    Result<OAuthTokens> execute(TokenRequest request, ClientAuthentication authentication);
+    Result<OAuthTokens> execute(AuthenticatedClient client, TokenRequest request);
 
     /**
      * @return the ways that there are to get tokens

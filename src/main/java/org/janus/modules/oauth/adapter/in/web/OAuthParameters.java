@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.AbstractMultivaluedMap;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
+import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.shared.domain.result.Result;
 
@@ -97,6 +98,21 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .repeated(repeated().orElse(null))
                 .request(get("request"))
                 .requestUri(get("request_uri"))
+                .build();
+    }
+
+    /**
+     * Reads what the server of an application wants when it asks for tokens.
+     */
+    TokenRequest tokenRequest() {
+        return TokenRequest.builder()
+                .grantType(get("grant_type"))
+                .scopes(words("scope"))
+                .resource(get("resource"))
+                .code(get("code"))
+                .redirectUri(get("redirect_uri"))
+                .codeVerifier(get("code_verifier"))
+                .refreshToken(get("refresh_token"))
                 .build();
     }
 

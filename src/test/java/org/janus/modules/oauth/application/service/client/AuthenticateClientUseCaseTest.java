@@ -36,8 +36,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ClientAuthenticator")
-class ClientAuthenticatorTest {
+@DisplayName("AuthenticateClientUseCase")
+class AuthenticateClientUseCaseTest {
 
     private static final ClientSecret SECRET = ClientSecret.generate();
 
@@ -49,7 +49,7 @@ class ClientAuthenticatorTest {
     TestClock clock = new TestClock();
 
     @InjectMocks
-    ClientAuthenticator authenticator;
+    AuthenticateClientUseCase useCase;
 
     private final OAuthClientEntity service = service().id(UUID.randomUUID()).build();
     private final ClientSecretEntity stored = ClientSecretEntity.builder()
@@ -57,7 +57,7 @@ class ClientAuthenticatorTest {
 
     private Result<AuthenticatedClient> authenticate(OAuthClientEntity client, String secret) {
         when(clients.findByClientId(client.getClientId())).thenReturn(Optional.of(client));
-        return authenticator.authenticate(new ClientAuthentication(client.getClientId(), secret));
+        return useCase.execute(new ClientAuthentication(client.getClientId(), secret));
     }
 
     private void storedSecret(ClientSecretEntity secret) {
@@ -100,7 +100,7 @@ class ClientAuthenticatorTest {
     @Test
     @DisplayName("refuses an application that nobody knows, without a look at the secret")
     void unknown() {
-        assertRefused(authenticator.authenticate(new ClientAuthentication("nobody", SECRET.text())));
+        assertRefused(useCase.execute(new ClientAuthentication("nobody", SECRET.text())));
 
         verifyNoInteractions(secrets);
     }

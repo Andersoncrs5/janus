@@ -9,6 +9,7 @@ import org.janus.modules.oauth.domain.client.ClientSecret;
 import org.janus.modules.oauth.domain.entity.ClientSecretEntity;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.error.OAuthError;
+import org.janus.modules.oauth.port.in.client.IAuthenticateClientUseCase;
 import org.janus.modules.oauth.port.out.ClientSecretRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.result.Result;
@@ -18,12 +19,9 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 
-/**
- * Finds out which application makes a request.
- */
 @ApplicationScoped
 @RequiredArgsConstructor
-public class ClientAuthenticator {
+public class AuthenticateClientUseCase implements IAuthenticateClientUseCase {
 
     /**
      * An application may ask for many tokens, and nobody needs to know the exact second of the last one.
@@ -34,7 +32,8 @@ public class ClientAuthenticator {
     private final ClientSecretRepository secrets;
     private final Clock clock;
 
-    public Result<AuthenticatedClient> authenticate(ClientAuthentication authentication) {
+    @Override
+    public Result<AuthenticatedClient> execute(ClientAuthentication authentication) {
         return clients.findByClientId(authentication.clientId())
                 .filter(OAuthClientEntity::getIsActive)
                 .flatMap(client -> client.isPublic()
