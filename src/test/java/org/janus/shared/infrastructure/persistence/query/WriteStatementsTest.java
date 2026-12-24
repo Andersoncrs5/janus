@@ -92,6 +92,13 @@ class WriteStatementsTest {
         }
 
         @Test
+        @DisplayName("says what it deleted")
+        void returnsColumns() {
+            assertThat(new Delete("roles").where("id", 1).returning("slug", "name").toSql().sql())
+                    .isEqualTo("DELETE FROM roles WHERE id = ? RETURNING slug, name");
+        }
+
+        @Test
         @DisplayName("refuses to empty the table by accident")
         void refusesToDeleteEveryRow() {
             assertThatIllegalStateException()
