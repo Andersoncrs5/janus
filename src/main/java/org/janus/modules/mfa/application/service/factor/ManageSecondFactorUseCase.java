@@ -31,7 +31,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
 
     private final MfaFactorRepository factors;
     private final AuthenticatorSecrets secrets;
-    private final AuthenticatorCodes codes;
+    private final SecondFactorCodes codes;
     private final SecondFactorActivation activation;
     private final RecoveryCodes recoveryCodes;
     private final IFindUserByIdUseCase findUserById;

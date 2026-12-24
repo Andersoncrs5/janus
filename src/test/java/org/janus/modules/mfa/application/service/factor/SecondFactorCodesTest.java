@@ -9,6 +9,7 @@ import org.janus.shared.domain.throttle.Throttle;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,19 +28,21 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("AuthenticatorCodes")
-class AuthenticatorCodesTest {
+@DisplayName("SecondFactorCodes")
+class SecondFactorCodesTest {
 
     private static final Backoff POLICY =
             new Backoff(5, Duration.ofSeconds(30), Duration.ofMinutes(15), Duration.ofDays(1));
     private static final TotpSecret SECRET = TotpSecret.generate();
     private static final long STEP = TestClock.START.getEpochSecond() / 30;
+    private static final String RECOVERY_CODE = "ABCD-EFGH-2345-67QR";
 
     private final MfaFactorEntity factor =
             MfaFactorEntity.builder().id(UUID.randomUUID()).userId(UUID.randomUUID()).secret("encrypted").build();
@@ -52,6 +55,9 @@ class AuthenticatorCodesTest {
     AuthenticatorSecrets secrets;
 
     @Mock
+    RecoveryCodes recoveryCodes;
+
+    @Mock
     Throttle throttle;
 
     @Spy
@@ -61,17 +67,17 @@ class AuthenticatorCodesTest {
     Clock clock = new TestClock();
 
     @InjectMocks
-    AuthenticatorCodes codes;
+    SecondFactorCodes codes;
 
-    private void givenFactor() {
-        when(throttle.attempt("mfa-code", subject, POLICY)).thenReturn(Optional.empty());
-        when(secrets.of(factor)).thenReturn(SECRET);
+    @BeforeEach
+    void setUp() {
+        lenient().when(throttle.attempt("mfa-code", subject, POLICY)).thenReturn(Optional.empty());
+        lenient().when(secrets.of(factor)).thenReturn(SECRET);
     }
 
     @Test
     @DisplayName("accepts the code of now, remembers its step and forgets the mistakes")
-    void accepts() {
-        givenFactor();
+    void acceptsCode() {
         when(factors.useStep(factor.getId(), STEP)).thenReturn(true);
 
         assertThat(codes.check(factor, SECRET.codeAt(TestClock.START)).isSuccess()).isTrue();
@@ -81,6 +87,21 @@ class AuthenticatorCodesTest {
         order.verify(throttle).attempt("mfa-code", subject, POLICY);
         order.verify(factors).useStep(factor.getId(), STEP);
         order.verify(throttle).clear("mfa-code", subject);
+        verifyNoInteractions(recoveryCodes);
+    }
+
+    @Test
+    @DisplayName("accepts a recovery code in the place of the app")
+    void acceptsRecoveryCode() {
+        when(recoveryCodes.use(factor.getUserId(), RECOVERY_CODE)).thenReturn(true);
+
+        assertThat(codes.check(factor, RECOVERY_CODE).isSuccess()).isTrue();
+
+        InOrder order = inOrder(throttle, recoveryCodes);
+        order.verify(throttle).attempt("mfa-code", subject, POLICY);
+        order.verify(recoveryCodes).use(factor.getUserId(), RECOVERY_CODE);
+        order.verify(throttle).clear("mfa-code", subject);
+        verifyNoInteractions(factors);
     }
 
     private void assertRefused(Result<Void> result) {
@@ -94,20 +115,19 @@ class AuthenticatorCodesTest {
     @Test
     @DisplayName("refuses a wrong code, which counts as a guess")
     void wrongCode() {
-        givenFactor();
-
         assertRefused(codes.check(factor, SECRET.codeAt(TestClock.START.plusSeconds(3600))));
 
-        verifyNoInteractions(factors);
+        verifyNoInteractions(factors, recoveryCodes);
     }
 
     @Test
     @DisplayName("refuses a code for the second time")
     void usedCode() {
-        givenFactor();
         when(factors.useStep(factor.getId(), STEP)).thenReturn(false);
-
         assertRefused(codes.check(factor, SECRET.codeAt(TestClock.START)));
+
+        when(recoveryCodes.use(factor.getUserId(), RECOVERY_CODE)).thenReturn(false);
+        assertRefused(codes.check(factor, RECOVERY_CODE));
     }
 
     @Test
@@ -120,6 +140,6 @@ class AuthenticatorCodesTest {
                 .returns("too_many_attempts", Result::getCode)
                 .returns(Duration.ofSeconds(30), Result::getRetryAfter);
 
-        verifyNoInteractions(secrets, factors);
+        verifyNoInteractions(secrets, factors, recoveryCodes);
     }
 }

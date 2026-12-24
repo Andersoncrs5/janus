@@ -59,7 +59,7 @@ class ManageSecondFactorUseCaseTest {
     AuthenticatorSecrets secrets;
 
     @Mock
-    AuthenticatorCodes codes;
+    SecondFactorCodes codes;
 
     @Mock
     SecondFactorActivation activation;
