@@ -55,7 +55,8 @@ a deployment:
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
-- **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies.
+- **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
+  framed, run, guessed to be something else or, under `/v1`, kept in a cache.
 - **Idempotency:** a request that changes something carries an `Idempotency-Key`. It runs once, and its repetitions get
   the first answer, which is kept encrypted for a day.
 

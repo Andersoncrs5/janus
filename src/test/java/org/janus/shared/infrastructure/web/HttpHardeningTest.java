@@ -1,6 +1,7 @@
 package org.janus.shared.infrastructure.web;
 
 import io.quarkus.test.junit.QuarkusTest;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,39 @@ import static org.hamcrest.Matchers.nullValue;
 class HttpHardeningTest extends BaseTest {
 
     private static final String FRONT_END = "http://localhost:3000";
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/v1/user/me", "/v1/nowhere", "/.well-known/jwks.json"})
+    @DisplayName("tells browsers to do nothing with it but read it")
+    void securityHeaders(String path) {
+        given().when().get(path).then()
+                .header("X-Content-Type-Options", "nosniff")
+                .header("X-Frame-Options", "DENY")
+                .header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+                .header("Referrer-Policy", "no-referrer")
+                .header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+
+    @Test
+    @DisplayName("leaves the tools of the developers alone")
+    void developerTools() {
+        given().when().get("/q/swagger-ui/")
+                .then().statusCode(200).header("Content-Security-Policy", nullValue());
+    }
+
+    @Test
+    @DisplayName("of the API stays out of the caches, and the public keys do not")
+    void caches() {
+        TokenResponse user = createUserHTTP();
+
+        given().header("Authorization", "Bearer " + user.token())
+                .when().get("/v1/user/me")
+                .then().statusCode(200).header("Cache-Control", "no-store");
+        given().when().get("/v1/user/me")
+                .then().statusCode(401).header("Cache-Control", "no-store");
+        given().when().get("/.well-known/jwks.json")
+                .then().statusCode(200).header("Cache-Control", "public, max-age=600");
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"GET", "POST", "PUT", "PATCH", "DELETE"})
