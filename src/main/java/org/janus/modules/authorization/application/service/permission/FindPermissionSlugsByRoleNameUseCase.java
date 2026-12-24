@@ -38,7 +38,7 @@ public class FindPermissionSlugsByRoleNameUseCase implements IFindPermissionSlug
                 .toList();
 
         if (cleanRoleNames.isEmpty()) {
-            return Result.badRequest("A lista contendo nomes de papéis válidos não pode ser vazia.");
+            return Result.badRequest("At least one valid role name is required");
         }
 
         List<String> permissions = permissionRepository.findPermissionSlugsByRoleNames(cleanRoleNames);

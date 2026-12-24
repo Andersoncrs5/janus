@@ -334,7 +334,7 @@ public class BaseTest {
         CreatePermissionDTO dto = new CreatePermissionDTO(
                 "name-" + key,
                 "slug-" + key,
-                "Descrição de teste para permissão",
+                "Permission used by tests",
                 PermissionModule.IDENTITY,
                 PermissionResource.USER,
                 "action-" + key,
@@ -504,7 +504,7 @@ public class BaseTest {
         role.setId(UUID.randomUUID());
         role.setName(name);
         role.setSlug(slug + UUID.randomUUID());
-        role.setDescription("Descrição da role " + name);
+        role.setDescription("Description of role " + name);
         role.setActive(true);
         role.setSystem(false);
         return role;
@@ -521,7 +521,7 @@ public class BaseTest {
         role.setId(UUID.randomUUID());
         role.setName(name);
         role.setSlug(slug + UUID.randomUUID());
-        role.setDescription("Descrição da role " + name);
+        role.setDescription("Description of role " + name);
         role.setActive(isActive);
         role.setSystem(false);
         return role;

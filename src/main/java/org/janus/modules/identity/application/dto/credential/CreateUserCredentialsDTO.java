@@ -4,7 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 
 public record CreateUserCredentialsDTO(
-        @NotBlank(message = "A senha/hash é obrigatória")
+        @NotBlank(message = "The password is required")
         String passwordHash,
 
         PasswordAlgorithmEnum algorithm

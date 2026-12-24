@@ -68,13 +68,13 @@ public class LoginUseCase implements ILoginUseCase {
         Result<Long> ipFailedCountResult = countFailedAttemptsByIp.execute(ipAddress, windowStart);
         if (ipFailedCountResult.isSuccess() && ipFailedCountResult.getValue() >= MAX_FAILED_ATTEMPTS) {
             recordFailedAttempt(dto.email(), null, ipAddress, userAgent, "IP_TEMPORARILY_BLOCKED");
-            return Result.failure("IP temporariamente bloqueado devido a múltiplas tentativas falhas", 429);
+            return Result.failure("Too many failed attempts from this address. Try again later", 429);
         }
 
         Result<UserEntity> userResult = findUserByEmail.execute(dto.email());
         if (userResult.isFailure()) {
             recordFailedAttempt(dto.email(), null, ipAddress, userAgent, "USER_NOT_FOUND");
-            return Result.unauthorized("Credenciais inválidas");
+            return Result.unauthorized("Invalid credentials");
         }
 
         UserEntity user = userResult.getData();
@@ -82,13 +82,13 @@ public class LoginUseCase implements ILoginUseCase {
         Result<Long> userFailedCountResult = countFailedAttemptsByUserId.execute(user.getId(), windowStart);
         if (userFailedCountResult.isSuccess() && userFailedCountResult.getValue() >= MAX_FAILED_ATTEMPTS) {
             recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "USER_TEMPORARILY_LOCKED");
-            return Result.failure("Conta temporariamente bloqueada. Tente novamente mais tarde.", 423);
+            return Result.failure("Account temporarily locked. Try again later", 423);
         }
 
         Result<UserCredentialsEntity> credentialsResult = getUserCredentialsByUserId.execute(user.getId());
         if (credentialsResult.isFailure()) {
             recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "CREDENTIALS_NOT_FOUND");
-            return Result.unauthorized("Credenciais inválidas");
+            return Result.unauthorized("Invalid credentials");
         }
 
         UserCredentialsEntity credentials = credentialsResult.getData();
@@ -96,7 +96,7 @@ public class LoginUseCase implements ILoginUseCase {
         boolean matches = passwordEncoder.matches(dto.password(), credentials.getPasswordHash());
         if (!matches) {
             recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "INVALID_PASSWORD");
-            return Result.unauthorized("Credenciais inválidas");
+            return Result.unauthorized("Invalid credentials");
         }
 
         recordSuccessfulAttempt(dto.email(), user.getId(), ipAddress, userAgent);

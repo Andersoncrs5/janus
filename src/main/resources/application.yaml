@@ -85,7 +85,7 @@ janus:
 
     permissions:
 
-      - name: "Revogar Refresh Tokens"
+      - name: "Revoke Refresh Tokens"
         slug: "refresh-tokens:revoke"
         description: "Revoke all refresh tokens belonging to the authenticated user"
         module: "authentication"
@@ -95,7 +95,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Remover Refresh Token"
+      - name: "Delete Refresh Token"
         slug: "refresh-tokens:delete"
         description: "Delete a specific refresh token by its identifier"
         module: "authentication"
@@ -106,7 +106,7 @@ janus:
         is-active: true
 
       # --- Users ---
-      - name: "Criar Usuário"
+      - name: "Create User"
         slug: "users:create"
         description: "Create new users in the system"
         module: "authorization"
@@ -116,7 +116,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Visualizar Usuários"
+      - name: "View Users"
         slug: "users:read"
         description: "View user information and user lists"
         module: "authorization"
@@ -126,7 +126,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Atualizar Usuário"
+      - name: "Update User"
         slug: "users:update"
         description: "Update existing user information"
         module: "authorization"
@@ -136,7 +136,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Remover Usuário"
+      - name: "Delete User"
         slug: "users:delete"
         description: "Delete or deactivate users"
         module: "authorization"
@@ -146,7 +146,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Personificar Usuário"
+      - name: "Impersonate User"
         slug: "users:impersonate"
         description: "Impersonate another user's session for support or administrative purposes"
         module: "authorization"
@@ -157,7 +157,7 @@ janus:
         is-active: true
 
       # --- Roles ---
-      - name: "Criar Papel"
+      - name: "Create Role"
         slug: "roles:create"
         description: "Create new roles in the system"
         module: "authorization"
@@ -167,7 +167,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Visualizar Papéis"
+      - name: "View Roles"
         slug: "roles:read"
         description: "List and view existing roles"
         module: "authorization"
@@ -177,7 +177,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Atualizar Papel"
+      - name: "Update Role"
         slug: "roles:update"
         description: "Edit role permissions and metadata"
         module: "authorization"
@@ -187,7 +187,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Remover Papel"
+      - name: "Delete Role"
         slug: "roles:delete"
         description: "Remove roles from the system"
         module: "authorization"
@@ -198,7 +198,7 @@ janus:
         is-active: true
 
       # --- Permissions ---
-      - name: "Visualizar Permissões"
+      - name: "View Permissions"
         slug: "permissions:read"
         description: "List all permissions registered in the API"
         module: "authorization"
@@ -218,7 +218,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Criar Permissão"
+      - name: "Create Permission"
         slug: "permissions:create"
         description: "Register new permissions in the permission catalog"
         module: "authorization"
@@ -228,7 +228,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "To Update Permission"
+      - name: "Update Permission"
         slug: "permissions:update"
         description: "Update permissions"
         module: "authorization"
@@ -239,7 +239,7 @@ janus:
         is-active: true
 
       # --- Role Permissions ---
-      - name: "Atribuir Permissão a Papel"
+      - name: "Assign Permission to Role"
         slug: "role-permissions:assign"
         description: "Assign permissions to a role using ALLOW"
         module: "authorization"
@@ -249,7 +249,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Update Permission in role"
+      - name: "Update Role Permission"
         slug: "role-permissions:update"
         description: "Update a role permission"
         module: "authorization"
@@ -259,7 +259,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Revogar Permissão de Papel"
+      - name: "Revoke Permission from Role"
         slug: "role-permissions:revoke"
         description: "Revoke permissions from a role using DENY or removal"
         module: "authorization"
@@ -269,7 +269,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Visualizar Permissões do Papel"
+      - name: "View Role Permissions"
         slug: "role-permissions:read"
         description: "List permissions assigned to each role"
         module: "authorization"
@@ -279,7 +279,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Visualizar Métricas da API"
+      - name: "View API Metrics"
         slug: "system:metrics:read"
         description: "Access telemetry data, health checks, and metrics"
         module: "authorization"
@@ -290,7 +290,7 @@ janus:
         is-active: true
 
       # --- Audit ---
-      - name: "Visualizar Auditoria"
+      - name: "View Audit Log"
         slug: "audit:read"
         description: "View access logs and critical actions"
         module: "audit"
@@ -301,7 +301,7 @@ janus:
         is-active: true
 
       # --- Export and Reports ---
-      - name: "Exportar Relatórios de Auditoria"
+      - name: "Export Audit Log"
         slug: "audit:export"
         description: "Export audit data in CSV, JSON, or PDF format"
         module: "audit"
@@ -312,7 +312,7 @@ janus:
         is-active: true
 
       # --- Settings ---
-      - name: "Visualizar Configurações do Sistema"
+      - name: "View System Settings"
         slug: "system:settings:read"
         description: "View system parameters"
         module: "authorization"
@@ -322,7 +322,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Atualizar Configurações do Sistema"
+      - name: "Update System Settings"
         slug: "system:settings:update"
         description: "Change global API parameters"
         module: "authorization"
@@ -333,7 +333,7 @@ janus:
         is-active: true
 
       # --- API Keys and Tokens ---
-      - name: "Criar API Key"
+      - name: "Create API Key"
         slug: "api-keys:create"
         description: "Generate new API keys for integrations"
         module: "authorization"
@@ -343,7 +343,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Visualizar API Keys"
+      - name: "View API Keys"
         slug: "api-keys:read"
         description: "List existing API keys"
         module: "authorization"
@@ -353,7 +353,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Revogar API Key"
+      - name: "Revoke API Key"
         slug: "api-keys:revoke"
         description: "Deactivate or delete API keys"
         module: "authorization"
@@ -364,7 +364,7 @@ janus:
         is-active: true
 
       # --- Assign/Revoke User Roles ---
-      - name: "Atribuir Papel ao Usuário"
+      - name: "Assign Role to User"
         slug: "user-roles:assign"
         description: "Assign a role to a user"
         module: "authorization"
@@ -374,7 +374,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Revogar Papel do Usuário"
+      - name: "Revoke Role from User"
         slug: "user-roles:revoke"
         description: "Remove a role from a user"
         module: "authorization"
@@ -384,7 +384,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Read Papel do Usuário"
+      - name: "View User Roles"
         slug: "user-roles:read"
         description: "Read the roles assigned to a user"
         module: "authorization"
@@ -396,7 +396,7 @@ janus:
 
       # --- Reliability / Inbox ---
 
-      - name: "Visualizar Inbox"
+      - name: "View Inbox"
         slug: "reliability:inbox:read"
         description: "View inbox message records and processing statuses"
         module: "reliability"
@@ -406,7 +406,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Reprocessar Mensagem da Inbox"
+      - name: "Reprocess Inbox Message"
         slug: "reliability:inbox:reprocess"
         description: "Manually reprocess an inbox message"
         module: "reliability"
@@ -416,7 +416,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Tentar Novamente Mensagem da Inbox"
+      - name: "Retry Inbox Message"
         slug: "reliability:inbox:retry"
         description: "Retry processing of failed inbox messages"
         module: "reliability"
@@ -426,7 +426,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Limpar Registros da Inbox"
+      - name: "Purge Inbox Records"
         slug: "reliability:inbox:purge"
         description: "Permanently remove eligible inbox records"
         module: "reliability"
@@ -436,7 +436,7 @@ janus:
         is-system: true
         is-active: true
 
-      - name: "Atualizar Registro da Inbox"
+      - name: "Update Inbox Record"
         slug: "reliability:inbox:update"
         description: "Update inbox message records and processing information"
         module: "reliability"

@@ -45,7 +45,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO firstDto = new CreatePermissionDTO(
                     "Name-1-" + key,
                     slug,
-                    "Descrição 1",
+                    "Description 1",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-1-" + key,
@@ -68,7 +68,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO secondDto = new CreatePermissionDTO(
                     "Name-2-" + key,
                     slug,
-                    "Descrição 2",
+                    "Description 2",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-2-" + key,
@@ -100,7 +100,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO firstDto = new CreatePermissionDTO(
                     name,
                     "slug-1-" + key,
-                    "Descrição 1",
+                    "Description 1",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-1-" + key,
@@ -125,7 +125,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO secondDto = new CreatePermissionDTO(
                     name,
                     "slug-2-" + key,
-                    "Descrição 2",
+                    "Description 2",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-2-" + key,
@@ -157,7 +157,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO firstDto = new CreatePermissionDTO(
                     "Name-1-" + key,
                     "slug-1-" + key,
-                    "Descrição 1",
+                    "Description 1",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     action,
@@ -180,7 +180,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO secondDto = new CreatePermissionDTO(
                     "Name-2-" + key,
                     "slug-2-" + key,
-                    "Descrição 2",
+                    "Description 2",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     action,
@@ -209,7 +209,7 @@ public class PermissionControllerTest extends BaseTest {
             CreatePermissionDTO dto = new CreatePermissionDTO(
                     "Unauth-Name-" + key,
                     "unauth-slug-" + key,
-                    "Descrição",
+                    "Description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "read",
@@ -512,7 +512,7 @@ public class PermissionControllerTest extends BaseTest {
             UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
                     "Updated-Name-" + key,
                     "updated-slug-" + key,
-                    "Nova descrição atualizada",
+                    "New description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "updated-action-" + key,
@@ -554,7 +554,7 @@ public class PermissionControllerTest extends BaseTest {
             UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
                     "Name-Updated-" + key,
                     permission2.getSlug(),
-                    "Descrição",
+                    "Description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-updated-" + key,
@@ -593,7 +593,7 @@ public class PermissionControllerTest extends BaseTest {
             UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
                     permission2.getName(),
                     "slug-updated-" + key,
-                    "Descrição",
+                    "Description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-updated-" + key,
@@ -626,7 +626,7 @@ public class PermissionControllerTest extends BaseTest {
             UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
                     "Name-" + key,
                     "slug-" + key,
-                    "Descrição",
+                    "Description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-" + key,
@@ -658,7 +658,7 @@ public class PermissionControllerTest extends BaseTest {
             UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
                     "Name-" + key,
                     "slug-" + key,
-                    "Descrição",
+                    "Description",
                     PermissionModule.IDENTITY,
                     PermissionResource.USER,
                     "action-" + key,

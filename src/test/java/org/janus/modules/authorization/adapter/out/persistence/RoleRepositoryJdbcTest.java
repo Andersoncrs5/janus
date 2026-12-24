@@ -69,16 +69,16 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         void shouldUpdateWhenRoleAlreadyExists() {
             RoleEntity role = initRole("ROLE_OPERATOR", "operator");
 
-            role.setDescription("Nova descrição atualizada");
+            role.setDescription("New description");
             role.setActive(false);
 
             RoleEntity updated = roleRepository.save(role);
 
-            assertThat(updated.getDescription()).isEqualTo("Nova descrição atualizada");
+            assertThat(updated.getDescription()).isEqualTo("New description");
 
             Optional<RoleEntity> fetched = roleRepository.findByName("ROLE_OPERATOR");
             assertThat(fetched).isPresent();
-            assertThat(fetched.get().getDescription()).isEqualTo("Nova descrição atualizada");
+            assertThat(fetched.get().getDescription()).isEqualTo("New description");
             assertThat(fetched.get().getActive()).isFalse();
         }
 

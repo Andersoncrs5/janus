@@ -48,9 +48,9 @@ public class PermissionsAllowedInterceptor {
         if (!hasPermission) {
 
             String errorMessage =
-                    "Acesso negado: permissão(ões) "
+                    "Access denied: requires one of "
                             + Arrays.toString(requiredPermissions)
-                            + " requerida(s).";
+                            + "";
 
             if (Result.class.isAssignableFrom(
                     context.getMethod().getReturnType())) {

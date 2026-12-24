@@ -158,7 +158,7 @@ class LoginUseCaseTest {
             assertThat(result.isFailure()).isTrue();
             assertThat(result.getStatus()).isEqualTo(429);
             assertThat(result.getFirstError())
-                    .contains("IP temporariamente bloqueado");
+                    .contains("Too many failed attempts from this address");
 
             verify(createLoginAttempts)
                     .execute(
@@ -203,7 +203,7 @@ class LoginUseCaseTest {
             assertThat(result.isFailure()).isTrue();
             assertThat(result.getStatus()).isEqualTo(423);
             assertThat(result.getFirstError())
-                    .contains("Conta temporariamente bloqueada");
+                    .contains("Account temporarily locked");
 
             verify(createLoginAttempts)
                     .execute(
@@ -253,7 +253,7 @@ class LoginUseCaseTest {
             assertThat(result.isFailure()).isTrue();
             assertThat(result.getStatus()).isEqualTo(401);
             assertThat(result.getFirstError())
-                    .isEqualTo("Credenciais inválidas");
+                    .isEqualTo("Invalid credentials");
 
             verify(createLoginAttempts)
                     .execute(

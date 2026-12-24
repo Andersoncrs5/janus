@@ -29,7 +29,7 @@ class FindPermissionByNameUseCaseTest {
     @DisplayName("Should return a successful result with the permission when found")
     void shouldReturnSuccessWhenPermissionIsFound() {
         // Arrange
-        String permissionName = "Criar Usuário";
+        String permissionName = "Create User";
         PermissionEntity mockEntity = new PermissionEntity();
         mockEntity.setId(UUID.randomUUID());
         mockEntity.setName(permissionName);
@@ -51,7 +51,7 @@ class FindPermissionByNameUseCaseTest {
     @DisplayName("Should return a failure result when permission is not found")
     void shouldReturnFailureWhenPermissionIsNotFound() {
         // Arrange
-        String permissionName = "Criar Usuário";
+        String permissionName = "Create User";
 
         when(repository.findByName(permissionName)).thenReturn(Optional.empty());
 

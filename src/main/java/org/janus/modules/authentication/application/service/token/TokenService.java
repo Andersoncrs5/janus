@@ -88,7 +88,7 @@ public class TokenService implements ITokenService {
             return Result.success(token);
 
         } catch (Exception e) {
-            log.error("Erro ao gerar token RSA", e);
+            log.error("Could not sign the access token", e);
             throw new InternalServerErrorException(
                     e.getMessage(),
                     e
@@ -222,7 +222,7 @@ public class TokenService implements ITokenService {
         ) {
             if (contentIS == null) {
                 throw new RuntimeException(
-                        "Chave privada não encontrada: /privateKey.pem"
+                        "Private key not found: /privateKey.pem"
                 );
             }
 

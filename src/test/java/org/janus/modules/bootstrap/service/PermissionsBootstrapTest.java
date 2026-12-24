@@ -45,13 +45,13 @@ class PermissionsBootstrapTest {
         permissionConfig = mock(BootstrapProperties.PermissionConfig.class);
 
         lenient().when(permissionConfig.name())
-                .thenReturn("Criar Usuário");
+                .thenReturn("Create User");
 
         lenient().when(permissionConfig.slug())
                 .thenReturn("users:create");
 
         lenient().when(permissionConfig.description())
-                .thenReturn("Criar novos usuários no sistema");
+                .thenReturn("Create new users in the system");
 
         lenient().when(permissionConfig.module())
                 .thenReturn(PermissionModule.AUTHORIZATION);
@@ -104,16 +104,16 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenReturn(false);
 
             UUID permissionId = UUID.randomUUID();
 
             PermissionEntity inserted = PermissionEntity.builder()
                     .id(permissionId)
-                    .name("Criar Usuário")
+                    .name("Create User")
                     .slug("users:create")
-                    .description("Criar novos usuários no sistema")
+                    .description("Create new users in the system")
                     .module(PermissionModule.AUTHORIZATION)
                     .resource(PermissionResource.USER)
                     .action("create")
@@ -132,19 +132,19 @@ class PermissionsBootstrapTest {
             ArgumentCaptor<PermissionEntity> captor =
                     ArgumentCaptor.forClass(PermissionEntity.class);
 
-            verify(repository).existsByName("Criar Usuário");
+            verify(repository).existsByName("Create User");
             verify(repository).insert(captor.capture());
 
             PermissionEntity permission = captor.getValue();
 
             assertThat(permission.getName())
-                    .isEqualTo("Criar Usuário");
+                    .isEqualTo("Create User");
 
             assertThat(permission.getSlug())
                     .isEqualTo("users:create");
 
             assertThat(permission.getDescription())
-                    .isEqualTo("Criar novos usuários no sistema");
+                    .isEqualTo("Create new users in the system");
 
             assertThat(permission.getModule())
                     .isEqualTo(PermissionModule.AUTHORIZATION);
@@ -178,13 +178,13 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenReturn(true);
 
             useCase.execute();
 
             verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             verify(repository, never())
                     .insert(any(PermissionEntity.class));
@@ -198,13 +198,13 @@ class PermissionsBootstrapTest {
                     mock(BootstrapProperties.PermissionConfig.class);
 
             when(secondPermission.name())
-                    .thenReturn("Visualizar Usuários");
+                    .thenReturn("View Users");
 
             when(secondPermission.slug())
                     .thenReturn("users:read");
 
             when(secondPermission.description())
-                    .thenReturn("Visualizar informações e listas de usuários");
+                    .thenReturn("View user information and user lists");
 
             when(secondPermission.module())
                     .thenReturn(PermissionModule.AUTHORIZATION);
@@ -242,10 +242,10 @@ class PermissionsBootstrapTest {
             useCase.execute();
 
             verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             verify(repository)
-                    .existsByName("Visualizar Usuários");
+                    .existsByName("View Users");
 
             verify(repository, times(2))
                     .insert(any(PermissionEntity.class));
@@ -263,7 +263,7 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenThrow(new RuntimeException("Database connection failure"));
 
             RuntimeException exception = assertThrows(
@@ -275,7 +275,7 @@ class PermissionsBootstrapTest {
                     .hasMessage("Database connection failure");
 
             verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             verify(repository, never())
                     .insert(any(PermissionEntity.class));
@@ -288,7 +288,7 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenReturn(false);
 
             when(repository.insert(any(PermissionEntity.class)))
@@ -303,7 +303,7 @@ class PermissionsBootstrapTest {
                     .hasMessage("Database insertion failure");
 
             verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             verify(repository)
                     .insert(any(PermissionEntity.class));
@@ -321,7 +321,7 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenReturn(false);
 
             when(repository.insert(any(PermissionEntity.class)))
@@ -332,7 +332,7 @@ class PermissionsBootstrapTest {
             var inOrder = inOrder(repository);
 
             inOrder.verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             inOrder.verify(repository)
                     .insert(any(PermissionEntity.class));
@@ -345,13 +345,13 @@ class PermissionsBootstrapTest {
             when(properties.permissions())
                     .thenReturn(List.of(permissionConfig));
 
-            when(repository.existsByName("Criar Usuário"))
+            when(repository.existsByName("Create User"))
                     .thenReturn(true);
 
             useCase.execute();
 
             verify(repository)
-                    .existsByName("Criar Usuário");
+                    .existsByName("Create User");
 
             verify(repository, never())
                     .insert(any(PermissionEntity.class));

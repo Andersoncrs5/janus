@@ -23,6 +23,6 @@ public enum PasswordAlgorithmEnum {
                 return algo;
             }
         }
-        throw new IllegalArgumentException("Algoritmo de senha não suportado: " + value);
+        throw new IllegalArgumentException("Unsupported password algorithm: " + value);
     }
 }
