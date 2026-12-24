@@ -55,6 +55,12 @@ class PasswordGuessingTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("is as wrong for something that is not an e-mail as for any other account")
+    void notAnEmail() {
+        guessWrong(1, "ana");
+    }
+
+    @Test
     @DisplayName("does not tell which accounts exist")
     void unknownAccount() {
         String email = "nobody." + UUID.randomUUID() + "@example.com";
