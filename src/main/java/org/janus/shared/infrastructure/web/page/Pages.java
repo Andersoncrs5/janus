@@ -16,6 +16,7 @@ import org.janus.shared.infrastructure.web.Problem;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Shows pages to people. All of them have the same look, run nothing that is not ours, and only send what people type
@@ -25,11 +26,14 @@ import java.util.List;
 @RequiredArgsConstructor
 public class Pages {
 
+    private static final String REFERRER_POLICY = "Referrer-Policy";
     private static final MediaType HTML = MediaType.TEXT_HTML_TYPE.withCharset(StandardCharsets.UTF_8.name());
     private static final Inline STYLE = Inline.of("/pages/style.css");
     private static final Inline PASSKEYS = Inline.of("/pages/passkey.js");
-    private static final String POLICY = "default-src 'none'; style-src " + STYLE.source()
-            + "; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+    private static final Inline SUBMIT = Inline.of("/pages/submit.js");
+    private static final String BASE_POLICY = "default-src 'none'; style-src " + STYLE.source()
+            + "; img-src data:; base-uri 'none'; frame-ancestors 'none'";
+    private static final String POLICY = BASE_POLICY + "; form-action 'self'";
 
     private final BrandProperties brand;
     private final PublicAddress address;
@@ -50,6 +54,10 @@ public class Pages {
     }
 
     @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
+    record Form(String url, Map<String, String> fields) implements TemplateInstance {
+    }
+
+    @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record Failure(String text, List<FieldError> errors, @Nullable String reference) implements TemplateInstance {
     }
 
@@ -57,7 +65,7 @@ public class Pages {
      * @param content what goes in the page under the title
      */
     public Response show(int status, String title, TemplateInstance content) {
-        return show(status, title, content, null, null);
+        return show(status, layoutOf(title, content, null, null), POLICY);
     }
 
     /**
@@ -65,7 +73,8 @@ public class Pages {
      * gives the question for the browser and takes the answer.
      */
     public Response showWithPasskeys(int status, String title, TemplateInstance content) {
-        return show(status, title, content, PASSKEYS, null);
+        return show(status, layoutOf(title, content, PASSKEYS, null),
+                POLICY + "; script-src " + PASSKEYS.source() + "; connect-src 'self'");
     }
 
     /**
@@ -75,7 +84,22 @@ public class Pages {
      * @param path of a page of this site
      */
     public Response goOn(String title, String path) {
-        return show(200, title, new Notice("One moment.", new Link("Go on", path)), null, path);
+        return show(200, layoutOf(title, new Notice("One moment.", new Link("Go on", path)), null, path), POLICY);
+    }
+
+    /**
+     * Sends a form to another site by itself. The policy does not say where a form may go: a browser would also hold
+     * it against the pages to which the other site takes the user after it.
+     *
+     * @param url of the other site
+     */
+    public Response send(String title, String url, Map<String, String> fields) {
+        Response page = show(200, layoutOf(title, new Form(url, fields), SUBMIT, null),
+                BASE_POLICY + "; script-src " + SUBMIT.source());
+        return Response.fromResponse(page)
+                .header(REFERRER_POLICY, null)
+                .header(REFERRER_POLICY, "strict-origin")
+                .build();
     }
 
     /**
@@ -87,19 +111,19 @@ public class Pages {
                 .build();
     }
 
-    private Response show(
-            int status, String title, TemplateInstance content, @Nullable Inline script, @Nullable String next) {
-        String policy = script == null
-                ? POLICY
-                : POLICY + "; script-src " + script.source() + "; connect-src 'self'";
-        Layout page = new Layout(brand.name(), title, STYLE.text(), content.render(),
+    private Layout layoutOf(
+            String title, TemplateInstance content, @Nullable Inline script, @Nullable String next) {
+        return new Layout(brand.name(), title, STYLE.text(), content.render(),
                 script == null ? null : script.text(), next);
+    }
+
+    private static Response show(int status, Layout page, String policy) {
         return Response.status(status)
                 .type(HTML)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header("Content-Security-Policy", policy)
                 // The forms say where they come from only if this site gets the referrer
-                .header("Referrer-Policy", "same-origin")
+                .header(REFERRER_POLICY, "same-origin")
                 .entity(page.render())
                 .build();
     }

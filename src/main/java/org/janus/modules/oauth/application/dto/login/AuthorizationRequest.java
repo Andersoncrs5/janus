@@ -26,6 +26,7 @@ public record AuthorizationRequest(
         @Nullable String clientId,
         @Nullable String redirectUri,
         @Nullable String responseType,
+        @Nullable String responseMode,
         Set<String> scopes,
         @Nullable String state,
         @Nullable String nonce,

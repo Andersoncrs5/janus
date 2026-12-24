@@ -1,0 +1,6 @@
+<form method="post" action="{url}">
+  {#for field in fields.entrySet}
+  <input type="hidden" name="{field.key}" value="{field.value}">
+  {/for}
+  <button>Go on</button>
+</form>

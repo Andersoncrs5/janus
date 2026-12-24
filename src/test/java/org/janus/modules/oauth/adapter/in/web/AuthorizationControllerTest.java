@@ -249,4 +249,20 @@ class AuthorizationControllerTest extends BaseTest {
 
         assertGoesOn(browser.next());
     }
+
+    @Test
+    @DisplayName("may get the answer in a form, or in a part of the address that stays in the browser")
+    void responseModes() {
+        loggedIn();
+        Application shop = shop(true);
+
+        assertThat(browser.open(authorize(shop, Map.of("response_mode", "fragment"))).goesTo())
+                .startsWith(CALLBACK + "#code=");
+
+        browser.open(authorize(shop, Map.of("response_mode", "form_post")));
+        assertThat(browser.status()).isEqualTo(200);
+        assertThat(browser.answer().asString()).contains("<form method=\"post\" action=\"" + CALLBACK + "\">");
+        assertThat(browser.typed("code")).hasSize(43);
+        assertThat(browser.typed("state")).isEqualTo("a b&c=d/é");
+    }
 }

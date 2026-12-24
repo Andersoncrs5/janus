@@ -9,10 +9,11 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.Prompt;
+import org.janus.modules.oauth.domain.login.ResponseMode;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.Pages;
@@ -74,7 +75,7 @@ public class AuthorizationResponses {
     Response of(AuthorizationOutcome outcome, String query, boolean afterForm) {
         return switch (outcome) {
             case AuthorizationOutcome.Stopped(String problem) -> Responses.problem(400, problem);
-            case AuthorizationOutcome.Answered answered -> goBack(urlOf(answered), afterForm);
+            case AuthorizationOutcome.Answered answered -> goBack(answered, afterForm);
             case AuthorizationOutcome.UserNeeded(Step step, String mark) ->
                     pages.redirect(urlOf(step, OAuthParameters.parse(query), mark));
             case AuthorizationOutcome.ConsentNeeded consent -> ask(consent, query);
@@ -115,15 +116,21 @@ public class AuthorizationResponses {
     /**
      * A browser may not open an app on the device without a click of the user, so a page has the link.
      */
-    private Response goBack(String url, boolean afterForm) {
+    private Response goBack(AuthorizationOutcome.Answered answered, boolean afterForm) {
+        String title = "Going back to the application";
+        if (answered.mode() == ResponseMode.FORM_POST) {
+            return pages.send(title, answered.redirectUri(), answered.parameters());
+        }
+        String url = urlOf(answered);
         return afterForm || !url.startsWith("http")
-                ? pages.goOn("Going back to the application", url)
+                ? pages.goOn(title, url)
                 : Response.seeOther(URI.create(url)).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 
     private static String urlOf(AuthorizationOutcome.Answered answered) {
         String uri = answered.redirectUri();
-        return uri + (uri.contains("?") ? "&" : "?") + answered.parameters().entrySet().stream()
+        String mark = uri.contains("?") ? "&" : "?";
+        return uri + (answered.mode() == ResponseMode.FRAGMENT ? "#" : mark) + answered.parameters().entrySet().stream()
                 .map(parameter -> parameter.getKey() + "=" + encode(parameter.getValue()))
                 .collect(Collectors.joining("&"));
     }

@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+import org.janus.modules.oauth.domain.login.ResponseMode;
 
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,8 @@ public sealed interface AuthorizationOutcome {
     /**
      * The browser goes back to the application, with a code or with what went wrong.
      */
-    record Answered(String redirectUri, Map<String, String> parameters) implements AuthorizationOutcome {
+    record Answered(ResponseMode mode, String redirectUri, Map<String, String> parameters)
+            implements AuthorizationOutcome {
     }
 
     /**

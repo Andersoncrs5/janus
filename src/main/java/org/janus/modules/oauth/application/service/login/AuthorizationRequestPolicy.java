@@ -9,6 +9,7 @@ import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
 import org.janus.modules.oauth.domain.login.Prompt;
+import org.janus.modules.oauth.domain.login.ResponseMode;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.result.Result;
 
@@ -73,6 +74,10 @@ public class AuthorizationRequestPolicy {
         }
         if (!request.responseType().equals("code")) {
             return OAuthError.UNSUPPORTED_RESPONSE_TYPE.because("The only response_type is code");
+        }
+        if (ResponseMode.find(request.responseMode(), request.redirectUri()).isEmpty()) {
+            return OAuthError.INVALID_REQUEST.because(
+                    "The parameter response_mode is unknown, or it does not go together with the redirect_uri");
         }
         if (!Prompt.areValid(request.prompts())) {
             return OAuthError.INVALID_REQUEST.because(

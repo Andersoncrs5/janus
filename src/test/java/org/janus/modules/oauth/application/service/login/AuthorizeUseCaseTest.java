@@ -16,8 +16,8 @@ import org.janus.modules.authorization.port.in.permission.IFindActivePermissions
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.dto.login.ShownConsent;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -26,6 +26,7 @@ import org.janus.modules.oauth.domain.event.ApplicationAllowed;
 import org.janus.modules.oauth.domain.event.ApplicationOpened;
 import org.janus.modules.oauth.domain.login.AuthorizationCode;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
+import org.janus.modules.oauth.domain.login.ResponseMode;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
 import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -199,6 +201,18 @@ class AuthorizeUseCaseTest {
         assertThat(parametersOf(useCase.execute(request().build(), null))).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "error", "invalid_scope", "error_description", "Not for you", "state", "abc", "iss", ISSUER));
         verifyNoInteractions(codes, consents, events);
+    }
+
+    @ParameterizedTest
+    @CsvSource({", QUERY", "form_post, FORM_POST", "smoke, QUERY"})
+    @DisplayName("answers in the way that the application wants, even when something is wrong")
+    void responseMode(String text, ResponseMode mode) {
+        when(policy.clientOf(any())).thenReturn(Result.ok(SHOP));
+        doReturn(OAuthError.INVALID_REQUEST.because("Wrong")).when(policy).check(eq(SHOP), any());
+
+        assertThat(useCase.execute(request().responseMode(text).build(), null))
+                .asInstanceOf(type(AuthorizationOutcome.Answered.class))
+                .returns(mode, AuthorizationOutcome.Answered::mode);
     }
 
     @Test

@@ -83,6 +83,7 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .clientId(get(CLIENT_ID))
                 .redirectUri(get("redirect_uri"))
                 .responseType(get("response_type"))
+                .responseMode(get("response_mode"))
                 .scopes(words("scope"))
                 .state(get("state"))
                 .nonce(get("nonce"))

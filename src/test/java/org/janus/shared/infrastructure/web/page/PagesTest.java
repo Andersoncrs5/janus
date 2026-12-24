@@ -4,7 +4,9 @@ import io.quarkus.qute.TemplateInstance;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
+import org.jsoup.Connection;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.FormElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +15,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -79,5 +82,24 @@ class PagesTest {
         assertThat(policyOf(page)).contains("script-src " + sourceOf("script", page), "connect-src 'self'");
         assertThat(policyOf(pages.show(200, "Hello", content)))
                 .noneMatch(directive -> directive.startsWith("script-src") || directive.startsWith("connect-src"));
+    }
+
+    @Test
+    @DisplayName("send a form to another site by themselves, which hears where it comes from")
+    void form() throws NoSuchAlgorithmException {
+        String url = "https://app.example.com/callback?a=b&c=d";
+
+        Response page = pages.send("Going back", url, Map.of("state", "\"><b>"));
+
+        FormElement form = Jsoup.parse((String) page.getEntity()).expectForm("form");
+        assertThat(form.attr("method")).isEqualTo("post");
+        assertThat(form.attr("action")).isEqualTo(url);
+        assertThat(form.formData()).singleElement()
+                .returns("state", Connection.KeyVal::key)
+                .returns("\"><b>", Connection.KeyVal::value);
+        assertThat(policyOf(page))
+                .contains("default-src 'none'", "script-src " + sourceOf("script", page))
+                .noneMatch(directive -> directive.startsWith("form-action"));
+        assertThat(page.getHeaderString("Referrer-Policy")).isEqualTo("strict-origin");
     }
 }

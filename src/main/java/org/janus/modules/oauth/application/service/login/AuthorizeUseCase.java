@@ -12,8 +12,8 @@ import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindActivePermissionsUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.dto.login.ShownConsent;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -23,6 +23,7 @@ import org.janus.modules.oauth.domain.event.ApplicationOpened;
 import org.janus.modules.oauth.domain.login.AuthorizationCode;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
 import org.janus.modules.oauth.domain.login.Prompt;
+import org.janus.modules.oauth.domain.login.ResponseMode;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.in.login.IAuthorizeUseCase;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
@@ -186,6 +187,7 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
         if (request.state() != null) {
             parameters.put("state", request.state());
         }
-        return new AuthorizationOutcome.Answered(request.redirectUri(), parameters);
+        ResponseMode mode = ResponseMode.find(request.responseMode(), request.redirectUri()).orElse(ResponseMode.QUERY);
+        return new AuthorizationOutcome.Answered(mode, request.redirectUri(), parameters);
     }
 }
