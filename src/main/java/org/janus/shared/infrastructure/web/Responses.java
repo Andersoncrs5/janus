@@ -1,7 +1,6 @@
 package org.janus.shared.infrastructure.web;
 
 import jakarta.ws.rs.core.Response;
-import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 

@@ -189,7 +189,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(403)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("Cannot assign roles to yourself")
                     );
         }
@@ -226,7 +226,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(403)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("Assigning the MASTER role is not allowed")
                     );
         }
@@ -269,7 +269,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(409)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("The user already has this role assigned")
                     );
         }
@@ -304,7 +304,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(400)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("User, role, and operator IDs are required")
                     );
         }
@@ -339,7 +339,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(400)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("User, role, and operator IDs are required")
                     );
         }
@@ -455,7 +455,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(403)
                     .body(
-                            "message",
+                            "detail",
                             equalTo("MASTER role cannot be deleted")
                     );
         }
@@ -496,7 +496,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(403)
                     .body(
-                            "message",
+                            "detail",
                             equalTo(
                                     "Only MASTER users can revoke the ADMINISTRADOR role"
                             )

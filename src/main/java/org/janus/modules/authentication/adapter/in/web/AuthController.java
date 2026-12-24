@@ -2,7 +2,7 @@ package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -12,29 +12,23 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
-import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
+import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
 @Path("/v1/auth")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class AuthController {
 
-    @Inject
-    private ILoginUseCase login;
-
-    @Inject
-    JsonWebToken jwt;
-
-    @Inject
-    private IRevokeAllUserAccessUseCase revokeAllUserAccess;
-
-    @Inject
-    private IRegisterUseCase register;
+    private final ILoginUseCase login;
+    private final JsonWebToken jwt;
+    private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
+    private final IRegisterUseCase register;
 
     @POST
     @Idempotent
@@ -43,9 +37,7 @@ public class AuthController {
     public Response register(
             CreateUserDTO dto,
             @HeaderParam("X-Forwarded-For") String ipAddress,
-            @HeaderParam("User-Agent") String userAgent,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            @HeaderParam("User-Agent") String userAgent) {
 
         Result<TokenResponse> result =
                 register.execute(
@@ -54,16 +46,7 @@ public class AuthController {
                         userAgent
                 );
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(result.getData(), idempotencyKey, "User created!"))
-                .build();
+        return Responses.of(result, "User created!");
     }
 
     @POST
@@ -73,9 +56,7 @@ public class AuthController {
     public Response login(
             LoginUserDTO dto,
             @HeaderParam("X-Forwarded-For") String ipAddress,
-            @HeaderParam("User-Agent") String userAgent,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            @HeaderParam("User-Agent") String userAgent) {
 
         Result<TokenResponse> result =
                 login.execute(
@@ -84,16 +65,7 @@ public class AuthController {
                         userAgent
                 );
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(result.getData(), idempotencyKey, "User logged!"))
-                .build();
+        return Responses.of(result, "User logged!");
     }
 
     @POST
@@ -101,24 +73,12 @@ public class AuthController {
     @Path("/logout-all")
     @RunOnVirtualThread
     @Authenticated
-    public Response logoutAll(
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response logoutAll() {
         UUID userId = UUID.fromString(jwt.getSubject());
 
         Result<Void> result = revokeAllUserAccess.execute(userId);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(null, idempotencyKey, "All sessions and tokens revoked successfully!"))
-                .build();
+        return Responses.of(result, "All sessions and tokens revoked successfully!");
     }
-
 
 }

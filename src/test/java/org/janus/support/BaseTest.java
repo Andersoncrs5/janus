@@ -424,7 +424,6 @@ public class BaseTest {
                 .post(url)
                 .then()
                 .statusCode(201)
-                .body("traceId", equalTo(key.toString()))
                 .body("success", equalTo(true))
                 .extract()
                 .jsonPath()

@@ -87,8 +87,7 @@ public class PermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(409)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("slug"));
+                    .body("detail", containsString("slug"));
         }
 
         @Test
@@ -145,8 +144,7 @@ public class PermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(409)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("name"));
+                    .body("detail", containsString("name"));
         }
 
         @Test
@@ -201,8 +199,7 @@ public class PermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(409)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("module, resource, and action"));
+                    .body("detail", containsString("module, resource, and action"));
         }
 
         @Test
@@ -273,8 +270,7 @@ public class PermissionControllerTest extends BaseTest {
                     .get(url + "/{id}")
                     .then()
                     .statusCode(404)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("Permission not found"));
+                    .body("detail", containsString("Permission not found"));
         }
 
 
@@ -341,8 +337,7 @@ public class PermissionControllerTest extends BaseTest {
                     .delete(url + "/{id}")
                     .then()
                     .statusCode(404)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("Permission not found"));
+                    .body("detail", containsString("Permission not found"));
         }
 
         @Test
@@ -579,8 +574,7 @@ public class PermissionControllerTest extends BaseTest {
                     .patch(url + "/{id}")
                     .then()
                     .statusCode(409)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("slug"));
+                    .body("detail", containsString("slug"));
         }
 
         @Test
@@ -619,8 +613,7 @@ public class PermissionControllerTest extends BaseTest {
                     .patch(url + "/{id}")
                     .then()
                     .statusCode(409)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("name"));
+                    .body("detail", containsString("name"));
         }
 
         @Test
@@ -653,8 +646,7 @@ public class PermissionControllerTest extends BaseTest {
                     .patch(url + "/{id}")
                     .then()
                     .statusCode(404)
-                    .body("success", equalTo(false))
-                    .body("message", containsString("Permission not found"));
+                    .body("detail", containsString("Permission not found"));
         }
 
         @Test

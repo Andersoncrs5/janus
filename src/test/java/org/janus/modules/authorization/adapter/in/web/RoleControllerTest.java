@@ -59,6 +59,24 @@ public class RoleControllerTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("Should report the trace id of the request, not the idempotency key")
+        void shouldReportTraceId() {
+            String traceId = "0af7651916cd43dd8448eb211c80319c";
+
+            given()
+                    .contentType(ContentType.JSON)
+                    .header("Idempotency-Key", UUID.randomUUID())
+                    .header("traceparent", "00-" + traceId + "-b7ad6b7169203331-01")
+                    .header("Authorization", "Bearer " + loginMasterHTTP().token())
+                    .body(new CreateRoleDTO("Traced " + traceId, "Description", "traced-" + traceId))
+                    .when()
+                    .post(url)
+                    .then()
+                    .statusCode(201)
+                    .body("traceId", equalTo(traceId));
+        }
+
+        @Test
         @DisplayName("Should return 409 Conflict when slug already exists")
         void shouldReturn409WhenSlugAlreadyExists() {
             TokenResponse masterToken = loginMasterHTTP();

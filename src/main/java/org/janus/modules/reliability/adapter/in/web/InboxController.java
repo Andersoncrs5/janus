@@ -2,7 +2,7 @@ package org.janus.modules.reliability.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -10,41 +10,28 @@ import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.application.dto.inbox.UpdateInboxDTO;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.in.inbox.*;
-import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.web.Responses;
 
-import java.util.Optional;
 import java.util.UUID;
 
 @Authenticated
 @Path("/v1/inbox")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class InboxController {
 
-    @Inject
-    private IFindAllInboxUseCase findAllInbox;
-
-    @Inject
-    private IDeleteInboxByIdUseCase deleteInboxById;
-
-    @Inject
-    private IExistsInboxByMessageKeyAndConsumerGroupUseCase existsInboxByMessageKeyAndConsumerGroup;
-
-    @Inject
-    private IExistsInboxByMessageKeyUseCase existsInboxByMessageKey;
-
-    @Inject
-    private IFindInboxByIdUseCase findInboxById;
-
-    @Inject
-    private IFindInboxByMessageKeyAndConsumerGroupUseCase findInboxByMessageKeyAndConsumerGroup;
-
-    @Inject
-    private IUpdateInboxUseCase updateInbox;
+    private final IFindAllInboxUseCase findAllInbox;
+    private final IDeleteInboxByIdUseCase deleteInboxById;
+    private final IExistsInboxByMessageKeyAndConsumerGroupUseCase existsInboxByMessageKeyAndConsumerGroup;
+    private final IExistsInboxByMessageKeyUseCase existsInboxByMessageKey;
+    private final IFindInboxByIdUseCase findInboxById;
+    private final IFindInboxByMessageKeyAndConsumerGroupUseCase findInboxByMessageKeyAndConsumerGroup;
+    private final IUpdateInboxUseCase updateInbox;
 
     @GET
     @Idempotent
@@ -63,76 +50,31 @@ public class InboxController {
     @Path("/{id}")
     @Idempotent
     @RunOnVirtualThread
-    public Response findById(
-            @PathParam("id") UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response findById(@PathParam("id") UUID id) {
         Result<InboxEntity> result = findInboxById.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response.status(result.getStatus())
-                .entity(ResponseHTTP.ok(
-                        result.getData(),
-                        idempotencyKey,
-                        "OK!"
-                ))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
     @DELETE
     @Path("/{id}")
     @Idempotent
     @RunOnVirtualThread
-    public Response delete(
-            @PathParam("id") UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response delete(@PathParam("id") UUID id) {
         Result<Void> result = deleteInboxById.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response.status(result.getStatus())
-                .entity(ResponseHTTP.ok(
-                        null,
-                        idempotencyKey,
-                        "Inbox record deleted!"
-                ))
-                .build();
+        return Responses.of(result, "Inbox record deleted!");
     }
 
     @GET
     @Path("/exists/message-key")
     @Idempotent
     @RunOnVirtualThread
-    public Response existsByMessageKey(
-            @QueryParam("messageKey") String messageKey,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response existsByMessageKey(@QueryParam("messageKey") String messageKey) {
         Result<Boolean> result =
                 existsInboxByMessageKey.execute(messageKey);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response.status(result.getStatus())
-                .entity(ResponseHTTP.ok(
-                        result.getData(),
-                        idempotencyKey,
-                        "OK!"
-                ))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
     @GET
@@ -141,18 +83,10 @@ public class InboxController {
     @RunOnVirtualThread
     public Response existsByMessageKeyAndConsumerGroup(
             @QueryParam("messageKey") String messageKey,
-            @QueryParam("consumerGroup") String consumerGroup,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
-        boolean exists =
-                existsInboxByMessageKeyAndConsumerGroup.execute(
-                        messageKey,
-                        consumerGroup
-                );
+            @QueryParam("consumerGroup") String consumerGroup) {
+        boolean exists = existsInboxByMessageKeyAndConsumerGroup.execute(messageKey, consumerGroup);
 
-        return Response.ok(
-                ResponseHTTP.ok(exists, idempotencyKey, "OK!")
-        ).build();
+        return Responses.of(Result.ok(exists), "OK!");
     }
 
     @GET
@@ -162,28 +96,12 @@ public class InboxController {
     @PermissionsAllowed("reliability:inbox:read")
     public Response findByMessageKeyAndConsumerGroup(
             @QueryParam("messageKey") String messageKey,
-            @QueryParam("consumerGroup") String consumerGroup,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
-        Optional<InboxEntity> result =
-                findInboxByMessageKeyAndConsumerGroup.execute(
-                        messageKey,
-                        consumerGroup
-                );
+            @QueryParam("consumerGroup") String consumerGroup) {
+        Result<InboxEntity> result = findInboxByMessageKeyAndConsumerGroup.execute(messageKey, consumerGroup)
+                .map(Result::ok)
+                .orElseGet(() -> Result.notFound("Inbox record not found"));
 
-        if (result.isEmpty()) {
-            return Response.status(Response.Status.NOT_FOUND)
-                    .entity(ResponseHTTP.error("Inbox record not found"))
-                    .build();
-        }
-
-        return Response.ok(
-                ResponseHTTP.ok(
-                        result.get(),
-                        idempotencyKey,
-                        "OK!"
-                )
-        ).build();
+        return Responses.of(result, "OK!");
     }
 
     @PATCH
@@ -192,23 +110,9 @@ public class InboxController {
     @RunOnVirtualThread
     public Response update(
             @PathParam("id") UUID id,
-            UpdateInboxDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            UpdateInboxDTO dto) {
         Result<InboxEntity> result = updateInbox.execute(id, dto);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response.status(result.getStatus())
-                .entity(ResponseHTTP.ok(
-                        result.getData(),
-                        idempotencyKey,
-                        "Inbox record updated!"
-                ))
-                .build();
+        return Responses.of(result, "Inbox record updated!");
     }
 }

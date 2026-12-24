@@ -51,7 +51,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(404)
-                    .body("message", equalTo("Role not found with ID: " + nonexistentRoleId));
+                    .body("detail", equalTo("Role not found with ID: " + nonexistentRoleId));
         }
 
         @Test
@@ -78,7 +78,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(404)
-                    .body("message", equalTo("Permission not found with ID: " + nonexistentPermissionId));
+                    .body("detail", equalTo("Permission not found with ID: " + nonexistentPermissionId));
         }
 
         @Test
@@ -107,7 +107,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .post(url)
                     .then()
                     .statusCode(409)
-                    .body("message", equalTo("Permission is already assigned to this role"));
+                    .body("detail", equalTo("Permission is already assigned to this role"));
         }
 
         @Test
@@ -212,7 +212,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .patch(url + "/" + nonexistentId)
                     .then()
                     .statusCode(400)
-                    .body("message", equalTo("Role Permission not found"));
+                    .body("detail", equalTo("Role Permission not found"));
         }
 
         @Test
@@ -274,7 +274,7 @@ public class RolePermissionControllerTest extends BaseTest {
                     .delete(url + "/" + nonexistentId)
                     .then()
                     .statusCode(404)
-                    .body("message", equalTo("Role Permission not found"));
+                    .body("detail", equalTo("Role Permission not found"));
         }
 
         @Test

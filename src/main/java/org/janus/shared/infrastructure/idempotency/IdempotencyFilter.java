@@ -6,10 +6,9 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
-import org.janus.shared.domain.api.ResponseHTTP;
+import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.domain.idempotency.IdempotencyService;
 
 import java.util.List;
@@ -72,11 +71,6 @@ public class IdempotencyFilter implements ContainerRequestFilter {
     }
 
     private void abortWithResponse(ContainerRequestContext requestContext, int statusCode, String message) {
-        requestContext.abortWith(
-                Response.status(statusCode)
-                        .type(MediaType.APPLICATION_JSON)
-                        .entity(ResponseHTTP.error(message))
-                        .build()
-        );
+        requestContext.abortWith(Responses.problem(statusCode, message));
     }
 }

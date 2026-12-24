@@ -2,7 +2,7 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -10,15 +10,13 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
-import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.in.role.*;
-import org.janus.shared.domain.api.ResponseHTTP;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
@@ -26,78 +24,36 @@ import java.util.UUID;
 @Path("/v1/role")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class RoleController {
 
-    @Inject
-    private IExistsRoleByNameUseCase existsRoleByName;
-
-    @Inject
-    private IFindAllRolesUseCase findAllRole;
-
-    @Inject
-    private IDeleteRoleByIdUseCase roleByIdUseCase;
-
-    @Inject
-    private IFindRoleByIdUseCase findRoleById;
-
-    @Inject
-    private ICreateRoleUseCase createRole;
-
-    @Inject
-    private IUpdateRoleUseCase updateRole;
-
-    @Inject
-    private RoleMapper roleMapper;
-
-    @Inject
-    JsonWebToken jwt;
+    private final IExistsRoleByNameUseCase existsRoleByName;
+    private final IFindAllRolesUseCase findAllRole;
+    private final IDeleteRoleByIdUseCase roleByIdUseCase;
+    private final IFindRoleByIdUseCase findRoleById;
+    private final ICreateRoleUseCase createRole;
+    private final IUpdateRoleUseCase updateRole;
+    private final RoleMapper roleMapper;
+    private final JsonWebToken jwt;
 
     @POST
     @Idempotent
     @RunOnVirtualThread
     @PermissionsAllowed("roles:create")
-    public Response create(
-            CreateRoleDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response create(CreateRoleDTO dto) {
         Result<RoleEntity> result = createRole.execute(dto);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var role = roleMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(role, idempotencyKey, "Role created!"))
-                .build();
+        return Responses.of(result, roleMapper::toDTO, "Role created!");
     }
 
     @GET
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    public Response get(
-            UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response get(UUID id) {
         Result<RoleEntity> result = findRoleById.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var role = roleMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(role, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, roleMapper::toDTO, "OK!");
     }
 
     @DELETE
@@ -105,22 +61,10 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @PermissionsAllowed("roles:delete")
-    public Response delete(
-            UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response delete(UUID id) {
         Result<Void> result = roleByIdUseCase.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(null, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
     @PATCH
@@ -130,23 +74,10 @@ public class RoleController {
     @PermissionsAllowed("roles:update")
     public Response update(
             UUID id,
-            UpdateRoleDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            UpdateRoleDTO dto) {
         Result<RoleEntity> result = updateRole.execute(id, dto);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var role = roleMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(role, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, roleMapper::toDTO, "OK!");
     }
 
     @GET
@@ -156,35 +87,16 @@ public class RoleController {
     public Response findAll(
             @BeanParam RoleFilterDTO dto
     ) {
-        Page<RoleEntity> result = findAllRole.execute(dto);
-
-        Page<RoleDTO> responsePage = result
-                .map(roleMapper::toDTO);
-
-        return Response.status(200)
-                .entity(responsePage)
-                .build();
+        return Response.ok(findAllRole.execute(dto).map(roleMapper::toDTO)).build();
     }
 
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
     @PermissionsAllowed("roles:read")
-    public Response existsByName(
-            @QueryParam("name") String name,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsRoleByName.execute(name);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(result.getData(), idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, "OK!");
     }
 }

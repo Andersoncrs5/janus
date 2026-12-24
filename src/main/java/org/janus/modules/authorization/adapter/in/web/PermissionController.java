@@ -2,7 +2,7 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -10,15 +10,13 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
-import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.in.permission.*;
-import org.janus.shared.domain.api.ResponseHTTP;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
@@ -26,83 +24,39 @@ import java.util.UUID;
 @Path("/v1/permission")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
 public class PermissionController {
 
-    @Inject
-    private IExistsPermissionByNameUseCase existsPermissionByName;
-
-    @Inject
-    private IExistsPermissionBySlugUseCase existsPermissionBySlug;
-
-    @Inject
-    private IFindAllPermissionsUseCase findAllPermission;
-
-    @Inject
-    private IDeletePermissionByIdUseCase permissionByIdUseCase;
-
-    @Inject
-    private IFindPermissionByIdUseCase findPermissionById;
-
-    @Inject
-    private ICreatePermissionUseCase createPermission;
-
-    @Inject
-    private IUpdatePermissionUseCase updatePermission;
-
-    @Inject
-    private PermissionMapper permissionMapper;
-
-    @Inject
-    private JsonWebToken jwt;
+    private final IExistsPermissionByNameUseCase existsPermissionByName;
+    private final IExistsPermissionBySlugUseCase existsPermissionBySlug;
+    private final IFindAllPermissionsUseCase findAllPermission;
+    private final IDeletePermissionByIdUseCase permissionByIdUseCase;
+    private final IFindPermissionByIdUseCase findPermissionById;
+    private final ICreatePermissionUseCase createPermission;
+    private final IUpdatePermissionUseCase updatePermission;
+    private final PermissionMapper permissionMapper;
+    private final JsonWebToken jwt;
 
     @POST
     @Idempotent
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:create")
-    public Response create(
-            CreatePermissionDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response create(CreatePermissionDTO dto) {
         var userId = UUID.fromString(jwt.getSubject());
 
         Result<PermissionEntity> result = createPermission.execute(dto, userId);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var permission = permissionMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(permission, idempotencyKey, "Permission created!"))
-                .build();
+        return Responses.of(result, permissionMapper::toDTO, "Permission created!");
     }
 
     @GET
     @Idempotent
     @Path("{id}")
     @RunOnVirtualThread
-    public Response get(
-            @PathParam("id") UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response get(@PathParam("id") UUID id) {
         Result<PermissionEntity> result = findPermissionById.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var permission = permissionMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(permission, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, permissionMapper::toDTO, "OK!");
     }
 
     @DELETE
@@ -110,22 +64,10 @@ public class PermissionController {
     @Path("{id}")
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:delete")
-    public Response delete(
-            @PathParam("id") UUID id,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response delete(@PathParam("id") UUID id) {
         Result<Void> result = permissionByIdUseCase.execute(id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(null, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
     @PATCH
@@ -135,23 +77,10 @@ public class PermissionController {
     @PermissionsAllowed("permissions:update")
     public Response update(
             @PathParam("id") UUID id,
-            UpdatePermissionDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            UpdatePermissionDTO dto) {
         Result<PermissionEntity> result = updatePermission.execute(dto, id);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        var permission = permissionMapper.toDTO(result.getData());
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(permission, idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, permissionMapper::toDTO, "OK!");
     }
 
     @GET
@@ -161,58 +90,27 @@ public class PermissionController {
     public Response findAll(
             @BeanParam PermissionFilterDTO dto
     ) {
-        Page<PermissionEntity> result = findAllPermission.execute(dto);
-
-        Page<PermissionDTO> responsePage = result
-                .map(permissionMapper::toDTO);
-
-        return Response.status(200)
-                .entity(responsePage)
-                .build();
+        return Response.ok(findAllPermission.execute(dto).map(permissionMapper::toDTO)).build();
     }
 
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:read")
-    public Response existsByName(
-            @QueryParam("name") String name,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsPermissionByName.execute(name);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(result.getData(), idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
     @GET
     @Path("/exists/slug")
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:read")
-    public Response existsBySlug(
-            @QueryParam("slug") String slug,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+    public Response existsBySlug(@QueryParam("slug") String slug) {
         Result<Boolean> result = existsPermissionBySlug.execute(slug);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        return Response
-                .status(result.getStatus())
-                .entity(ResponseHTTP.ok(result.getData(), idempotencyKey, "OK!"))
-                .build();
+        return Responses.of(result, "OK!");
     }
 
 }

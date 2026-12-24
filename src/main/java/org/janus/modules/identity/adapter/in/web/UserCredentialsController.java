@@ -8,19 +8,16 @@ import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.credential.UpdateUserCredentialsDTO;
-import org.janus.modules.identity.application.dto.credential.UserCredentialsDTO;
 import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.IUpdateUserCredentialsUseCase;
-import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
-import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
+import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
 
@@ -40,26 +37,10 @@ public class UserCredentialsController {
     @RunOnVirtualThread
     public Response update(
             @PathParam("userId") UUID userId,
-            @Valid UpdateUserCredentialsDTO dto,
-            @HeaderParam("Idempotency-Key") String idempotencyKey
-    ) {
+            @Valid UpdateUserCredentialsDTO dto) {
         Result<UserCredentialsEntity> result =
                 updateUserCredentials.execute(userId, dto);
 
-        if (result.isFailure()) {
-            return Response.status(result.getStatus())
-                    .entity(ResponseHTTP.error(result.getFirstError()))
-                    .build();
-        }
-
-        UserCredentialsDTO credentialsDTO = mapper.toDTO(result.getData());
-
-        return Response.status(result.getStatus())
-                .entity(ResponseHTTP.ok(
-                        credentialsDTO,
-                        idempotencyKey,
-                        "User credentials updated!"
-                ))
-                .build();
+        return Responses.of(result, mapper::toDTO, "User credentials updated!");
     }
 }
