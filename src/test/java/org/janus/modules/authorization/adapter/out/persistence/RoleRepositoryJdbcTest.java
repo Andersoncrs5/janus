@@ -140,29 +140,18 @@ public class RoleRepositoryJdbcTest extends BaseTest {
 
         @Test
         void shouldFilterRolesByNameAndStatus() {
-            RoleEntity r1 = createSampleRole("DEV_ADMIN", "dev-admin");
-            r1.setActive(true);
-            roleRepository.insert(r1);
-
-            RoleEntity r2 = createSampleRole("DEV_GUEST", "dev-guest");
-            r2.setActive(false);
-            roleRepository.insert(r2);
+            String key = "filter-" + UUID.randomUUID();
+            RoleEntity active = roleRepository.insert(createSampleRole(key + "-admin", "admin", true));
+            roleRepository.insert(createSampleRole(key + "-guest", "guest", false));
 
             RoleFilterDTO filter = new RoleFilterDTO();
-            filter.setName("DEV");
+            filter.setName(key);
             filter.setIsActive(true);
-            filter.setPage(0);
-            filter.setSize(10);
 
             Page<RoleEntity> page = roleRepository.findAll(filter);
 
-            assertThat(page.getTotalElements())
-                    .isEqualTo(1);
-
-            assertThat(page.getContent())
-                    .extracting(RoleEntity::getName)
-                    .contains("DEV_ADMIN")
-                    .doesNotContain("DEV_GUEST");
+            assertThat(page.getTotalElements()).isEqualTo(1);
+            assertThat(page.getContent()).extracting(RoleEntity::getId).containsExactly(active.getId());
         }
     }
 
