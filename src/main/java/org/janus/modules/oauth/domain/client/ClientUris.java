@@ -5,9 +5,13 @@ import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Which addresses an application may have. A browser takes an authorization code to some of them, and a wrong one would
@@ -65,6 +69,25 @@ public final class ClientUris {
                 : Optional.of(URI.create(text))
                         .filter(uri -> "http".equals(uri.getScheme()) && SAME_DEVICE.contains(uri.getHost()))
                         .map(uri -> uri.getHost() + uri.getRawPath() + "?" + uri.getRawQuery());
+    }
+
+    /**
+     * @return the address, with these parameters after the ones that it has
+     */
+    public static String withQuery(String uri, Map<String, String> parameters) {
+        return parameters.isEmpty() ? uri : uri + (uri.contains("?") ? "&" : "?") + queryOf(parameters);
+    }
+
+    /**
+     * Writes a space as {@code %20}, because some applications do not know the other way.
+     *
+     * @return the parameters, as they go in an address
+     */
+    public static String queryOf(Map<String, String> parameters) {
+        return parameters.entrySet().stream()
+                .map(parameter -> parameter.getKey() + "="
+                        + URLEncoder.encode(parameter.getValue(), StandardCharsets.UTF_8).replace("+", "%20"))
+                .collect(Collectors.joining("&"));
     }
 
     private static Optional<String> problemOf(String text, Function<URI, Optional<String>> next) {

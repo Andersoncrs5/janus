@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -106,5 +107,16 @@ class ClientUrisTest {
                 "http://localhost:3000/callback")).build();
 
         assertThat(ClientUris.isRegistered(client, uri)).isEqualTo(registered);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "https://app.example.com/bye, https://app.example.com/bye?state=a%20b%26c%2B%C3%A9",
+            "https://app.example.com/bye?from=janus, https://app.example.com/bye?from=janus&state=a%20b%26c%2B%C3%A9",
+            "com.example.app:/bye, com.example.app:/bye?state=a%20b%26c%2B%C3%A9"})
+    @DisplayName("adds parameters to an address")
+    void withQuery(String uri, String complete) {
+        assertThat(ClientUris.withQuery(uri, Map.of("state", "a b&c+é"))).isEqualTo(complete);
+        assertThat(ClientUris.withQuery(uri, Map.of())).isEqualTo(uri);
     }
 }

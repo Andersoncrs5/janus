@@ -4,13 +4,13 @@ import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
+import org.janus.modules.oauth.domain.client.ClientUris;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.Prompt;
 import org.janus.modules.oauth.domain.login.ResponseMode;
@@ -113,32 +113,21 @@ public class AuthorizationResponses {
         return encode("/oauth2/authorize?" + query);
     }
 
-    /**
-     * A browser may not open an app on the device without a click of the user, so a page has the link.
-     */
     private Response goBack(AuthorizationOutcome.Answered answered, boolean afterForm) {
         String title = "Going back to the application";
         if (answered.mode() == ResponseMode.FORM_POST) {
             return pages.send(title, answered.redirectUri(), answered.parameters());
         }
-        String url = urlOf(answered);
-        return afterForm || !url.startsWith("http")
-                ? pages.goOn(title, url)
-                : Response.seeOther(URI.create(url)).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
+        return pages.leave(title, urlOf(answered), afterForm);
     }
 
     private static String urlOf(AuthorizationOutcome.Answered answered) {
-        String uri = answered.redirectUri();
-        String mark = uri.contains("?") ? "&" : "?";
-        return uri + (answered.mode() == ResponseMode.FRAGMENT ? "#" : mark) + answered.parameters().entrySet().stream()
-                .map(parameter -> parameter.getKey() + "=" + encode(parameter.getValue()))
-                .collect(Collectors.joining("&"));
+        return answered.mode() == ResponseMode.FRAGMENT
+                ? answered.redirectUri() + "#" + ClientUris.queryOf(answered.parameters())
+                : ClientUris.withQuery(answered.redirectUri(), answered.parameters());
     }
 
-    /**
-     * Writes a space as {@code %20}, because some applications do not know the other way.
-     */
     private static String encode(String text) {
-        return URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20");
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
     }
 }

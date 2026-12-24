@@ -6,9 +6,12 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.jsoup.nodes.FormElement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -101,5 +104,25 @@ class PagesTest {
                 .contains("default-src 'none'", "script-src " + sourceOf("script", page))
                 .noneMatch(directive -> directive.startsWith("form-action"));
         assertThat(page.getHeaderString("Referrer-Policy")).isEqualTo("strict-origin");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "https://app.example.com/bye, false, 303",
+            "https://app.example.com/bye, true, 200",
+            "com.example.app:/bye, false, 200"})
+    @DisplayName("take the browser to another site, but not right after a form, nor to an app without a click")
+    void leave(String url, boolean afterForm, int status) {
+        Response page = pages.leave("Going back", url, afterForm);
+
+        assertThat(page.getStatus()).isEqualTo(status);
+        assertThat(page.getHeaderString("Cache-Control")).isEqualTo("no-store");
+        if (status == 303) {
+            assertThat(page.getLocation()).hasToString(url);
+        } else {
+            Document content = Jsoup.parse((String) page.getEntity());
+            assertThat(content.expectFirst("a").attr("href")).isEqualTo(url);
+            assertThat(content.expectFirst("meta[http-equiv=refresh]").attr("content")).isEqualTo("0;url=" + url);
+        }
     }
 }

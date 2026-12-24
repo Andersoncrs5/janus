@@ -81,10 +81,18 @@ public class Pages {
      * Goes on with another page by itself. It answers the forms whose next page may send the user to another site: a
      * browser does not let a form end up there, not even after a redirect.
      *
-     * @param path of a page of this site
+     * @param url of a page of this site, or of another one
      */
-    public Response goOn(String title, String path) {
-        return show(200, layoutOf(title, new Notice("One moment.", new Link("Go on", path)), null, path), POLICY);
+    public Response goOn(String title, String url) {
+        return show(200, layoutOf(title, new Notice("One moment.", new Link("Go on", url)), null, url), POLICY);
+    }
+
+    /**
+     * Takes the browser to another site, or to an app on the device of the user. A page does it after a form, for the
+     * reason that {@link #goOn} gives, and for an app, because a browser may not open one without a click of the user.
+     */
+    public Response leave(String title, String url, boolean afterForm) {
+        return afterForm || !url.startsWith("http") ? goOn(title, url) : seeOther(url);
     }
 
     /**
@@ -106,9 +114,11 @@ public class Pages {
      * @param path of a page of this site
      */
     public Response redirect(String path) {
-        return Response.seeOther(URI.create(address.of(path)))
-                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .build();
+        return seeOther(address.of(path));
+    }
+
+    private static Response seeOther(String url) {
+        return Response.seeOther(URI.create(url)).header(HttpHeaders.CACHE_CONTROL, "no-store").build();
     }
 
     private Layout layoutOf(
