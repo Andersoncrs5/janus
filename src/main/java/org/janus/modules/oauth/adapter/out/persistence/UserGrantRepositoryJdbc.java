@@ -1,0 +1,90 @@
+package org.janus.modules.oauth.adapter.out.persistence;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.oauth.domain.login.UserGrant;
+import org.janus.modules.oauth.port.out.UserGrantRepository;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Insert;
+import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.Update;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows {
+
+    private static final String TABLE = "oauth_grants";
+
+    private final JdbcExecutor jdbc;
+
+    @Override
+    public void insert(UserGrant grant) {
+        jdbc.execute(new Insert(TABLE)
+                .set("id", grant.id())
+                .set("oauth_client_id", grant.clientId())
+                .set("user_id", grant.userId())
+                .set("session_id", grant.sessionId())
+                .set("scopes", grant.scopes().toArray(String[]::new))
+                .set("resource", grant.resource())
+                .set("authenticated_at", grant.authentication().at())
+                .set("authentication_methods", namesOf(grant.authentication().methods()))
+                .set("last_used_at", grant.lastUsedAt())
+                .set("expires_at", grant.expiresAt())
+                .toSql());
+    }
+
+    @Override
+    public Optional<UserGrant> findActive(UUID id, OffsetDateTime now) {
+        return jdbc.first(new Select(TABLE)
+                .where("id", id)
+                .where("is_revoked", false)
+                .and("expires_at > ?", now)
+                .toSql(), UserGrantRepositoryJdbc::mapRow);
+    }
+
+    @Override
+    public Optional<UserGrant> revoke(UUID id) {
+        return jdbc.first(new Update(TABLE)
+                .set("is_revoked", true)
+                .where("id", id)
+                .where("is_revoked", false)
+                .returning("*")
+                .toSql(), UserGrantRepositoryJdbc::mapRow);
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(TABLE, "expires_at", Duration.ofDays(1));
+    }
+
+    private static UserGrant mapRow(ResultSet rs) throws SQLException {
+        return UserGrant.builder()
+                .id(rs.getObject("id", UUID.class))
+                .clientId(rs.getObject("oauth_client_id", UUID.class))
+                .userId(rs.getObject("user_id", UUID.class))
+                .sessionId(rs.getObject("session_id", UUID.class))
+                .scopes(textsOf(rs, "scopes"))
+                .resource(rs.getString("resource"))
+                .authentication(new Authentication(
+                        rs.getObject("authenticated_at", OffsetDateTime.class),
+                        enumsIn(rs, "authentication_methods", AuthenticationMethod.class)))
+                .lastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class))
+                .expiresAt(rs.getObject("expires_at", OffsetDateTime.class))
+                .build();
+    }
+}

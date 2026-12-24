@@ -1,0 +1,22 @@
+package org.janus.modules.oauth.port.out;
+
+import org.janus.modules.oauth.domain.login.UserGrant;
+
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface UserGrantRepository {
+
+    void insert(UserGrant grant);
+
+    /**
+     * Finds a grant that nobody revoked and that did not expire. The session that it needs may be over.
+     */
+    Optional<UserGrant> findActive(UUID id, OffsetDateTime now);
+
+    /**
+     * @return what ended, if it was good until now
+     */
+    Optional<UserGrant> revoke(UUID id);
+}

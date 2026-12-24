@@ -62,6 +62,11 @@ class HousekeepingTest extends BaseTest {
                         "id, code_hash, oauth_client_id, session_id, redirect_uri, scopes, expires_at",
                         "gen_random_uuid(), mark, (SELECT id FROM oauth_clients LIMIT 1),"
                                 + " (SELECT id FROM sessions LIMIT 1), 'https://shop.example.org', '{openid}', at"),
+                argumentSet("logins of OAuth 2.0", "oauth_grants", "resource", Duration.ofDays(1),
+                        "id, resource, oauth_client_id, user_id, scopes, authenticated_at, authentication_methods,"
+                                + " last_used_at, expires_at",
+                        "gen_random_uuid(), mark, (SELECT id FROM oauth_clients LIMIT 1), " + USER
+                                + ", '{openid}', before, '{PASSWORD}', before, at"),
                 argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
                         "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
                         USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
