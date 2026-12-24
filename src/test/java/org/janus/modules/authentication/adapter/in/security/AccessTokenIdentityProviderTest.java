@@ -8,7 +8,7 @@ import io.quarkus.security.identity.request.TokenAuthenticationRequest;
 import io.smallrye.mutiny.Uni;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
 import org.janus.shared.domain.security.Caller;
-import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.CallerIdentity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,7 +48,7 @@ class AccessTokenIdentityProviderTest {
 
         assertThat(identity.isAnonymous()).isFalse();
         assertThat(identity.getPrincipal().getName()).isEqualTo(caller.userId().toString());
-        assertThat(identity.<Caller>getAttribute(CurrentUser.CALLER)).isSameAs(caller);
+        assertThat(CallerIdentity.callerOf(identity)).isSameAs(caller);
         assertThat(provider.getRequestType()).isEqualTo(TokenAuthenticationRequest.class);
     }
 

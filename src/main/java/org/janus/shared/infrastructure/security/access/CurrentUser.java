@@ -19,11 +19,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CurrentUser {
 
-    /**
-     * Attribute of the security identity that holds the {@link Caller}.
-     */
-    public static final String CALLER = "janus.caller";
-
     private final SecurityIdentity identity;
     private final SessionProperties properties;
     private final Clock clock;
@@ -32,7 +27,7 @@ public class CurrentUser {
      * @throws UnauthorizedException when nobody is authenticated
      */
     public Caller caller() {
-        Caller caller = identity.getAttribute(CALLER);
+        Caller caller = CallerIdentity.callerOf(identity);
         if (caller == null) {
             throw new UnauthorizedException();
         }

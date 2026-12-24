@@ -2,7 +2,6 @@ package org.janus.shared.infrastructure.security.access;
 
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
-import io.quarkus.security.runtime.QuarkusPrincipal;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -27,11 +26,9 @@ class CurrentUserTest {
     private final SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
 
     private CurrentUser currentUser(Caller caller) {
-        SecurityIdentity identity = QuarkusSecurityIdentity.builder()
-                .setAnonymous(caller == null)
-                .setPrincipal(caller == null ? null : new QuarkusPrincipal("user"))
-                .addAttributes(caller == null ? Map.of() : Map.of(CurrentUser.CALLER, caller))
-                .build();
+        SecurityIdentity identity = caller == null
+                ? QuarkusSecurityIdentity.builder().setAnonymous(true).build()
+                : CallerIdentity.of(caller);
         return new CurrentUser(identity, properties, new TestClock());
     }
 
