@@ -57,7 +57,7 @@ public class PermissionController {
     @RunOnVirtualThread
     @RequiresPermission("permissions:create")
     public Response create(@NotNull @Valid CreatePermissionDTO dto) {
-        Result<PermissionEntity> result = createPermission.execute(dto, currentUser.id());
+        Result<PermissionEntity> result = createPermission.execute(dto, currentUser.caller().userId());
 
         return Responses.of(result, permissionMapper::toDTO, "Permission created!");
     }

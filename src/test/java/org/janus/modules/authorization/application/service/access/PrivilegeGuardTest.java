@@ -27,6 +27,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -181,5 +182,26 @@ class PrivilegeGuardTest {
         } else {
             assertForbidden(result, error);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            "support, users:read,             -",
+            "support, users:read audit:read,  You cannot do this to a user who can do more than you: audit:read",
+            "admin,   '',                     Only a master can do this to an administrator",
+    })
+    @DisplayName("keeps an application from acting on somebody who can do more than it")
+    void application(String userRole, String userPermissions, String error) {
+        UUID user = UUID.randomUUID();
+        when(resolveUserAccess.execute(user)).thenReturn(access(userRole, userPermissions.split(" ")));
+        Caller application = Caller.builder()
+                .type(Caller.Type.APPLICATION)
+                .applicationId(UUID.randomUUID())
+                .permissions(Set.of("users:read"))
+                .build();
+
+        assertThat(guard.checkUser(user, application)).returns(error, Result::getError);
+
+        verifyNoMoreInteractions(resolveUserAccess);
     }
 }

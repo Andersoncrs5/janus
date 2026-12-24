@@ -41,7 +41,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
             throw StepUpRequiredException.secondFactor();
         }
         if (!isAllowed(caller, endpoint)) {
-            log.debug("The user {} may not use {}", caller.userId(), endpoint);
+            log.debug("{} may not use {}", caller.id(), endpoint);
             throw new ForbiddenException(reasonFor(endpoint));
         }
         if (needsRecentLogin(endpoint)) {

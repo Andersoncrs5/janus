@@ -65,7 +65,7 @@ class ExportAuditRecordsUseCaseTest {
 
         assertThat(exported).isEqualTo(chain);
         InOrder order = inOrder(events, repository);
-        order.verify(events).fire(new AuditLogExported(OPERATOR.userId()));
+        order.verify(events).fire(new AuditLogExported(OPERATOR.id()));
         order.verify(repository).findInOrder(untilNow, 0, BATCH);
         order.verify(repository).findInOrder(untilNow, BATCH, BATCH);
         order.verifyNoMoreInteractions();

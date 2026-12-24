@@ -1,5 +1,6 @@
 package org.janus.shared.domain.security;
 
+import jakarta.annotation.Nullable;
 import lombok.Builder;
 
 import java.time.OffsetDateTime;
@@ -10,8 +11,9 @@ import java.util.UUID;
  * Who makes a request and what they may do.
  *
  * @param type                how they proved who they are
- * @param credentialId        what they proved it with: the session or the key
- * @param userId              the user, or the user that a key or an application acts for
+ * @param credentialId        what they proved it with: the session, the key or the secret
+ * @param userId              the user, or the user that a key acts for. {@code null} for an application
+ * @param applicationId       the application that acts for itself, {@code null} when there is a user
  * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user has none
  * @param permissions         slugs of the permissions in force right now
  * @param secondFactorMissing whether they have more permissions, which wait for a login with a second factor
@@ -21,23 +23,33 @@ import java.util.UUID;
 public record Caller(
         Type type,
         UUID credentialId,
-        UUID userId,
+        @Nullable UUID userId,
+        @Nullable UUID applicationId,
         Set<String> roles,
         Set<String> permissions,
         boolean secondFactorMissing,
-        OffsetDateTime loggedInAt
+        @Nullable OffsetDateTime loggedInAt
 ) {
 
     public enum Type {
         /** A person who logged in. */
         SESSION,
         /** A program with a key of the user. */
-        API_KEY
+        API_KEY,
+        /** An application that acts for itself. */
+        APPLICATION
     }
 
     public Caller {
         roles = roles == null ? Set.of() : Set.copyOf(roles);
         permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
+    }
+
+    /**
+     * @return who makes the request: the user, or the application when nobody is behind it
+     */
+    public UUID id() {
+        return userId == null ? applicationId : userId;
     }
 
     public boolean hasRole(String role) {

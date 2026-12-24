@@ -9,7 +9,7 @@ import java.util.UUID;
 /**
  * Who did it.
  *
- * @param id           the user, {@code null} when nobody was authenticated
+ * @param id           the user or the application, {@code null} when nobody was authenticated
  * @param credentialId what they proved it with, such as the session
  */
 public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
@@ -19,16 +19,18 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
         USER,
         /** A program with a key of the user. */
         API_KEY,
+        /** An application that acts for itself. */
+        APPLICATION,
         /** Whoever made a request to a public endpoint, such as the login. */
         ANONYMOUS,
-        /** The application itself, in a job or when it starts. */
+        /** Janus itself, in a job or when it starts. */
         SYSTEM
     }
 
     public static Actor of(Provenance provenance) {
         Caller caller = provenance.caller();
         if (caller != null) {
-            return new Actor(typeOf(caller), caller.userId(), caller.credentialId());
+            return new Actor(typeOf(caller), caller.id(), caller.credentialId());
         }
         return new Actor(provenance.client() == null ? Type.SYSTEM : Type.ANONYMOUS, null, null);
     }
@@ -37,6 +39,7 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
         return switch (caller.type()) {
             case SESSION -> Type.USER;
             case API_KEY -> Type.API_KEY;
+            case APPLICATION -> Type.APPLICATION;
         };
     }
 }

@@ -73,4 +73,14 @@ class CurrentUserTest {
         assertThatThrownBy(() -> currentUser(program).requireRecentLogin()).isInstanceOf(ForbiddenException.class)
                 .hasMessage("Only a person who logged in may do this");
     }
+
+    @Test
+    @DisplayName("is no user when an application acts for itself")
+    void application() {
+        Caller application = Caller.builder().type(Caller.Type.APPLICATION).applicationId(UUID.randomUUID()).build();
+
+        assertThat(currentUser(application).caller()).isSameAs(application);
+        assertThatThrownBy(() -> currentUser(application).id()).isInstanceOf(ForbiddenException.class)
+                .hasMessage("Only a person who logged in may do this");
+    }
 }

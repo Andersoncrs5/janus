@@ -27,13 +27,19 @@ public class PrivilegeGuard implements OperatorLimits {
     private final IResolveUserAccessUseCase resolveUserAccess;
     private final AccessRepository repository;
 
+    /**
+     * A key acts on whom its owner may, because what the key lacks only limits what it does to them. An application has
+     * nobody behind it.
+     */
     @Override
     public Result<Void> checkUser(UUID userId, Caller operator) {
         if (userId.equals(operator.userId())) {
             return Result.ok();
         }
-        UserAccess own = resolveUserAccess.execute(operator.userId());
-        if (own.hasRole(SystemRoles.MASTER)) {
+        UserAccess owner = operator.userId() == null
+                ? UserAccess.NONE
+                : resolveUserAccess.execute(operator.userId());
+        if (owner.hasRole(SystemRoles.MASTER)) {
             return Result.ok();
         }
         UserAccess user = resolveUserAccess.execute(userId);
@@ -41,7 +47,7 @@ public class PrivilegeGuard implements OperatorLimits {
             return Result.forbidden("Only a master can do this to an administrator");
         }
         Set<String> missing = new TreeSet<>(user.permissions());
-        missing.removeAll(own.permissions());
+        missing.removeAll(operator.userId() == null ? operator.permissions() : owner.permissions());
         return missing.isEmpty() ? Result.ok() : Result.forbidden(
                 "You cannot do this to a user who can do more than you: " + String.join(", ", missing));
     }

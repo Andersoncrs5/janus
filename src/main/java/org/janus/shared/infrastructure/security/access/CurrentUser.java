@@ -37,8 +37,15 @@ public class CurrentUser {
         return caller;
     }
 
+    /**
+     * @throws ForbiddenException when an application acts for itself, which is no user
+     */
     public UUID id() {
-        return caller().userId();
+        UUID userId = caller().userId();
+        if (userId == null) {
+            throw new ForbiddenException(PEOPLE_ONLY);
+        }
+        return userId;
     }
 
     /**

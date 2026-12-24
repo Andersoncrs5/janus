@@ -18,7 +18,7 @@ public final class CallerIdentity {
 
     public static SecurityIdentity of(Caller caller) {
         return QuarkusSecurityIdentity.builder()
-                .setPrincipal(new QuarkusPrincipal(caller.userId().toString()))
+                .setPrincipal(new QuarkusPrincipal(caller.id().toString()))
                 .addAttribute(CALLER, caller)
                 .build();
     }

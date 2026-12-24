@@ -29,7 +29,9 @@ public record OwnActivityDTO(
         YOUR_KEY,
         /** Somebody who administers the users. */
         OPERATOR,
-        /** The application itself. */
+        /** An application that acts for itself. */
+        APPLICATION,
+        /** Janus itself. */
         SYSTEM,
         /** Nobody had logged in, as in a login. */
         UNKNOWN
@@ -37,7 +39,7 @@ public record OwnActivityDTO(
 
     public static OwnActivityDTO of(AuditRecord record, UUID userId) {
         By by = by(record.actor(), userId);
-        ClientInfo client = by == By.OPERATOR ? null : record.client();
+        ClientInfo client = by == By.OPERATOR || by == By.APPLICATION ? null : record.client();
         return new OwnActivityDTO(
                 record.id(),
                 record.occurredAt(),
@@ -53,6 +55,7 @@ public record OwnActivityDTO(
         return switch (actor.type()) {
             case USER -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
             case API_KEY -> userId.equals(actor.id()) ? By.YOUR_KEY : By.OPERATOR;
+            case APPLICATION -> By.APPLICATION;
             case SYSTEM -> By.SYSTEM;
             case ANONYMOUS -> By.UNKNOWN;
         };

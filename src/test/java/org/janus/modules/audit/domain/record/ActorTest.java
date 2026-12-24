@@ -29,7 +29,17 @@ class ActorTest {
     }
 
     @Test
-    @DisplayName("is nobody known in a public endpoint, and the application itself when there is no request")
+    @DisplayName("is the application that makes the request for itself, with the secret that it used")
+    void application() {
+        Caller caller = Caller.builder().type(Caller.Type.APPLICATION)
+                .applicationId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();
+
+        assertThat(Actor.of(new Provenance(caller, CLIENT, null)))
+                .isEqualTo(new Actor(Actor.Type.APPLICATION, caller.applicationId(), caller.credentialId()));
+    }
+
+    @Test
+    @DisplayName("is nobody known in a public endpoint, and Janus itself when there is no request")
     void nobody() {
         assertThat(Actor.of(new Provenance(null, CLIENT, null))).isEqualTo(new Actor(Actor.Type.ANONYMOUS, null, null));
         assertThat(Actor.of(new Provenance(null, null, null))).isEqualTo(new Actor(Actor.Type.SYSTEM, null, null));

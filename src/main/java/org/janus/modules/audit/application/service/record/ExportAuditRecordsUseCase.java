@@ -33,7 +33,7 @@ public class ExportAuditRecordsUseCase implements IExportAuditRecordsUseCase {
     @Override
     @Transactional
     public Stream<ChainedRecord> execute(AuditFilter filter, Caller operator) {
-        events.fire(new AuditLogExported(operator.userId()));
+        events.fire(new AuditLogExported(operator.id()));
         AuditFilter untilNow = filter.to() == null
                 ? filter.toBuilder().to(OffsetDateTime.now(clock)).build()
                 : filter;

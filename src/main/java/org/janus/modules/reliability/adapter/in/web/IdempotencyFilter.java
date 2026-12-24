@@ -103,7 +103,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
 
     private String caller() {
         Caller caller = requestCaller.getCaller();
-        return caller == null ? ANONYMOUS : caller.userId().toString();
+        return caller == null ? ANONYMOUS : caller.id().toString();
     }
 
     private static String fingerprintOf(ContainerRequestContext context) throws IOException {
