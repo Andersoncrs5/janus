@@ -1,0 +1,33 @@
+package org.janus.modules.apikey.application.service.key;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
+import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
+import org.janus.modules.apikey.port.in.key.IWarnOfExpiringKeysUseCase;
+import org.janus.modules.apikey.port.out.ApiKeyRepository;
+import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.infrastructure.properties.ApiKeyProperties;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class WarnOfExpiringKeysUseCase implements IWarnOfExpiringKeysUseCase {
+
+    private final ApiKeyRepository repository;
+    private final Event<DomainEvent> events;
+    private final ApiKeyProperties properties;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public void execute() {
+        for (ApiKeyEntity key : repository.markExpiring(OffsetDateTime.now(clock), properties.warnAhead())) {
+            events.fire(new ApiKeyExpiring(key.getUserId(), key.getId(), key.getStart(), key.getExpiresAt()));
+        }
+    }
+}

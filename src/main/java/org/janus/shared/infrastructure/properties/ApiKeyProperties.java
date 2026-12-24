@@ -22,4 +22,10 @@ public interface ApiKeyProperties {
 
     @WithDefault("25")
     int maxPerUser();
+
+    /**
+     * How long before a key stops working its owner gets an e-mail about it.
+     */
+    @WithDefault("P7D")
+    Duration warnAhead();
 }

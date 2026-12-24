@@ -6,6 +6,7 @@ import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,15 @@ public interface ApiKeyRepository extends GenericRepository<ApiKeyEntity, UUID> 
      * @param address where the request came from
      */
     void recordUse(UUID id, OffsetDateTime at, @Nullable String address);
+
+    /**
+     * Marks the keys that stop working soon, so nobody hears about them twice. The ones that were made for less time than
+     * that do not count: their owners just chose it.
+     *
+     * @param ahead how long before a key expires is soon
+     * @return the keys that it marked
+     */
+    List<ApiKeyEntity> markExpiring(OffsetDateTime now, Duration ahead);
 
     /**
      * @return how many keys of the user still work

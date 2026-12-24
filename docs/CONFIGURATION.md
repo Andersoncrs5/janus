@@ -110,11 +110,12 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 
 ### API keys
 
-| Property                                  | Default | What it is                                               |
-|-------------------------------------------|---------|----------------------------------------------------------|
-| `janus.security.api-key.default-lifetime` | `P90D`  | How long an API key works when its owner does not choose |
-| `janus.security.api-key.max-lifetime`     | `P365D` | The longest that the owner may choose                    |
-| `janus.security.api-key.max-per-user`     | `25`    | How many API keys that work a user may have              |
+| Property                                  | Default | What it is                                                           |
+|-------------------------------------------|---------|----------------------------------------------------------------------|
+| `janus.security.api-key.default-lifetime` | `P90D`  | How long an API key works when its owner does not choose             |
+| `janus.security.api-key.max-lifetime`     | `P365D` | The longest that the owner may choose                                |
+| `janus.security.api-key.max-per-user`     | `25`    | How many API keys that work a user may have                          |
+| `janus.security.api-key.warn-ahead`       | `P7D`   | How long before an API key expires its owner gets an e-mail about it |
 
 ### Limits for who guesses
 

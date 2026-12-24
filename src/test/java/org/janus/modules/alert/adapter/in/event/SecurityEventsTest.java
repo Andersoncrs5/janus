@@ -6,8 +6,10 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
+import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
+import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.SessionStarted;
 import org.janus.modules.authorization.domain.event.RoleChanged;
@@ -27,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -45,6 +48,8 @@ class SecurityEventsTest {
 
     @InjectMock
     ISendNoticeUseCase sendNotice;
+    @InjectMock
+    IRemindOfExpiringKeyUseCase remind;
 
     @Inject
     Event<DomainEvent> events;
@@ -79,6 +84,17 @@ class SecurityEventsTest {
         events.fire(new UserUpdated(USER));
         events.fire(new RoleChanged(OTHER, Change.CREATED));
 
+        verifyNoInteractions(sendNotice);
+    }
+
+    @Test
+    @DisplayName("reminds the user of a key that stops working soon")
+    void reminds() {
+        ApiKeyExpiring event = new ApiKeyExpiring(USER, OTHER, "janus_Ab12", OffsetDateTime.now().plusDays(7));
+
+        events.fire(event);
+
+        verify(remind).execute(event);
         verifyNoInteractions(sendNotice);
     }
 }

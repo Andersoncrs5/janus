@@ -5,8 +5,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
+import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
+import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserEvent;
@@ -25,12 +27,17 @@ import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 public class SecurityEvents {
 
     private final ISendNoticeUseCase sendNotice;
+    private final IRemindOfExpiringKeyUseCase remindOfExpiringKey;
 
     void tell(@Observes UserEvent event) {
         SecurityNotice notice = noticeOf(event);
         if (notice != null) {
             sendNotice.execute(event.userId(), notice);
         }
+    }
+
+    void remind(@Observes ApiKeyExpiring event) {
+        remindOfExpiringKey.execute(event);
     }
 
     @Nullable

@@ -17,6 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -144,5 +145,41 @@ class ApiKeyRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findAll(ApiKeyFilterDTO.builder().userId(key.getUserId()).seeDeleted(true).build())
                 .getContent()).singleElement().extracting(ApiKeyDTO::of)
                 .satisfies(revoked -> assertThat(revoked.revokedAt()).isNotNull());
+    }
+
+    static Stream<Arguments> warnings() {
+        Duration year = Duration.ofDays(365);
+        return Stream.of(
+                argumentSet("stops working in less than a week", Duration.ofDays(6), year, true),
+                argumentSet("has more than a week", Duration.ofDays(8), year, false),
+                argumentSet("does not work anymore", Duration.ofDays(-1), year, false),
+                argumentSet("was made for a few days", Duration.ofDays(3), Duration.ofDays(5), false));
+    }
+
+    @ParameterizedTest
+    @MethodSource("warnings")
+    @DisplayName("marks to warn about it, once, a key that")
+    void marksExpiring(Duration expiresIn, Duration lifetime, boolean expected) {
+        OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        ApiKeyEntity key = sample(initUser().getId());
+        key.setExpiresAt(now.plus(expiresIn));
+        key.setCreatedAt(key.getExpiresAt().minus(lifetime));
+        UUID id = repository.insert(key).getId();
+
+        List<ApiKeyEntity> marked = repository.markExpiring(now, Duration.ofDays(7));
+
+        assertThat(marked.stream().map(ApiKeyEntity::getId).anyMatch(id::equals)).isEqualTo(expected);
+        assertThat(repository.markExpiring(now, Duration.ofDays(7))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("does not warn about a key that was revoked")
+    void revokedIsNotExpiring() {
+        ApiKeyEntity key = sample(initUser().getId());
+        key.setCreatedAt(OffsetDateTime.now().minusDays(80));
+        repository.deleteById(repository.insert(key).getId());
+
+        assertThat(repository.markExpiring(OffsetDateTime.now(), Duration.ofDays(7)))
+                .extracting(ApiKeyEntity::getId).doesNotContain(key.getId());
     }
 }
