@@ -1,5 +1,7 @@
 package org.janus.shared.domain.throttle;
 
+import org.janus.shared.domain.result.Result;
+
 import java.time.Duration;
 import java.util.Optional;
 
@@ -26,4 +28,12 @@ public interface Throttle {
      * Forgets every attempt.
      */
     void clear(String action, String subject);
+
+    /**
+     * What to answer to an attempt that must not be made yet.
+     */
+    static <T> Result<T> refusal(Duration wait) {
+        return Result.<T>tooManyRequests("Too many failed attempts. Try again later", wait)
+                .withCode("too_many_attempts");
+    }
 }

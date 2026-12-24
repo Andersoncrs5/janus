@@ -7,6 +7,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.throttle.Throttle;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -29,7 +30,7 @@ public class IdentityConfirmation {
     public Result<Set<AuthenticationMethod>> confirm(UserEntity user, String password, ClientInfo client) {
         Optional<Duration> wait = limits.attempt(user.getEmail(), client);
         if (wait.isPresent()) {
-            return LoginLimits.tooManyAttempts(wait.get());
+            return Throttle.refusal(wait.get());
         }
         if (!verifyPassword.execute(user.getId(), password)) {
             return Result.<Set<AuthenticationMethod>>forbidden("The current password is wrong")

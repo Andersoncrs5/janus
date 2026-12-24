@@ -14,6 +14,7 @@ import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.throttle.Throttle;
 
 import java.time.Duration;
 import java.util.Locale;
@@ -39,7 +40,7 @@ public class LoginUseCase implements ILoginUseCase {
         String email = dto.email().strip().toLowerCase(Locale.ROOT);
         Optional<Duration> wait = limits.attempt(email, client);
         if (wait.isPresent()) {
-            return record(email, null, client, LoginLimits.tooManyAttempts(wait.get()));
+            return record(email, null, client, Throttle.refusal(wait.get()));
         }
 
         UserEntity user = findUserByEmail.execute(email).getData();
