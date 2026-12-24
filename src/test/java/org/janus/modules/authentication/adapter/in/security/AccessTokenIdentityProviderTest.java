@@ -7,8 +7,10 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.request.TokenAuthenticationRequest;
 import io.smallrye.mutiny.Uni;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
+import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.CallerIdentity;
+import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +61,8 @@ class AccessTokenIdentityProviderTest {
 
         Uni<SecurityIdentity> result = provider.authenticate(REQUEST, CONTEXT);
 
-        assertThatThrownBy(() -> result.await().indefinitely()).isInstanceOf(AuthenticationFailedException.class);
+        assertThatThrownBy(() -> result.await().indefinitely()).isInstanceOfSatisfying(
+                AuthenticationFailedException.class,
+                e -> assertThat(RefusedCredential.reasonOf(e)).get().returns("invalid_token", Result::getCode));
     }
 }

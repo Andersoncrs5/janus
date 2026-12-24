@@ -18,6 +18,7 @@ import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
@@ -42,8 +43,9 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response authenticationFailed(AuthenticationFailedException ex) {
         LOG.debug("Rejected credentials", ex);
-        return Responses.of(Result.unauthorized("The access token is invalid or has expired")
-                .withCode(Problem.INVALID_TOKEN), null);
+        return RefusedCredential.reasonOf(ex)
+                .map(reason -> Responses.of(reason, null))
+                .orElseGet(() -> Responses.problem(401, "The credentials are not valid"));
     }
 
     @ServerExceptionMapper
