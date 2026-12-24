@@ -25,6 +25,7 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
@@ -34,6 +35,8 @@ import java.util.stream.StreamSupport;
 public class GlobalExceptionHandler {
 
     private static final Logger LOG = Logger.getLogger(GlobalExceptionHandler.class);
+    private static final Set<ElementKind> MEANINGLESS =
+            Set.of(ElementKind.METHOD, ElementKind.PARAMETER, ElementKind.CONTAINER_ELEMENT);
 
     @ServerExceptionMapper
     public Response unauthorized(UnauthorizedException ex) {
@@ -120,12 +123,13 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * The path starts with the method and the parameter of the controller, which mean nothing to the client.
+     * The path starts with the method and the parameter of the controller, and says that an item of a list is one. None of
+     * them means anything to the client. The place of the item in the list stays, when there is one.
      */
     private static String fieldOf(Path path) {
         String field = StreamSupport.stream(path.spliterator(), false)
-                .filter(node -> node.getKind() != ElementKind.METHOD && node.getKind() != ElementKind.PARAMETER)
-                .map(Path.Node::toString)
+                .filter(node -> !MEANINGLESS.contains(node.getKind()))
+                .map(node -> node.toString().replace("[]", ""))
                 .collect(Collectors.joining("."));
         return field.isEmpty() ? "body" : field;
     }
