@@ -1,12 +1,13 @@
 package org.janus.modules.authorization.application.dto.permission;
 
-import org.janus.shared.domain.validations.NullOrNotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
+import lombok.Builder;
+import org.janus.modules.authorization.domain.permission.PermissionPart;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
+import org.janus.shared.domain.validations.NullOrNotBlank;
 
+@Builder
 public record UpdatePermissionDTO(
         @Size(max = 100)
         @NullOrNotBlank
@@ -19,9 +20,12 @@ public record UpdatePermissionDTO(
         @Size(max = 500)
         String description,
 
-        PermissionModule module,
-
-        PermissionResource resource,
+        @Size(max = 50)
+        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        String module,
+        @Size(max = 50)
+        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        String resource,
 
         @Size(max = 50)
         @Pattern(regexp = "[a-z0-9_-]+", message = "must have only lowercase letters, numbers, hyphens and underscores")
@@ -33,4 +37,8 @@ public record UpdatePermissionDTO(
 
         String metadata
 ) {
+    public UpdatePermissionDTO {
+        module = PermissionPart.normalize(module);
+        resource = PermissionPart.normalize(resource);
+    }
 }

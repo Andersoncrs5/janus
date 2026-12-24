@@ -3,8 +3,6 @@ package org.janus.shared.infrastructure.properties;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 import io.smallrye.config.WithName;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.util.List;
@@ -57,9 +55,9 @@ public interface BootstrapProperties {
 
         String description();
 
-        PermissionModule module();
+        String module();
 
-        PermissionResource resource();
+        String resource();
 
         String action();
 

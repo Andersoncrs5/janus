@@ -8,8 +8,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.FilterBaseDTO;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.util.List;
@@ -33,11 +31,11 @@ public class PermissionFilterDTO extends FilterBaseDTO {
 
 
     @QueryParam("module")
-    private Set<PermissionModule> module;
+    private Set<String> module;
 
 
     @QueryParam("resource")
-    private Set<PermissionResource> resource;
+    private Set<String> resource;
 
 
     @QueryParam("action")

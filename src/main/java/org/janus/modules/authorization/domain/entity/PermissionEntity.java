@@ -6,8 +6,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.BaseEntity;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.util.UUID;
@@ -23,8 +21,14 @@ public class PermissionEntity extends BaseEntity {
     private String slug;
     private String description;
 
-    private PermissionModule module;
-    private PermissionResource resource;
+    /**
+     * Part of the application that the permission is about, such as {@code BILLING}.
+     */
+    private String module;
+    /**
+     * What the permission lets somebody deal with, such as {@code INVOICE}.
+     */
+    private String resource;
     private String action;
     private PermissionRiskLevel riskLevel;
 

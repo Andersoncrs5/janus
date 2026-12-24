@@ -11,8 +11,6 @@ import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
@@ -49,7 +47,7 @@ class CreatePermissionUseCaseTest {
 
     private static final UUID OPERATOR = UUID.randomUUID();
     private static final CreatePermissionDTO DTO = new CreatePermissionDTO("Read reports", "reports:read",
-            "Reads reports", PermissionModule.AUDIT, PermissionResource.USER, "read", null, null, null);
+            "Reads reports", "AUDIT", "USER", "read", null, null, null);
 
     @Mock
     PermissionRepository repository;

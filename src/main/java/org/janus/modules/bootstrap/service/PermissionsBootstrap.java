@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.permission.PermissionPart;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 
@@ -36,8 +37,8 @@ public class PermissionsBootstrap implements BootstrapStep {
                 .slug(config.slug())
                 .name(config.name())
                 .description(config.description())
-                .module(config.module())
-                .resource(config.resource())
+                .module(PermissionPart.normalize(config.module()))
+                .resource(PermissionPart.normalize(config.resource()))
                 .action(config.action())
                 .riskLevel(config.riskLevel())
                 .isActive(config.isActive())

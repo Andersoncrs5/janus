@@ -160,4 +160,23 @@ class PermissionControllerTest extends BaseTest {
                 .then().statusCode(200)
                 .body("content", empty());
     }
+
+    @Test
+    @DisplayName("knows the permissions of any application, whose parts have the names that it gives them")
+    void otherApplications() {
+        String key = key();
+        String id = as(master).body(permission(key, Map.of("module", "billing", "resource", "credit-note")))
+                .when().post(PATH)
+                .then().statusCode(201)
+                .body("data.module", equalTo("BILLING"))
+                .body("data.resource", equalTo("CREDIT_NOTE"))
+                .extract().path("data.id");
+
+        as(master).queryParam("slug", "slug-" + key).queryParam("module", "Billing").queryParam("resource", "credit-note")
+                .when().get(PATH)
+                .then().statusCode(200)
+                .body("content.id", contains(id));
+        as(master).body(permission(key(), Map.of("module", "Billing", "resource", "credit_note", "action", "action-" + key)))
+                .when().post(PATH).then().statusCode(409);
+    }
 }

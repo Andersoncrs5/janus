@@ -16,8 +16,6 @@ import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -88,6 +86,9 @@ class InputValidationTest {
                 arguments(new UpdateRoleDTO(null, null, null, "Not A Slug"), "slug"),
                 arguments(permission("Has Spaces", "read"), "slug"),
                 arguments(permission("reports:read", "read:all"), "action"),
+                arguments(UpdatePermissionDTO.builder().module("with space").build(), "module"),
+                arguments(UpdatePermissionDTO.builder().resource("9lives").build(), "resource"),
+                arguments(UpdatePermissionDTO.builder().resource("a".repeat(51)).build(), "resource"),
                 arguments(new UpdatePermissionDTO(" ", null, null, null, null, null, null, null, null), "name"),
                 arguments(new UpdatePermissionDTO(null, "A B", null, null, null, null, null, null, null), "slug"),
                 arguments(new CreateRolePermissionDTO(null, UUID.randomUUID(), null, null, null), "roleId"),
@@ -103,8 +104,8 @@ class InputValidationTest {
     }
 
     private static CreatePermissionDTO permission(String slug, String action) {
-        return new CreatePermissionDTO("Read reports", slug, null, PermissionModule.IDENTITY,
-                PermissionResource.USER, action, null, null, null);
+        return new CreatePermissionDTO("Read reports", slug, null, "IDENTITY",
+                "USER", action, null, null, null);
     }
 
     private static CreateUserRoleDTO userRole(UUID userId, UUID roleId, OffsetDateTime expiresAt) {

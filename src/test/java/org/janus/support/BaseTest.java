@@ -46,8 +46,6 @@ import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.security.SecureRandom;
@@ -309,8 +307,8 @@ public class BaseTest {
                 .name("Read Users " + chars)
                 .slug("users:read:" + chars)
                 .description("Permission to read user data")
-                .module(PermissionModule.IDENTITY)
-                .resource(PermissionResource.USER)
+                .module("IDENTITY")
+                .resource("USER")
                 .action("read-" + chars)
                 .riskLevel(PermissionRiskLevel.LOW)
                 .isActive(true)
@@ -337,8 +335,8 @@ public class BaseTest {
                 "name-" + key,
                 "slug-" + key,
                 "Permission used by tests",
-                PermissionModule.IDENTITY,
-                PermissionResource.USER,
+                "IDENTITY",
+                "USER",
                 "action-" + key,
                 PermissionRiskLevel.LOW,
                 true,

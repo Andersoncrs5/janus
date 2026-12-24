@@ -1,14 +1,12 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.page.Page;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -36,8 +34,8 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
                 .name(name)
                 .slug(slug + ":" + unique)
                 .description("Test Permission Description")
-                .module(PermissionModule.IDENTITY)
-                .resource(PermissionResource.USER)
+                .module("IDENTITY")
+                .resource("USER")
                 .action("read-" + unique)
                 .riskLevel(PermissionRiskLevel.LOW)
                 .isActive(true)
@@ -64,8 +62,8 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
             Optional<PermissionEntity> fetched = permissionRepository.findByName("READ_USERS");
             assertThat(fetched).isPresent();
             assertThat(fetched.get().getSlug()).containsIgnoringCase("users:read");
-            assertThat(fetched.get().getModule()).isEqualTo(PermissionModule.IDENTITY);
-            assertThat(fetched.get().getResource()).isEqualTo(PermissionResource.USER);
+            assertThat(fetched.get().getModule()).isEqualTo("IDENTITY");
+            assertThat(fetched.get().getResource()).isEqualTo("USER");
         }
 
         @Test
@@ -168,18 +166,18 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         @Test
         void shouldFilterPermissionsByNameModuleAndStatus() {
             PermissionEntity p1 = createSamplePermission("AUTH_LOGIN_READ", "auth:login:read");
-            p1.setModule(PermissionModule.AUTHENTICATION);
+            p1.setModule("AUTHENTICATION");
             p1.setAction("login-read");
             p1.setIsActive(true);
             permissionRepository.insert(p1);
             PermissionEntity p2 = createSamplePermission("AUTH_LOGIN_WRITE", "auth:login:write");
-            p2.setModule(PermissionModule.AUTHENTICATION);
+            p2.setModule("AUTHENTICATION");
             p2.setAction("login-write");
             p2.setIsActive(false);
             permissionRepository.insert(p2);
             PermissionFilterDTO filter = new PermissionFilterDTO();
             filter.setName("AUTH");
-            filter.setModule(Set.of(PermissionModule.AUTHENTICATION));
+            filter.setModule(Set.of("AUTHENTICATION"));
             filter.setIsActive(true);
             filter.setPage(0);
             filter.setSize(10);

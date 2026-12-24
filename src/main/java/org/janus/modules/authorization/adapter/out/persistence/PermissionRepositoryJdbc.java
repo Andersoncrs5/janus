@@ -1,11 +1,11 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.permission.PermissionPart;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
@@ -13,7 +13,9 @@ import org.janus.shared.infrastructure.persistence.query.Columns;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
@@ -24,8 +26,6 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.js
 @ApplicationScoped
 public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEntity> implements PermissionRepository {
 
-    private static final String MODULE = "permission_module";
-    private static final String RESOURCE = "permission_resource";
     private static final String RISK_LEVEL = "permission_risk_level";
 
     @Override
@@ -35,14 +35,19 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
                         .filterContains("name", filter.getName())
                         .filterContains("slug", filter.getSlug())
                         .filterContains("action", filter.getAction())
-                        .filterIn("module", enumsOf(MODULE, filter.getModule()))
-                        .filterIn("resource", enumsOf(RESOURCE, filter.getResource()))
+                        .filterIn("module", normalized(filter.getModule()))
+                        .filterIn("resource", normalized(filter.getResource()))
                         .filterIn("risk_level", enumsOf(RISK_LEVEL, filter.getRiskLevel()))
                         .filterEqual("is_active", filter.getIsActive())
                         .filterEqual("is_system", filter.getIsSystem())
                         .filterEqual("created_by", filter.getCreatedBy()),
                 filter,
                 filter.getOrders());
+    }
+
+    @Nullable
+    private static List<String> normalized(@Nullable Set<String> names) {
+        return names == null ? null : names.stream().map(PermissionPart::normalize).toList();
     }
 
     @Override
@@ -70,8 +75,8 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
         columns.set("name", permission.getName())
                 .set("slug", permission.getSlug())
                 .set("description", permission.getDescription())
-                .set("module", enumOf(MODULE, permission.getModule()))
-                .set("resource", enumOf(RESOURCE, permission.getResource()))
+                .set("module", permission.getModule())
+                .set("resource", permission.getResource())
                 .set("action", permission.getAction())
                 .set("risk_level", enumOf(RISK_LEVEL,
                         requireNonNullElse(permission.getRiskLevel(), PermissionRiskLevel.LOW)))
@@ -88,8 +93,8 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
         permission.setName(rs.getString("name"));
         permission.setSlug(rs.getString("slug"));
         permission.setDescription(rs.getString("description"));
-        permission.setModule(PermissionModule.valueOf(rs.getString("module")));
-        permission.setResource(PermissionResource.valueOf(rs.getString("resource")));
+        permission.setModule(rs.getString("module"));
+        permission.setResource(rs.getString("resource"));
         permission.setAction(rs.getString("action"));
         permission.setRiskLevel(PermissionRiskLevel.valueOf(rs.getString("risk_level")));
         permission.setIsActive(rs.getBoolean("is_active"));

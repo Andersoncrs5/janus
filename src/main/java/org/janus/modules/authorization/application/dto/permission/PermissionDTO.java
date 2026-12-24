@@ -6,8 +6,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.BaseDTO;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.util.UUID;
@@ -23,8 +21,8 @@ public class PermissionDTO extends BaseDTO {
     private String slug;
     private String description;
 
-    private PermissionModule module;
-    private PermissionResource resource;
+    private String module;
+    private String resource;
     private String action;
     private PermissionRiskLevel riskLevel;
 

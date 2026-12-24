@@ -2,8 +2,6 @@ package org.janus.modules.bootstrap.service;
 
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -52,8 +50,8 @@ class PermissionsBootstrapTest {
         assertThat(permission.getValue())
                 .returns("Name of audit:read", PermissionEntity::getName)
                 .returns("Description of audit:read", PermissionEntity::getDescription)
-                .returns(PermissionModule.AUTHORIZATION, PermissionEntity::getModule)
-                .returns(PermissionResource.AUDIT_LOG, PermissionEntity::getResource)
+                .returns("AUTHORIZATION", PermissionEntity::getModule)
+                .returns("AUDIT_LOG", PermissionEntity::getResource)
                 .returns("read", PermissionEntity::getAction)
                 .returns(PermissionRiskLevel.HIGH, PermissionEntity::getRiskLevel)
                 .returns(true, PermissionEntity::getIsActive)

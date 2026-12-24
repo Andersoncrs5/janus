@@ -1,11 +1,10 @@
 package org.janus.modules.authorization.application.dto.permission;
 
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
+import org.janus.modules.authorization.domain.permission.PermissionPart;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 public record CreatePermissionDTO(
@@ -22,10 +21,13 @@ public record CreatePermissionDTO(
         String description,
 
         @NotNull
-        PermissionModule module,
-
+        @Size(max = 50)
+        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        String module,
         @NotNull
-        PermissionResource resource,
+        @Size(max = 50)
+        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        String resource,
 
         @NotBlank
         @Size(max = 50)
@@ -39,6 +41,8 @@ public record CreatePermissionDTO(
         String metadata
 ) {
     public CreatePermissionDTO {
+        module = PermissionPart.normalize(module);
+        resource = PermissionPart.normalize(resource);
         if (riskLevel == null) riskLevel = PermissionRiskLevel.LOW;
         if (isActive == null) isActive = true;
     }
