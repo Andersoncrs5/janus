@@ -8,6 +8,7 @@ import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.Refusal;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.TestClock;
@@ -39,6 +40,19 @@ class RecordAuditUseCaseTest {
         @Override
         public String subject() {
             return doorId.toString();
+        }
+    }
+
+    private record DoorStayedClosed(String reason) implements Refusal {
+
+        @Override
+        public String type() {
+            return "door.stayed-closed";
+        }
+
+        @Override
+        public String subject() {
+            return null;
         }
     }
 
@@ -78,6 +92,22 @@ class RecordAuditUseCaseTest {
                 .client(CLIENT)
                 .traceId("0af7651916cd43dd8448eb211c80319c")
                 .data("{\"doorId\":\"" + EVENT.doorId() + "\",\"times\":3}")
+                .build());
+    }
+
+    @Test
+    @DisplayName("keeps what somebody did not get, and why")
+    void refusal() {
+        useCase.execute(new DoorStayedClosed("wrong_key"), new Provenance(null, CLIENT, null));
+
+        verify(repository).insert(stored.capture());
+        assertThat(stored.getValue()).isEqualTo(AuditRecord.builder()
+                .occurredAt(clock.now())
+                .event("door.stayed-closed")
+                .outcome(Outcome.REFUSED)
+                .actor(new Actor(Actor.Type.ANONYMOUS, null, null))
+                .client(CLIENT)
+                .data("{\"reason\":\"wrong_key\"}")
                 .build());
     }
 }

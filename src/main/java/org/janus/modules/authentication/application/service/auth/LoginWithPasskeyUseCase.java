@@ -52,7 +52,8 @@ public class LoginWithPasskeyUseCase implements ILoginWithPasskeyUseCase {
         return session;
     }
 
-    private static Result<TokenResponse> refuse(String code, String reason) {
+    private Result<TokenResponse> refuse(String code, String reason) {
+        journal.refusedPasskey(code);
         return Result.<TokenResponse>unauthorized(reason).withCode(code);
     }
 }

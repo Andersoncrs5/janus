@@ -51,7 +51,7 @@ public class LoginUseCase implements ILoginUseCase {
         }
         limits.succeeded(email, client);
         if (user.getIsActive() && secondFactor.isEnabled(userId)) {
-            journal.failed(email, userId, client, "mfa_required");
+            journal.needsSecondFactor(user, client);
             return Result.ok(challenges.create(userId));
         }
         Result<TokenResponse> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD));

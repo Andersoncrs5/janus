@@ -7,6 +7,7 @@ import jakarta.interceptor.Interceptor;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.port.in.record.IRecordAuditUseCase;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.Refusal;
 import org.janus.shared.infrastructure.web.CurrentProvenance;
 
 @ApplicationScoped
@@ -21,5 +22,9 @@ public class AuditedEvents {
      */
     void record(@Observes @Priority(Interceptor.Priority.APPLICATION) DomainEvent event) {
         recordAudit.execute(event, currentProvenance.get());
+    }
+
+    void record(@Observes Refusal refusal) {
+        recordAudit.execute(refusal, currentProvenance.get());
     }
 }

@@ -1,5 +1,6 @@
 package org.janus.modules.audit.application.service.record;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.janus.modules.audit.port.in.record.IRecordAuditUseCase;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.Refusal;
 import org.janus.shared.infrastructure.json.JsonCodec;
 
 import java.time.Clock;
@@ -26,15 +28,25 @@ public class RecordAuditUseCase implements IRecordAuditUseCase {
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public void execute(DomainEvent event, Provenance provenance) {
+        insert(event.type(), Outcome.SUCCESS, event.subject(), event, provenance);
+    }
+
+    @Override
+    @Transactional(Transactional.TxType.REQUIRES_NEW)
+    public void execute(Refusal refusal, Provenance provenance) {
+        insert(refusal.type(), Outcome.REFUSED, refusal.subject(), refusal, provenance);
+    }
+
+    private void insert(String type, Outcome outcome, @Nullable String subject, Object data, Provenance provenance) {
         repository.insert(AuditRecord.builder()
                 .occurredAt(OffsetDateTime.now(clock))
-                .event(event.type())
-                .outcome(Outcome.SUCCESS)
+                .event(type)
+                .outcome(outcome)
                 .actor(Actor.of(provenance))
-                .subject(event.subject())
+                .subject(subject)
                 .client(provenance.client())
                 .traceId(provenance.traceId())
-                .data(json.write(event))
+                .data(json.write(data))
                 .build());
     }
 }

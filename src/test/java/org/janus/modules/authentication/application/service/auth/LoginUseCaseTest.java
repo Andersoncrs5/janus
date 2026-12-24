@@ -113,7 +113,7 @@ class LoginUseCaseTest {
         assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(challenge);
 
         verify(limits).succeeded(EMAIL, CLIENT);
-        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "mfa_required");
+        verify(journal).needsSecondFactor(USER, CLIENT);
         verifyNoInteractions(openSession);
     }
 
