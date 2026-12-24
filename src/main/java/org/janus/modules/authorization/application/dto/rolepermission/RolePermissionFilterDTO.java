@@ -2,6 +2,7 @@ package org.janus.modules.authorization.application.dto.rolepermission;
 
 import jakarta.ws.rs.QueryParam;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -21,15 +22,30 @@ import java.util.UUID;
 @AllArgsConstructor
 public class RolePermissionFilterDTO extends FilterBaseDTO {
 
+    @QueryParam("roleId")
     private UUID roleId;
+
+    @QueryParam("permissionId")
     private UUID permissionId;
+
+    @QueryParam("effect")
     private Set<PermissionEffectEnum> effect;
+
+    @QueryParam("assignedBy")
     private UUID assignedBy;
+
+    @QueryParam("isExpired")
     private Boolean isExpired;
+
+    @QueryParam("expiresAtFrom")
     private OffsetDateTime expiresAtFrom;
+
+    @QueryParam("expiresAtTo")
     private OffsetDateTime expiresAtTo;
 
+
     @QueryParam("orders")
+    @Builder.Default
     private List<RolePermissionOrder> orders = List.of(RolePermissionOrder.CREATED_AT);
 
 }

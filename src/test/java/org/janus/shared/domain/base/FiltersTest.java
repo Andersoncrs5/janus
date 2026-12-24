@@ -1,0 +1,90 @@
+package org.janus.shared.domain.base;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.ValidatableResponse;
+import jakarta.ws.rs.QueryParam;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.reliability.domain.entity.InboxEntity;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.lang.reflect.Modifier;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+
+@QuarkusTest
+@DisplayName("Every filter of a listing")
+class FiltersTest extends BaseTest {
+
+    static Stream<Named<Class<?>>> filters() {
+        return new ClassFileImporter().importPackages("org.janus").stream()
+                .filter(type -> type.isAssignableTo(FilterBaseDTO.class))
+                .map(JavaClass::reflect)
+                .map(type -> Named.of(type.getSimpleName(), type));
+    }
+
+    @ParameterizedTest
+    @MethodSource("filters")
+    @DisplayName("comes from the query parameter with the same name")
+    void comesFromTheUrl(Class<?> filter) {
+        assertThat(filter.getDeclaredFields())
+                .filteredOn(field -> !Modifier.isStatic(field.getModifiers()))
+                .allSatisfy(field -> assertThat(field.getAnnotation(QueryParam.class))
+                        .as("@QueryParam of %s", field.getName())
+                        .isNotNull()
+                        .extracting(QueryParam::value)
+                        .isEqualTo(field.getName()));
+    }
+
+    private ValidatableResponse list(String path, String filter, Object value) {
+        return given()
+                .header("Authorization", "Bearer " + loginMasterHTTP().token())
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .queryParam(filter, value)
+                .get(path)
+                .then().statusCode(200);
+    }
+
+    @Test
+    @DisplayName("narrows the roles")
+    void roles() {
+        RoleEntity role = initRole();
+        initRole();
+
+        list("/v1/role", "slug", role.getSlug())
+                .body("content.id", contains(role.getId().toString()));
+    }
+
+    @Test
+    @DisplayName("narrows the permissions of the roles")
+    void rolePermissions() {
+        RoleEntity role = initRole();
+        UUID permissionId = permissionRepository.findByName("View Users").orElseThrow().getId();
+        RolePermissionEntity grant = rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(role.getId()).permissionId(permissionId).build());
+
+        list("/v1/role-permission", "roleId", role.getId())
+                .body("content.id", contains(grant.getId().toString()));
+    }
+
+    @Test
+    @DisplayName("narrows the messages of the inbox")
+    void inbox() {
+        InboxEntity message = initInbox();
+        initInbox();
+
+        list("/v1/inbox", "messageKey", message.getMessageKey())
+                .body("content.id", contains(message.getId().toString()));
+    }
+}
