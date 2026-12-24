@@ -3,16 +3,14 @@ package org.janus.modules.authorization.application.service.permission;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
-import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
+import org.janus.modules.authorization.domain.access.SystemRoles;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
-import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.permission.ICreatePermissionUseCase;
-import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
-import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.modules.authorization.port.out.RolePermissionRepository;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -24,34 +22,34 @@ import static org.janus.shared.domain.database.ConstraintErrors.guard;
 @RequiredArgsConstructor
 public class CreatePermissionUseCase implements ICreatePermissionUseCase {
 
-    private final IFindRoleByNameUseCase findRoleByName;
-    private final ICreateRolePermissionUseCase createRolePermission;
     private final PermissionRepository repository;
     private final PermissionMapper mapper;
+    private final RoleRepository roleRepository;
+    private final RolePermissionRepository rolePermissionRepository;
 
     @Override
     @ResultTransaction
     public Result<PermissionEntity> execute(CreatePermissionDTO dto, UUID createdBy) {
         PermissionEntity permission = mapper.toEntity(dto);
         permission.setCreatedBy(createdBy);
-        Result<PermissionEntity> created =
-                guard(() -> Result.created(repository.insert(permission)), PermissionConstraints.ERRORS);
-        if (created.isSuccess()) {
-            grantToMaster(created.getData());
-        }
-        return created;
+        return guard(() -> Result.created(repository.insert(permission)), PermissionConstraints.ERRORS)
+                .flatMap(created -> {
+                    grantToMaster(created);
+                    return Result.created(created);
+                });
     }
 
+    /**
+     * The master role always has every permission.
+     */
     private void grantToMaster(PermissionEntity permission) {
-        Result<RoleEntity> master = findRoleByName.execute("MASTER");
-        if (master.isFailure()) {
-            throw new IllegalStateException("The MASTER role does not exist");
-        }
-        Result<RolePermissionEntity> grant = createRolePermission.execute(new CreateRolePermissionDTO(
-                master.getData().getId(), permission.getId(), PermissionEffectEnum.ALLOW, null, null
-        ), permission.getCreatedBy());
-        if (grant.isFailure()) {
-            throw new IllegalStateException("Could not grant the permission to MASTER: " + grant.getFirstError());
-        }
+        UUID masterId = roleRepository.findBySlug(SystemRoles.MASTER)
+                .orElseThrow(() -> new IllegalStateException("The master role does not exist"))
+                .getId();
+        rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(masterId)
+                .permissionId(permission.getId())
+                .assignedBy(permission.getCreatedBy())
+                .build());
     }
 }

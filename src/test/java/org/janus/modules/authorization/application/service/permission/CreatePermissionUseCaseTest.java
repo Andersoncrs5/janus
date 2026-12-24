@@ -1,14 +1,13 @@
 package org.janus.modules.authorization.application.service.permission;
 
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
-import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
-import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
-import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
+import org.janus.modules.authorization.port.out.RolePermissionRepository;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
@@ -29,13 +28,13 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -49,16 +48,16 @@ class CreatePermissionUseCaseTest {
             "Reads reports", PermissionModule.AUDIT, PermissionResource.USER, "read", null, null, null);
 
     @Mock
-    IFindRoleByNameUseCase findRoleByName;
-
-    @Mock
-    ICreateRolePermissionUseCase createRolePermission;
-
-    @Mock
     PermissionRepository repository;
 
     @Spy
     PermissionMapper mapper = Mappers.getMapper(PermissionMapper.class);
+
+    @Mock
+    RoleRepository roleRepository;
+
+    @Mock
+    RolePermissionRepository rolePermissionRepository;
 
     @InjectMocks
     CreatePermissionUseCase useCase;
@@ -67,34 +66,32 @@ class CreatePermissionUseCaseTest {
     ArgumentCaptor<PermissionEntity> permission;
 
     @Captor
-    ArgumentCaptor<CreateRolePermissionDTO> grant;
+    ArgumentCaptor<RolePermissionEntity> grant;
 
-    private final RoleEntity master = role();
-
-    private static RoleEntity role() {
-        RoleEntity role = new RoleEntity();
-        role.setId(UUID.randomUUID());
-        return role;
-    }
-
-    @Test
-    @DisplayName("creates the permission and then grants it to MASTER")
-    void createsAndGrants() {
+    private UUID givenStored() {
         UUID id = UUID.randomUUID();
         when(repository.insert(any())).thenAnswer(call -> {
             PermissionEntity stored = call.getArgument(0);
             stored.setId(id);
             return stored;
         });
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.ok(master));
-        when(createRolePermission.execute(any(), any())).thenReturn(Result.created(new RolePermissionEntity()));
+        return id;
+    }
+
+    @Test
+    @DisplayName("creates the permission and then grants it to the master role")
+    void createsAndGrants() {
+        UUID id = givenStored();
+        UUID masterId = UUID.randomUUID();
+        when(roleRepository.findBySlug("master"))
+                .thenReturn(Optional.of(RoleEntity.builder().id(masterId).build()));
 
         Result<PermissionEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(201);
-        InOrder order = inOrder(repository, createRolePermission);
+        InOrder order = inOrder(repository, rolePermissionRepository);
         order.verify(repository).insert(permission.capture());
-        order.verify(createRolePermission).execute(grant.capture(), eq(OPERATOR));
+        order.verify(rolePermissionRepository).insert(grant.capture());
         assertThat(permission.getValue())
                 .returns("reports:read", PermissionEntity::getSlug)
                 .returns("Read reports", PermissionEntity::getName)
@@ -102,8 +99,11 @@ class CreatePermissionUseCaseTest {
                 .returns(true, PermissionEntity::getIsActive)
                 .returns(false, PermissionEntity::getIsSystem)
                 .returns(PermissionRiskLevel.LOW, PermissionEntity::getRiskLevel);
-        assertThat(grant.getValue()).isEqualTo(
-                new CreateRolePermissionDTO(master.getId(), id, PermissionEffectEnum.ALLOW, null, null));
+        assertThat(grant.getValue())
+                .returns(masterId, RolePermissionEntity::getRoleId)
+                .returns(id, RolePermissionEntity::getPermissionId)
+                .returns(PermissionEffectEnum.ALLOW, RolePermissionEntity::getEffect)
+                .returns(OPERATOR, RolePermissionEntity::getAssignedBy);
     }
 
     @ParameterizedTest
@@ -114,35 +114,23 @@ class CreatePermissionUseCaseTest {
             "CHECK, ck_permissions_metadata_is_object, 400, Metadata must be a JSON object",
     })
     @DisplayName("explains the violated constraint and grants nothing")
-    void translatesViolations(DataIntegrityViolationException.Kind kind, String constraint, int status, String message) {
+    void explainsViolations(DataIntegrityViolationException.Kind kind, String constraint, int status, String message) {
         when(repository.insert(any())).thenThrow(violationOf(kind, constraint));
 
         Result<PermissionEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(status);
         assertThat(result.getFirstError()).isEqualTo(message);
-        verifyNoInteractions(findRoleByName, createRolePermission);
+        verifyNoInteractions(rolePermissionRepository);
     }
 
     @Test
-    @DisplayName("fails as a whole when the permission cannot be granted to MASTER")
-    void failsWhenGrantFails() {
-        when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.ok(master));
-        when(createRolePermission.execute(any(), any())).thenReturn(Result.conflict("Already granted"));
-
-        assertThatThrownBy(() -> useCase.execute(DTO, OPERATOR))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Already granted");
-    }
-
-    @Test
-    @DisplayName("fails as a whole when there is no MASTER role")
-    void failsWithoutMaster() {
-        when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
-        when(findRoleByName.execute("MASTER")).thenReturn(Result.notFound("Role not found"));
+    @DisplayName("fails, which undoes the permission, when there is no master role")
+    void withoutMaster() {
+        givenStored();
+        when(roleRepository.findBySlug("master")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(DTO, OPERATOR)).isInstanceOf(IllegalStateException.class);
-        verifyNoInteractions(createRolePermission);
+        verifyNoInteractions(rolePermissionRepository);
     }
 }

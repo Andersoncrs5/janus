@@ -7,14 +7,12 @@ import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
-import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -24,11 +22,6 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP";
 
     private final RoleRepositoryJdbc roles;
-
-    @Override
-    public Optional<UserRoleEntity> findByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return first(link(userId, roleId));
-    }
 
     @Override
     public boolean existsByUserIdAndRoleId(UUID userId, UUID roleId) {
@@ -41,53 +34,18 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
     }
 
     @Override
-    public List<UUID> findAllRoleIdsByUserId(UUID userId) {
-        return jdbc.list(select().where("user_id", userId).toSql(), rs -> rs.getObject("role_id", UUID.class));
-    }
-
-    @Override
-    public List<String> findRolesOnlyNameByUserId(UUID userId) {
-        return jdbc.list(activeRoles().columns("r.name").where("ur.user_id", userId).toSql(),
-                rs -> rs.getString("name"));
-    }
-
-    @Override
     public List<RoleEntity> findRolesByUserId(UUID userId) {
-        return jdbc.list(activeRoles().columns("r.*").where("ur.user_id", userId).toSql(), roles::mapRow);
-    }
-
-    @Override
-    public Optional<String> findRoleNameById(UUID id) {
-        return jdbc.first(rolesOfUsers().columns("r.name").where("ur.id", id).toSql(), rs -> rs.getString("name"));
-    }
-
-    @Override
-    public int deleteByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return jdbc.execute(new Delete(getTableName())
-                .where("user_id", userId)
-                .where("role_id", roleId)
-                .toSql());
-    }
-
-    @Override
-    public int deleteAllByUserId(UUID userId) {
-        return jdbc.execute(new Delete(getTableName()).where("user_id", userId).toSql());
+        Select activeRoles = new Select("user_roles ur")
+                .columns("r.*")
+                .join("roles r ON r.id = ur.role_id")
+                .where("ur.user_id", userId)
+                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
+                .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
+        return jdbc.list(activeRoles.toSql(), roles::mapRow);
     }
 
     private Select link(UUID userId, UUID roleId) {
         return select().where("user_id", userId).where("role_id", roleId);
-    }
-
-    private static Select rolesOfUsers() {
-        return new Select("user_roles ur")
-                .join("roles r ON r.id = ur.role_id")
-                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL");
-    }
-
-    private static Select activeRoles() {
-        return rolesOfUsers()
-                .and("r.is_active")
-                .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
     }
 
     @Override

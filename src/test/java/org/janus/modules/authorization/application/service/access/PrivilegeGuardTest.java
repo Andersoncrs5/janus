@@ -1,0 +1,125 @@
+package org.janus.modules.authorization.application.service.access;
+
+import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.access.UserAccess;
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
+import org.janus.modules.authorization.port.out.AccessRepository;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.result.Result;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Arrays;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("PrivilegeGuard")
+class PrivilegeGuardTest {
+
+    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final PermissionEntity PERMISSION = PermissionEntity.builder().slug("users:delete").build();
+
+    @Mock
+    IResolveUserAccessUseCase resolveUserAccess;
+
+    @Mock
+    AccessRepository repository;
+
+    @InjectMocks
+    PrivilegeGuard guard;
+
+    private static RoleEntity role(String slug) {
+        return RoleEntity.builder().id(UUID.randomUUID()).slug(slug).build();
+    }
+
+    private void givenOperator(String role, String... permissions) {
+        when(resolveUserAccess.execute(OPERATOR)).thenReturn(new UserAccess(Set.of(role), Arrays.stream(permissions)
+                .map(permission -> new Grant(role, permission, PermissionEffectEnum.ALLOW, null))
+                .toList()));
+    }
+
+    private static void assertForbidden(Result<Void> result, String message) {
+        assertThat(result.getStatus()).isEqualTo(403);
+        assertThat(result.getFirstError()).isEqualTo(message);
+    }
+
+    @Test
+    @DisplayName("keeps the master role out of reach of everybody")
+    void masterRole() {
+        RoleEntity master = role("master");
+
+        assertForbidden(guard.checkAssignment(master, OPERATOR), "The master role is assigned only by the configuration");
+        assertForbidden(guard.checkRevocation(master, OPERATOR), "The master role cannot be revoked");
+        assertForbidden(guard.checkGrant(master, PERMISSION, OPERATOR),
+                "The permissions of the master role cannot be changed");
+        verifyNoInteractions(resolveUserAccess, repository);
+    }
+
+    @Test
+    @DisplayName("lets a master do everything else without comparing permissions")
+    void master() {
+        givenOperator("master");
+
+        assertThat(guard.checkAssignment(role("admin"), OPERATOR).isSuccess()).isTrue();
+        assertThat(guard.checkAssignment(role("support"), OPERATOR).isSuccess()).isTrue();
+        assertThat(guard.checkRevocation(role("admin"), OPERATOR).isSuccess()).isTrue();
+        assertThat(guard.checkGrant(role("admin"), PERMISSION, OPERATOR).isSuccess()).isTrue();
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("lets nobody but a master assign or revoke the admin role")
+    void adminRole() {
+        givenOperator("admin", "users:delete");
+
+        assertForbidden(guard.checkAssignment(role("admin"), OPERATOR), "Only a master can assign the admin role");
+        assertForbidden(guard.checkRevocation(role("admin"), OPERATOR), "Only a master can revoke the admin role");
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("lists what the operator lacks to assign a role")
+    void assignment() {
+        RoleEntity support = role("support");
+        givenOperator("admin", "users:read", "users:update");
+        when(repository.findPermissionsOfRole(support.getId()))
+                .thenReturn(Set.of("users:read"))
+                .thenReturn(Set.of("users:read", "users:delete", "audit:read"));
+
+        assertThat(guard.checkAssignment(support, OPERATOR).isSuccess()).isTrue();
+        assertForbidden(guard.checkAssignment(support, OPERATOR),
+                "You cannot assign a role with permissions that you do not have: audit:read, users:delete");
+        verify(repository, times(2)).findPermissionsOfRole(support.getId());
+    }
+
+    @Test
+    @DisplayName("lets an operator revoke a common role whatever it gives")
+    void revocation() {
+        assertThat(guard.checkRevocation(role("support"), OPERATOR).isSuccess()).isTrue();
+        verifyNoInteractions(resolveUserAccess, repository);
+    }
+
+    @Test
+    @DisplayName("lets an operator manage only the permissions they have")
+    void grant() {
+        givenOperator("admin", "users:delete");
+        assertThat(guard.checkGrant(role("support"), PERMISSION, OPERATOR).isSuccess()).isTrue();
+
+        givenOperator("admin", "users:read");
+        assertForbidden(guard.checkGrant(role("support"), PERMISSION, OPERATOR),
+                "You cannot manage a permission that you do not have: users:delete");
+    }
+}

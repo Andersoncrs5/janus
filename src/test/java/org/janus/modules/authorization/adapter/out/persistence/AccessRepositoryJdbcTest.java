@@ -66,6 +66,23 @@ class AccessRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findRoles(initUser().getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("finds what a role allows, not what it denies or no longer grants")
+    void permissionsOfRole() {
+        PermissionEntity allowed = initPermission(null);
+        PermissionEntity expired = initPermission(null);
+        rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(role.getId()).permissionId(allowed.getId()).build());
+        rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(role.getId()).permissionId(expired.getId()).expiresAt(OffsetDateTime.now().plusDays(1)).build());
+        assertThat(repository.findPermissionsOfRole(role.getId()))
+                .containsExactlyInAnyOrder(allowed.getSlug(), expired.getSlug());
+
+        permissionRepository.deleteById(expired.getId());
+
+        assertThat(repository.findPermissionsOfRole(role.getId())).containsExactly(allowed.getSlug());
+    }
+
     @TestFactory
     @DisplayName("ignores what is no longer in force")
     Stream<DynamicTest> ignoresWhatIsNotInForce() {

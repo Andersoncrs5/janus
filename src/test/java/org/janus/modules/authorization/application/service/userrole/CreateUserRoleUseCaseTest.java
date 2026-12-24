@@ -2,10 +2,10 @@ package org.janus.modules.authorization.application.service.userrole;
 
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
+import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
@@ -22,7 +22,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,10 +47,10 @@ class CreateUserRoleUseCaseTest {
     UserRoleMapper mapper = Mappers.getMapper(UserRoleMapper.class);
 
     @Mock
-    IFindRoleByIdUseCase findRoleById;
+    RoleRepository roleRepository;
 
     @Mock
-    IFindRoleNamesByUserIdUseCase findRoleNames;
+    PrivilegeGuard privilegeGuard;
 
     @InjectMocks
     CreateUserRoleUseCase useCase;
@@ -58,25 +58,25 @@ class CreateUserRoleUseCaseTest {
     @Captor
     ArgumentCaptor<UserRoleEntity> assignment;
 
-    private void givenRole(String name, boolean active) {
-        RoleEntity role = new RoleEntity();
-        role.setId(DTO.roleId());
-        role.setName(name);
-        role.setIsActive(active);
-        when(findRoleById.execute(DTO.roleId())).thenReturn(Result.ok(role));
+    private final RoleEntity role = RoleEntity.builder().id(DTO.roleId()).slug("support").build();
+
+    private void givenAllowedRole() {
+        when(roleRepository.findById(DTO.roleId())).thenReturn(Optional.of(role));
+        when(privilegeGuard.checkAssignment(role, OPERATOR)).thenReturn(Result.ok());
     }
 
     @Test
-    @DisplayName("assigns the role and records who did it")
+    @DisplayName("checks the operator, assigns the role and records who did it")
     void assigns() {
-        givenRole("Support", true);
+        givenAllowedRole();
         when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
 
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(201);
-        InOrder order = inOrder(findRoleById, repository);
-        order.verify(findRoleById).execute(DTO.roleId());
+        InOrder order = inOrder(roleRepository, privilegeGuard, repository);
+        order.verify(roleRepository).findById(DTO.roleId());
+        order.verify(privilegeGuard).checkAssignment(role, OPERATOR);
         order.verify(repository).insert(assignment.capture());
         assertThat(assignment.getValue())
                 .returns(DTO.userId(), UserRoleEntity::getUserId)
@@ -86,26 +86,15 @@ class CreateUserRoleUseCaseTest {
     }
 
     @Test
-    @DisplayName("lets only MASTER assign the administrator role")
-    void administratorRole() {
-        givenRole("ADMINISTRADOR", true);
-        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("ADMINISTRADOR")));
+    @DisplayName("repeats the answer of the guard when it refuses")
+    void refused() {
+        when(roleRepository.findById(DTO.roleId())).thenReturn(Optional.of(role));
+        when(privilegeGuard.checkAssignment(role, OPERATOR)).thenReturn(Result.forbidden("Not you"));
 
-        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(403);
-        verifyNoInteractions(repository);
+        Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
-        when(findRoleNames.execute(OPERATOR)).thenReturn(Result.ok(List.of("MASTER")));
-        when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
-
-        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(201);
-    }
-
-    @Test
-    @DisplayName("never assigns the MASTER role")
-    void masterRole() {
-        givenRole("MASTER", true);
-
-        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(403);
+        assertThat(result.getStatus()).isEqualTo(403);
+        assertThat(result.getFirstError()).isEqualTo("Not you");
         verifyNoInteractions(repository);
     }
 
@@ -113,34 +102,24 @@ class CreateUserRoleUseCaseTest {
     @DisplayName("refuses an operator who assigns a role to themselves")
     void selfAssignment() {
         assertThat(useCase.execute(DTO, DTO.userId()).getStatus()).isEqualTo(403);
-        verifyNoInteractions(findRoleById, repository);
+        verifyNoInteractions(roleRepository, privilegeGuard, repository);
     }
 
     @Test
-    @DisplayName("refuses an inactive role")
-    void inactiveRole() {
-        givenRole("Support", false);
+    @DisplayName("refuses a role that is inactive or does not exist")
+    void unusableRole() {
+        role.setIsActive(false);
+        when(roleRepository.findById(DTO.roleId())).thenReturn(Optional.of(role)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(400);
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    @DisplayName("repeats the answer of the role lookup when there is no such role")
-    void unknownRole() {
-        when(findRoleById.execute(DTO.roleId())).thenReturn(Result.notFound("Role not found"));
-
-        Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
-
-        assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("Role not found");
-        verifyNoInteractions(repository);
+        assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(404);
+        verifyNoInteractions(privilegeGuard, repository);
     }
 
     @Test
     @DisplayName("names the user of the request when that user does not exist")
     void unknownUser() {
-        givenRole("Support", true);
+        givenAllowedRole();
         when(repository.insert(any())).thenThrow(
                 violationOf(DataIntegrityViolationException.Kind.FOREIGN_KEY, "fk_user_roles_user"));
 
@@ -153,7 +132,7 @@ class CreateUserRoleUseCaseTest {
     @Test
     @DisplayName("is a conflict when the user already has the role")
     void alreadyAssigned() {
-        givenRole("Support", true);
+        givenAllowedRole();
         when(repository.insert(any())).thenThrow(
                 violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_user_roles_active"));
 

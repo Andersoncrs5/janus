@@ -1,55 +1,92 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
+import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-public class DeleteRolePermissionByIdUseCaseTest {
+@DisplayName("DeleteRolePermissionByIdUseCase")
+class DeleteRolePermissionByIdUseCaseTest {
+
+    private static final UUID ID = UUID.randomUUID();
+    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final RoleEntity ROLE = RoleEntity.builder().id(UUID.randomUUID()).build();
+    private static final PermissionEntity PERMISSION = PermissionEntity.builder().id(UUID.randomUUID()).build();
 
     @Mock
-    private RolePermissionRepository repository;
+    RolePermissionRepository repository;
+
+    @Mock
+    RoleRepository roleRepository;
+
+    @Mock
+    PermissionRepository permissionRepository;
+
+    @Mock
+    PrivilegeGuard privilegeGuard;
 
     @InjectMocks
-    private DeleteRolePermissionByIdUseCase useCase;
+    DeleteRolePermissionByIdUseCase useCase;
 
-    @Nested
-    class Execute {
+    private void givenGrant() {
+        when(repository.findById(ID)).thenReturn(Optional.of(RolePermissionEntity.builder()
+                .roleId(ROLE.getId()).permissionId(PERMISSION.getId()).build()));
+        when(roleRepository.findByIdWithDeleted(ROLE.getId())).thenReturn(Optional.of(ROLE));
+        when(permissionRepository.findByIdWithDeleted(PERMISSION.getId())).thenReturn(Optional.of(PERMISSION));
+    }
 
-        @Test
-        void shouldReturnNotFoundWhenNoRecordDeleted() {
-            UUID id = UUID.randomUUID();
-            when(repository.deleteById(id)).thenReturn(0);
+    @Test
+    @DisplayName("checks the operator and then revokes the permission")
+    void revokes() {
+        givenGrant();
+        when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.ok());
 
-            Result<RolePermissionEntity> result = useCase.execute(id);
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(200);
 
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isFalse();
-            assertThat(result.getFirstError()).contains("Role Permission not found");
-            verify(repository, times(1)).deleteById(id);
-        }
+        InOrder order = inOrder(privilegeGuard, repository);
+        order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
+        order.verify(repository).deleteById(ID);
+    }
 
-        @Test
-        void shouldReturnSuccessWhenOneRecordDeleted() {
-            UUID id = UUID.randomUUID();
-            when(repository.deleteById(id)).thenReturn(1);
+    @Test
+    @DisplayName("revokes nothing when the guard refuses")
+    void refused() {
+        givenGrant();
+        when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.forbidden("Not you"));
 
-            Result<RolePermissionEntity> result = useCase.execute(id);
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(403);
+        verify(repository, never()).deleteById(any());
+    }
 
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isTrue();
-            verify(repository, times(1)).deleteById(id);
-        }
+    @Test
+    @DisplayName("is not found when there is no such grant")
+    void unknownGrant() {
+        when(repository.findById(ID)).thenReturn(Optional.empty());
+
+        assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(404);
+        verifyNoInteractions(privilegeGuard);
     }
 }

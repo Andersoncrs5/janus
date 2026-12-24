@@ -2,9 +2,11 @@ package org.janus.modules.authorization.application.service.userrole;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.in.userrole.IDeleteUserRoleByIdUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRoleNameByIdUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -16,23 +18,20 @@ import java.util.UUID;
 public class DeleteUserRoleByIdUseCase implements IDeleteUserRoleByIdUseCase {
 
     private final UserRoleRepository repository;
-    private final IFindRoleNameByIdUseCase findRoleNameById;
-    private final IFindRoleNamesByUserIdUseCase findRoleNames;
+    private final RoleRepository roleRepository;
+    private final PrivilegeGuard privilegeGuard;
 
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id, UUID operatorId) {
-        Result<String> roleName = findRoleNameById.execute(id);
-        if (roleName.isFailure()) {
-            return roleName.asFailure();
+        UserRoleEntity assignment = repository.findById(id).orElse(null);
+        if (assignment == null) {
+            return Result.notFound("User Role not found");
         }
-        if ("MASTER".equalsIgnoreCase(roleName.getData())) {
-            return Result.forbidden("MASTER role cannot be deleted");
-        }
-        if ("ADMINISTRADOR".equalsIgnoreCase(roleName.getData())
-                && !findRoleNames.execute(operatorId).getData().contains("MASTER")) {
-            return Result.forbidden("Only MASTER users can revoke the ADMINISTRADOR role");
-        }
-        return repository.deleteById(id) == 0 ? Result.notFound("User Role not found") : Result.ok();
+        RoleEntity role = roleRepository.findByIdWithDeleted(assignment.getRoleId()).orElseThrow();
+        return privilegeGuard.checkRevocation(role, operatorId).flatMap(allowed -> {
+            repository.deleteById(id);
+            return Result.ok();
+        });
     }
 }

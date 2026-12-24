@@ -25,17 +25,21 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     @Override
     public List<Grant> findGrants(UUID userId) {
-        Select grants = rolesOf(userId)
-                .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions")
-                .join("role_permissions rp ON rp.role_id = r.id")
-                .join("permissions p ON p.id = rp.permission_id")
-                .and("rp.deleted_at IS NULL AND p.deleted_at IS NULL AND p.is_active")
-                .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
+        Select grants = grantsOf(rolesOf(userId))
+                .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions");
         return jdbc.list(grants.toSql(), rs -> new Grant(
                 rs.getString("role"),
                 rs.getString("permission"),
                 PermissionEffectEnum.valueOf(rs.getString("effect")),
                 rs.getString("conditions")));
+    }
+
+    @Override
+    public Set<String> findPermissionsOfRole(UUID roleId) {
+        Select grants = grantsOf(new Select("roles r").where("r.id", roleId))
+                .columns("p.slug")
+                .and("rp.effect = 'ALLOW'");
+        return Set.copyOf(jdbc.list(grants.toSql(), rs -> rs.getString("slug")));
     }
 
     private static Select rolesOf(UUID userId) {
@@ -44,5 +48,13 @@ public class AccessRepositoryJdbc implements AccessRepository {
                 .where("ur.user_id", userId)
                 .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
                 .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
+    }
+
+    private static Select grantsOf(Select roles) {
+        return roles
+                .join("role_permissions rp ON rp.role_id = r.id")
+                .join("permissions p ON p.id = rp.permission_id")
+                .and("rp.deleted_at IS NULL AND p.deleted_at IS NULL AND p.is_active")
+                .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
     }
 }

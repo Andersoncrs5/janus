@@ -4,11 +4,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
+import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -24,8 +24,8 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
 
     private final UserRoleRepository repository;
     private final UserRoleMapper mapper;
-    private final IFindRoleByIdUseCase findRoleById;
-    private final IFindRoleNamesByUserIdUseCase findRoleNames;
+    private final RoleRepository roleRepository;
+    private final PrivilegeGuard privilegeGuard;
 
     @Override
     @ResultTransaction
@@ -33,21 +33,17 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
         if (dto.userId().equals(operatorId)) {
             return Result.forbidden("Cannot assign roles to yourself");
         }
-        Result<RoleEntity> found = findRoleById.execute(dto.roleId());
-        if (found.isFailure()) {
-            return found.asFailure();
+        RoleEntity role = roleRepository.findById(dto.roleId()).orElse(null);
+        if (role == null) {
+            return Result.notFound("Role not found");
         }
-        RoleEntity role = found.getData();
-        if (Boolean.FALSE.equals(role.getIsActive())) {
+        if (!role.getIsActive()) {
             return Result.badRequest("The requested role is inactive");
         }
-        if ("MASTER".equalsIgnoreCase(role.getName())) {
-            return Result.forbidden("Assigning the MASTER role is not allowed");
-        }
-        if ("ADMINISTRADOR".equalsIgnoreCase(role.getName())
-                && !findRoleNames.execute(operatorId).getData().contains("MASTER")) {
-            return Result.forbidden("Only MASTER users can assign the ADMINISTRADOR role");
-        }
+        return privilegeGuard.checkAssignment(role, operatorId).flatMap(allowed -> assign(dto, operatorId));
+    }
+
+    private Result<UserRoleEntity> assign(CreateUserRoleDTO dto, UUID operatorId) {
         UserRoleEntity assignment = mapper.toEntity(dto);
         assignment.setAssignedById(operatorId);
         return guard(() -> Result.created(repository.insert(assignment)), Map.of(

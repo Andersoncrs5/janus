@@ -2,8 +2,13 @@ package org.janus.modules.authorization.application.service.rolepermission;
 
 import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
+import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,6 +38,11 @@ import static org.mockito.Mockito.when;
 class UpdateRolePermissionUseCaseTest {
 
     private static final UUID ID = UUID.randomUUID();
+    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final UpdateRolePermissionDTO DTO =
+            new UpdateRolePermissionDTO(PermissionEffectEnum.DENY, null, null);
+    private static final RoleEntity ROLE = RoleEntity.builder().id(UUID.randomUUID()).build();
+    private static final PermissionEntity PERMISSION = PermissionEntity.builder().id(UUID.randomUUID()).build();
 
     @Mock
     RolePermissionRepository repository;
@@ -39,28 +50,57 @@ class UpdateRolePermissionUseCaseTest {
     @Spy
     RolePermissionMapper mapper = Mappers.getMapper(RolePermissionMapper.class);
 
+    @Mock
+    RoleRepository roleRepository;
+
+    @Mock
+    PermissionRepository permissionRepository;
+
+    @Mock
+    PrivilegeGuard privilegeGuard;
+
     @InjectMocks
     UpdateRolePermissionUseCase useCase;
 
-    @Test
-    @DisplayName("locks the grant, changes only what was sent and saves it")
-    void changesOnlyWhatWasSent() {
-        OffsetDateTime expiresAt = OffsetDateTime.now().plusDays(3);
-        RolePermissionEntity grant = RolePermissionEntity.builder()
-                .id(ID).effect(PermissionEffectEnum.ALLOW).expiresAt(expiresAt).build();
+    private final RolePermissionEntity grant = RolePermissionEntity.builder()
+            .id(ID).roleId(ROLE.getId()).permissionId(PERMISSION.getId())
+            .effect(PermissionEffectEnum.ALLOW).expiresAt(OffsetDateTime.now().plusDays(3)).build();
+
+    private void givenGrant() {
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(grant));
+        when(roleRepository.findByIdWithDeleted(ROLE.getId())).thenReturn(Optional.of(ROLE));
+        when(permissionRepository.findByIdWithDeleted(PERMISSION.getId())).thenReturn(Optional.of(PERMISSION));
+    }
+
+    @Test
+    @DisplayName("locks the grant, checks the operator, changes only what was sent and saves it")
+    void changesOnlyWhatWasSent() {
+        OffsetDateTime expiresAt = grant.getExpiresAt();
+        givenGrant();
+        when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.ok());
         when(repository.save(grant)).thenReturn(grant);
 
-        Result<RolePermissionEntity> result =
-                useCase.execute(new UpdateRolePermissionDTO(PermissionEffectEnum.DENY, null, null), ID);
+        Result<RolePermissionEntity> result = useCase.execute(DTO, ID, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(200);
         assertThat(result.getData())
                 .returns(PermissionEffectEnum.DENY, RolePermissionEntity::getEffect)
                 .returns(expiresAt, RolePermissionEntity::getExpiresAt);
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, privilegeGuard);
         order.verify(repository).findByIdForUpdate(ID);
+        order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
         order.verify(repository).save(grant);
+    }
+
+    @Test
+    @DisplayName("changes nothing when the guard refuses")
+    void refused() {
+        givenGrant();
+        when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.forbidden("Not you"));
+
+        assertThat(useCase.execute(DTO, ID, OPERATOR).getStatus()).isEqualTo(403);
+        assertThat(grant.getEffect()).isEqualTo(PermissionEffectEnum.ALLOW);
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -68,10 +108,8 @@ class UpdateRolePermissionUseCaseTest {
     void unknownGrant() {
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
-        Result<RolePermissionEntity> result =
-                useCase.execute(new UpdateRolePermissionDTO(PermissionEffectEnum.DENY, null, null), ID);
-
-        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(useCase.execute(DTO, ID, OPERATOR).getStatus()).isEqualTo(404);
+        verifyNoInteractions(privilegeGuard);
         verify(repository, never()).save(any());
     }
 }

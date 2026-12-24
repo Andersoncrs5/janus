@@ -17,4 +17,9 @@ public interface AccessRepository {
     Set<String> findRoles(UUID userId);
 
     List<Grant> findGrants(UUID userId);
+
+    /**
+     * Permissions that the role allows right now.
+     */
+    Set<String> findPermissionsOfRole(UUID roleId);
 }

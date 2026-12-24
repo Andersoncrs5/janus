@@ -2,14 +2,15 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.janus.support.BaseTest;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
+import org.janus.modules.authorization.domain.access.SystemRoles;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -197,7 +198,7 @@ public class UserRoleControllerTest extends BaseTest {
 
             TokenResponse user = createUserHTTP();
 
-            RoleEntity masterRole = roleRepository.findByName("MASTER").orElseThrow(() -> new InternalServerErrorException(""));
+            RoleEntity masterRole = roleRepository.findBySlug(SystemRoles.MASTER).orElseThrow(() -> new InternalServerErrorException(""));
 
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     user.user().getId(),
@@ -222,7 +223,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .statusCode(403)
                     .body(
                             "detail",
-                            equalTo("Assigning the MASTER role is not allowed")
+                            equalTo("The master role is assigned only by the configuration")
                     );
         }
 
@@ -418,7 +419,7 @@ public class UserRoleControllerTest extends BaseTest {
             TokenResponse user = createUserHTTP();
 
             RoleEntity masterRole =
-                    roleRepository.findByName("MASTER")
+                    roleRepository.findBySlug(SystemRoles.MASTER)
                             .orElseThrow(() ->
                                     new InternalServerErrorException("")
                             );
@@ -448,7 +449,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .statusCode(403)
                     .body(
                             "detail",
-                            equalTo("MASTER role cannot be deleted")
+                            equalTo("The master role cannot be revoked")
                     );
         }
 
@@ -461,7 +462,7 @@ public class UserRoleControllerTest extends BaseTest {
             TokenResponse operator = createUserHTTP();
             TokenResponse targetUser = createUserHTTP();
 
-            RoleEntity adminRoleEntity = roleRepository.findByName("ADMINISTRADOR")
+            RoleEntity adminRoleEntity = roleRepository.findBySlug(SystemRoles.ADMIN)
                     .orElseThrow(() -> new InternalServerErrorException(""));
 
             RoleDTO adminRole = roleMapper.toDTO(adminRoleEntity);
@@ -490,7 +491,7 @@ public class UserRoleControllerTest extends BaseTest {
                     .body(
                             "detail",
                             equalTo(
-                                    "Only MASTER users can revoke the ADMINISTRADOR role"
+                                    "Only a master can revoke the admin role"
                             )
                     );
         }
@@ -502,7 +503,7 @@ public class UserRoleControllerTest extends BaseTest {
             TokenResponse master = loginMasterHTTP();
             TokenResponse targetUser = createUserHTTP();
 
-            RoleEntity adminRoleEntity = roleRepository.findByName("ADMINISTRADOR")
+            RoleEntity adminRoleEntity = roleRepository.findBySlug(SystemRoles.ADMIN)
                     .orElseThrow(() -> new InternalServerErrorException(""));
 
             RoleDTO adminRole = roleMapper.toDTO(adminRoleEntity);
