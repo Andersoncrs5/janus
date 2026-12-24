@@ -15,7 +15,9 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 
 @QuarkusTest
 @DisplayName("Every answer")
@@ -76,9 +78,20 @@ class HttpHardeningTest extends BaseTest {
                 .then().statusCode(200)
                 .header("Access-Control-Allow-Origin", FRONT_END)
                 .header("Access-Control-Allow-Methods", containsString(method))
-                .header("Access-Control-Allow-Headers", containsString("idempotency-key"))
+                .header("Access-Control-Allow-Headers", stringContainsInOrder("Authorization", "Content-Type", "Idempotency-Key"))
                 .header("Access-Control-Allow-Credentials", "false")
                 .header("Access-Control-Max-Age", "3600");
+    }
+
+    @Test
+    @DisplayName("does not let a page send the key of a program, which would not be a secret there")
+    void apiKeyInAPage() {
+        given().header("Origin", FRONT_END)
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "x-api-key")
+                .when().options("/v1/user")
+                .then().statusCode(200)
+                .header("Access-Control-Allow-Headers", not(containsStringIgnoringCase("x-api-key")));
     }
 
     @Test
