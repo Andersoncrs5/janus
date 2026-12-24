@@ -54,6 +54,13 @@ public final class Result<T> {
         return success(data, 201);
     }
 
+    /**
+     * The operation goes on after the answer.
+     */
+    public static <T> Result<T> accepted() {
+        return success(null, 202);
+    }
+
     public static <T> Result<T> noContent() {
         return success(null, 204);
     }

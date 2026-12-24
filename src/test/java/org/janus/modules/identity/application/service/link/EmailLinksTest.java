@@ -1,6 +1,9 @@
 package org.janus.modules.identity.application.service.link;
 
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserDeactivated;
+import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.identity.domain.link.EmailLink;
 import org.janus.modules.identity.domain.link.LinkPurpose;
 import org.janus.modules.identity.port.out.AccountMail;
@@ -31,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -105,5 +109,15 @@ class EmailLinksTest {
         links.forget(USER.getId(), LinkPurpose.CHOOSE_PASSWORD, LinkPurpose.CONFIRM_EMAIL);
 
         verify(repository).delete(USER.getId(), Set.of(LinkPurpose.CHOOSE_PASSWORD, LinkPurpose.CONFIRM_EMAIL));
+    }
+
+    @Test
+    @DisplayName("stop working when the password changes and when the account is over")
+    void forgetsAll() {
+        links.forgetAll(new PasswordChanged(USER.getId()));
+        links.forgetAll(new UserDeactivated(USER.getId()));
+        links.forgetAll(new UserDeleted(USER.getId()));
+
+        verify(repository, times(3)).delete(USER.getId(), Set.of(LinkPurpose.values()));
     }
 }

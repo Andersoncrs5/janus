@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,11 +18,6 @@ import static org.hamcrest.Matchers.equalTo;
 @QuarkusTest
 @DisplayName("Guessing passwords")
 class PasswordGuessingTest extends BaseTest {
-
-    private static String anyAddress() {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-        return "10.%d.%d.%d".formatted(random.nextInt(256), random.nextInt(256), random.nextInt(256));
-    }
 
     private static ValidatableResponse login(String address, String email, String password) {
         return given()
@@ -45,7 +39,7 @@ class PasswordGuessingTest extends BaseTest {
     private static void assertBlocked(ValidatableResponse response, int seconds) {
         response.statusCode(429)
                 .body("code", equalTo("too_many_attempts"))
-                .body("detail", equalTo("Too many failed attempts. Try again later"));
+                .body("detail", equalTo("Too many attempts. Try again later"));
         assertThat(Integer.parseInt(response.extract().header("Retry-After"))).isBetween(seconds - 10, seconds);
     }
 

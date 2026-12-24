@@ -19,4 +19,15 @@ public interface LinkProperties {
 
     @WithDefault("PT30M")
     Duration resetPasswordLifetime();
+
+    /**
+     * How many links people at one address may ask for, whatever the accounts.
+     */
+    RateLimitProperties address();
+
+    /**
+     * How many links one user may get in an hour, whoever asks for them.
+     */
+    @WithDefault("5")
+    int maxPerHour();
 }

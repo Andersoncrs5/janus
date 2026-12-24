@@ -1,9 +1,13 @@
 package org.janus.modules.identity.application.service.link;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserDeactivated;
+import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.identity.domain.link.EmailLink;
 import org.janus.modules.identity.domain.link.LinkPurpose;
 import org.janus.modules.identity.port.out.AccountMail;
@@ -56,5 +60,20 @@ public class EmailLinks {
 
     public void forget(UUID userId, LinkPurpose... purposes) {
         repository.delete(userId, Set.of(purposes));
+    }
+
+    /**
+     * Somebody else may have asked for the links that are still around.
+     */
+    void forgetAll(@Observes PasswordChanged event) {
+        forget(event.userId(), LinkPurpose.values());
+    }
+
+    void forgetAll(@Observes UserDeactivated event) {
+        forget(event.userId(), LinkPurpose.values());
+    }
+
+    void forgetAll(@Observes UserDeleted event) {
+        forget(event.userId(), LinkPurpose.values());
     }
 }

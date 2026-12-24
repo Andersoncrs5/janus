@@ -24,6 +24,7 @@ class ResultTest {
                 arguments(Result.ok("value"), "value", 200),
                 arguments(Result.ok(3), 3, 200),
                 arguments(Result.created("value"), "value", 201),
+                arguments(Result.accepted(), null, 202),
                 arguments(Result.noContent(), null, 204));
     }
 

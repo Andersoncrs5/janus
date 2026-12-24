@@ -52,6 +52,10 @@ a deployment:
   through. Accounts that do not exist behave the same way and take the same time, so the answers do not tell who has an
   account. The numbers are in `janus.security.login`. Somebody can keep an account waiting on purpose, but that does not
   touch the sessions that are open.
+- **Forgotten passwords:** a link to choose another password goes to the e-mail of the account. It works once, for 30
+  minutes, and only the hash of its token is stored. Whoever asks hears the same, and as fast, whether or not there is an
+  account, and a user gets five links an hour at most. The new password ends all the sessions and all the links, and does
+  not log in by itself: who has a second factor still needs it.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the

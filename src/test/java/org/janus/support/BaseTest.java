@@ -1,6 +1,8 @@
 package org.janus.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.mailer.Mail;
+import io.quarkus.mailer.MockMailbox;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -38,6 +40,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.modules.mfa.domain.totp.TotpSecret;
+import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
@@ -47,16 +50,21 @@ import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.oneOf;
 
@@ -102,6 +110,12 @@ public class BaseTest {
 
     @Inject
     protected ObjectMapper mapper;
+
+    @Inject
+    protected MockMailbox mailbox;
+
+    @Inject
+    protected ISendEmailsUseCase sendEmails;
 
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -394,6 +408,34 @@ public class BaseTest {
                 .body(body)
                 .when().post(path)
                 .then().statusCode(oneOf(200, 201)).extract();
+    }
+
+    /**
+     * @return an address that no other test uses, because what goes wrong from one address adds up
+     */
+    protected static String anyAddress() {
+        return "10.%d.%d.%d".formatted(RANDOM.nextInt(256), RANDOM.nextInt(256), RANDOM.nextInt(256));
+    }
+
+    /**
+     * Sends the e-mails that wait, until the one with this subject arrives.
+     */
+    protected Mail lastMailTo(String address, String subject) {
+        return await().atMost(Duration.ofSeconds(10)).until(() -> {
+            sendEmails.execute();
+            return mailbox.getMailsSentTo(address).stream()
+                    .filter(mail -> mail.getSubject().equals(subject))
+                    .reduce((earlier, later) -> later);
+        }, Optional::isPresent).orElseThrow();
+    }
+
+    /**
+     * @return what the link of the e-mail gives to the page
+     */
+    protected static String tokenIn(Mail mail) {
+        Matcher link = Pattern.compile("[?&]token=([\\w-]+)").matcher(mail.getText());
+        assertThat(link.find()).isTrue();
+        return link.group(1);
     }
 
     /**
