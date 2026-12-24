@@ -89,6 +89,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Role-permission assignments | `/v1/role-permission`         | Assign, list, update, and remove permissions for roles                                                                                                                       |
 | Inbox                       | `/v1/inbox`                   | List, retrieve, update, delete, and check Inbox records                                                                                                                      |
 | Signing keys                | `/v1/signing-key`             | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                           |
+| Audit log                   | `/v1/audit-log`               | See who changed what, when and from where, as an operator                                                                                                                    |
 
 The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document
 and Swagger UI are typically available at:

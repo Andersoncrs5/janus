@@ -51,8 +51,11 @@ public abstract class Conditions<Q extends Conditions<Q>> {
         if (text == null || text.isBlank()) {
             return (Q) this;
         }
-        String escaped = text.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
-        return add(column + " ILIKE ? ESCAPE '\\'", "%" + escaped + "%");
+        return add(column + " ILIKE ? ESCAPE '\\'", "%" + escape(text.strip()) + "%");
+    }
+
+    public Q filterStartsWith(String column, String text) {
+        return text == null ? (Q) this : add(column + " LIKE ? ESCAPE '\\'", escape(text) + "%");
     }
 
     public Q filterFrom(String column, Object min) {
@@ -65,6 +68,10 @@ public abstract class Conditions<Q extends Conditions<Q>> {
 
     public Q filterIn(String column, Collection<?> values) {
         return values == null || values.isEmpty() ? (Q) this : whereIn(column, values);
+    }
+
+    private static String escape(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     protected boolean hasConditions() {

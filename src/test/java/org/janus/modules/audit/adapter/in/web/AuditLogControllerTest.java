@@ -1,0 +1,79 @@
+package org.janus.modules.audit.adapter.in.web;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.ValidatableResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.UUID;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
+
+@QuarkusTest
+@DisplayName("The audit log")
+class AuditLogControllerTest extends BaseTest {
+
+    private static ValidatableResponse get(TokenResponse user, Map<String, ?> query) {
+        return given()
+                .header("Authorization", "Bearer " + user.token())
+                .queryParams(query)
+                .when().get("/v1/audit-log").then();
+    }
+
+    @Test
+    @DisplayName("tells an operator what happened to a user, the newest first and some at a time")
+    void pages() {
+        TokenResponse auditor = createOperatorHTTP("audit:read");
+        TokenResponse user = createUserHTTP();
+        UUID id = user.user().getId();
+
+        Integer next = get(auditor, Map.of("subject", id, "size", 2)).statusCode(200)
+                .body("content.event", contains("session.started", "user-role.created"))
+                .body("content[0].data.userId", equalTo(id.toString()))
+                .body("content[0].data.sessionId", notNullValue())
+                .body("content[0].outcome", equalTo("SUCCESS"))
+                .body("content[0].actorType", equalTo("ANONYMOUS"))
+                .body("content[0].ipAddress", equalTo("127.0.0.1"))
+                .extract().path("next");
+
+        get(auditor, Map.of("subject", id, "size", 2, "before", next)).statusCode(200)
+                .body("content.event", contains("user.created"))
+                .body("next", nullValue());
+    }
+
+    @Test
+    @DisplayName("finds the records by who, what, how, where and when")
+    void filters() {
+        TokenResponse auditor = createOperatorHTTP("audit:read", "roles:create", "roles:delete");
+        OffsetDateTime before = OffsetDateTime.now();
+        String role = createRoleHTTTP(auditor).getId().toString();
+        UUID me = auditor.user().getId();
+
+        get(auditor, Map.of("actorId", me, "event", "role.created")).body("content.subject", contains(role));
+        get(auditor, Map.of("actorId", me, "event", "role.*")).body("content.subject", contains(role));
+        get(auditor, Map.of("actorId", me, "event", "role.d*")).body("content", empty());
+        get(auditor, Map.of("actorId", me, "outcome", "SUCCESS", "ipAddress", "127.0.0.1"))
+                .body("content.event", hasItem("role.created"));
+        get(auditor, Map.of("actorId", me, "outcome", "REFUSED")).body("content", empty());
+        get(auditor, Map.of("actorId", me, "from", before.toString())).body("content.event", hasItem("role.created"));
+        get(auditor, Map.of("actorId", me, "to", before.toString())).body("content.event", not(hasItem("role.created")));
+    }
+
+    @Test
+    @DisplayName("is not for everybody")
+    void permission() {
+        get(createUserHTTP(), Map.of()).statusCode(403);
+        get(createOperatorHTTP("audit:read"), Map.of("size", 101)).statusCode(400);
+    }
+}

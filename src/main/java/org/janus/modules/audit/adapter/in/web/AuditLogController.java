@@ -1,0 +1,40 @@
+package org.janus.modules.audit.adapter.in.web;
+
+import io.smallrye.common.annotation.RunOnVirtualThread;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.DefaultValue;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
+import org.janus.modules.audit.application.dto.record.AuditPageDTO;
+import org.janus.modules.audit.domain.record.AuditPage;
+import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
+import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
+
+@Path("/v1/audit-log")
+@Produces(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
+public class AuditLogController {
+
+    private final IFindAuditRecordsUseCase findRecords;
+
+    @GET
+    @RunOnVirtualThread
+    @RequiresPermission("audit:read")
+    public Response find(
+            @BeanParam AuditFilterDTO filter,
+            @QueryParam("before") Long before,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
+    ) {
+        AuditPage page = findRecords.execute(filter.toFilter(), before, size);
+        return Response.ok(AuditPageDTO.of(page)).build();
+    }
+}

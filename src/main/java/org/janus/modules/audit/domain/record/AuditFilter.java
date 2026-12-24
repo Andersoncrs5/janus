@@ -8,6 +8,8 @@ import java.util.UUID;
 
 /**
  * Which records somebody looks for. What is {@code null} does not matter.
+ *
+ * @param event the whole name, or how it starts and then a {@code *}, such as {@code user.*}
  */
 @Builder
 public record AuditFilter(

@@ -50,8 +50,7 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
 
     @Override
     public List<AuditRecord> find(AuditFilter filter, @Nullable Long before, int limit) {
-        Select select = new Select(TABLE)
-                .filterEqual("event", filter.event())
+        Select select = withEvent(new Select(TABLE), filter.event())
                 .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("subject", filter.subject())
@@ -62,6 +61,12 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
             select.and("id < ?", before);
         }
         return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), AuditLogRepositoryJdbc::recordOf);
+    }
+
+    private static Select withEvent(Select select, @Nullable String event) {
+        return event != null && event.endsWith("*")
+                ? select.filterStartsWith("event", event.substring(0, event.length() - 1))
+                : select.filterEqual("event", event);
     }
 
     private static AuditRecord recordOf(ResultSet rs) throws SQLException {

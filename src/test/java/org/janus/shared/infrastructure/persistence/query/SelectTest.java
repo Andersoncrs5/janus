@@ -152,6 +152,16 @@ class SelectTest {
         }
 
         @Test
+        @DisplayName("search a text by how it starts")
+        void startsWith() {
+            SqlStatement statement = new Select("users").filterStartsWith("name", "50%_").toSql();
+
+            assertThat(statement.sql()).endsWith("WHERE name LIKE ? ESCAPE '\\'");
+            assertThat(statement.parameters()).containsExactly("50\\%\\_%");
+            assertThat(new Select("users").filterStartsWith("name", null).toSql().parameters()).isEmpty();
+        }
+
+        @Test
         @DisplayName("combine equality, ranges and lists in the order they were added")
         void combineFilters() {
             SqlStatement statement = new Select("users")

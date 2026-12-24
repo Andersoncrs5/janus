@@ -31,7 +31,7 @@ class FiltersTest extends BaseTest {
 
     static Stream<Named<Class<?>>> filters() {
         return new ClassFileImporter().importPackages("org.janus").stream()
-                .filter(type -> type.isAssignableTo(FilterBaseDTO.class))
+                .filter(type -> type.isAssignableTo(FilterBaseDTO.class) || type.getSimpleName().endsWith("FilterDTO"))
                 .map(JavaClass::reflect)
                 .map(type -> Named.of(type.getSimpleName(), type));
     }
