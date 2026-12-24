@@ -22,4 +22,11 @@ public interface ITokenSigner {
      * changed or expired
      */
     Optional<Map<String, Object>> verify(TokenType type, String audience, String token);
+
+    /**
+     * Reads a token, whoever it is for. Only for who looks after the tokens: a token for another one proves nothing.
+     *
+     * @return the claims, or empty when the token is not of this kind, was not issued here, was changed or expired
+     */
+    Optional<Map<String, Object>> read(TokenType type, String token);
 }

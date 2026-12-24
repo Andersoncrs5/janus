@@ -1,5 +1,6 @@
 package org.janus.modules.keys.application.service.token;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.janus.modules.keys.application.service.key.KeyRing;
 import org.janus.modules.keys.application.service.key.KeySamples;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
@@ -120,6 +121,20 @@ class TokenSignerTest {
         assertThat(signer.verify(TokenType.ACCESS, "janus", idToken)).isEmpty();
         assertThat(signer.verify(TokenType.ID, "janus", idToken)).isPresent();
         assertThat(signer.verify(TokenType.ACCESS, "another-api", token())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("reads a token for anybody to who looks after the tokens, as long as it is good")
+    void reads() {
+        String token = signer.sign(TokenType.ACCESS, Map.of("sub", "someone", "aud", "another-api"), LIFETIME).value();
+        String foreign = signer("https://other.org", repository).sign(TokenType.ACCESS, CLAIMS, LIFETIME).value();
+
+        assertThat(signer.read(TokenType.ACCESS, token)).get(InstanceOfAssertFactories.MAP)
+                .containsEntry("sub", "someone").containsEntry("aud", "another-api");
+        assertThat(signer.read(TokenType.ID, token)).isEmpty();
+        assertThat(signer.read(TokenType.ACCESS, foreign)).isEmpty();
+        clock.advance(LIFETIME.plusSeconds(31));
+        assertThat(signer.read(TokenType.ACCESS, token)).isEmpty();
     }
 
     @Test

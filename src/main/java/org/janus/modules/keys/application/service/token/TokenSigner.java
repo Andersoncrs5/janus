@@ -29,6 +29,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 @Slf4j
 @ApplicationScoped
@@ -73,16 +74,26 @@ public class TokenSigner implements ITokenSigner {
 
     @Override
     public Optional<Map<String, Object>> verify(TokenType type, String audience, String token) {
-        return keyIdOf(token).flatMap(keyRing::find).flatMap(key -> verify(type, audience, token, key));
+        return claimsOf(type, token, checks -> checks.setExpectedAudience(true, audience));
     }
 
-    private Optional<Map<String, Object>> verify(TokenType type, String audience, String token, SigningKey key) {
-        JwtConsumer consumer = new JwtConsumerBuilder()
+    @Override
+    public Optional<Map<String, Object>> read(TokenType type, String token) {
+        return claimsOf(type, token, JwtConsumerBuilder::setSkipDefaultAudienceValidation);
+    }
+
+    private Optional<Map<String, Object>> claimsOf(
+            TokenType type, String token, UnaryOperator<JwtConsumerBuilder> audience) {
+        return keyIdOf(token).flatMap(keyRing::find).flatMap(key -> claimsOf(type, token, audience, key));
+    }
+
+    private Optional<Map<String, Object>> claimsOf(
+            TokenType type, String token, UnaryOperator<JwtConsumerBuilder> audience, SigningKey key) {
+        JwtConsumer consumer = audience.apply(new JwtConsumerBuilder())
                 .setVerificationKey(key.publicKey())
                 .setJwsAlgorithmConstraints(AlgorithmConstraints.ConstraintType.PERMIT, ALGORITHM)
                 .setExpectedType(true, type.getHeader())
                 .setExpectedIssuer(true, properties.issuer())
-                .setExpectedAudience(true, audience)
                 .setRequireSubject()
                 .setRequireExpirationTime()
                 .setAllowedClockSkewInSeconds((int) properties.clockSkew().toSeconds())
