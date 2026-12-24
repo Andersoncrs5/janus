@@ -13,11 +13,10 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
@@ -76,8 +75,7 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
         client.setClientId(rs.getString("client_id"));
         client.setName(rs.getString("name"));
         client.setType(ClientType.valueOf(rs.getString("type")));
-        client.setGrantTypes(textsOf(rs, "grant_types").stream().map(GrantType::valueOf)
-                .collect(Collectors.toCollection(() -> EnumSet.noneOf(GrantType.class))));
+        client.setGrantTypes(enumsIn(rs, "grant_types", GrantType.class));
         client.setScopes(textsOf(rs, "scopes"));
         client.setAudiences(List.copyOf(textsOf(rs, "audiences")));
         client.setRedirectUris(textsOf(rs, "redirect_uris"));

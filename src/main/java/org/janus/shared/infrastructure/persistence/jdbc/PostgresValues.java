@@ -5,6 +5,7 @@ import org.postgresql.util.PGobject;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -48,6 +49,15 @@ public final class PostgresValues {
      */
     public static Set<String> textsOf(ResultSet rs, String column) throws SQLException {
         return new LinkedHashSet<>(List.of((String[]) rs.getArray(column).getArray()));
+    }
+
+    /**
+     * Reads what {@link #namesOf} wrote.
+     */
+    public static <E extends Enum<E>> Set<E> enumsIn(ResultSet rs, String column, Class<E> type) throws SQLException {
+        Set<E> values = EnumSet.noneOf(type);
+        textsOf(rs, column).forEach(name -> values.add(Enum.valueOf(type, name)));
+        return values;
     }
 
     private static PGobject typed(String type, String value) {
