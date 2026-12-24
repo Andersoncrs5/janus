@@ -15,7 +15,8 @@ public enum PermissionResource {
     API_KEY("API_KEY"),
     USER_ROLE("USER_ROLE"),
     INBOX("INBOX"),
-    SIGNING_KEY("SIGNING_KEY");
+    SIGNING_KEY("SIGNING_KEY"),
+    PASSKEY("PASSKEY");
 
     private final String value;
 

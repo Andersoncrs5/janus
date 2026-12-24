@@ -87,6 +87,7 @@ janus:
           - "user-roles:*"
           - "sessions:*"
           - "mfa:reset"
+          - "passkeys:*"
           - "signing-keys:read"
           - "api-keys:*"
           - "audit:*"
@@ -130,6 +131,27 @@ janus:
         resource: "user"
         action: "reset"
         risk-level: "CRITICAL"
+        is-system: true
+        is-active: true
+
+      # --- Passkeys ---
+      - name: "View Passkeys"
+        slug: "passkeys:read"
+        description: "View the passkeys of any user"
+        module: "authentication"
+        resource: "passkey"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Remove Passkeys"
+        slug: "passkeys:revoke"
+        description: "Remove a passkey of any user"
+        module: "authentication"
+        resource: "passkey"
+        action: "revoke"
+        risk-level: "HIGH"
         is-system: true
         is-active: true
 

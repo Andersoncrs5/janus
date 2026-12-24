@@ -135,6 +135,23 @@ class PasskeyControllerTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("lets operators see the passkeys of a user, and remove the one of a device that was lost")
+    void operators() {
+        String path = PATH + "/user/" + user.user().getId();
+        String id = add(user, "phone", phone.create(options(user))).extract().path("data.id");
+        TokenResponse operator = createOperatorHTTP("passkeys:read", "passkeys:revoke");
+
+        as(user).get(path).then().statusCode(403);
+        as(user).delete(path + "/" + id).then().statusCode(403);
+        as(operator).get(path).then().statusCode(200).body("data.passkeys.name", contains("phone"));
+        as(operator).get(PATH + "/user/" + UUID.randomUUID()).then().statusCode(404);
+
+        as(operator).delete(path + "/" + id).then().statusCode(200);
+        as(operator).delete(path + "/" + id).then().statusCode(404);
+        as(operator).get(path).then().body("data.passkeys", empty());
+    }
+
+    @Test
     @DisplayName("says which fields are missing")
     void invalid() {
         as(user).body(Map.of("name", "x".repeat(101), "credential", Map.of("response", Map.of()))).post(PATH).then()

@@ -18,9 +18,11 @@ import org.janus.modules.passkey.application.dto.passkey.AddPasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.RenamePasskeyDTO;
 import org.janus.modules.passkey.port.in.passkey.IAddPasskeyUseCase;
+import org.janus.modules.passkey.port.in.passkey.IAdministerPasskeysUseCase;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -35,6 +37,7 @@ public class PasskeyController {
 
     private final IManagePasskeysUseCase passkeys;
     private final IAddPasskeyUseCase addPasskey;
+    private final IAdministerPasskeysUseCase administration;
     private final CurrentUser currentUser;
 
     @GET
@@ -76,5 +79,22 @@ public class PasskeyController {
     @RequiresSession(recent = true)
     public Response remove(@PathParam("id") UUID id) {
         return Responses.of(passkeys.remove(currentUser.id(), id), "Passkey removed!");
+    }
+
+    @GET
+    @Path("/user/{userId}")
+    @RunOnVirtualThread
+    @RequiresPermission("passkeys:read")
+    public Response findOf(@PathParam("userId") UUID userId) {
+        return Responses.of(administration.find(userId), "Passkeys found!");
+    }
+
+    @DELETE
+    @Path("/user/{userId}/{id}")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission(value = "passkeys:revoke", recent = true)
+    public Response revoke(@PathParam("userId") UUID userId, @PathParam("id") UUID id) {
+        return Responses.of(administration.remove(userId, id, currentUser.id()), "Passkey of the user removed!");
     }
 }
