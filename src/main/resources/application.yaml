@@ -64,6 +64,10 @@ quarkus:
     defaults-lock-at-least-for: PT0S
 
 janus:
+  registration:
+    enabled: ${REGISTRATION_ENABLED:true}
+    default-role: user
+
   bootstrap:
     master:
       username: admin

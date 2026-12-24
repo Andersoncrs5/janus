@@ -2,9 +2,10 @@ package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.janus.support.BaseTest;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authorization.domain.access.SystemRoles;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -171,10 +172,9 @@ public class AuthControllerTest extends BaseTest {
     public class Create {
 
         @Test
-        @DisplayName("Should to create user with success (201)")
-        void shouldCreateSuccess() {
-            TokenResponse tokenResponse = createUserHTTP();
-            assertThat(tokenResponse).isNotNull();
+        @DisplayName("gives the default role to the new user")
+        void givesDefaultRole() {
+            assertThat(createUserHTTP().roles()).containsExactly(SystemRoles.USER);
         }
     }
 
