@@ -190,6 +190,13 @@
             <version>1.9.0</version>
         </dependency>
 
+        <!-- Verifies what the authenticators of the passkeys answer. The version is the one that Quarkus uses -->
+        <dependency>
+            <groupId>com.webauthn4j</groupId>
+            <artifactId>webauthn4j-core</artifactId>
+            <version>0.30.3.RELEASE</version>
+        </dependency>
+
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-security</artifactId>

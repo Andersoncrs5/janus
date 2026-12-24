@@ -522,6 +522,12 @@ janus:
         max-delay: PT1H
       # Roles that only work after a login with a second factor, such as admin,master
       required-roles: ${MFA_REQUIRED_ROLES:}
+    passkey:
+      # The domain that the passkeys belong to, such as example.com: the host of the issuer when it is not set. All the
+      # passkeys stop working if it changes
+      relying-party-id: ${PASSKEY_DOMAIN:}
+      # Pages outside of the issuer that use passkeys. They must be in the same domain or in its subdomains
+      origins: ${FRONT_URL:}
 
 "%prod":
   quarkus:
@@ -544,6 +550,8 @@ janus:
     security:
       token:
         issuer: ${JANUS_ISSUER:http://localhost:8080}
+      passkey:
+        origins: ${FRONT_URL:http://localhost:3000}
       encryption:
         # base64 of "janus-development-key-not-secret"
         key: ${JANUS_ENCRYPTION_KEY:amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=}
@@ -565,6 +573,8 @@ janus:
     security:
       token:
         issuer: http://localhost:8081
+      passkey:
+        origins: http://localhost:3000
       encryption:
         key: amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=
       mfa:
