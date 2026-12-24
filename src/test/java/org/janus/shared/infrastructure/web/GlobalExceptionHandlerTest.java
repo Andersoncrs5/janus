@@ -1,0 +1,125 @@
+package org.janus.shared.infrastructure.web;
+
+import io.quarkus.test.InjectMock;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
+import io.restassured.specification.RequestSpecification;
+import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.exception.OptimisticLockException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@QuarkusTest
+@DisplayName("GlobalExceptionHandler")
+class GlobalExceptionHandlerTest {
+
+    private static final String LOGIN = "/v1/auth/login";
+    private static final String CREDENTIALS = """
+            {"email": "someone@janus.org", "password": "secret"}""";
+
+    @InjectMock
+    ILoginUseCase login;
+
+    private static RequestSpecification request() {
+        return given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID());
+    }
+
+    private static ValidatableResponse assertProblem(ValidatableResponse response, int status, String code) {
+        return response.statusCode(status)
+                .contentType("application/problem+json")
+                .body("status", equalTo(status))
+                .body("code", equalTo(code))
+                .body("title", notNullValue())
+                .body("detail", notNullValue())
+                .body("timestamp", notNullValue());
+    }
+
+    @Test
+    @DisplayName("unknown path is 404")
+    void unknownPath() {
+        assertProblem(request().get("/v1/does-not-exist").then(), 404, "not_found");
+    }
+
+    @Test
+    @DisplayName("wrong method is 405")
+    void wrongMethod() {
+        assertProblem(request().put(LOGIN).then(), 405, "method_not_allowed");
+    }
+
+    @Test
+    @DisplayName("wrong content type is 415")
+    void wrongContentType() {
+        assertProblem(request().contentType(ContentType.TEXT).body("hello").post(LOGIN).then(),
+                415, "unsupported_media_type");
+    }
+
+    @Test
+    @DisplayName("malformed JSON is 400 and does not describe the parser")
+    void malformedJson() {
+        assertProblem(request().body("{\"email\": ").post(LOGIN).then(), 400, "bad_request")
+                .body("detail", equalTo("The request body is not valid JSON"));
+    }
+
+    @Test
+    @DisplayName("a value of the wrong type is 400 and names the field")
+    void wrongFieldType() {
+        assertProblem(request().body("{\"email\": {\"nested\": 1}}").post(LOGIN).then(), 400, "bad_request")
+                .body("errors[0].field", equalTo("email"))
+                .body("errors[0].message", equalTo("Invalid value"));
+    }
+
+    @Test
+    @DisplayName("missing credentials is 401 with a challenge")
+    void missingCredentials() {
+        assertProblem(request().get("/v1/role").then(), 401, "unauthorized")
+                .header("WWW-Authenticate", equalTo("Bearer realm=\"janus\""));
+    }
+
+    @Test
+    @DisplayName("an invalid token is 401 and the challenge says so")
+    void invalidToken() {
+        assertProblem(request().header("Authorization", "Bearer abc.def.ghi").get("/v1/role").then(),
+                401, "unauthorized")
+                .header("WWW-Authenticate", containsString("error=\"invalid_token\""));
+    }
+
+    @Test
+    @DisplayName("a lost update is 409")
+    void lostUpdate() {
+        when(login.execute(any(), any(), any())).thenThrow(new OptimisticLockException("version 3 of row 9"));
+
+        assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 409, "conflict")
+                .body("detail", not(containsString("version 3")));
+    }
+
+    @Test
+    @DisplayName("a violated constraint nobody mapped is explained by its kind")
+    void violatedConstraint() {
+        when(login.execute(any(), any(), any())).thenThrow(new DataIntegrityViolationException(
+                DataIntegrityViolationException.Kind.UNIQUE, "uk_secret_name", null, "database detail", null));
+
+        assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 409, "conflict")
+                .body("detail", equalTo("A record with this unique value already exists"));
+    }
+
+    @Test
+    @DisplayName("an unexpected error is 500 and never shows what happened inside")
+    void unexpectedError() {
+        when(login.execute(any(), any(), any())).thenThrow(new IllegalArgumentException("jdbc:postgresql://secret"));
+
+        assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 500, "internal_server_error")
+                .body("detail", equalTo("An unexpected error occurred"));
+    }
+}

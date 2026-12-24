@@ -1,82 +1,115 @@
 package org.janus.shared.infrastructure.web;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import io.quarkus.security.AuthenticationFailedException;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
 import jakarta.validation.ConstraintViolationException;
-import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
-import org.janus.shared.domain.api.ResponseHTTP;
-import org.janus.shared.domain.exception.InternalServerErrorException;
+import org.janus.shared.domain.database.ConstraintErrors;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.infrastructure.web.Problem.FieldError;
 import org.jboss.logging.Logger;
-import org.jboss.resteasy.reactive.RestResponse;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.stream.Collectors;
 
+/**
+ * Answers every exception as problem+json. Details of unexpected errors go to the log only.
+ */
 public class GlobalExceptionHandler {
 
     private static final Logger LOG = Logger.getLogger(GlobalExceptionHandler.class);
 
-    @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Void>> handleIllegalArgument(IllegalArgumentException ex) {
-        LOG.warn("Parâmetro inválido recebido na requisição", ex);
+    private static final String CHALLENGE = "Bearer realm=\"janus\"";
 
-        ResponseHTTP<Void> response = ResponseHTTP.error("Formato de parâmetro inválido: " + ex.getMessage());
-        return RestResponse.status(Response.Status.BAD_REQUEST, response);
+    @ServerExceptionMapper
+    public Response unauthorized(UnauthorizedException ex) {
+        return challenge("Authentication is required", CHALLENGE);
     }
 
     @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Void>> handleBadRequest(BadRequestException ex) {
-        LOG.warn("Requisição malformada capturada", ex);
-
-        ResponseHTTP<Void> response = ResponseHTTP.error("Parâmetro ou corpo da requisição inválido.");
-        return RestResponse.status(Response.Status.BAD_REQUEST, response);
+    public Response authenticationFailed(AuthenticationFailedException ex) {
+        LOG.debug("Rejected credentials", ex);
+        return challenge("The access token is invalid or has expired", CHALLENGE + ", error=\"invalid_token\"");
     }
 
     @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Void>> handleNullPointer(NullPointerException ex) {
-        LOG.error("NullPointerException capturada pelo handler global", ex);
-
-        ResponseHTTP<Void> response = ResponseHTTP.error("Referência nula encontrada no processamento da requisição.");
-        return RestResponse.status(Response.Status.INTERNAL_SERVER_ERROR, response);
+    public Response forbidden(ForbiddenException ex) {
+        return Responses.problem(403, "You do not have permission to do this");
     }
 
     @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Void>> handleInternalServerError(InternalServerErrorException ex) {
-        Throwable cause = ex.getException() != null ? ex.getException() : ex;
-        LOG.error("Erro interno capturado pelo handler global", cause);
-
-        int statusCode = ex.getStatusCode() > 0 ? ex.getStatusCode() : Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
-        ResponseHTTP<Void> response = ResponseHTTP.error(ex.getMessage());
-
-        return RestResponse.status(Response.Status.fromStatusCode(statusCode), response);
+    public Response invalidValue(MismatchedInputException ex) {
+        String field = ex.getPath().stream()
+                .map(JsonMappingException.Reference::getFieldName)
+                .filter(name -> name != null)
+                .collect(Collectors.joining("."));
+        if (field.isEmpty()) {
+            return Responses.problem(400, "The request body does not have the expected format");
+        }
+        return Responses.problem(Problem.of(400, "The request body has an invalid value",
+                List.of(new FieldError(field, "Invalid value"))));
     }
 
     @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Map<String, String>>> handleConstraint(ConstraintViolationException ex) {
-        Map<String, String> errors = new HashMap<>();
-
-        ex.getConstraintViolations().forEach(v -> {
-            String property = v.getPropertyPath().toString();
-            String field = property.contains(".") ? property.substring(property.lastIndexOf('.') + 1) : property;
-            errors.put(field, v.getMessage());
-        });
-
-        ResponseHTTP<Map<String, String>> response = new ResponseHTTP<>(
-                errors,
-                "Validation failed",
-                false,
-                null,
-                null
-        );
-
-        return RestResponse.status(Response.Status.BAD_REQUEST, response);
+    public Response invalidInput(ConstraintViolationException ex) {
+        List<FieldError> errors = ex.getConstraintViolations().stream()
+                .map(violation -> new FieldError(violation.getPropertyPath().toString(), violation.getMessage()))
+                .toList();
+        return Responses.problem(Problem.of(400, "The request has invalid fields", errors));
     }
 
     @ServerExceptionMapper
-    public RestResponse<ResponseHTTP<Void>> handleGenericException(Throwable ex) {
-        LOG.error("Exceção não tratada capturada pelo handler global", ex);
+    public Response lostUpdate(OptimisticLockException ex) {
+        return Responses.problem(409, "Someone else changed this record. Load it again and retry");
+    }
 
-        ResponseHTTP<Void> response = ResponseHTTP.error("Ocorreu um erro interno inesperado no servidor.");
-        return RestResponse.status(Response.Status.INTERNAL_SERVER_ERROR, response);
+    @ServerExceptionMapper
+    public Response violatedConstraint(DataIntegrityViolationException ex) {
+        LOG.warn("A database constraint nobody mapped was violated", ex);
+        return Responses.of(ConstraintErrors.explain(ex), null);
+    }
+
+    @ServerExceptionMapper
+    public Response http(WebApplicationException ex) {
+        int status = ex.getResponse().getStatus();
+        if (status >= 500) {
+            return unexpected(ex);
+        }
+        Response problem = Responses.problem(status, describe(status, ex));
+        Object allowed = ex.getResponse().getHeaders().getFirst(HttpHeaders.ALLOW);
+        return allowed == null ? problem : Response.fromResponse(problem).header(HttpHeaders.ALLOW, allowed).build();
+    }
+
+    @ServerExceptionMapper
+    public Response unexpected(Throwable ex) {
+        LOG.error("Unexpected error", ex);
+        return Responses.problem(500, "An unexpected error occurred");
+    }
+
+    private static String describe(int status, WebApplicationException ex) {
+        return switch (status) {
+            case 400 -> ex.getCause() instanceof com.fasterxml.jackson.core.JsonProcessingException
+                    ? "The request body is not valid JSON"
+                    : "The request is invalid";
+            case 404 -> "The resource does not exist";
+            case 405 -> "The method is not allowed for this resource";
+            case 406 -> "None of the accepted media types can be produced";
+            case 413 -> "The request body is too large";
+            case 415 -> "The media type of the body is not supported";
+            default -> "The request could not be processed";
+        };
+    }
+
+    private static Response challenge(String detail, String challenge) {
+        return Response.fromResponse(Responses.problem(401, detail))
+                .header(HttpHeaders.WWW_AUTHENTICATE, challenge)
+                .build();
     }
 }

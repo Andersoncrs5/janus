@@ -33,6 +33,9 @@ quarkus:
     group-claim: groups
 
   http:
+    auth:
+      # Public endpoints ignore a stale token, and authentication errors reach the exception mappers
+      proactive: false
     cors:
       enabled: true
       origins: "${FRONT_URL:http://localhost:3000}"

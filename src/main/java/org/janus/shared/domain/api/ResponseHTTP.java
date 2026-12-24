@@ -28,13 +28,14 @@ public record ResponseHTTP<T>(
         return new ResponseHTTP<>(data, "Success", true, null, null);
     }
 
+    public static <T> ResponseHTTP<T> ok(T data, String message) {
+        return new ResponseHTTP<>(data, message, true, null, null);
+    }
+
     public static <T> ResponseHTTP<T> okTraceId(String id) {
         return new ResponseHTTP<>(null, "Success", true, id, null);
     }
 
-    public static <T> ResponseHTTP<T> ok(T data, String traceId) {
-        return new ResponseHTTP<>(data, null, true, traceId, null);
-    }
 
     public static <T> ResponseHTTP<T> ok(T data, String traceId, String message) {
         return new ResponseHTTP<>(data, message, true, traceId, null);
