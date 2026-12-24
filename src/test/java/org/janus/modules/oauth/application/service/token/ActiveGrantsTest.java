@@ -2,8 +2,11 @@ package org.janus.modules.oauth.application.service.token;
 
 import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
+import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
+import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
@@ -31,6 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -54,6 +58,7 @@ class ActiveGrantsTest {
     private static final UserEntity ANA = UserEntity.builder().id(UUID.randomUUID()).isActive(true).build();
     private static final UserGrant GRANT = UserGrantSamples.grant()
             .clientId(SHOP.getId()).userId(ANA.getId()).scopes(Set.of("openid")).build();
+    private static final UserAccess ACCESS = new UserAccess(Set.of("support"), List.of());
     private static final UserGrant OFFLINE =
             GRANT.toBuilder().scopes(Set.of("openid", "offline_access")).sessionId(null).build();
 
@@ -66,6 +71,8 @@ class ActiveGrantsTest {
     @Mock
     IFindUserByIdUseCase findUser;
     @Mock
+    IResolveSessionAccessUseCase resolveAccess;
+    @Mock
     Event<DomainEvent> events;
     @Spy
     TestClock clock = new TestClock();
@@ -73,19 +80,34 @@ class ActiveGrantsTest {
     @InjectMocks
     ActiveGrants grants;
 
+    private void resolved() {
+        when(resolveAccess.execute(ANA.getId(), GRANT.authentication())).thenReturn(new SessionAccess(ACCESS, false));
+    }
+
     private void found(UserGrant grant, OAuthClientEntity client) {
         when(repository.findActive(GRANT.id(), NOW)).thenReturn(Optional.of(grant));
         when(clients.findById(SHOP.getId())).thenReturn(Optional.of(client));
     }
 
     @Test
+    @DisplayName("records what an application gets from a user, with what the user may do")
+    void opens() {
+        resolved();
+
+        assertThat(grants.open(GRANT, SHOP, ANA)).isEqualTo(new ActiveGrant(GRANT, SHOP, ANA, ACCESS));
+
+        verify(repository).insert(GRANT);
+    }
+
+    @Test
     @DisplayName("finds who gave it and who has it, while the user is logged in")
     void active() {
         found(GRANT, SHOP);
+        resolved();
         when(sessions.find(GRANT.sessionId()))
                 .thenReturn(Optional.of(new OpenedSession(SessionEntity.builder().build(), ANA)));
 
-        assertThat(grants.find(GRANT.id())).contains(new ActiveGrant(GRANT, SHOP, ANA));
+        assertThat(grants.find(GRANT.id())).contains(new ActiveGrant(GRANT, SHOP, ANA, ACCESS));
 
         verifyNoInteractions(findUser);
     }
@@ -94,9 +116,10 @@ class ActiveGrantsTest {
     @DisplayName("needs no session for what goes on without the user, only their account")
     void offline() {
         found(OFFLINE, SHOP);
+        resolved();
         when(findUser.execute(ANA.getId())).thenReturn(Result.ok(ANA));
 
-        assertThat(grants.find(GRANT.id())).contains(new ActiveGrant(OFFLINE, SHOP, ANA));
+        assertThat(grants.find(GRANT.id())).contains(new ActiveGrant(OFFLINE, SHOP, ANA, ACCESS));
 
         verifyNoInteractions(sessions);
     }

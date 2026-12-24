@@ -1,8 +1,6 @@
 package org.janus.modules.oauth.application.service.token;
 
 import jakarta.annotation.Nullable;
-import org.janus.modules.authentication.application.dto.session.SessionAccess;
-import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -55,6 +53,8 @@ class UserTokenIssuerTest {
     private static final UserEntity ANA = UserEntity.builder().id(UUID.randomUUID()).build();
     private static final OAuthClientEntity SHOP = OAuthClientSamples.webApp()
             .scopes(Set.of("openid", "roles", "orders:read", "orders:delete")).build();
+    private static final UserAccess ACCESS = new UserAccess(Set.of("support", "admin"), List.of(
+            new Grant("support", "orders:read", PermissionEffectEnum.ALLOW, null)));
     private static final UserGrant GRANT = UserGrantSamples.grant().userId(ANA.getId()).build();
 
     @Mock
@@ -63,8 +63,6 @@ class UserTokenIssuerTest {
     IdTokenIssuer idTokens;
     @Mock
     RefreshTokenIssuer refreshTokens;
-    @Mock
-    IResolveSessionAccessUseCase resolveAccess;
     @Spy
     TokenProperties properties = ConfigMappings.of(TokenProperties.class, Map.of(
             "janus.security.token.issuer", ISSUER, "janus.security.token.access-lifetime", "PT5M"));
@@ -77,16 +75,12 @@ class UserTokenIssuerTest {
 
     @BeforeEach
     void setUp() {
-        UserAccess access = new UserAccess(Set.of("support", "admin"), List.of(
-                new Grant("support", "orders:read", PermissionEffectEnum.ALLOW, null),
-                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null)));
-        when(resolveAccess.execute(ANA.getId(), GRANT.authentication())).thenReturn(new SessionAccess(access, false));
         when(tokenSigner.sign(eq(TokenType.ACCESS), any(), any()))
                 .thenReturn(new SignedToken("signed", "id", OffsetDateTime.now()));
     }
 
     private OAuthTokens issue(UserGrant grant, String audience, @Nullable String nonce) {
-        return issuer.issue(new ActiveGrant(grant, SHOP, ANA), audience, grant.scopes(), nonce);
+        return issuer.issue(new ActiveGrant(grant, SHOP, ANA, ACCESS), audience, grant.scopes(), nonce);
     }
 
     private Map<String, Object> claimsOf(UserGrant grant) {
@@ -137,8 +131,7 @@ class UserTokenIssuerTest {
     @Test
     @DisplayName("gives no more than the user and the application may do now")
     void lessThanAllowed() {
-        UserGrant grant = GRANT.toBuilder()
-                .scopes(Set.of("openid", "orders:read", "orders:delete", "users:read")).build();
+        UserGrant grant = GRANT.toBuilder().scopes(Set.of("openid", "orders:read", "orders:delete")).build();
 
         OAuthTokens tokens = issue(grant, API, "n-0S6");
 
@@ -174,8 +167,10 @@ class UserTokenIssuerTest {
     @Test
     @DisplayName("gives no more than the application wants now")
     void lessThanGranted() {
-        OAuthTokens tokens = issuer.issue(new ActiveGrant(GRANT.toBuilder()
-                .scopes(Set.of("openid", "roles", "orders:read")).build(), SHOP, ANA), API, Set.of("roles"), null);
+        UserGrant grant = GRANT.toBuilder().scopes(Set.of("openid", "roles", "orders:read")).build();
+
+        OAuthTokens tokens =
+                issuer.issue(new ActiveGrant(grant, SHOP, ANA, ACCESS), API, Set.of("roles"), null);
 
         assertThat(tokens.scope()).isEqualTo("roles");
         verifyNoInteractions(idTokens);
@@ -189,8 +184,8 @@ class UserTokenIssuerTest {
                 OAuthClientSamples.webApp().grantTypes(Set.of(GrantType.AUTHORIZATION_CODE)).build();
 
         assertThat(issue(GRANT, API, null).refreshToken()).isEqualTo("refresh token");
-        assertThat(issuer.issue(new ActiveGrant(GRANT, simple, ANA), API, Set.of("openid"), null).refreshToken())
-                .isNull();
+        ActiveGrant ofSimple = new ActiveGrant(GRANT, simple, ANA, ACCESS);
+        assertThat(issuer.issue(ofSimple, API, Set.of("openid"), null).refreshToken()).isNull();
 
         verify(refreshTokens, times(1)).issue(any());
     }

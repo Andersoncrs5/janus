@@ -5,6 +5,7 @@ import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
+import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
@@ -32,8 +33,17 @@ public class ActiveGrants {
     private final OAuthClientRepository clients;
     private final IResumeSessionUseCase sessions;
     private final IFindUserByIdUseCase findUser;
+    private final IResolveSessionAccessUseCase resolveAccess;
     private final Event<DomainEvent> events;
     private final Clock clock;
+
+    /**
+     * Records what an application gets from a user who logged in.
+     */
+    public ActiveGrant open(UserGrant grant, OAuthClientEntity client, UserEntity user) {
+        repository.insert(grant);
+        return withAccess(grant, client, user);
+    }
 
     public Optional<ActiveGrant> find(UUID grantId) {
         return repository.findActive(grantId, OffsetDateTime.now(clock)).flatMap(this::withOwners);
@@ -63,7 +73,12 @@ public class ActiveGrants {
     private Optional<ActiveGrant> withOwners(UserGrant grant) {
         return clients.findById(grant.clientId())
                 .filter(OAuthClientEntity::getIsActive)
-                .flatMap(client -> userOf(grant).map(user -> new ActiveGrant(grant, client, user)));
+                .flatMap(client -> userOf(grant).map(user -> withAccess(grant, client, user)));
+    }
+
+    private ActiveGrant withAccess(UserGrant grant, OAuthClientEntity client, UserEntity user) {
+        return new ActiveGrant(
+                grant, client, user, resolveAccess.execute(user.getId(), grant.authentication()).access());
     }
 
     private Optional<UserEntity> userOf(UserGrant grant) {

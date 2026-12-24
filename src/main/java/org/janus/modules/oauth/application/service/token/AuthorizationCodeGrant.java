@@ -7,7 +7,6 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
-import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.client.GrantType;
@@ -18,7 +17,6 @@ import org.janus.modules.oauth.domain.login.UsedCode;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
-import org.janus.modules.oauth.port.out.UserGrantRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.OAuthProperties;
@@ -35,8 +33,7 @@ import java.time.OffsetDateTime;
 public class AuthorizationCodeGrant implements TokenGrant {
 
     private final AuthorizationCodeRepository codes;
-    private final UserGrantRepository grants;
-    private final ActiveGrants activeGrants;
+    private final ActiveGrants grants;
     private final IResumeSessionUseCase sessions;
     private final AudiencePolicy audiences;
     private final UserTokenIssuer tokens;
@@ -60,7 +57,7 @@ public class AuthorizationCodeGrant implements TokenGrant {
         }
         UsedCode used = codes.use(SecretTokens.hash(request.code())).orElse(null);
         if (used != null && used.uses() > 1) {
-            activeGrants.endStolen(used.code().id());
+            grants.endStolen(used.code().id());
         }
         OAuthClientEntity client = authenticated.client();
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -96,9 +93,8 @@ public class AuthorizationCodeGrant implements TokenGrant {
                     .lastUsedAt(now)
                     .expiresAt(offline ? now.plus(properties.offlineLifetime()) : opened.session().getExpiresAt())
                     .build();
-            grants.insert(grant);
             return tokens.issue(
-                    new ActiveGrant(grant, client, opened.user()), audience, code.scopes(), code.nonce());
+                    grants.open(grant, client, opened.user()), audience, code.scopes(), code.nonce());
         });
     }
 

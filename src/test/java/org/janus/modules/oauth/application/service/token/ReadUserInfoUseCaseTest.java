@@ -1,7 +1,5 @@
 package org.janus.modules.oauth.application.service.token;
 
-import org.janus.modules.authentication.application.dto.session.SessionAccess;
-import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.TokenType;
@@ -43,13 +41,13 @@ class ReadUserInfoUseCaseTest {
     private static final UserEntity ANA =
             UserEntity.builder().id(UUID.randomUUID()).fullName("Ana Souza").email("ana@example.org").build();
     private static final UserGrant GRANT = UserGrantSamples.grant().userId(ANA.getId()).build();
+    private static final ActiveGrant ACTIVE =
+            new ActiveGrant(GRANT, SHOP, ANA, new UserAccess(Set.of("support"), List.of()));
 
     @Mock
     ITokenSigner tokenSigner;
     @Mock
     ActiveGrants grants;
-    @Mock
-    IResolveSessionAccessUseCase resolveAccess;
     @Spy
     TokenProperties properties = ConfigMappings.of(TokenProperties.class, Map.of(
             "janus.security.token.issuer", "https://id.example.org"));
@@ -67,9 +65,7 @@ class ReadUserInfoUseCaseTest {
     @DisplayName("tells what the token and the application may know, as it is now")
     void tells() {
         token("openid email profile roles");
-        when(grants.find(GRANT.id())).thenReturn(Optional.of(new ActiveGrant(GRANT, SHOP, ANA)));
-        when(resolveAccess.execute(ANA.getId(), GRANT.authentication()))
-                .thenReturn(new SessionAccess(new UserAccess(Set.of("support"), List.of()), false));
+        when(grants.find(GRANT.id())).thenReturn(Optional.of(ACTIVE));
 
         assertThat(useCase.execute("token").getData()).isEqualTo(Map.of(
                 "sub", ANA.getId().toString(), "name", "Ana Souza", "roles", List.of("support")));
@@ -83,7 +79,7 @@ class ReadUserInfoUseCaseTest {
         assertThat(useCase.execute("token"))
                 .returns(401, Result::getStatus).returns("invalid_token", Result::getCode);
 
-        verifyNoInteractions(grants, resolveAccess);
+        verifyNoInteractions(grants);
     }
 
     @Test
@@ -93,7 +89,7 @@ class ReadUserInfoUseCaseTest {
 
         assertThat(useCase.execute("token").getCode()).isEqualTo("invalid_token");
 
-        verifyNoInteractions(grants, resolveAccess);
+        verifyNoInteractions(grants);
     }
 
     @Test
@@ -109,11 +105,9 @@ class ReadUserInfoUseCaseTest {
     @DisplayName("needs the scope that lets an application know who the user is")
     void scope() {
         token("profile");
-        when(grants.find(GRANT.id())).thenReturn(Optional.of(new ActiveGrant(GRANT, SHOP, ANA)));
+        when(grants.find(GRANT.id())).thenReturn(Optional.of(ACTIVE));
 
         assertThat(useCase.execute("token"))
                 .returns(403, Result::getStatus).returns("insufficient_scope", Result::getCode);
-
-        verifyNoInteractions(resolveAccess);
     }
 }

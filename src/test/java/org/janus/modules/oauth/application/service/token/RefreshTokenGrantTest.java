@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.application.service.token;
 
 import jakarta.annotation.Nullable;
+import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
@@ -62,7 +63,7 @@ class RefreshTokenGrantTest {
     private static final UserEntity ANA = UserEntity.builder().id(UUID.randomUUID()).build();
     private static final UserGrant GRANT = UserGrantSamples.grant()
             .clientId(SHOP.getId()).userId(ANA.getId()).scopes(Set.of("openid", "email")).build();
-    private static final ActiveGrant ACTIVE = new ActiveGrant(GRANT, SHOP, ANA);
+    private static final ActiveGrant ACTIVE = new ActiveGrant(GRANT, SHOP, ANA, UserAccess.NONE);
     private static final OAuthTokens TOKENS = OAuthTokens.builder().accessToken("token").build();
 
     @Mock
@@ -163,7 +164,7 @@ class RefreshTokenGrantTest {
 
     static Stream<Arguments> refused() {
         ActiveGrant ofAnother = new ActiveGrant(
-                GRANT, OAuthClientSamples.webApp().id(UUID.randomUUID()).build(), ANA);
+                GRANT, OAuthClientSamples.webApp().id(UUID.randomUUID()).build(), ANA, UserAccess.NONE);
         return Stream.of(
                 argumentSet("what it comes from ended", null, NOW.plusDays(1), request(), "invalid_grant"),
                 argumentSet("it is of another application", ofAnother, NOW.plusDays(1), request(), "invalid_grant"),

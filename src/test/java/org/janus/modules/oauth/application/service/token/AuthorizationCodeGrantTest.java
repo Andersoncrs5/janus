@@ -5,10 +5,12 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
+import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.RelyingParty;
+import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
@@ -19,7 +21,6 @@ import org.janus.modules.oauth.domain.login.CodeChallenge;
 import org.janus.modules.oauth.domain.login.UsedCode;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
-import org.janus.modules.oauth.port.out.UserGrantRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.OAuthProperties;
@@ -59,6 +60,7 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -79,14 +81,14 @@ class AuthorizationCodeGrantTest {
             .authentication(new Authentication(NOW.minusHours(1), Set.of(AuthenticationMethod.PASSWORD)))
             .expiresAt(NOW.plusDays(20))
             .build();
+    private static final ActiveGrant ACTIVE =
+            new ActiveGrant(UserGrantSamples.grant().build(), SHOP, ANA, UserAccess.NONE);
     private static final OAuthTokens TOKENS = OAuthTokens.builder().accessToken("token").build();
 
     @Mock
     AuthorizationCodeRepository codes;
     @Mock
-    UserGrantRepository grants;
-    @Mock
-    ActiveGrants activeGrants;
+    ActiveGrants grants;
     @Mock
     IResumeSessionUseCase sessions;
     @Mock
@@ -125,6 +127,11 @@ class AuthorizationCodeGrantTest {
                 .codeVerifier(RelyingParty.VERIFIER);
     }
 
+    private void loggedIn() {
+        when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
+        when(grants.open(any(), any(), any())).thenReturn(ACTIVE);
+    }
+
     private void used(AuthorizationCode code, int uses) {
         when(codes.use(SecretTokens.hash("secret"))).thenReturn(Optional.of(new UsedCode(code, uses)));
     }
@@ -134,16 +141,15 @@ class AuthorizationCodeGrantTest {
     void gives() {
         AuthorizationCode code = code().build();
         used(code, 1);
-        when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
+        loggedIn();
         when(tokens.issue(any(), any(), any(), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request().build()).getData()).isSameAs(TOKENS);
 
         InOrder order = inOrder(codes, grants, tokens);
         order.verify(codes).use(SecretTokens.hash("secret"));
-        order.verify(grants).insert(stored.capture());
-        order.verify(tokens).issue(
-                new ActiveGrant(stored.getValue(), SHOP, ANA), API, Set.of("openid", "orders:read"), "n-0S6");
+        order.verify(grants).open(stored.capture(), eq(SHOP), eq(ANA));
+        order.verify(tokens).issue(ACTIVE, API, Set.of("openid", "orders:read"), "n-0S6");
         assertThat(stored.getValue()).isEqualTo(UserGrant.builder()
                 .id(code.id())
                 .clientId(SHOP.getId())
@@ -154,19 +160,19 @@ class AuthorizationCodeGrantTest {
                 .lastUsedAt(NOW)
                 .expiresAt(NOW.plusDays(20))
                 .build());
-        verifyNoInteractions(activeGrants);
+        verifyNoMoreInteractions(grants);
     }
 
     @Test
     @DisplayName("lets an application go on for longer than the session, when the user let it")
     void offline() {
         used(code().scopes(Set.of("openid", "offline_access")).build(), 1);
-        when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
+        loggedIn();
         when(tokens.issue(any(), any(), any(), any())).thenReturn(TOKENS);
 
         grant.give(CLIENT, request().build());
 
-        verify(grants).insert(stored.capture());
+        verify(grants).open(stored.capture(), any(), any());
         assertThat(stored.getValue())
                 .returns(SESSION.getId(), UserGrant::sessionId)
                 .returns(NOW.plusDays(180), UserGrant::expiresAt);
@@ -191,7 +197,7 @@ class AuthorizationCodeGrantTest {
     @DisplayName("takes the code when")
     void right(AuthorizationCode.AuthorizationCodeBuilder code, TokenRequest.TokenRequestBuilder request, String api) {
         used(code.build(), 1);
-        when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
+        loggedIn();
         when(tokens.issue(any(), eq(api), any(), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request.build()).getData()).isSameAs(TOKENS);
@@ -227,7 +233,7 @@ class AuthorizationCodeGrantTest {
 
         assertThat(grant.give(CLIENT, request.build())).returns(error, Result::getCode).returns(400, Result::getStatus);
 
-        verifyNoInteractions(grants, tokens, activeGrants);
+        verifyNoInteractions(grants, tokens);
     }
 
     @Test
@@ -239,7 +245,7 @@ class AuthorizationCodeGrantTest {
         assertThat(grant.give(CLIENT, request().code(null).build()).getCode()).isEqualTo("invalid_request");
 
         verify(codes, times(1)).use(any());
-        verifyNoInteractions(grants, tokens, activeGrants);
+        verifyNoInteractions(grants, tokens);
     }
 
     @ParameterizedTest
@@ -251,7 +257,7 @@ class AuthorizationCodeGrantTest {
 
         assertThat(grant.give(CLIENT, request().build()).getCode()).isEqualTo("invalid_grant");
 
-        verify(activeGrants).endStolen(code.id());
-        verifyNoInteractions(grants, tokens);
+        verify(grants).endStolen(code.id());
+        verifyNoMoreInteractions(grants, tokens);
     }
 }

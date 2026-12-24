@@ -3,9 +3,6 @@ package org.janus.modules.oauth.application.service.token;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
-import org.janus.modules.authorization.domain.access.UserAccess;
-import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
@@ -15,14 +12,12 @@ import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.domain.scope.OidcScope;
-import org.janus.modules.oauth.domain.scope.UserClaims;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
@@ -40,7 +35,6 @@ public class UserTokenIssuer {
     private final ITokenSigner tokenSigner;
     private final IdTokenIssuer idTokens;
     private final RefreshTokenIssuer refreshTokens;
-    private final IResolveSessionAccessUseCase resolveAccess;
     private final TokenProperties properties;
 
     /**
@@ -51,13 +45,11 @@ public class UserTokenIssuer {
     public OAuthTokens issue(ActiveGrant active, String audience, Set<String> wanted, @Nullable String nonce) {
         UserGrant grant = active.grant();
         OAuthClientEntity client = active.client();
-        UserEntity user = active.user();
-        UserAccess access = resolveAccess.execute(user.getId(), grant.authentication()).access();
-        Set<String> scopes = scopesOf(client, wanted, access);
+        Set<String> scopes = active.allowedOf(wanted);
         String scope = scopes.isEmpty() ? null : String.join(" ", scopes);
-        Map<String, Object> aboutUser = UserClaims.of(user, access.roles(), scopes);
+        Map<String, Object> aboutUser = active.aboutUser(scopes);
         Map<String, Object> claims = grant.toClaims();
-        claims.put(TokenClaims.SUBJECT, user.getId().toString());
+        claims.put(TokenClaims.SUBJECT, aboutUser.get(TokenClaims.SUBJECT));
         claims.put(TokenClaims.CLIENT_ID, client.getClientId());
         claims.put(TokenClaims.AUDIENCE, audiencesOf(audience, scopes));
         claims.put(GRANT_ID, grant.id().toString());
@@ -79,18 +71,6 @@ public class UserTokenIssuer {
                         ? idTokens.issue(client, grant, aboutUser, token, nonce)
                         : null)
                 .build();
-    }
-
-    /**
-     * The user, or an operator, may have taken away since the login what the application got then.
-     */
-    private static Set<String> scopesOf(OAuthClientEntity client, Set<String> wanted, UserAccess access) {
-        Set<String> scopes = new TreeSet<>(wanted);
-        scopes.retainAll(client.getScopes());
-        Set<String> missing = OidcScope.permissionsIn(scopes);
-        missing.removeAll(access.permissions());
-        scopes.removeAll(missing);
-        return scopes;
     }
 
     /**
