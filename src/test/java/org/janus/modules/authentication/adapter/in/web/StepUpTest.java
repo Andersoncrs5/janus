@@ -7,9 +7,6 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.authentication.domain.session.Authentication;
-import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,9 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import java.text.ParseException;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -37,16 +32,7 @@ class StepUpTest extends BaseTest {
     @BeforeEach
     void setUp() {
         user = createUserHTTP();
-        loggedInAnHourAgo();
-    }
-
-    private void loggedInAnHourAgo() {
-        OffsetDateTime now = OffsetDateTime.now();
-        SessionEntity session = sessionRepository
-                .findActiveByUserId(user.user().getId(), now, now.minusDays(1)).getFirst();
-        session.setAuthentication(
-                new Authentication(now.minusHours(1), Set.of(AuthenticationMethod.PASSWORD)));
-        sessionRepository.save(session);
+        loggedInAnHourAgo(user);
     }
 
     private static RequestSpecification as(String token) {

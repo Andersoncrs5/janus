@@ -504,6 +504,10 @@ janus:
       iterations: 2
       memory-kb: 65536
       parallelism: 1
+    mfa:
+      codes:
+        # A code has six digits only: whoever knows the password must need years to guess one
+        max-delay: PT1H
 
 "%prod":
   quarkus:

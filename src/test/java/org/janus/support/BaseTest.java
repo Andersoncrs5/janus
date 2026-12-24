@@ -352,6 +352,18 @@ public class BaseTest {
         return sessionRepository.insert(createSampleSession(userId));
     }
 
+    /**
+     * Makes the only session of the user look older, which is what sensitive changes do not accept.
+     */
+    protected void loggedInAnHourAgo(TokenResponse user) {
+        OffsetDateTime now = OffsetDateTime.now();
+        SessionEntity session = sessionRepository
+                .findActiveByUserId(user.user().getId(), now, now.minusDays(1)).getFirst();
+        session.setAuthentication(
+                new Authentication(now.minusHours(1), Set.of(AuthenticationMethod.PASSWORD)));
+        sessionRepository.save(session);
+    }
+
     protected RefreshTokenEntity createSampleRefreshToken(UUID sessionId, UUID userId, String tokenHash) {
         RefreshTokenEntity entity = new RefreshTokenEntity();
         entity.setSessionId(sessionId);

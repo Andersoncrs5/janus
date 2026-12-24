@@ -74,6 +74,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 |-----------------------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | Authentication              | `/v1/auth`            | Register, log in, renew a session, change your password, confirm who you are, log out here or everywhere                    |
 | Sessions                    | `/v1/session`         | See and end your own sessions, or those of other users as an operator                                                       |
+| Second factor               | `/v1/mfa`             | Add, confirm and remove an authenticator app                                                                                |
 | Users                       | `/v1/user`            | See, update and delete yourself; as an operator, create, see, update, (de)activate and delete users and set their passwords |
 | Permissions                 | `/v1/permission`      | Create, list, retrieve, update, delete, and check permissions                                                               |
 | Roles                       | `/v1/role`            | Create, list, retrieve, update, delete, and check roles                                                                     |

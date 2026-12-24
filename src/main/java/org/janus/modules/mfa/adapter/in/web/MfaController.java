@@ -1,0 +1,66 @@
+package org.janus.modules.mfa.adapter.in.web;
+
+import io.smallrye.common.annotation.RunOnVirtualThread;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.mfa.application.dto.factor.ConfirmEnrollmentDTO;
+import org.janus.modules.mfa.application.dto.factor.EnrollDTO;
+import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Idempotent;
+import org.janus.shared.infrastructure.web.Responses;
+
+@Path("/v1/mfa")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+@RequiredArgsConstructor
+public class MfaController {
+
+    private final IManageSecondFactorUseCase secondFactor;
+    private final CurrentUser currentUser;
+
+    @GET
+    @RunOnVirtualThread
+    @RequiresSession
+    public Response find() {
+        return Responses.of(Result.ok(secondFactor.find(currentUser.id())), "Second factor found!");
+    }
+
+    @POST
+    @Path("/authenticator")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresSession(recent = true)
+    public Response enroll(@NotNull @Valid EnrollDTO dto) {
+        return Responses.of(secondFactor.enroll(currentUser.id(), dto), "Add it to the app and confirm with a code!");
+    }
+
+    @POST
+    @Path("/authenticator/confirm")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresSession
+    public Response confirm(@NotNull @Valid ConfirmEnrollmentDTO dto) {
+        return Responses.of(secondFactor.confirm(currentUser.id(), dto.code()), "Authenticator app enabled!");
+    }
+
+    @DELETE
+    @Path("/authenticator")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresSession(recent = true)
+    public Response disable() {
+        return Responses.of(secondFactor.disable(currentUser.id()), "Authenticator app removed!");
+    }
+}
