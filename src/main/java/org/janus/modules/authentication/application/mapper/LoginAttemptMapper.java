@@ -14,7 +14,7 @@ import java.util.List;
         config = CentralMapperConfig.class,
         builder = @org.mapstruct.Builder(disableBuilder = true)
 )
-public interface LoginAttemptsMapper {
+public interface LoginAttemptMapper {
 
     LoginAttemptDTO toDTO(LoginAttemptEntity entity);
 

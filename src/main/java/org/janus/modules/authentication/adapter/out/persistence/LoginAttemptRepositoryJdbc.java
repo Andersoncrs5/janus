@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-public class LoginAttemptRepositoryJDBC
+public class LoginAttemptRepositoryJdbc
         extends GenericJdbcRepository<LoginAttemptEntity>
         implements LoginAttemptRepository {
 

@@ -17,13 +17,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class DeleteLoginAttemptsByIdUseCaseTest {
+class DeleteLoginAttemptByIdUseCaseTest {
 
     @Mock
     private LoginAttemptRepository repository;
 
     @InjectMocks
-    private DeleteLoginAttemptsByIdUseCase useCase;
+    private DeleteLoginAttemptByIdUseCase useCase;
 
     @Nested
     @DisplayName("Execute - Delete Login Attempt By ID")

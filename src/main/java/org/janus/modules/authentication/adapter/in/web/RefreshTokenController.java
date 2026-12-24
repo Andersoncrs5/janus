@@ -14,7 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.authentication.port.in.refreshtoken.IDeleteRefreshTokenByIdUseCase;
-import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllTokenByUserIdUseCase;
+import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
@@ -30,7 +30,7 @@ import java.util.UUID;
 public class RefreshTokenController {
 
     @Inject
-    private IRevokeAllTokenByUserIdUseCase revokeAllTokens;
+    private IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokens;
 
     @Inject
     private IDeleteRefreshTokenByIdUseCase deleteRefreshToken;

@@ -2,7 +2,7 @@ package org.janus.modules.authentication.application.service.loginattempt;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.port.in.loginattempt.IDeleteLoginAttemptsByIdUseCase;
+import org.janus.modules.authentication.port.in.loginattempt.IDeleteLoginAttemptByIdUseCase;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -11,7 +11,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class DeleteLoginAttemptsByIdUseCase implements IDeleteLoginAttemptsByIdUseCase {
+public class DeleteLoginAttemptByIdUseCase implements IDeleteLoginAttemptByIdUseCase {
 
     private final LoginAttemptRepository repository;
 

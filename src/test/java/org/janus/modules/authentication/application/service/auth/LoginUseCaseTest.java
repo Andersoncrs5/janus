@@ -8,9 +8,9 @@ import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByIpUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByUserIdUseCase;
-import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptsUseCase;
+import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
 import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshTokenUseCase;
-import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllTokenByUserIdUseCase;
+import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
@@ -60,7 +60,7 @@ class LoginUseCaseTest {
     private PasswordEncoderPort passwordEncoder;
 
     @Mock
-    private ICreateLoginAttemptsUseCase createLoginAttempts;
+    private ICreateLoginAttemptUseCase createLoginAttempts;
 
     @Mock
     private ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;
@@ -84,7 +84,7 @@ class LoginUseCaseTest {
     private ICreateRefreshTokenUseCase createRefreshToken;
 
     @Mock
-    private IRevokeAllTokenByUserIdUseCase revokeAllTokenByUserId;
+    private IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokenByUserId;
 
     @Mock
     private JwtProperties jwtProperties;

@@ -4,6 +4,6 @@ import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
 
-public interface IDeleteLoginAttemptsByIdUseCase {
+public interface IDeleteLoginAttemptByIdUseCase {
     Result<Void> execute(UUID id);
 }

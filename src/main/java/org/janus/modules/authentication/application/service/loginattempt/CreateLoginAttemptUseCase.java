@@ -3,9 +3,9 @@ package org.janus.modules.authentication.application.service.loginattempt;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
-import org.janus.modules.authentication.application.mapper.LoginAttemptsMapper;
+import org.janus.modules.authentication.application.mapper.LoginAttemptMapper;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
-import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptsUseCase;
+import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -17,10 +17,10 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateLoginAttemptsUseCase implements ICreateLoginAttemptsUseCase {
+public class CreateLoginAttemptUseCase implements ICreateLoginAttemptUseCase {
 
     private final LoginAttemptRepository repository;
-    private final LoginAttemptsMapper mapper;
+    private final LoginAttemptMapper mapper;
 
     @Override
     @ResultTransaction

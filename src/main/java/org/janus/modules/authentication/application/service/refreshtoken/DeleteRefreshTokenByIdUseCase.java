@@ -11,12 +11,12 @@ import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import java.util.UUID;
 
 @ApplicationScoped
-public class DeleteRefreshTokenById implements IDeleteRefreshTokenByIdUseCase {
+public class DeleteRefreshTokenByIdUseCase implements IDeleteRefreshTokenByIdUseCase {
 
     private final RefreshTokenRepository repository;
 
     @Inject
-    public DeleteRefreshTokenById(RefreshTokenRepository repository) {
+    public DeleteRefreshTokenByIdUseCase(RefreshTokenRepository repository) {
         this.repository = repository;
     }
 

@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.application.service.loginattempt;
 
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
-import org.janus.modules.authentication.application.mapper.LoginAttemptsMapper;
+import org.janus.modules.authentication.application.mapper.LoginAttemptMapper;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -25,16 +25,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreateLoginAttemptsUseCaseTest {
+class CreateLoginAttemptUseCaseTest {
 
     @Mock
     private LoginAttemptRepository repository;
 
     @Mock
-    private LoginAttemptsMapper mapper;
+    private LoginAttemptMapper mapper;
 
     @InjectMocks
-    private CreateLoginAttemptsUseCase useCase;
+    private CreateLoginAttemptUseCase useCase;
 
     private CreateLoginAttemptDTO dto;
     private UUID userId;

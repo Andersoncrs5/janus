@@ -16,13 +16,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class RevokeAllTokenByUserIdUseCaseTest {
+class RevokeAllRefreshTokensByUserIdUseCaseTest {
 
     @Mock
     private RefreshTokenRepository repository;
 
     @InjectMocks
-    private RevokeAllTokenByUserIdUseCase useCase;
+    private RevokeAllRefreshTokensByUserIdUseCase useCase;
 
     @Nested
     @DisplayName("Validation Scenarios")

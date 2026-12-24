@@ -20,13 +20,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class DeleteRefreshTokenByIdTest {
+class DeleteRefreshTokenByIdUseCaseTest {
 
     @Mock
     private RefreshTokenRepository repository;
 
     @InjectMocks
-    private DeleteRefreshTokenById useCase;
+    private DeleteRefreshTokenByIdUseCase useCase;
 
     private UUID tokenId;
 

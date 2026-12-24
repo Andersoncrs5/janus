@@ -6,6 +6,6 @@ import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
 
-public interface ICreateLoginAttemptsUseCase {
+public interface ICreateLoginAttemptUseCase {
     Result<LoginAttemptEntity> execute(CreateLoginAttemptDTO dto, UUID userId);
 }

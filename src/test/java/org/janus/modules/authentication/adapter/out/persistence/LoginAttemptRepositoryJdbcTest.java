@@ -14,7 +14,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
-public class LoginAttemptRepositoryJDBCTest extends BaseTest {
+public class LoginAttemptRepositoryJdbcTest extends BaseTest {
     @Nested
     class Insert {
         @Test
