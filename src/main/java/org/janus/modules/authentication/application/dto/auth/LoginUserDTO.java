@@ -1,4 +1,4 @@
-package org.janus.modules.identity.application.dto.auth;
+package org.janus.modules.authentication.application.dto.auth;
 
 public record LoginUserDTO(
         String email,

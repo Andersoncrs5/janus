@@ -1,8 +1,8 @@
-package org.janus.modules.identity.port.in.jwt;
+package org.janus.modules.authentication.port.in.token;
 
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.result.Result;
 
 import java.util.List;

@@ -6,7 +6,7 @@ import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -1,4 +1,4 @@
-package org.janus.modules.identity.application.service.jwt;
+package org.janus.modules.authentication.application.service.token;
 
 import io.quarkus.security.UnauthorizedException;
 import io.smallrye.jwt.auth.principal.JWTParser;
@@ -9,8 +9,8 @@ import org.eclipse.microprofile.jwt.Claims;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.jwt.ITokenService;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.port.in.token.ITokenService;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.JwtProperties;

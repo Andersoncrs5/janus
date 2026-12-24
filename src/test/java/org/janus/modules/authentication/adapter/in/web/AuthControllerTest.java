@@ -1,10 +1,10 @@
-package org.janus.modules.identity.adapter.in.web;
+package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.janus.support.BaseTest;
-import org.janus.modules.identity.application.dto.auth.LoginUserDTO;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

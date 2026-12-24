@@ -8,7 +8,7 @@ import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDT
 import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

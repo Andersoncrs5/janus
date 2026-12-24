@@ -6,7 +6,7 @@ import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;

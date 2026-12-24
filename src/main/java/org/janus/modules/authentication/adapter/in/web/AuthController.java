@@ -1,4 +1,4 @@
-package org.janus.modules.identity.adapter.in.web;
+package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
@@ -8,12 +8,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
-import org.janus.modules.identity.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
-import org.janus.modules.identity.port.in.auth.ILoginUserCase;
-import org.janus.modules.identity.port.in.auth.IRegisterUserCase;
+import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
+import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
 
@@ -25,7 +25,7 @@ import java.util.UUID;
 public class AuthController {
 
     @Inject
-    private ILoginUserCase loginUserCase;
+    private ILoginUseCase login;
 
     @Inject
     JsonWebToken jwt;
@@ -34,7 +34,7 @@ public class AuthController {
     private IRevokeAllUserAccessUseCase revokeAllUserAccess;
 
     @Inject
-    private IRegisterUserCase registerUserCase;
+    private IRegisterUseCase register;
 
     @POST
     @Idempotent
@@ -48,7 +48,7 @@ public class AuthController {
     ) {
 
         Result<TokenResponse> result =
-                registerUserCase.execute(
+                register.execute(
                         dto,
                         ipAddress,
                         userAgent
@@ -78,7 +78,7 @@ public class AuthController {
     ) {
 
         Result<TokenResponse> result =
-                loginUserCase.execute(
+                login.execute(
                         dto,
                         ipAddress,
                         userAgent

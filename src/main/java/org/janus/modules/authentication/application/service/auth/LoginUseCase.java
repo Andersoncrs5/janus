@@ -1,4 +1,4 @@
-package org.janus.modules.identity.application.service.auth;
+package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -17,15 +17,15 @@ import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
-import org.janus.modules.identity.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.auth.ILoginUserCase;
-import org.janus.modules.identity.port.in.jwt.ITokenService;
+import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.modules.identity.port.in.credential.IGetUserCredentialsByUserIdService;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
@@ -37,7 +37,7 @@ import java.util.List;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class LoginUserCase implements ILoginUserCase {
+public class LoginUseCase implements ILoginUseCase {
 
     private static final int MAX_FAILED_ATTEMPTS = 3;
     private static final int LOCKOUT_MINUTES = 15;

@@ -1,4 +1,4 @@
-package org.janus.modules.identity.application.service.auth;
+package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
@@ -14,11 +14,11 @@ import org.janus.modules.identity.application.dto.credential.CreateUserCredentia
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.gateway.AuthGatewayInBound;
-import org.janus.modules.identity.port.in.auth.IRegisterUserCase;
-import org.janus.modules.identity.port.in.jwt.ITokenService;
+import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -29,7 +29,7 @@ import java.util.List;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class RegisterUserCase implements IRegisterUserCase {
+public class RegisterUseCase implements IRegisterUseCase {
 
     private final AuthGatewayInBound authGatewayInBound;
     private final UserRoleOutBoundGateway userRoleOutBoundGateway;

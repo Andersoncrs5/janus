@@ -1,4 +1,4 @@
-package org.janus.modules.identity.application.service.auth;
+package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
@@ -15,15 +15,15 @@ import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
-import org.janus.modules.identity.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.jwt.ITokenService;
+import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.modules.identity.port.in.credential.IGetUserCredentialsByUserIdService;
-import org.janus.shared.domain.api.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
@@ -48,7 +48,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class LoginUserCaseTest {
+class LoginUseCaseTest {
 
     @Mock
     private IFindUserByEmailUseCase findUserByEmail;
@@ -99,7 +99,7 @@ class LoginUserCaseTest {
     private UserMapper userMapper;
 
     @InjectMocks
-    private LoginUserCase loginUserCase;
+    private LoginUseCase useCase;
 
     private LoginUserDTO loginDTO;
     private String ipAddress;
@@ -149,7 +149,7 @@ class LoginUserCaseTest {
             )).thenReturn(Result.success(loginAttemptEntity));
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -194,7 +194,7 @@ class LoginUserCaseTest {
             )).thenReturn(Result.success(loginAttemptEntity));
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -244,7 +244,7 @@ class LoginUserCaseTest {
             )).thenReturn(Result.success(loginAttemptEntity));
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -292,7 +292,7 @@ class LoginUserCaseTest {
             )).thenReturn(Result.success(loginAttemptEntity));
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -338,7 +338,7 @@ class LoginUserCaseTest {
             )).thenReturn(Result.success(loginAttemptEntity));
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -381,7 +381,7 @@ class LoginUserCaseTest {
             );
 
             assertThatThrownBy(() ->
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -437,7 +437,7 @@ class LoginUserCaseTest {
                     );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -465,7 +465,7 @@ class LoginUserCaseTest {
                     );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -500,7 +500,7 @@ class LoginUserCaseTest {
             );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -538,7 +538,7 @@ class LoginUserCaseTest {
                     );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -582,7 +582,7 @@ class LoginUserCaseTest {
             );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -636,7 +636,7 @@ class LoginUserCaseTest {
                     );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -694,7 +694,7 @@ class LoginUserCaseTest {
             );
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent
@@ -794,7 +794,7 @@ class LoginUserCaseTest {
                     .thenReturn(userDTO);
 
             Result<TokenResponse> result =
-                    loginUserCase.execute(
+                    useCase.execute(
                             loginDTO,
                             ipAddress,
                             userAgent

@@ -1,4 +1,4 @@
-package org.janus.shared.domain.api;
+package org.janus.modules.authentication.application.dto.auth;
 
 import jakarta.validation.constraints.NotBlank;
 import org.janus.modules.identity.application.dto.user.UserDTO;
