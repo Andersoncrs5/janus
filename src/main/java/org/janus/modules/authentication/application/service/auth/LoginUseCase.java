@@ -43,8 +43,7 @@ public class LoginUseCase implements ILoginUseCase {
     public Result<TokenResponse> execute(LoginUserDTO dto, ClientInfo client) {
         OffsetDateTime windowStart = OffsetDateTime.now().minusMinutes(LOCKOUT_MINUTES);
 
-        Result<Long> failuresOfAddress = countFailedAttemptsByIp.execute(client.ipAddress(), windowStart);
-        if (failuresOfAddress.isSuccess() && failuresOfAddress.getData() >= MAX_FAILED_ATTEMPTS) {
+        if (countFailedAttemptsByIp.execute(client.ipAddress(), windowStart).getData() >= MAX_FAILED_ATTEMPTS) {
             record(dto, null, client, "IP_TEMPORARILY_BLOCKED");
             return Result.failure("Too many failed attempts from this address. Try again later", 429);
         }

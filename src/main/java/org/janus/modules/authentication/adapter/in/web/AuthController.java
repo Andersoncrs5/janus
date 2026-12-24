@@ -5,7 +5,6 @@ import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -19,9 +18,9 @@ import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
-import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
+import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
 
 import java.util.UUID;
@@ -34,6 +33,7 @@ public class AuthController {
 
     private final ILoginUseCase login;
     private final JsonWebToken jwt;
+    private final CurrentClient client;
     private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
     private final IRegisterUseCase register;
 
@@ -41,12 +41,9 @@ public class AuthController {
     @Idempotent
     @Path("/register")
     @RunOnVirtualThread
-    public Response register(
-            @NotNull @Valid CreateUserDTO dto,
-            @HeaderParam("X-Forwarded-For") String ipAddress,
-            @HeaderParam("User-Agent") String userAgent) {
+    public Response register(@NotNull @Valid CreateUserDTO dto) {
 
-        Result<TokenResponse> result = register.execute(dto, new ClientInfo(ipAddress, userAgent));
+        Result<TokenResponse> result = register.execute(dto, client.info());
 
         return Responses.of(result, "User created!");
     }
@@ -55,12 +52,9 @@ public class AuthController {
     @Idempotent
     @Path("/login")
     @RunOnVirtualThread
-    public Response login(
-            @NotNull @Valid LoginUserDTO dto,
-            @HeaderParam("X-Forwarded-For") String ipAddress,
-            @HeaderParam("User-Agent") String userAgent) {
+    public Response login(@NotNull @Valid LoginUserDTO dto) {
 
-        Result<TokenResponse> result = login.execute(dto, new ClientInfo(ipAddress, userAgent));
+        Result<TokenResponse> result = login.execute(dto, client.info());
 
         return Responses.of(result, "User logged!");
     }

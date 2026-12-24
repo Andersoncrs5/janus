@@ -40,6 +40,10 @@ quarkus:
     auth:
       # Public endpoints ignore a stale token, and authentication errors reach the exception mappers
       proactive: false
+    proxy:
+      # Forwarded headers count only when they come from these addresses (IPs, CIDR blocks or host names)
+      proxy-address-forwarding: true
+      trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1}
     cors:
       enabled: true
       origins: "${FRONT_URL:http://localhost:3000}"
