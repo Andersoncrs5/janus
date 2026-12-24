@@ -3,6 +3,7 @@ package org.janus.modules.authorization.adapter.in.web;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -14,12 +15,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleFilterDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
 import org.janus.modules.authorization.port.in.userrole.IDeleteUserRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IExistsActiveByUserIdAndRoleIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IExistsByUserIdAndRoleIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindAllUserRolesUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
@@ -35,10 +39,20 @@ import java.util.UUID;
 public class UserRoleController {
     private final UserRoleMapper mapper;
     private final CurrentUser currentUser;
+    private final IFindAllUserRolesUseCase findAllUserRoles;
     private final ICreateUserRoleUseCase createUserRole;
     private final IExistsActiveByUserIdAndRoleIdUseCase existsActiveByUserIdAndRoleId;
     private final IExistsByUserIdAndRoleIdUseCase existsByUserIdAndRoleId;
     private final IDeleteUserRoleByIdUseCase deleteRoleById;
+
+    @GET
+    @RunOnVirtualThread
+    @RequiresPermission("user-roles:read")
+    public Response findAll(@Valid @BeanParam UserRoleFilterDTO filter) {
+        Result<Page<UserRoleEntity>> result = findAllUserRoles.execute(filter);
+
+        return Responses.page(result, mapper::toDTO);
+    }
 
     @GET
     @Path("/exists/{userId}/{roleId}")

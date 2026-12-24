@@ -1,6 +1,7 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleFilterDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,19 +85,29 @@ class UserRoleRepositoryJdbcTest extends BaseTest {
         assertThat(userRoleRepository.existsByUserIdAndRoleId(user.getId(), role.getId())).isFalse();
     }
 
-    @Test
-    @DisplayName("lists only the roles in force")
-    void rolesInForce() {
-        RoleEntity expired = initRole();
-        RoleEntity inactive = initRole();
-        initUserRole(user.getId(), role.getId(), null);
-        initUserRole(user.getId(), expired.getId(), OffsetDateTime.now().minusMinutes(1));
-        initUserRole(user.getId(), inactive.getId(), null);
-        inactive.setIsActive(false);
-        roleRepository.save(inactive);
+    private List<UUID> find(UserRoleFilterDTO filter) {
+        return userRoleRepository.findAll(filter).getContent().stream().map(UserRoleEntity::getId).toList();
+    }
 
-        assertThat(userRoleRepository.findRolesByUserId(user.getId())).singleElement()
-                .returns(role.getId(), RoleEntity::getId)
-                .returns(role.getSlug(), RoleEntity::getSlug);
+    @Test
+    @DisplayName("finds the assignments by user, role, who made them and whether they expired")
+    void filters() {
+        RoleEntity another = initRole();
+        UserRoleEntity current = initUserRole(user.getId(), role.getId(), null);
+        UserRoleEntity expired = initUserRole(user.getId(), another.getId(), OffsetDateTime.now().minusMinutes(1));
+        UserRoleEntity ofSomebodyElse = initUserRole(initUser().getId(), role.getId(), null);
+
+        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).build()))
+                .containsExactlyInAnyOrder(current.getId(), expired.getId());
+        assertThat(find(UserRoleFilterDTO.builder().roleId(role.getId()).build()))
+                .containsExactlyInAnyOrder(current.getId(), ofSomebodyElse.getId());
+        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).isExpired(false).build()))
+                .containsExactly(current.getId());
+        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).isExpired(true).build()))
+                .containsExactly(expired.getId());
+        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).expiresAtTo(OffsetDateTime.now()).build()))
+                .containsExactly(expired.getId());
+        assertThat(find(UserRoleFilterDTO.builder().assignedById(ofSomebodyElse.getAssignedById()).build()))
+                .containsExactly(ofSomebodyElse.getId());
     }
 }

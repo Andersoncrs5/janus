@@ -7,6 +7,8 @@ import io.restassured.response.ValidatableResponse;
 import jakarta.ws.rs.QueryParam;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -76,6 +78,17 @@ class FiltersTest extends BaseTest {
 
         list("/v1/role-permission", "roleId", role.getId())
                 .body("content.id", contains(grant.getId().toString()));
+    }
+
+    @Test
+    @DisplayName("narrows the roles of the users")
+    void userRoles() {
+        UserEntity user = initUser();
+        UserRoleEntity assignment = initUserRole(user.getId(), initRole().getId(), null);
+
+        list("/v1/user-role", "userId", user.getId())
+                .body("content.id", contains(assignment.getId().toString()))
+                .body("content.roleId", contains(assignment.getRoleId().toString()));
     }
 
     @Test

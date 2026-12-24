@@ -1,10 +1,10 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import lombok.RequiredArgsConstructor;
-import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleFilterDTO;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -12,16 +12,26 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-@RequiredArgsConstructor
 public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity> implements UserRoleRepository {
 
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP";
 
-    private final RoleRepositoryJdbc roles;
+    @Override
+    public Page<UserRoleEntity> findAll(UserRoleFilterDTO filter) {
+        Select select = select(filter)
+                .filterEqual("user_id", filter.getUserId())
+                .filterEqual("role_id", filter.getRoleId())
+                .filterEqual("assigned_by", filter.getAssignedById())
+                .filterFrom("expires_at", filter.getExpiresAtFrom())
+                .filterTo("expires_at", filter.getExpiresAtTo());
+        if (filter.getIsExpired() != null) {
+            select.and(filter.getIsExpired() ? "expires_at <= CURRENT_TIMESTAMP" : NOT_EXPIRED);
+        }
+        return page(select, filter, filter.getOrders());
+    }
 
     @Override
     public boolean existsByUserIdAndRoleId(UUID userId, UUID roleId) {
@@ -31,17 +41,6 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
     @Override
     public boolean existsActiveByUserIdAndRoleId(UUID userId, UUID roleId) {
         return exists(link(userId, roleId).and(NOT_EXPIRED));
-    }
-
-    @Override
-    public List<RoleEntity> findRolesByUserId(UUID userId) {
-        Select activeRoles = new Select("user_roles ur")
-                .columns("r.*")
-                .join("roles r ON r.id = ur.role_id")
-                .where("ur.user_id", userId)
-                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
-                .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
-        return jdbc.list(activeRoles.toSql(), roles::mapRow);
     }
 
     private Select link(UUID userId, UUID roleId) {
