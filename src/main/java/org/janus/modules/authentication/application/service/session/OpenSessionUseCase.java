@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.client.ClientInfo;
@@ -21,7 +20,6 @@ import java.time.OffsetDateTime;
 public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     private final SessionRepository sessions;
-    private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
     private final SessionTokens tokens;
     private final SessionProperties properties;
     private final Clock clock;
@@ -33,15 +31,14 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
             return Result.forbidden("This account is not active");
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return revokeAllUserAccess.execute(user.getId()).flatMap(revoked -> {
-            SessionEntity session = sessions.insert(SessionEntity.builder()
-                    .userId(user.getId())
-                    .ipAddress(client.ipAddress())
-                    .userAgent(client.userAgent())
-                    .lastUsedAt(now)
-                    .expiresAt(now.plus(properties.lifetime()))
-                    .build());
-            return Result.ok(tokens.issue(session, user));
-        });
+        SessionEntity session = sessions.insert(SessionEntity.builder()
+                .userId(user.getId())
+                .ipAddress(client.ipAddress())
+                .userAgent(client.userAgent())
+                .lastUsedAt(now)
+                .expiresAt(now.plus(properties.lifetime()))
+                .build());
+        sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now);
+        return Result.ok(tokens.issue(session, user));
     }
 }

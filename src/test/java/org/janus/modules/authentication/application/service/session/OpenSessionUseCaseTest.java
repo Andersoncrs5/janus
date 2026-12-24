@@ -2,7 +2,6 @@ package org.janus.modules.authentication.application.service.session;
 
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.client.ClientInfo;
@@ -44,9 +43,6 @@ class OpenSessionUseCaseTest {
     SessionRepository sessions;
 
     @Mock
-    IRevokeAllUserAccessUseCase revokeAllUserAccess;
-
-    @Mock
     SessionTokens tokens;
 
     @Spy
@@ -62,19 +58,18 @@ class OpenSessionUseCaseTest {
     ArgumentCaptor<SessionEntity> session;
 
     @Test
-    @DisplayName("ends the previous access, records where the user came from and issues the tokens")
+    @DisplayName("records where the user came from, ends the sessions above the limit and issues the tokens")
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
         TokenResponse issued = new TokenResponse("access", null, "refresh", null, null, List.of());
-        when(revokeAllUserAccess.execute(USER.getId())).thenReturn(Result.ok());
         when(sessions.insert(any())).thenReturn(stored);
         when(tokens.issue(stored, USER)).thenReturn(issued);
 
         assertThat(useCase.execute(USER, CLIENT).getData()).isSameAs(issued);
 
-        InOrder order = inOrder(revokeAllUserAccess, sessions, tokens);
-        order.verify(revokeAllUserAccess).execute(USER.getId());
+        InOrder order = inOrder(sessions, tokens);
         order.verify(sessions).insert(session.capture());
+        order.verify(sessions).revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock));
         order.verify(tokens).issue(stored, USER);
         assertThat(session.getValue())
                 .returns(USER.getId(), SessionEntity::getUserId)
@@ -92,6 +87,6 @@ class OpenSessionUseCaseTest {
         assertThat(useCase.execute(inactive, CLIENT))
                 .returns(403, Result::getStatus)
                 .returns("This account is not active", Result::getFirstError);
-        verifyNoInteractions(revokeAllUserAccess, sessions, tokens);
+        verifyNoInteractions(sessions, tokens);
     }
 }

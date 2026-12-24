@@ -86,6 +86,15 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
         return execute(revoke().where("user_id", userId));
     }
 
+    @Override
+    public int revokeLeastUsed(UUID userId, int kept, OffsetDateTime now) {
+        return execute(revoke().and("""
+                id IN (SELECT id FROM sessions
+                       WHERE user_id = ? AND NOT is_revoked AND expires_at > ?
+                       ORDER BY last_used_at DESC, id
+                       OFFSET ?)""", userId, now, kept));
+    }
+
     private Update revoke() {
         return update().set("is_revoked", true).where("is_revoked", false);
     }

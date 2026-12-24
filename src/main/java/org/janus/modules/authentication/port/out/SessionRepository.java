@@ -28,6 +28,13 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
 
     int revokeAllByUserId(UUID userId);
 
+    /**
+     * Ends the active sessions of the user, except the ones used most recently.
+     *
+     * @param kept how many go on
+     */
+    int revokeLeastUsed(UUID userId, int kept, OffsetDateTime now);
+
     Optional<SessionEntity> findBySessionIdAndUserId(UUID sessionId, UUID userId);
 
     Page<SessionEntity> findAll(SessionFilterDTO dto);

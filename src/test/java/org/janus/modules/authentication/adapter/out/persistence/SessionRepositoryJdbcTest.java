@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -263,6 +264,30 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             Optional<SessionEntity> fetched = sessionRepository.findById(session.getId());
             assertThat(fetched).isPresent();
             assertThat(fetched.get().getIsRevoked()).isTrue();
+        }
+
+        @Test
+        @DisplayName("revokeLeastUsed keeps the sessions used most recently")
+        void revokesLeastUsed() {
+            UUID userId = initUser().getId();
+            OffsetDateTime now = OffsetDateTime.now();
+            List<SessionEntity> sessions = Stream.of(3, 1, 4, 2).map(hoursAgo -> {
+                SessionEntity session = createSampleSession(userId);
+                session.setLastUsedAt(now.minusHours(hoursAgo));
+                return sessionRepository.insert(session);
+            }).toList();
+            SessionEntity expired = createSampleSession(userId);
+            expired.setCreatedAt(now.minusDays(2));
+            expired.setExpiresAt(now.minusDays(1));
+            sessionRepository.insert(expired);
+            SessionEntity ofAnotherUser = initSession(initUser().getId());
+
+            assertThat(sessionRepository.revokeLeastUsed(userId, 2, now)).isEqualTo(2);
+
+            assertThat(sessions).extracting(session -> sessionRepository.isActive(session.getId(), userId, now))
+                    .containsExactly(false, true, false, true);
+            assertThat(sessionRepository.findById(expired.getId()).orElseThrow().getIsRevoked()).isFalse();
+            assertThat(sessionRepository.isActive(ofAnotherUser.getId(), ofAnotherUser.getUserId(), now)).isTrue();
         }
 
         @Test

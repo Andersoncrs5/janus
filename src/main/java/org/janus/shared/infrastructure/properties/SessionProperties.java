@@ -21,6 +21,12 @@ public interface SessionProperties {
     Duration idleTimeout();
 
     /**
+     * How many sessions a user may have at the same time. One more ends the least used.
+     */
+    @WithDefault("10")
+    int maxPerUser();
+
+    /**
      * For how long a refresh token that comes back is taken for an accident of the client, which sent it twice.
      */
     @WithDefault("PT10S")
