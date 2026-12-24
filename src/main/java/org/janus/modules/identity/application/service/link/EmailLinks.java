@@ -37,6 +37,12 @@ public class EmailLinks {
         mail.resetPassword(user.getEmail(), create(link, properties.resetPasswordLifetime()));
     }
 
+    @Transactional
+    public void sendConfirmation(UserEntity user) {
+        EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, user.getEmail());
+        mail.confirmEmail(user.getEmail(), create(link, properties.confirmEmailLifetime()));
+    }
+
     /**
      * The links that the user already has go on working: people open the first e-mail even when they asked for two.
      *

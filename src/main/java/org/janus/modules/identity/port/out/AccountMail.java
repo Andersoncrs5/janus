@@ -6,4 +6,6 @@ package org.janus.modules.identity.port.out;
 public interface AccountMail {
 
     void resetPassword(String email, String token);
+
+    void confirmEmail(String email, String token);
 }

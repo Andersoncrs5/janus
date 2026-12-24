@@ -21,6 +21,14 @@ public interface LinkProperties {
     Duration resetPasswordLifetime();
 
     /**
+     * The page that confirms the e-mail of the user, after a click: some mail servers open the links to check them.
+     */
+    URI confirmEmailPage();
+
+    @WithDefault("P1D")
+    Duration confirmEmailLifetime();
+
+    /**
      * How many links people at one address may ask for, whatever the accounts.
      */
     RateLimitProperties address();

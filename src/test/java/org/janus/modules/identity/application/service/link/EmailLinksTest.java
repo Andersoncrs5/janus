@@ -52,7 +52,8 @@ class EmailLinksTest {
 
     @Spy
     LinkProperties properties = ConfigMappings.of(LinkProperties.class, Map.of(
-            "janus.links.reset-password-page", "https://id.janus.org/reset-password"));
+            "janus.links.reset-password-page", "https://id.janus.org/reset-password",
+            "janus.links.confirm-email-page", "https://id.janus.org/confirm-email"));
 
     @Spy
     TestClock clock = new TestClock();
@@ -119,5 +120,21 @@ class EmailLinksTest {
         links.forgetAll(new UserDeleted(USER.getId()));
 
         verify(repository, times(3)).delete(USER.getId(), Set.of(LinkPurpose.values()));
+    }
+
+    @Test
+    @DisplayName("sends the link that confirms an e-mail, which works for a day")
+    void sendsConfirmation() {
+        OffsetDateTime expiresAt = clock.now().plusDays(1);
+
+        links.sendConfirmation(USER);
+
+        InOrder order = inOrder(repository, mail);
+        order.verify(repository).insert(
+                eq(new EmailLink(USER.getId(), LinkPurpose.CONFIRM_EMAIL, "ana@janus.org")),
+                hash.capture(),
+                eq(expiresAt));
+        order.verify(mail).confirmEmail(eq("ana@janus.org"), token.capture());
+        assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
 }

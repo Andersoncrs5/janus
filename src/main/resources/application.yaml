@@ -96,6 +96,7 @@ janus:
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
   links:
     reset-password-page: ${RESET_PASSWORD_PAGE:${janus.security.token.issuer}/reset-password}
+    confirm-email-page: ${CONFIRM_EMAIL_PAGE:${janus.security.token.issuer}/confirm-email}
 
   registration:
     enabled: ${REGISTRATION_ENABLED:true}

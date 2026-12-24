@@ -35,6 +35,18 @@ public class AccountMailQueue implements AccountMail {
                         "If it was not you, ignore this message. Your password stays the same.")), lifetime);
     }
 
+    @Override
+    public void confirmEmail(String email, String token) {
+        Duration lifetime = properties.confirmEmailLifetime();
+        queueEmail.execute(new EmailMessage(
+                email,
+                "Confirm your e-mail",
+                List.of("There is a new account with this address. If it is yours, confirm the address:"),
+                new EmailMessage.Action("Confirm e-mail", link(properties.confirmEmailPage(), token)),
+                List.of("The link works for " + Words.of(lifetime) + ".",
+                        "If it was not you, ignore this message.")), lifetime);
+    }
+
     private static String link(URI page, String token) {
         return UriBuilder.fromUri(page).queryParam("token", token).build().toString();
     }

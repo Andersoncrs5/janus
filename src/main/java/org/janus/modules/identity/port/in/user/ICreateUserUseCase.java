@@ -5,5 +5,14 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.result.Result;
 
 public interface ICreateUserUseCase {
+
+    /**
+     * Creates the user and asks them to confirm the e-mail.
+     */
     Result<UserEntity> execute(CreateUserDTO dto);
+
+    /**
+     * Creates a user whose e-mail needs no confirmation.
+     */
+    Result<UserEntity> withVerifiedEmail(CreateUserDTO dto);
 }

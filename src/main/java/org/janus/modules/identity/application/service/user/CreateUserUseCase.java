@@ -5,6 +5,7 @@ import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
+import org.janus.modules.identity.application.service.link.EmailLinks;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.UserCreated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
@@ -25,19 +26,34 @@ public class CreateUserUseCase implements ICreateUserUseCase {
     private final UserRepository repository;
     private final UserMapper mapper;
     private final ISetPasswordUseCase setPassword;
+    private final EmailLinks links;
     private final Event<DomainEvent> events;
 
     @Override
     @ResultTransaction
     public Result<UserEntity> execute(CreateUserDTO dto) {
-        UserEntity user = mapper.toEntity(dto);
-        user.setEmail(dto.getEmail().strip().toLowerCase(Locale.ROOT));
-        return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
-                .flatMap(stored -> setPassword.execute(stored.getId(), dto.getPassword())
-                        .flatMap(done -> announce(stored)));
+        return create(dto, false);
     }
 
-    private Result<UserEntity> announce(UserEntity user) {
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> withVerifiedEmail(CreateUserDTO dto) {
+        return create(dto, true);
+    }
+
+    private Result<UserEntity> create(CreateUserDTO dto, boolean emailVerified) {
+        UserEntity user = mapper.toEntity(dto);
+        user.setEmail(dto.getEmail().strip().toLowerCase(Locale.ROOT));
+        user.setIsEmailVerified(emailVerified);
+        return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
+                .flatMap(stored -> setPassword.execute(stored.getId(), dto.getPassword())
+                        .flatMap(done -> welcome(stored)));
+    }
+
+    private Result<UserEntity> welcome(UserEntity user) {
+        if (!user.getIsEmailVerified()) {
+            links.sendConfirmation(user);
+        }
         events.fire(new UserCreated(user.getId()));
         return Result.created(user);
     }

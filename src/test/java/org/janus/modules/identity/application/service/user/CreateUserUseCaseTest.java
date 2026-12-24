@@ -3,6 +3,7 @@ package org.janus.modules.identity.application.service.user;
 import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
+import org.janus.modules.identity.application.service.link.EmailLinks;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.UserCreated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +44,9 @@ class CreateUserUseCaseTest {
 
     @Mock
     ISetPasswordUseCase setPassword;
+
+    @Mock
+    EmailLinks links;
 
     @Mock
     Event<DomainEvent> events;
@@ -60,7 +65,8 @@ class CreateUserUseCaseTest {
     }
 
     @Test
-    @DisplayName("creates an active user with the e-mail normalized and the password, and then tells the others")
+    @DisplayName("creates an active user with the e-mail normalized and the password, asks to confirm the e-mail, and then "
+            + "tells the others")
     void createsUser() {
         UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).build();
         when(repository.insert(any())).thenReturn(stored);
@@ -70,9 +76,10 @@ class CreateUserUseCaseTest {
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getData()).isSameAs(stored);
-        InOrder order = inOrder(repository, setPassword, events);
+        InOrder order = inOrder(repository, setPassword, links, events);
         order.verify(repository).insert(user.capture());
         order.verify(setPassword).execute(stored.getId(), "the password");
+        order.verify(links).sendConfirmation(stored);
         order.verify(events).fire(new UserCreated(stored.getId()));
         assertThat(user.getValue())
                 .returns("test@janus.org", UserEntity::getEmail)
@@ -90,7 +97,8 @@ class CreateUserUseCaseTest {
         when(setPassword.execute(stored.getId(), "the password")).thenReturn(Result.badRequest("weak"));
 
         assertThat(useCase.execute(dto("test@janus.org")).getError()).isEqualTo("weak");
-        verifyNoInteractions(events);
+
+        verifyNoInteractions(links, events);
     }
 
     @ParameterizedTest
@@ -113,5 +121,20 @@ class CreateUserUseCaseTest {
                 violationOf(DataIntegrityViolationException.Kind.CHECK, "ck_users_username_no_spaces"));
 
         assertThat(useCase.execute(dto("test@janus.org")).getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("does not ask to confirm an e-mail that somebody already checked")
+    void verified() {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).isEmailVerified(true).build();
+        when(repository.insert(any())).thenReturn(stored);
+        when(setPassword.execute(stored.getId(), "the password")).thenReturn(Result.ok());
+
+        assertThat(useCase.withVerifiedEmail(dto("test@janus.org")).getData()).isSameAs(stored);
+
+        verify(repository).insert(user.capture());
+        assertThat(user.getValue().getIsEmailVerified()).isTrue();
+        verifyNoInteractions(links);
+        verify(events).fire(new UserCreated(stored.getId()));
     }
 }

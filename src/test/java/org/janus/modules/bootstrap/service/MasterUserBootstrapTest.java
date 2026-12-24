@@ -57,16 +57,16 @@ class MasterUserBootstrapTest {
     ArgumentCaptor<CreateUserDTO> user;
 
     @Test
-    @DisplayName("creates the user and then assigns every configured role")
+    @DisplayName("creates the user, with an e-mail that needs no confirmation, and then assigns every configured role")
     void createsMaster() {
         when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
-        when(createUser.execute(any())).thenReturn(Result.created(USER));
+        when(createUser.withVerifiedEmail(any())).thenReturn(Result.created(USER));
         when(assignRole.execute(any(), any())).thenReturn(Result.ok());
 
         step.execute();
 
         InOrder order = inOrder(createUser, assignRole);
-        order.verify(createUser).execute(user.capture());
+        order.verify(createUser).withVerifiedEmail(user.capture());
         order.verify(assignRole).execute(USER.getId(), "master");
         order.verify(assignRole).execute(USER.getId(), "support");
         assertThat(user.getValue())
@@ -119,7 +119,7 @@ class MasterUserBootstrapTest {
     @DisplayName("stops the start, and says why, when the user cannot be created")
     void cannotCreate() {
         when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
-        when(createUser.execute(any())).thenReturn(Result.conflict("Username already exists"));
+        when(createUser.withVerifiedEmail(any())).thenReturn(Result.conflict("Username already exists"));
 
         assertThatThrownBy(() -> step.execute())
                 .isInstanceOf(IllegalStateException.class)

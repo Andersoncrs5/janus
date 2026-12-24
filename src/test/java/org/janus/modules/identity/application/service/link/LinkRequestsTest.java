@@ -50,7 +50,8 @@ class LinkRequestsTest {
 
     @Spy
     LinkProperties properties = ConfigMappings.of(LinkProperties.class, Map.of(
-            "janus.links.reset-password-page", "https://id.janus.org/reset-password"));
+            "janus.links.reset-password-page", "https://id.janus.org/reset-password",
+            "janus.links.confirm-email-page", "https://id.janus.org/confirm-email"));
 
     @Mock
     Consumer<UserEntity> send;

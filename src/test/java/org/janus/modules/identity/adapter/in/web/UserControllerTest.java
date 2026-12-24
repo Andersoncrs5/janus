@@ -337,7 +337,7 @@ public class UserControllerTest extends BaseTest {
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
                     .queryParam("email", "admin@janus.local")
-                    .queryParam("isEmailVerified", false)
+                    .queryParam("isEmailVerified", true)
                     .when()
                     .get(url)
                     .then()
@@ -345,7 +345,7 @@ public class UserControllerTest extends BaseTest {
                     .body("content.size()", org.hamcrest.Matchers.equalTo(1))
                     .body(
                             "content[0].isEmailVerified",
-                            org.hamcrest.Matchers.equalTo(false)
+                            org.hamcrest.Matchers.equalTo(true)
                     );
         }
 
@@ -359,7 +359,7 @@ public class UserControllerTest extends BaseTest {
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
                     .queryParam("email", "admin@janus.local")
-                    .queryParam("isEmailVerified", true)
+                    .queryParam("isEmailVerified", false)
                     .when()
                     .get(url)
                     .then()
@@ -420,7 +420,7 @@ public class UserControllerTest extends BaseTest {
                     .queryParam("username", "admin")
                     .queryParam("fullName", "System Administrator")
                     .queryParam("isActive", true)
-                    .queryParam("isEmailVerified", false)
+                    .queryParam("isEmailVerified", true)
                     .when()
                     .get(url)
                     .then()

@@ -31,7 +31,8 @@ class AccountMailQueueTest {
     @Spy
     LinkProperties properties = ConfigMappings.of(LinkProperties.class, Map.of(
             "janus.links.reset-password-page", "https://app.janus.org/reset?lang=en",
-            "janus.links.reset-password-lifetime", "PT1H"));
+            "janus.links.reset-password-lifetime", "PT1H",
+            "janus.links.confirm-email-page", "https://app.janus.org/confirm"));
 
     @InjectMocks
     AccountMailQueue mail;
@@ -51,5 +52,19 @@ class AccountMailQueueTest {
                 .returns(new EmailMessage.Action("Choose another password",
                         "https://app.janus.org/reset?lang=en&token=a-token"), EmailMessage::action);
         assertThat(message.getValue().outro()).anySatisfy(text -> assertThat(text).contains("once", "for 1 hour"));
+    }
+
+    @Test
+    @DisplayName("asks whether the address is theirs")
+    void confirmEmail() {
+        mail.confirmEmail("ana@janus.org", "a-token");
+
+        verify(queueEmail).execute(message.capture(), eq(Duration.ofDays(1)));
+        assertThat(message.getValue())
+                .returns("ana@janus.org", EmailMessage::recipient)
+                .returns("Confirm your e-mail", EmailMessage::subject)
+                .returns(new EmailMessage.Action("Confirm e-mail", "https://app.janus.org/confirm?token=a-token"),
+                        EmailMessage::action);
+        assertThat(message.getValue().outro()).anySatisfy(text -> assertThat(text).contains("for 1 day"));
     }
 }
