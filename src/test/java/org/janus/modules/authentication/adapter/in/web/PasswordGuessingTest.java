@@ -32,7 +32,7 @@ class PasswordGuessingTest extends BaseTest {
             login(anyAddress(), email, "wrong password")
                     .statusCode(401)
                     .body("code", equalTo("invalid_credentials"))
-                    .body("detail", equalTo("Invalid credentials"));
+                    .body("detail", equalTo("Wrong e-mail or password"));
         }
     }
 

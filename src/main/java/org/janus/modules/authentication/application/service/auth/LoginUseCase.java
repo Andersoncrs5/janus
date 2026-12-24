@@ -47,7 +47,7 @@ public class LoginUseCase implements ILoginUseCase {
         UUID userId = user == null ? null : user.getId();
         if (!verifyPassword.execute(userId, dto.password())) {
             return refuse(email, userId, client,
-                    Result.unauthorized("Invalid credentials").withCode("invalid_credentials"));
+                    Result.unauthorized("Wrong e-mail or password").withCode("invalid_credentials"));
         }
         limits.succeeded(email, client);
         if (user.getIsActive() && secondFactor.isEnabled(userId)) {

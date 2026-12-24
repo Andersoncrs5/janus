@@ -133,7 +133,7 @@ class LoginUseCaseTest {
         assertThat(useCase.execute(DTO, CLIENT))
                 .returns(401, Result::getStatus)
                 .returns("invalid_credentials", Result::getCode)
-                .returns("Invalid credentials", Result::getError);
+                .returns("Wrong e-mail or password", Result::getError);
 
         verify(journal).failed(EMAIL, userId, CLIENT, "invalid_credentials");
         verify(limits, never()).succeeded(any(), any());
