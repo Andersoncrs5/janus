@@ -44,20 +44,4 @@ public class UserFilterDTO extends FilterBaseDTO {
     @QueryParam("orders")
     @Builder.Default
     private List<UserOrder> orders = List.of(UserOrder.CREATED_AT);
-
-    public Boolean getEmailVerified() {
-        return isEmailVerified;
-    }
-
-    public void setEmailVerified(Boolean emailVerified) {
-        isEmailVerified = emailVerified;
-    }
-
-    public Boolean getActive() {
-        return isActive;
-    }
-
-    public void setActive(Boolean active) {
-        isActive = active;
-    }
 }

@@ -25,8 +25,8 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
                         .filterContains("email", filter.getEmail())
                         .filterContains("username", filter.getUsername())
                         .filterContains("full_name", filter.getFullName())
-                        .filterEqual("is_email_verified", filter.getEmailVerified())
-                        .filterEqual("is_active", filter.getActive())
+                        .filterEqual("is_email_verified", filter.getIsEmailVerified())
+                        .filterEqual("is_active", filter.getIsActive())
                         .filterFrom("last_login_at", filter.getLastLoginAtFrom())
                         .filterTo("last_login_at", filter.getLastLoginAtTo()),
                 filter,

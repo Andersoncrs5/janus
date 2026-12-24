@@ -366,8 +366,8 @@ public class BaseTest {
         assertThat(result.getResource()).isEqualTo(dto.resource());
         assertThat(result.getAction()).isEqualTo(dto.action());
         assertThat(result.getRiskLevel()).isEqualTo(dto.riskLevel());
-        assertThat(result.getActive()).isEqualTo(dto.isActive());
-        assertThat(result.getSystem()).isEqualTo(dto.isSystem());
+        assertThat(result.getIsActive()).isEqualTo(dto.isActive());
+        assertThat(result.getIsSystem()).isEqualTo(dto.isSystem());
 
         return result;
     }
@@ -505,8 +505,8 @@ public class BaseTest {
         role.setName(name);
         role.setSlug(slug + UUID.randomUUID());
         role.setDescription("Description of role " + name);
-        role.setActive(true);
-        role.setSystem(false);
+        role.setIsActive(true);
+        role.setIsSystem(false);
         return role;
     }
 
@@ -522,8 +522,8 @@ public class BaseTest {
         role.setName(name);
         role.setSlug(slug + UUID.randomUUID());
         role.setDescription("Description of role " + name);
-        role.setActive(isActive);
-        role.setSystem(false);
+        role.setIsActive(isActive);
+        role.setIsSystem(false);
         return role;
     }
 

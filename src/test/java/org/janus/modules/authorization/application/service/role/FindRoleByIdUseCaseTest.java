@@ -41,7 +41,7 @@ class FindRoleByIdUseCaseTest {
         sampleRole.setName("ROLE_ADMIN");
         sampleRole.setSlug("admin");
         sampleRole.setDescription("System administrator role");
-        sampleRole.setActive(true);
+        sampleRole.setIsActive(true);
     }
 
     @Nested

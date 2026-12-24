@@ -42,7 +42,7 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
 
     @Override
     protected String getTableName() {
-        return RoleEntity.TABLE_NAME;
+        return "roles";
     }
 
     @Override
@@ -50,8 +50,8 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
         columns.set("slug", role.getSlug())
                 .set("name", role.getName())
                 .set("description", role.getDescription())
-                .set("is_active", requireNonNullElse(role.getActive(), true))
-                .set("is_system", requireNonNullElse(role.getSystem(), false));
+                .set("is_active", requireNonNullElse(role.getIsActive(), true))
+                .set("is_system", requireNonNullElse(role.getIsSystem(), false));
     }
 
     @Override
@@ -61,8 +61,8 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
         role.setName(rs.getString("name"));
         role.setSlug(rs.getString("slug"));
         role.setDescription(rs.getString("description"));
-        role.setActive(rs.getBoolean("is_active"));
-        role.setSystem(rs.getBoolean("is_system"));
+        role.setIsActive(rs.getBoolean("is_active"));
+        role.setIsSystem(rs.getBoolean("is_system"));
         return role;
     }
 }

@@ -38,7 +38,7 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
             return found.asFailure();
         }
         RoleEntity role = found.getData();
-        if (Boolean.FALSE.equals(role.getActive())) {
+        if (Boolean.FALSE.equals(role.getIsActive())) {
             return Result.badRequest("The requested role is inactive");
         }
         if ("MASTER".equalsIgnoreCase(role.getName())) {

@@ -44,7 +44,7 @@ class CreateRoleUseCaseTest {
     ArgumentCaptor<RoleEntity> role;
 
     @Test
-    @DisplayName("creates the role with the values sent")
+    @DisplayName("creates an active role that is not a system role")
     void createsRole() {
         RoleEntity stored = new RoleEntity();
         when(repository.insert(any())).thenReturn(stored);
@@ -57,6 +57,8 @@ class CreateRoleUseCaseTest {
         assertThat(role.getValue().getName()).isEqualTo("Support");
         assertThat(role.getValue().getDescription()).isEqualTo("Answers tickets");
         assertThat(role.getValue().getSlug()).isEqualTo("support");
+        assertThat(role.getValue().getIsActive()).isTrue();
+        assertThat(role.getValue().getIsSystem()).isFalse();
     }
 
     @ParameterizedTest

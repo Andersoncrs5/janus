@@ -53,7 +53,7 @@ class GenericJdbcRepositoryTest {
         RoleEntity role = new RoleEntity();
         role.setName(prefix + suffix);
         role.setSlug(prefix + suffix);
-        role.setActive(active);
+        role.setIsActive(active);
         return role;
     }
 

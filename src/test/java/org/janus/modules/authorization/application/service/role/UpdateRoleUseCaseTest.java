@@ -50,8 +50,8 @@ class UpdateRoleUseCaseTest {
         role.setName("Support");
         role.setSlug("support");
         role.setDescription("Answers tickets");
-        role.setActive(true);
-        role.setSystem(false);
+        role.setIsActive(true);
+        role.setIsSystem(false);
         return role;
     }
 
@@ -62,10 +62,11 @@ class UpdateRoleUseCaseTest {
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(role));
         when(repository.save(role)).thenReturn(role);
 
-        Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Help desk", null, null, null));
+        Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Help desk", null, false, null));
 
         assertThat(result.getStatus()).isEqualTo(200);
         assertThat(role.getName()).isEqualTo("Help desk");
+        assertThat(role.getIsActive()).isFalse();
         assertThat(role.getSlug()).isEqualTo("support");
         assertThat(role.getDescription()).isEqualTo("Answers tickets");
         InOrder order = inOrder(repository);

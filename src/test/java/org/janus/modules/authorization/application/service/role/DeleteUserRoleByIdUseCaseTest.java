@@ -34,7 +34,7 @@ class DeleteUserRoleByIdUseCaseTest {
     void setUp() {
         roleId = UUID.randomUUID();
         roleEntity = new RoleEntity();
-        roleEntity.setSystem(false);
+        roleEntity.setIsSystem(false);
     }
 
     @Nested
@@ -86,7 +86,7 @@ class DeleteUserRoleByIdUseCaseTest {
         @DisplayName("Should return failure with 403 status when attempting to delete a system role")
         void shouldReturnForbiddenWhenRoleIsSystemRole() {
             // Arrange
-            roleEntity.setSystem(true);
+            roleEntity.setIsSystem(true);
             when(repository.findById(roleId)).thenReturn(Optional.of(roleEntity));
 
             // Act

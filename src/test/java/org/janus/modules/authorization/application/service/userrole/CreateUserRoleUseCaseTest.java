@@ -62,7 +62,7 @@ class CreateUserRoleUseCaseTest {
         RoleEntity role = new RoleEntity();
         role.setId(DTO.getRoleId());
         role.setName(name);
-        role.setActive(active);
+        role.setIsActive(active);
         when(findRoleById.execute(DTO.getRoleId())).thenReturn(Result.ok(role));
     }
 

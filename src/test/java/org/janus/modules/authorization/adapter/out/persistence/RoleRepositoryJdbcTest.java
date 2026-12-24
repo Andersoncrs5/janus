@@ -70,7 +70,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
             RoleEntity role = initRole("ROLE_OPERATOR", "operator");
 
             role.setDescription("New description");
-            role.setActive(false);
+            role.setIsActive(false);
 
             RoleEntity updated = roleRepository.save(role);
 
@@ -79,7 +79,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
             Optional<RoleEntity> fetched = roleRepository.findByName("ROLE_OPERATOR");
             assertThat(fetched).isPresent();
             assertThat(fetched.get().getDescription()).isEqualTo("New description");
-            assertThat(fetched.get().getActive()).isFalse();
+            assertThat(fetched.get().getIsActive()).isFalse();
         }
 
         @Test
