@@ -21,6 +21,13 @@ public final class PostgresValues {
         return json == null ? null : typed("jsonb", json);
     }
 
+    /**
+     * @return a value that keeps the text as it is, unlike {@link #jsonb}
+     */
+    public static PGobject json(String json) {
+        return json == null ? null : typed("json", json);
+    }
+
     public static PGobject enumOf(String type, Enum<?> value) {
         return value == null ? null : typed(type, value.name());
     }

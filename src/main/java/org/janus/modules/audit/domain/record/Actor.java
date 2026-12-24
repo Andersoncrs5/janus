@@ -1,0 +1,39 @@
+package org.janus.modules.audit.domain.record;
+
+import jakarta.annotation.Nullable;
+import org.janus.shared.domain.client.Provenance;
+import org.janus.shared.domain.security.Caller;
+
+import java.util.UUID;
+
+/**
+ * Who did it.
+ *
+ * @param id           the user, {@code null} when nobody was authenticated
+ * @param credentialId what they proved it with, such as the session
+ */
+public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
+
+    public enum Type {
+        /** A person who logged in. */
+        USER,
+        /** Whoever made a request to a public endpoint, such as the login. */
+        ANONYMOUS,
+        /** The application itself, in a job or when it starts. */
+        SYSTEM
+    }
+
+    public static Actor of(Provenance provenance) {
+        Caller caller = provenance.caller();
+        if (caller != null) {
+            return new Actor(typeOf(caller), caller.userId(), caller.credentialId());
+        }
+        return new Actor(provenance.client() == null ? Type.SYSTEM : Type.ANONYMOUS, null, null);
+    }
+
+    private static Type typeOf(Caller caller) {
+        return switch (caller.type()) {
+            case SESSION -> Type.USER;
+        };
+    }
+}

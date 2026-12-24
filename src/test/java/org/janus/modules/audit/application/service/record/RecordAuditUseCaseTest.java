@@ -1,0 +1,83 @@
+package org.janus.modules.audit.application.service.record;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.janus.modules.audit.domain.record.Actor;
+import org.janus.modules.audit.domain.record.AuditRecord;
+import org.janus.modules.audit.domain.record.Outcome;
+import org.janus.modules.audit.port.out.AuditLogRepository;
+import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.client.Provenance;
+import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.json.JsonCodec;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("RecordAuditUseCase")
+class RecordAuditUseCaseTest {
+
+    private record DoorOpened(UUID doorId, int times) implements DomainEvent {
+        @Override
+        public String type() {
+            return "door.opened";
+        }
+
+        @Override
+        public String subject() {
+            return doorId.toString();
+        }
+    }
+
+    private static final DoorOpened EVENT = new DoorOpened(UUID.randomUUID(), 3);
+    private static final ClientInfo CLIENT = new ClientInfo("203.0.113.9", "Firefox");
+
+    @Mock
+    AuditLogRepository repository;
+
+    @Spy
+    JsonCodec json = new JsonCodec(new ObjectMapper());
+
+    @Spy
+    TestClock clock = new TestClock();
+
+    @InjectMocks
+    RecordAuditUseCase useCase;
+
+    @Captor
+    ArgumentCaptor<AuditRecord> stored;
+
+    @Test
+    @DisplayName("keeps what happened, when, who did it and from where")
+    void keeps() {
+        Caller caller = Caller.builder()
+                .type(Caller.Type.SESSION).userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();
+
+        useCase.execute(EVENT, new Provenance(caller, CLIENT, "0af7651916cd43dd8448eb211c80319c"));
+
+        verify(repository).insert(stored.capture());
+        assertThat(stored.getValue()).isEqualTo(AuditRecord.builder()
+                .occurredAt(clock.now())
+                .event("door.opened")
+                .outcome(Outcome.SUCCESS)
+                .actor(new Actor(Actor.Type.USER, caller.userId(), caller.credentialId()))
+                .subject(EVENT.doorId().toString())
+                .client(CLIENT)
+                .traceId("0af7651916cd43dd8448eb211c80319c")
+                .data("{\"doorId\":\"" + EVENT.doorId() + "\",\"times\":3}")
+                .build());
+    }
+}

@@ -1,0 +1,22 @@
+package org.janus.modules.audit.domain.record;
+
+import jakarta.annotation.Nullable;
+import lombok.Builder;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * Which records somebody looks for. What is {@code null} does not matter.
+ */
+@Builder
+public record AuditFilter(
+        @Nullable String event,
+        @Nullable Outcome outcome,
+        @Nullable UUID actorId,
+        @Nullable String subject,
+        @Nullable String ipAddress,
+        @Nullable OffsetDateTime from,
+        @Nullable OffsetDateTime to
+) {
+}

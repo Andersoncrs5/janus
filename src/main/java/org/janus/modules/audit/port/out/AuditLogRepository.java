@@ -1,0 +1,18 @@
+package org.janus.modules.audit.port.out;
+
+import jakarta.annotation.Nullable;
+import org.janus.modules.audit.domain.record.AuditFilter;
+import org.janus.modules.audit.domain.record.AuditRecord;
+
+import java.util.List;
+
+public interface AuditLogRepository {
+
+    void insert(AuditRecord record);
+
+    /**
+     * @param before the id of the last record that the reader already has, {@code null} to start with the newest one
+     * @return the newest records first
+     */
+    List<AuditRecord> find(AuditFilter filter, @Nullable Long before, int limit);
+}
