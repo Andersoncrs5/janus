@@ -34,9 +34,15 @@ public class FreshLoginPolicy {
     private final Clock clock;
 
     public boolean isFresh(AuthorizationRequest request, SessionEntity session) {
+        return isRecent(request, session.getAuthentication().at().toInstant()) || isFor(request, session);
+    }
+
+    /**
+     * @return whether the user logged in because of this request
+     */
+    public boolean isFor(AuthorizationRequest request, SessionEntity session) {
         Instant loggedInAt = session.getAuthentication().at().toInstant();
-        return isRecent(request, loggedInAt)
-                || markedSince(request).filter(since -> !loggedInAt.isBefore(since)).isPresent();
+        return markedSince(request).filter(since -> !loggedInAt.isBefore(since)).isPresent();
     }
 
     private boolean isRecent(AuthorizationRequest request, Instant loggedInAt) {
@@ -49,7 +55,7 @@ public class FreshLoginPolicy {
      */
     @Nullable
     public String mark(AuthorizationRequest request) {
-        if (!request.asks(Prompt.LOGIN) && request.maxAge() == null) {
+        if (!request.asks(Prompt.LOGIN) && request.maxAge() == null && request.idTokenHint() == null) {
             return null;
         }
         String since = String.valueOf(clock.millis());

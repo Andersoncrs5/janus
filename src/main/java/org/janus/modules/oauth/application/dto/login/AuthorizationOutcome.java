@@ -39,6 +39,10 @@ public sealed interface AuthorizationOutcome {
     enum Step {
         LOG_IN,
         /**
+         * Log in as the user that the application means, who is not the one of the browser.
+         */
+        SWITCH_USER,
+        /**
          * Prove again that they are who is logged in.
          */
         CONFIRM_LOGIN,

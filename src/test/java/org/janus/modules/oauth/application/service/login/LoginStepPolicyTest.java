@@ -10,9 +10,11 @@ import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
+import org.janus.modules.oauth.application.dto.token.IdTokenHint;
+import org.janus.modules.oauth.application.service.token.IdTokenHints;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.AssuranceLevel;
@@ -29,6 +31,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.ZoneOffset;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -36,6 +39,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -55,6 +59,8 @@ class LoginStepPolicyTest {
     IFindAuthenticationMethodsUseCase findMethods;
     @Mock
     IRegisterUseCase register;
+    @Mock
+    IdTokenHints hints;
 
     @InjectMocks
     LoginStepPolicy policy;
@@ -168,5 +174,42 @@ class LoginStepPolicyTest {
 
         assertThat(policy.check(needingTwoFactors(), SESSION))
                 .returns("unmet_authentication_requirements", Result::getCode);
+    }
+
+    private static AuthorizationRequest meaning(UUID user, String... prompts) {
+        return request(prompts).idTokenHint(user.toString()).build();
+    }
+
+    private void readsHints() {
+        when(hints.read(anyString())).thenAnswer(call -> Optional.of(
+                new IdTokenHint(SHOP.getClientId(), UUID.fromString(call.getArgument(0)), null)));
+    }
+
+    @Test
+    @DisplayName("takes the user that the application means")
+    void expectedUser() {
+        readsHints();
+
+        assertThat(policy.check(meaning(ANA.getId()), SESSION).getData()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("needs a login of the user that the application means, when somebody else is logged in")
+    void anotherUser() {
+        readsHints();
+        lenient().when(freshLogin.isFresh(any(), eq(SESSION.session()))).thenReturn(false);
+
+        assertNeeds(Step.SWITCH_USER, meaning(UUID.randomUUID()), SESSION);
+        assertThat(policy.check(meaning(UUID.randomUUID(), "none"), SESSION))
+                .returns("login_required", Result::getCode);
+    }
+
+    @Test
+    @DisplayName("does not ask again and again for the user that the application means")
+    void anotherUserLoggedIn() {
+        readsHints();
+        when(freshLogin.isFor(any(), eq(SESSION.session()))).thenReturn(true);
+
+        assertThat(policy.check(meaning(UUID.randomUUID()), SESSION)).returns("login_required", Result::getCode);
     }
 }

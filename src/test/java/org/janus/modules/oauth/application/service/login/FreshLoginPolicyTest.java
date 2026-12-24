@@ -84,6 +84,21 @@ class FreshLoginPolicyTest {
         assertThat(policy.isFresh(request().maxAge(maxAge).build(), loggedIn(ago))).isEqualTo(fresh);
     }
 
+    @Test
+    @DisplayName("knows whether the user logged in because of the request")
+    void isForRequest() {
+        signs();
+        AuthorizationRequest request = request().idTokenHint("token").build();
+        SessionEntity before = loggedIn(Duration.ofSeconds(1));
+        assertThat(policy.isFresh(request, before)).isTrue();
+        assertThat(policy.isFor(request, before)).isFalse();
+
+        AuthorizationRequest marked = request().idTokenHint("token").loginSince(policy.mark(request)).build();
+
+        assertThat(policy.isFor(marked, before)).isFalse();
+        assertThat(policy.isFor(marked, loggedIn(Duration.ZERO))).isTrue();
+    }
+
     static Stream<AuthorizationRequest.AuthorizationRequestBuilder> demanding() {
         return Stream.of(request("login"), request("login", "consent"), request().maxAge("0"));
     }

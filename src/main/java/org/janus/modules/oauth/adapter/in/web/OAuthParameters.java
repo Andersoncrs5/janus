@@ -31,6 +31,7 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
     private static final String BASIC = "Basic ";
     private static final String CLIENT_ID = "client_id";
     private static final String CLIENT_SECRET = "client_secret";
+    private static final String ID_TOKEN_HINT = "id_token_hint";
 
     /**
      * @param query what comes after the question mark in an address
@@ -94,6 +95,7 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .resource(get("resource"))
                 .prompts(words("prompt"))
                 .maxAge(get("max_age"))
+                .idTokenHint(get(ID_TOKEN_HINT))
                 .acrValues(words("acr_values"))
                 .loginSince(get("login_since"))
                 .repeated(repeated().orElse(null))
@@ -107,7 +109,7 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
      */
     LogoutRequest logoutRequest() {
         return LogoutRequest.builder()
-                .idTokenHint(get("id_token_hint"))
+                .idTokenHint(get(ID_TOKEN_HINT))
                 .clientId(get(CLIENT_ID))
                 .redirectUri(get("post_logout_redirect_uri"))
                 .state(get("state"))

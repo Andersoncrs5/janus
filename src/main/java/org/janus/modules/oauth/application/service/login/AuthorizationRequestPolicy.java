@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.service.token.AudiencePolicy;
+import org.janus.modules.oauth.application.service.token.IdTokenHints;
 import org.janus.modules.oauth.domain.client.ClientUris;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.error.OAuthError;
@@ -30,6 +31,7 @@ public class AuthorizationRequestPolicy {
 
     private final OAuthClientRepository clients;
     private final AudiencePolicy audiences;
+    private final IdTokenHints hints;
 
     /**
      * Finds out which application sent the user. The browser goes back to it even with bad news, so nothing goes on
@@ -86,9 +88,17 @@ public class AuthorizationRequestPolicy {
         if (request.maxAge() != null && !SECONDS.matcher(request.maxAge()).matches()) {
             return OAuthError.INVALID_REQUEST.because("The parameter max_age must be a number of seconds");
         }
+        if (request.idTokenHint() != null && !isOf(client, request.idTokenHint())) {
+            return OAuthError.INVALID_REQUEST.because(
+                    "The parameter id_token_hint is not an ID token that the application got here");
+        }
         return checkScopes(client, request)
                 .flatMap(right -> checkChallenge(client, request))
                 .flatMap(right -> audiences.audienceOf(client, request.resource()));
+    }
+
+    private boolean isOf(OAuthClientEntity client, String idToken) {
+        return hints.read(idToken).filter(hint -> hint.clientId().equals(client.getClientId())).isPresent();
     }
 
     private static Result<Boolean> checkScopes(OAuthClientEntity client, AuthorizationRequest request) {

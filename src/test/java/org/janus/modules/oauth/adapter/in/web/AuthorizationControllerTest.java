@@ -5,6 +5,7 @@ import io.restassured.response.Response;
 import jakarta.ws.rs.core.Application;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.oauth.OAuthClientSamples;
+import org.janus.modules.oauth.RelyingParty;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
@@ -264,5 +265,27 @@ class AuthorizationControllerTest extends BaseTest {
         assertThat(browser.answer().asString()).contains("<form method=\"post\" action=\"" + CALLBACK + "\">");
         assertThat(browser.typed("code")).hasSize(43);
         assertThat(browser.typed("state")).isEqualTo("a b&c=d/é");
+    }
+
+    @Test
+    @DisplayName("may say with an ID token which user they mean")
+    void expectedUser() {
+        TokenResponse ana = createUserHTTP();
+        RelyingParty shop = new RelyingParty(register(OAuthClientSamples.webApp().isTrusted(true)
+                .redirectUris(Set.of(CALLBACK, "https://app.example.com/callback")))).logIn(ana);
+        String again = shop.loginPage("openid", Map.of("redirect_uri", CALLBACK,
+                "id_token_hint", shop.tokens("openid").getString("id_token")));
+        Browser browser = shop.getBrowser();
+        assertThat(answer(browser.open(again).goesTo())).containsKey("code");
+        TokenResponse bia = createUserHTTP();
+        shop.logIn(bia);
+
+        browser.open(again).follow();
+        assertThat(browser.title()).isEqualTo("Log in");
+        browser.submit(Map.of("email", bia.user().getEmail(), "password", PASSWORD));
+        assertThat(answer(browser.open(browser.next()).goesTo())).containsEntry("error", "login_required");
+
+        browser.open(again).follow().submit(Map.of("email", ana.user().getEmail(), "password", PASSWORD));
+        assertThat(answer(browser.open(browser.next()).goesTo())).containsKey("code");
     }
 }

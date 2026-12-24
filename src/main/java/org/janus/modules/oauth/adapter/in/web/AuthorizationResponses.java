@@ -35,10 +35,12 @@ public class AuthorizationResponses {
 
     private static final Map<Step, String> STEPS = Map.of(
             Step.LOG_IN, "/login?continue=",
+            Step.SWITCH_USER, "/login?switch=true&continue=",
             Step.CONFIRM_LOGIN, "/login/confirm?continue=",
             Step.USE_TWO_FACTORS, "/login/confirm?factors=2&continue=",
             Step.CHOOSE_ACCOUNT, "/login/account?continue=",
             Step.REGISTER, "/register?continue=");
+    private static final Set<Step> LOGINS = Set.of(Step.LOG_IN, Step.SWITCH_USER);
     /**
      * What the user has already done when the browser comes back.
      */
@@ -89,7 +91,7 @@ public class AuthorizationResponses {
         String next = request.with("prompt", prompts.isEmpty() ? null : prompts).with("login_since", mark).toQuery();
         String hint = request.get("login_hint");
         return STEPS.get(step) + pathOf(next)
-                + (step == Step.LOG_IN && hint != null ? "&login_hint=" + encode(hint) : "");
+                + (LOGINS.contains(step) && hint != null ? "&login_hint=" + encode(hint) : "");
     }
 
     private Response ask(AuthorizationOutcome.ConsentNeeded needed, String query) {

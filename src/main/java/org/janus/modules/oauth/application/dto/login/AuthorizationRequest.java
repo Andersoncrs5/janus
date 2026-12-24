@@ -35,6 +35,7 @@ public record AuthorizationRequest(
         @Nullable String resource,
         Set<String> prompts,
         @Nullable String maxAge,
+        @Nullable String idTokenHint,
         Set<String> acrValues,
         @Nullable String loginSince,
         @Nullable String repeated,

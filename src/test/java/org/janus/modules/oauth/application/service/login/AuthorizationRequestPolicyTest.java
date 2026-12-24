@@ -3,7 +3,9 @@ package org.janus.modules.oauth.application.service.login;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
+import org.janus.modules.oauth.application.dto.token.IdTokenHint;
 import org.janus.modules.oauth.application.service.token.AudiencePolicy;
+import org.janus.modules.oauth.application.service.token.IdTokenHints;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.result.Result;
@@ -24,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +46,8 @@ class AuthorizationRequestPolicyTest {
 
     @Mock
     OAuthClientRepository clients;
+    @Mock
+    IdTokenHints hints;
     @Spy
     AudiencePolicy audiences = new AudiencePolicy(ConfigMappings.of(
             TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.example.org")));
@@ -58,7 +63,9 @@ class AuthorizationRequestPolicyTest {
     @DisplayName("knows the application that sent the user, and takes what it may ask for")
     void right() {
         when(clients.findByClientId(SHOP.getClientId())).thenReturn(Optional.of(SHOP));
-        AuthorizationRequest request = request().resource("https://api.example.org").build();
+        when(hints.read("token")).thenReturn(Optional.of(new IdTokenHint(SHOP.getClientId(), UUID.randomUUID(), null)));
+        AuthorizationRequest request =
+                request().resource("https://api.example.org").idTokenHint("token").build();
 
         assertThat(policy.clientOf(request).getData()).isSameAs(SHOP);
         assertThat(policy.check(SHOP, request).isSuccess()).isTrue();
@@ -111,6 +118,9 @@ class AuthorizationRequestPolicyTest {
                 argumentSet("the answer would go in a way that nobody knows", request().responseMode("smoke"),
                         "invalid_request"),
                 argumentSet("the age of the login is not a number", request().maxAge("-1"), "invalid_request"),
+                argumentSet("the ID token is of another application", request().idTokenHint("of another"),
+                        "invalid_request"),
+                argumentSet("the ID token is not of Janus", request().idTokenHint("foreign"), "invalid_request"),
                 argumentSet("the tokens would be for another API", request().resource("https://api.example.com"),
                         "invalid_target"));
     }
@@ -119,6 +129,9 @@ class AuthorizationRequestPolicyTest {
     @MethodSource("wrong")
     @DisplayName("tells the application what is wrong when")
     void wrong(AuthorizationRequest.AuthorizationRequestBuilder request, String error) {
+        lenient().when(hints.read("of another"))
+                .thenReturn(Optional.of(new IdTokenHint("another", UUID.randomUUID(), null)));
+
         assertThat(policy.check(SHOP, request.build()).getCode()).isEqualTo(error);
     }
 
