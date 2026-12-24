@@ -60,7 +60,11 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
     }
 
     private static Select select(AuditFilter filter) {
-        return withEvent(new Select(AuditRows.TABLE), filter.event())
+        Select select = withEvent(new Select(AuditRows.TABLE), filter.event());
+        if (filter.involving() != null) {
+            select.and("(actor_id = ? OR subject = ?)", filter.involving(), filter.involving().toString());
+        }
+        return select
                 .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("subject", filter.subject())

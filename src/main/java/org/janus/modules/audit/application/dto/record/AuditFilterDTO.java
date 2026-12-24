@@ -38,6 +38,14 @@ public class AuditFilterDTO {
     private OffsetDateTime to;
 
     public AuditFilter toFilter() {
-        return new AuditFilter(event, outcome, actorId, subject, ipAddress, from, to);
+        return AuditFilter.builder()
+                .event(event)
+                .outcome(outcome)
+                .actorId(actorId)
+                .subject(subject)
+                .ipAddress(ipAddress)
+                .from(from)
+                .to(to)
+                .build();
     }
 }

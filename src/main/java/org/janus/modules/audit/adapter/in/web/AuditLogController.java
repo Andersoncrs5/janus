@@ -17,7 +17,10 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
 import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditPageDTO;
+import org.janus.modules.audit.application.dto.record.AuditRecordDTO;
+import org.janus.modules.audit.application.dto.record.OwnActivityDTO;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
+import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditPage;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
@@ -25,11 +28,13 @@ import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
 import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.security.access.RequiresSession;
 
 import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 @Path("/v1/audit-log")
@@ -51,7 +56,25 @@ public class AuditLogController {
             @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
     ) {
         AuditPage page = findRecords.execute(filter.toFilter(), before, size);
-        return Response.ok(AuditPageDTO.of(page)).build();
+        return Response.ok(AuditPageDTO.of(page, AuditRecordDTO::of)).build();
+    }
+
+    /**
+     * What the user did, and what happened to the user.
+     */
+    @GET
+    @Path("/me")
+    @RunOnVirtualThread
+    @RequiresSession
+    public Response findMine(
+            @QueryParam("event") String event,
+            @QueryParam("before") Long before,
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
+    ) {
+        UUID me = currentUser.id();
+        AuditPage page = findRecords.execute(
+                AuditFilter.builder().involving(me).event(event).build(), before, size);
+        return Response.ok(AuditPageDTO.of(page, record -> OwnActivityDTO.of(record, me))).build();
     }
 
     /**

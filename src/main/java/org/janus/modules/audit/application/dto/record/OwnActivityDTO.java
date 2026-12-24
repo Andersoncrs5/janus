@@ -1,0 +1,57 @@
+package org.janus.modules.audit.application.dto.record;
+
+import com.fasterxml.jackson.annotation.JsonRawValue;
+import org.janus.modules.audit.domain.record.Actor;
+import org.janus.modules.audit.domain.record.AuditRecord;
+import org.janus.modules.audit.domain.record.Outcome;
+import org.janus.shared.domain.client.ClientInfo;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+/**
+ * A record as the user that it involves may see it. It does not say which operator did it, nor from where.
+ */
+public record OwnActivityDTO(
+        long id,
+        OffsetDateTime occurredAt,
+        String event,
+        Outcome outcome,
+        By by,
+        String ipAddress,
+        String userAgent,
+        @JsonRawValue String data
+) {
+
+    public enum By {
+        YOU,
+        /** Somebody who administers the users. */
+        OPERATOR,
+        /** The application itself. */
+        SYSTEM,
+        /** Nobody had logged in, as in a login. */
+        UNKNOWN
+    }
+
+    public static OwnActivityDTO of(AuditRecord record, UUID userId) {
+        By by = by(record.actor(), userId);
+        ClientInfo client = by == By.OPERATOR ? null : record.client();
+        return new OwnActivityDTO(
+                record.id(),
+                record.occurredAt(),
+                record.event(),
+                record.outcome(),
+                by,
+                client == null ? null : client.ipAddress(),
+                client == null ? null : client.userAgent(),
+                record.data());
+    }
+
+    private static By by(Actor actor, UUID userId) {
+        return switch (actor.type()) {
+            case USER -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
+            case SYSTEM -> By.SYSTEM;
+            case ANONYMOUS -> By.UNKNOWN;
+        };
+    }
+}

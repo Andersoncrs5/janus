@@ -9,7 +9,8 @@ import java.util.UUID;
 /**
  * Which records somebody looks for. What is {@code null} does not matter.
  *
- * @param event the whole name, or how it starts and then a {@code *}, such as {@code user.*}
+ * @param event     the whole name, or how it starts and then a {@code *}, such as {@code user.*}
+ * @param involving a user who did it, or whom it is about
  */
 @Builder(toBuilder = true)
 public record AuditFilter(
@@ -17,6 +18,7 @@ public record AuditFilter(
         @Nullable Outcome outcome,
         @Nullable UUID actorId,
         @Nullable String subject,
+        @Nullable UUID involving,
         @Nullable String ipAddress,
         @Nullable OffsetDateTime from,
         @Nullable OffsetDateTime to

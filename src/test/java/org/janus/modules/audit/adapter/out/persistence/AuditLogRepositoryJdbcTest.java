@@ -92,4 +92,20 @@ class AuditLogRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findInOrder(filter, found.getFirst().place().position(), 1))
                 .isEqualTo(found.subList(1, 2));
     }
+
+    @Test
+    @DisplayName("finds what a user did together with what happened to that user")
+    void involving() {
+        UUID user = UUID.randomUUID();
+        Actor actor = new Actor(Actor.Type.USER, user, null);
+        List.of(
+                AuditSamples.record().event("by the user").actor(actor),
+                AuditSamples.record().event("about the user").subject(user.toString()),
+                AuditSamples.record().event("both").subject(user.toString()).actor(actor),
+                AuditSamples.record().event("neither").subject(UUID.randomUUID().toString())
+        ).forEach(record -> repository.insert(AuditSamples.signatures().sign(record.build())));
+
+        assertThat(repository.find(AuditFilter.builder().involving(user).build(), null, 10))
+                .extracting(AuditRecord::event).containsExactly("both", "about the user", "by the user");
+    }
 }
