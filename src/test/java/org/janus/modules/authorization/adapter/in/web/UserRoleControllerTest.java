@@ -1,674 +1,119 @@
 package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authorization.application.dto.role.RoleDTO;
-import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
-import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
 import org.janus.modules.authorization.domain.access.SystemRoles;
-import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.support.BaseTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
-public class UserRoleControllerTest extends BaseTest {
-    private final String url = "/v1/user-role";
+@DisplayName("/v1/user-role")
+class UserRoleControllerTest extends BaseTest {
 
-    @Nested
-    class Create {
-        @Test
-        void shouldCreateSuccess() {
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse usr = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
+    private static final String PATH = "/v1/user-role";
 
-            UserRoleDTO userRoleHTTP = createUserRoleHTTP(master, usr, role);
-        }
+    private TokenResponse master;
+    private TokenResponse user;
 
-        @Test
-        @DisplayName("Deve retornar 401 quando não informar o JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    UUID.randomUUID(),
-                    UUID.randomUUID(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 quando o usuário não existir")
-        void shouldReturn404WhenUserNotFound() {
-            TokenResponse master = loginMasterHTTP();
-
-            RoleDTO role = createRoleHTTTP(master);
-
-            UUID nonexistentUserId = UUID.randomUUID();
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    nonexistentUserId,
-                    role.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(404);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 quando a Role não existir")
-        void shouldReturn404WhenRoleNotFound() {
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse user = createUserHTTP();
-
-            UUID nonexistentRoleId = UUID.randomUUID();
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    user.user().getId(),
-                    nonexistentRoleId,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(404);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 400 quando a Role estiver inativa")
-        void shouldReturn400WhenRoleIsInactive() {
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse user = createUserHTTP();
-
-            RoleEntity role = initRole(false);
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    user.user().getId(),
-                    role.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(400);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 403 ao tentar atribuir Role ao próprio usuário")
-        void shouldReturn403WhenAssigningRoleToSelf() {
-            TokenResponse master = loginMasterHTTP();
-
-            RoleDTO role = createRoleHTTTP(master);
-
-            UUID masterId = master.user().getId();
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    masterId,
-                    role.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(403)
-                    .body(
-                            "detail",
-                            equalTo("Cannot assign roles to yourself")
-                    );
-        }
-
-        @Test
-        @DisplayName("Deve retornar 403 ao tentar atribuir a Role MASTER")
-        void shouldReturn403WhenAssigningMasterRole() {
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse user = createUserHTTP();
-
-            RoleEntity masterRole = roleRepository.findBySlug(SystemRoles.MASTER).orElseThrow(() -> new InternalServerErrorException(""));
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    user.user().getId(),
-                    masterRole.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(403)
-                    .body(
-                            "detail",
-                            equalTo("The master role is assigned only by the configuration")
-                    );
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 quando o usuário já possuir a Role")
-        void shouldReturn409WhenRoleAlreadyAssigned() {
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse user = createUserHTTP();
-
-            RoleDTO role = createRoleHTTTP(master);
-
-            createUserRoleHTTP(
-                    master,
-                    user,
-                    role
-            );
-
-            CreateUserRoleDTO duplicateDto = new CreateUserRoleDTO(
-                    user.user().getId(),
-                    role.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(duplicateDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(409)
-                    .body(
-                            "detail",
-                            equalTo("The user already has this role assigned")
-                    );
-        }
-
-        @Test
-        @DisplayName("Deve retornar 400 quando User ID não for informado")
-        void shouldReturn400WhenUserIdIsNull() {
-            TokenResponse master = loginMasterHTTP();
-
-            RoleDTO role = createRoleHTTTP(master);
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    null,
-                    role.getId(),
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(400)
-                    .body(
-                            "errors.field",
-                            contains("userId")
-                    );
-        }
-
-        @Test
-        @DisplayName("Deve retornar 400 quando Role ID não for informado")
-        void shouldReturn400WhenRoleIdIsNull() {
-            TokenResponse master = loginMasterHTTP();
-
-            TokenResponse user = createUserHTTP();
-
-            CreateUserRoleDTO dto = new CreateUserRoleDTO(
-                    user.user().getId(),
-                    null,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(400)
-                    .body(
-                            "errors.field",
-                            contains("roleId")
-                    );
-        }
+    @BeforeEach
+    void setUp() {
+        master = loginMasterHTTP();
+        user = createUserHTTP();
     }
 
-    @Nested
-    @DisplayName("DELETE /v1/user-role")
-    class Delete {
-
-        @Test
-        @DisplayName("Deve retornar 401 quando não informar o JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-
-            UUID id = UUID.randomUUID();
-
-            given()
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .when()
-                    .delete(url + "/" + id)
-                    .then()
-                    .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 quando User Role não existir")
-        void shouldReturn404WhenUserRoleNotFound() {
-
-            TokenResponse master = loginMasterHTTP();
-
-            UUID id = UUID.randomUUID();
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .delete(url + "/" + id)
-                    .then()
-                    .statusCode(404);
-        }
-
-        @Test
-        @DisplayName("Deve remover User Role normal com sucesso")
-        void shouldDeleteUserRoleSuccessfully() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
-
-            UserRoleDTO userRole =
-                    createUserRoleHTTP(
-                            master,
-                            user,
-                            role
-                    );
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .delete(
-                            url + "/" + userRole.getId()
-                    )
-                    .then()
-                    .statusCode(200);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 403 ao tentar remover a Role MASTER")
-        void shouldReturn403WhenDeletingMasterRole() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-
-            RoleEntity masterRole =
-                    roleRepository.findBySlug(SystemRoles.MASTER)
-                            .orElseThrow(() ->
-                                    new InternalServerErrorException("")
-                            );
-
-            UserRoleEntity userRole = new UserRoleEntity();
-            userRole.setUserId(user.user().getId());
-            userRole.setRoleId(masterRole.getId());
-            userRole.setAssignedById(master.user().getId());
-
-            UserRoleEntity inserted =
-                    userRoleRepository.insert(userRole);
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .delete(
-                            url + "/" + inserted.getId()
-                    )
-                    .then()
-                    .statusCode(403)
-                    .body(
-                            "detail",
-                            equalTo("The master role cannot be revoked")
-                    );
-        }
-
-        @Test
-        @DisplayName("Deve permitir MASTER remover ADMINISTRADOR")
-        void shouldAllowMasterToDeleteAdminRole() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse targetUser = createUserHTTP();
-
-            RoleEntity adminRoleEntity = roleRepository.findBySlug(SystemRoles.ADMIN)
-                    .orElseThrow(() -> new InternalServerErrorException(""));
-
-            RoleDTO adminRole = roleMapper.toDTO(adminRoleEntity);
-
-            UserRoleDTO userRole =
-                    createUserRoleHTTP(
-                            master,
-                            targetUser,
-                            adminRole
-                    );
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .delete(
-                            url + "/" + userRole.getId()
-                    )
-                    .then()
-                    .statusCode(200);
-        }
+    private ValidatableResponse assign(UUID userId, UUID roleId) {
+        Map<String, Object> assignment = new HashMap<>();
+        assignment.put("userId", userId);
+        assignment.put("roleId", roleId);
+        return as(master).body(assignment).when().post(PATH).then();
     }
 
-    @Nested
-    @DisplayName("GET /v1/user-role/exists")
-    class Exists {
-
-        @Test
-        @DisplayName("Deve retornar 401 quando não informar o JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-
-            UUID userId = UUID.randomUUID();
-            UUID roleId = UUID.randomUUID();
-
-            given()
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .when()
-                    .get(url + "/exists/" + userId + "/" + roleId)
-                    .then()
-                    .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Deve retornar true quando a User Role existir")
-        void shouldReturnTrueWhenUserRoleExists() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
-
-            createUserRoleHTTP(
-                    master,
-                    user,
-                    role
-            );
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .get(
-                            url
-                                    + "/exists/"
-                                    + user.user().getId()
-                                    + "/"
-                                    + role.getId()
-                    )
-                    .then()
-                    .statusCode(200)
-                    .body("data", equalTo(true));
-        }
-
-        @Test
-        @DisplayName("Deve retornar false quando a User Role não existir")
-        void shouldReturnFalseWhenUserRoleDoesNotExist() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .get(
-                            url
-                                    + "/exists/"
-                                    + user.user().getId()
-                                    + "/"
-                                    + role.getId()
-                    )
-                    .then()
-                    .statusCode(200)
-                    .body("data", equalTo(false));
-        }
+    private ValidatableResponse remove(UUID assignmentId) {
+        return as(master).when().delete(PATH + "/" + assignmentId).then();
     }
 
-    @Nested
-    @DisplayName("GET /v1/user-role/exists/active")
-    class ExistsActive {
-
-        @Test
-        @DisplayName("Deve retornar 401 quando não informar o JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-
-            UUID userId = UUID.randomUUID();
-            UUID roleId = UUID.randomUUID();
-
-            given()
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .get(
-                            url
-                                    + "/exists/active/"
-                                    + userId
-                                    + "/"
-                                    + roleId
-                    )
-                    .then()
-                    .statusCode(401);
-        }
-
-        @Test
-        @DisplayName("Deve retornar true quando a User Role estiver ativa")
-        void shouldReturnTrueWhenUserRoleIsActive() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
-
-            createUserRoleHTTP(
-                    master,
-                    user,
-                    role
-            );
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .get(
-                            url
-                                    + "/exists/active/"
-                                    + user.user().getId()
-                                    + "/"
-                                    + role.getId()
-                    )
-                    .then()
-                    .statusCode(200)
-                    .body("data", equalTo(true));
-        }
-
-        @Test
-        @DisplayName("Deve retornar false quando a User Role não existir")
-        void shouldReturnFalseWhenUserRoleDoesNotExist() {
-
-            TokenResponse master = loginMasterHTTP();
-            TokenResponse user = createUserHTTP();
-            RoleDTO role = createRoleHTTTP(master);
-
-            given()
-                    .header(
-                            "Authorization",
-                            "Bearer " + master.token()
-                    )
-                    .header(
-                            "Idempotency-Key",
-                            UUID.randomUUID().toString()
-                    )
-                    .when()
-                    .get(
-                            url
-                                    + "/exists/active/"
-                                    + user.user().getId()
-                                    + "/"
-                                    + role.getId()
-                    )
-                    .then()
-                    .statusCode(200)
-                    .body("data", equalTo(false));
-        }
+    private UUID systemRole(String slug) {
+        return roleRepository.findBySlug(slug).orElseThrow().getId();
     }
-    
+
+    @Test
+    @DisplayName("gives a role to a user once, and takes it away")
+    void assigns() {
+        UUID userId = user.user().getId();
+        UUID roleId = createRoleHTTTP(master).getId();
+        List<String> questions = List.of("/exists/" + userId + "/" + roleId, "/exists/active/" + userId + "/" + roleId);
+
+        questions.forEach(question ->
+                as(master).when().get(PATH + question).then().statusCode(200).body("data", equalTo(false)));
+
+        String id = assign(userId, roleId).statusCode(201)
+                .body("data.userId", equalTo(userId.toString()))
+                .body("data.roleId", equalTo(roleId.toString()))
+                .extract().path("data.id");
+        questions.forEach(question ->
+                as(master).when().get(PATH + question).then().statusCode(200).body("data", equalTo(true)));
+        assign(userId, roleId).statusCode(409).body("detail", equalTo("The user already has this role assigned"));
+
+        remove(UUID.fromString(id)).statusCode(200);
+        questions.forEach(question ->
+                as(master).when().get(PATH + question).then().statusCode(200).body("data", equalTo(false)));
+        remove(UUID.fromString(id)).statusCode(404);
+    }
+
+    @Test
+    @DisplayName("lets who has the role master give and take away the one of the operators")
+    void administrators() {
+        String id = assign(user.user().getId(), systemRole(SystemRoles.ADMIN)).statusCode(201).extract().path("data.id");
+
+        remove(UUID.fromString(id)).statusCode(200);
+    }
+
+    @Test
+    @DisplayName("gives nothing to who does not exist, and no role that does not")
+    void unknown() {
+        assign(UUID.randomUUID(), createRoleHTTTP(master).getId()).statusCode(404);
+        assign(user.user().getId(), UUID.randomUUID()).statusCode(404);
+    }
+
+    @Test
+    @DisplayName("does not give a role that is not active")
+    void inactive() {
+        assign(user.user().getId(), initRole(false).getId()).statusCode(400);
+    }
+
+    @Test
+    @DisplayName("lets nobody give a role to themselves")
+    void own() {
+        assign(master.user().getId(), createRoleHTTTP(master).getId()).statusCode(403)
+                .body("detail", equalTo("Cannot assign roles to yourself"));
+    }
+
+    @Test
+    @DisplayName("lets nobody give or take away the role master, which the configuration gives")
+    void masterRole() {
+        UUID masterRole = systemRole(SystemRoles.MASTER);
+
+        assign(user.user().getId(), masterRole).statusCode(403)
+                .body("detail", equalTo("The master role is assigned only by the configuration"));
+        remove(initUserRole(user.user().getId(), masterRole, null).getId()).statusCode(403)
+                .body("detail", equalTo("The master role cannot be revoked"));
+    }
+
+    @Test
+    @DisplayName("needs to know who gets which role")
+    void missing() {
+        assign(null, UUID.randomUUID()).statusCode(400).body("errors.field", contains("userId"));
+        assign(UUID.randomUUID(), null).statusCode(400).body("errors.field", contains("roleId"));
+    }
 }

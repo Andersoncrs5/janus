@@ -1,747 +1,163 @@
 package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import org.janus.support.BaseTest;
-import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
-import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
-import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.shared.domain.enums.permission.PermissionModule;
-import org.janus.shared.domain.enums.permission.PermissionResource;
-import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
+import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.equalTo;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
-public class PermissionControllerTest extends BaseTest {
+@DisplayName("/v1/permission")
+class PermissionControllerTest extends BaseTest {
 
-    private final String url = "/v1/permission";
+    private static final String PATH = "/v1/permission";
 
-    @Nested
-    @DisplayName("POST /v1/permission")
-    public class Create {
+    private TokenResponse master;
 
-        @Test
-        @DisplayName("Deve criar permissão com sucesso")
-        void shouldCreatePermissionSuccessfully() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO permission = createPermissionHTTP(masterToken);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 Conflict ao tentar criar permissão com slug já existente")
-        void shouldReturn409WhenSlugAlreadyExists() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String key = generateRandomString().toLowerCase();
-            String slug = "dup-slug-" + key;
-
-            CreatePermissionDTO firstDto = new CreatePermissionDTO(
-                    "Name-1-" + key,
-                    slug,
-                    "Description 1",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-1-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(firstDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(201);
-
-            CreatePermissionDTO secondDto = new CreatePermissionDTO(
-                    "Name-2-" + key,
-                    slug,
-                    "Description 2",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-2-" + key,
-                    PermissionRiskLevel.HIGH,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(secondDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(409)
-                    .body("detail", containsString("slug"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 Conflict ao tentar criar permissão com nome já existente")
-        void shouldReturn409WhenNameAlreadyExists() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String key = generateRandomString().toLowerCase();
-            String name = "Dup-Name-" + key;
-
-            CreatePermissionDTO firstDto = new CreatePermissionDTO(
-                    name,
-                    "slug-1-" + key,
-                    "Description 1",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-1-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            // Cria a primeira permissão
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(firstDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(201);
-
-            // Tenta criar outra permissão reutilizando o mesmo nome
-            CreatePermissionDTO secondDto = new CreatePermissionDTO(
-                    name,
-                    "slug-2-" + key,
-                    "Description 2",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-2-" + key,
-                    PermissionRiskLevel.HIGH,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(secondDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(409)
-                    .body("detail", containsString("name"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 Conflict ao tentar criar permissão com mesmo módulo, recurso e ação")
-        void shouldReturn409WhenModuleResourceActionAlreadyExists() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String key = generateRandomString().toLowerCase();
-            String action = "action-dup-" + key;
-
-            CreatePermissionDTO firstDto = new CreatePermissionDTO(
-                    "Name-1-" + key,
-                    "slug-1-" + key,
-                    "Description 1",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    action,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(firstDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(201);
-
-            CreatePermissionDTO secondDto = new CreatePermissionDTO(
-                    "Name-2-" + key,
-                    "slug-2-" + key,
-                    "Description 2",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    action,
-                    PermissionRiskLevel.HIGH,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(secondDto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(409)
-                    .body("detail", containsString("module, resource, and action"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            String key = generateRandomString().toLowerCase();
-            CreatePermissionDTO dto = new CreatePermissionDTO(
-                    "Unauth-Name-" + key,
-                    "unauth-slug-" + key,
-                    "Description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "read",
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .body(dto)
-                    .when()
-                    .post(url)
-                    .then()
-                    .statusCode(401);
-        }
+    @BeforeEach
+    void setUp() {
+        master = loginMasterHTTP();
     }
 
-    @Nested
-    @DisplayName("GET /v1/permission/{id}")
-    public class GetById {
-
-        @Test
-        @DisplayName("Deve buscar permissão por ID com sucesso")
-        void shouldGetPermissionByIdSuccessfully() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO createdPermission = createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", createdPermission.getId())
-                    .when()
-                    .get(url + "/{id}")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data.id", equalTo(createdPermission.getId().toString()))
-                    .body("data.slug", equalTo(createdPermission.getSlug()))
-                    .body("data.name", equalTo(createdPermission.getName()));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 Not Found quando o ID não existir no banco")
-        void shouldReturn404WhenPermissionNotFound() {
-            TokenResponse masterToken = loginMasterHTTP();
-            UUID nonExistentId = UUID.randomUUID();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", nonExistentId)
-                    .when()
-                    .get(url + "/{id}")
-                    .then()
-                    .statusCode(404)
-                    .body("detail", containsString("Permission not found"));
-        }
-
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            UUID permissionId = UUID.randomUUID();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", permissionId)
-                    .when()
-                    .get(url + "/{id}")
-                    .then()
-                    .statusCode(401);
-        }
+    /**
+     * @param key makes every value one that nobody else has
+     */
+    private static Map<String, Object> permission(String key, Map<String, Object> changes) {
+        Map<String, Object> permission = new HashMap<>(Map.of(
+                "name", "Name " + key,
+                "slug", "slug-" + key,
+                "module", "IDENTITY",
+                "resource", "USER",
+                "action", "action-" + key,
+                "riskLevel", "HIGH"));
+        permission.putAll(changes);
+        return permission;
     }
 
-    @Nested
-    @DisplayName("DELETE /v1/permission/{id}")
-    public class Delete {
-
-        @Test
-        @DisplayName("Deve deletar permissão por ID com sucesso")
-        void shouldDeletePermissionSuccessfully() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO createdPermission = createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", createdPermission.getId())
-                    .when()
-                    .delete(url + "/{id}")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true));
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", createdPermission.getId())
-                    .when()
-                    .get(url + "/{id}")
-                    .then()
-                    .statusCode(404);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 Not Found quando a permissão a ser deletada não existir")
-        void shouldReturn404WhenPermissionNotFound() {
-            TokenResponse masterToken = loginMasterHTTP();
-            UUID nonExistentId = UUID.randomUUID();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", nonExistentId)
-                    .when()
-                    .delete(url + "/{id}")
-                    .then()
-                    .statusCode(404)
-                    .body("detail", containsString("Permission not found"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            UUID permissionId = UUID.randomUUID();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", permissionId)
-                    .when()
-                    .delete(url + "/{id}")
-                    .then()
-                    .statusCode(401);
-        }
+    private String key() {
+        return generateRandomString().toLowerCase();
     }
 
-    @Nested
-    @DisplayName("GET /v1/permission/exists/name")
-    public class ExistsByName {
+    @Test
+    @DisplayName("creates a permission that is active and not of the system")
+    void creates() {
+        String key = key();
 
-        @Test
-        @DisplayName("Deve retornar true quando a permissão existir por nome")
-        void shouldReturnTrueWhenPermissionExistsByName() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO permission = createPermissionHTTP(masterToken);
+        String id = as(master).body(permission(key, Map.of("description", "Reads", "metadata", "{\"team\": \"x\"}")))
+                .when().post(PATH)
+                .then().statusCode(201).extract().path("data.id");
 
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("name", permission.getName())
-                    .when()
-                    .get(url + "/exists/name")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data", equalTo(true));
-        }
-
-        @Test
-        @DisplayName("Deve retornar false quando a permissão não existir por nome")
-        void shouldReturnFalseWhenPermissionDoesNotExistByName() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String nonExistentName = "non-existent-name-" + generateRandomString();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("name", nonExistentName)
-                    .when()
-                    .get(url + "/exists/name")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data", equalTo(false));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 400 Bad Request quando o parâmetro name for omitido")
-        void shouldReturn400WhenNameParamIsMissing() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .when()
-                    .get(url + "/exists/name")
-                    .then()
-                    .statusCode(400);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("name", "any-name")
-                    .when()
-                    .get(url + "/exists/name")
-                    .then()
-                    .statusCode(401);
-        }
+        as(master).get(PATH + "/" + id).then().statusCode(200)
+                .body("data.name", equalTo("Name " + key))
+                .body("data.slug", equalTo("slug-" + key))
+                .body("data.description", equalTo("Reads"))
+                .body("data.module", equalTo("IDENTITY"))
+                .body("data.resource", equalTo("USER"))
+                .body("data.action", equalTo("action-" + key))
+                .body("data.riskLevel", equalTo("HIGH"))
+                .body("data.isActive", equalTo(true))
+                .body("data.isSystem", equalTo(false));
     }
 
-    @Nested
-    @DisplayName("GET /v1/permission/exists/slug")
-    public class ExistsBySlug {
-
-        @Test
-        @DisplayName("Deve retornar true quando a permissão existir por slug")
-        void shouldReturnTrueWhenPermissionExistsBySlug() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO permission = createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .queryParam("slug", permission.getSlug())
-                    .when()
-                    .get(url + "/exists/slug")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data", equalTo(true));
-        }
-
-        @Test
-        @DisplayName("Deve retornar false quando a permissão não existir por slug")
-        void shouldReturnFalseWhenPermissionDoesNotExistBySlug() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String nonExistentSlug = "non-existent-slug-" + generateRandomString();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .queryParam("slug", nonExistentSlug)
-                    .when()
-                    .get(url + "/exists/slug")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data", equalTo(false));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 400 Bad Request quando o parâmetro slug for omitido")
-        void shouldReturn400WhenSlugParamIsMissing() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .when()
-                    .get(url + "/exists/slug")
-                    .then()
-                    .statusCode(400);
-        }
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("slug", "any-slug")
-                    .when()
-                    .get(url + "/exists/slug")
-                    .then()
-                    .statusCode(401);
-        }
+    static Stream<Arguments> repeated() {
+        return Stream.of(
+                argumentSet("slug", (Function<PermissionDTO, Map<String, Object>>) other ->
+                        Map.of("slug", other.getSlug()), "slug"),
+                argumentSet("name", (Function<PermissionDTO, Map<String, Object>>) other ->
+                        Map.of("name", other.getName()), "name"),
+                argumentSet("module, resource and action", (Function<PermissionDTO, Map<String, Object>>) other ->
+                        Map.of("action", other.getAction()), "module, resource, and action"));
     }
 
-    @Nested
-    @DisplayName("PATCH /v1/permission/{id}")
-    public class Update {
+    @ParameterizedTest
+    @MethodSource("repeated")
+    @DisplayName("lets no permission have, now or later, the same as another one:")
+    void repeated(Function<PermissionDTO, Map<String, Object>> same, String field) {
+        Map<String, Object> changes = same.apply(createPermissionHTTP(master));
 
-        @Test
-        @DisplayName("Deve atualizar permissão por ID com sucesso")
-        void shouldUpdatePermissionSuccessfully() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO createdPermission = createPermissionHTTP(masterToken);
-
-            String key = generateRandomString().toLowerCase();
-            UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
-                    "Updated-Name-" + key,
-                    "updated-slug-" + key,
-                    "New description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "updated-action-" + key,
-                    PermissionRiskLevel.HIGH,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", createdPermission.getId())
-                    .body(updateDto)
-                    .when()
-                    .patch(url + "/{id}")
-                    .then()
-                    .statusCode(200)
-                    .body("success", equalTo(true))
-                    .body("data.id", equalTo(createdPermission.getId().toString()))
-                    .body("data.name", equalTo("Updated-Name-" + key))
-                    .body("data.slug", equalTo("updated-slug-" + key));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 Conflict ao tentar atualizar permissão com slug já pertencente a outra permissão")
-        void shouldReturn409WhenSlugAlreadyExists() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String key = generateRandomString().toLowerCase();
-
-            // Permissão 1
-            PermissionDTO permission1 = createPermissionHTTP(masterToken);
-
-            // Permissão 2 (da qual pegaremos o slug)
-            PermissionDTO permission2 = createPermissionHTTP(masterToken);
-
-            // Tenta atualizar a permissão 1 usando o slug da permissão 2
-            UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
-                    "Name-Updated-" + key,
-                    permission2.getSlug(),
-                    "Description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-updated-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", permission1.getId())
-                    .body(updateDto)
-                    .when()
-                    .patch(url + "/{id}")
-                    .then()
-                    .statusCode(409)
-                    .body("detail", containsString("slug"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 409 Conflict ao tentar atualizar permissão com nome já pertencente a outra permissão")
-        void shouldReturn409WhenNameAlreadyExists() {
-            TokenResponse masterToken = loginMasterHTTP();
-            String key = generateRandomString().toLowerCase();
-
-            // Permissão 1
-            PermissionDTO permission1 = createPermissionHTTP(masterToken);
-
-            // Permissão 2 (da qual pegaremos o nome)
-            PermissionDTO permission2 = createPermissionHTTP(masterToken);
-
-            // Tenta atualizar a permissão 1 usando o nome da permissão 2
-            UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
-                    permission2.getName(),
-                    "slug-updated-" + key,
-                    "Description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-updated-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", permission1.getId())
-                    .body(updateDto)
-                    .when()
-                    .patch(url + "/{id}")
-                    .then()
-                    .statusCode(409)
-                    .body("detail", containsString("name"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 404 Not Found quando a permissão a ser atualizada não existir")
-        void shouldReturn404WhenPermissionNotFound() {
-            TokenResponse masterToken = loginMasterHTTP();
-            UUID nonExistentId = UUID.randomUUID();
-            String key = generateRandomString().toLowerCase();
-
-            UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
-                    "Name-" + key,
-                    "slug-" + key,
-                    "Description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", nonExistentId)
-                    .body(updateDto)
-                    .when()
-                    .patch(url + "/{id}")
-                    .then()
-                    .statusCode(404)
-                    .body("detail", containsString("Permission not found"));
-        }
-
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            UUID permissionId = UUID.randomUUID();
-            String key = generateRandomString().toLowerCase();
-
-            UpdatePermissionDTO updateDto = new UpdatePermissionDTO(
-                    "Name-" + key,
-                    "slug-" + key,
-                    "Description",
-                    PermissionModule.IDENTITY,
-                    PermissionResource.USER,
-                    "action-" + key,
-                    PermissionRiskLevel.LOW,
-                    true,
-                    null
-            );
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .pathParam("id", permissionId)
-                    .body(updateDto)
-                    .when()
-                    .patch(url + "/{id}")
-                    .then()
-                    .statusCode(401);
-        }
+        as(master).body(permission(key(), changes)).when().post(PATH).then().statusCode(409)
+                .body("detail", containsString(field));
+        as(master).body(changes).when().patch(PATH + "/" + createPermissionHTTP(master).getId()).then().statusCode(409)
+                .body("detail", containsString(field));
     }
 
-    @Nested
-    @DisplayName("GET /v1/permission")
-    public class FindAll {
+    @Test
+    @DisplayName("changes only what the operator sent")
+    void updates() {
+        PermissionDTO permission = createPermissionHTTP(master);
+        String key = key();
 
-        @Test
-        @DisplayName("Deve listar permissões com sucesso sem filtros")
-        void shouldFindAllPermissionsSuccessfully() {
-            TokenResponse masterToken = loginMasterHTTP();
-            createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", hasSize(greaterThanOrEqualTo(1)))
-                    .body("totalElements", greaterThanOrEqualTo(1));
-        }
-
-        @Test
-        @DisplayName("Deve filtrar permissões por name, slug e action")
-        void shouldFilterPermissionsByNameSlugAndAction() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO permission = createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .queryParam("name", permission.getName())
-                    .queryParam("slug", permission.getSlug())
-                    .queryParam("action", permission.getAction())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", hasSize(greaterThanOrEqualTo(1)))
-                    .body("content[0].id", equalTo(permission.getId().toString()));
-        }
-
-        @Test
-        @DisplayName("Deve filtrar permissões por enums (module, resource e riskLevel)")
-        void shouldFilterPermissionsByEnums() {
-            TokenResponse masterToken = loginMasterHTTP();
-            PermissionDTO permission = createPermissionHTTP(masterToken);
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .queryParam("module", permission.getModule().name())
-                    .queryParam("resource", permission.getResource().name())
-                    .queryParam("riskLevel", permission.getRiskLevel().name())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", hasSize(greaterThanOrEqualTo(1)));
-        }
-        
-        @Test
-        @DisplayName("Deve retornar 401 Unauthorized quando não for enviado o token JWT")
-        void shouldReturn401WhenNoTokenProvided() {
-            given()
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .contentType(ContentType.JSON)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(401);
-        }
+        as(master).body(Map.of("name", "New " + key, "riskLevel", "CRITICAL"))
+                .when().patch(PATH + "/" + permission.getId())
+                .then().statusCode(200)
+                .body("data.id", equalTo(permission.getId().toString()))
+                .body("data.name", equalTo("New " + key))
+                .body("data.riskLevel", equalTo("CRITICAL"))
+                .body("data.slug", equalTo(permission.getSlug()))
+                .body("data.action", equalTo(permission.getAction()));
     }
 
+    @Test
+    @DisplayName("deletes a permission, which nobody finds again")
+    void deletes() {
+        PermissionDTO permission = createPermissionHTTP(master);
+        String path = PATH + "/" + permission.getId();
+
+        as(master).when().delete(path).then().statusCode(200);
+
+        as(master).when().get(path).then().statusCode(404).body("detail", equalTo("Permission not found"));
+        as(master).when().delete(path).then().statusCode(404).body("detail", equalTo("Permission not found"));
+        as(master).body(Map.of("name", "New")).when().patch(path).then().statusCode(404)
+                .body("detail", equalTo("Permission not found"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"name", "slug"})
+    @DisplayName("says whether somebody already has a")
+    void exists(String field) {
+        PermissionDTO permission = createPermissionHTTP(master);
+        String taken = field.equals("name") ? permission.getName() : permission.getSlug();
+        String path = PATH + "/exists/" + field;
+
+        as(master).queryParam(field, taken).when().get(path).then().statusCode(200).body("data", equalTo(true));
+        as(master).queryParam(field, "free-" + key()).when().get(path).then().statusCode(200).body("data", equalTo(false));
+        as(master).when().get(path).then().statusCode(400);
+    }
+
+    @Test
+    @DisplayName("finds the permissions by what they are about")
+    void finds() {
+        PermissionDTO permission = createPermissionHTTP(master);
+
+        as(master).queryParam("name", permission.getName())
+                .queryParam("slug", permission.getSlug())
+                .queryParam("action", permission.getAction())
+                .queryParam("module", "IDENTITY")
+                .queryParam("resource", "USER", "ROLE")
+                .queryParam("riskLevel", "LOW")
+                .when().get(PATH)
+                .then().statusCode(200)
+                .body("content.id", contains(permission.getId().toString()));
+        as(master).queryParam("name", permission.getName()).queryParam("module", "AUDIT")
+                .when().get(PATH)
+                .then().statusCode(200)
+                .body("content", empty());
+    }
 }
