@@ -4,6 +4,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.mfa.application.dto.factor.EnrollDTO;
 import org.janus.modules.mfa.application.dto.factor.EnrollmentDTO;
+import org.janus.modules.mfa.application.dto.factor.RecoveryCodesDTO;
 import org.janus.modules.mfa.application.dto.factor.SecondFactorDTO;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
@@ -25,9 +26,10 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -60,13 +62,16 @@ class ManageSecondFactorUseCaseTest {
     AuthenticatorCodes codes;
 
     @Mock
+    SecondFactorActivation activation;
+
+    @Mock
+    RecoveryCodes recoveryCodes;
+
+    @Mock
     IFindUserByIdUseCase findUserById;
 
     @Spy
     MfaProperties properties = ConfigMappings.of(MfaProperties.class, Map.of());
-
-    @Spy
-    Clock clock = new TestClock();
 
     @InjectMocks
     ManageSecondFactorUseCase useCase;
@@ -148,17 +153,18 @@ class ManageSecondFactorUseCaseTest {
     class Confirm {
 
         @Test
-        @DisplayName("enables the app after it gives a right code")
+        @DisplayName("enables the app after it gives a right code, and answers with the recovery codes")
         void confirms() {
             MfaFactorEntity factor = given(factor(null));
             when(codes.check(factor, "123456")).thenReturn(Result.ok());
+            when(activation.enable(factor)).thenReturn(List.of("a", "b"));
 
-            assertThat(useCase.confirm(USER.getId(), "123456").isSuccess()).isTrue();
+            assertThat(useCase.confirm(USER.getId(), "123456").getData())
+                    .isEqualTo(new RecoveryCodesDTO(List.of("a", "b")));
 
-            InOrder order = inOrder(codes, factors);
+            InOrder order = inOrder(codes, activation);
             order.verify(codes).check(factor, "123456");
-            order.verify(factors).save(factor);
-            assertThat(factor.getEnabledAt()).isEqualTo(NOW);
+            order.verify(activation).enable(factor);
         }
 
         @Test
@@ -169,7 +175,7 @@ class ManageSecondFactorUseCaseTest {
 
             assertThat(useCase.confirm(USER.getId(), "123456").getError()).isEqualTo("wrong");
 
-            verify(factors, never()).save(any());
+            verifyNoInteractions(activation);
         }
 
         @Test
@@ -186,24 +192,49 @@ class ManageSecondFactorUseCaseTest {
     }
 
     @Test
-    @DisplayName("disable forgets the app of the user, if there is one")
+    @DisplayName("disable forgets the app and the recovery codes of the user, if they have them")
     void disables() {
         when(factors.deleteByUserId(USER.getId())).thenReturn(1, 0);
 
         assertThat(useCase.disable(USER.getId()).isSuccess()).isTrue();
         assertThat(useCase.disable(USER.getId()).getStatus()).isEqualTo(404);
+
+        verify(recoveryCodes).forget(USER.getId());
+    }
+
+    @Test
+    @DisplayName("renewRecoveryCodes gives new codes to who has an app")
+    void renewsRecoveryCodes() {
+        given(factor(NOW));
+        when(recoveryCodes.renew(USER.getId())).thenReturn(List.of("c"));
+
+        assertThat(useCase.renewRecoveryCodes(USER.getId()).getData()).isEqualTo(new RecoveryCodesDTO(List.of("c")));
+    }
+
+    @Test
+    @DisplayName("renewRecoveryCodes gives nothing to who has no app, or did not confirm it")
+    void nothingToRecover() {
+        for (MfaFactorEntity factor : Arrays.asList(null, factor(null))) {
+            given(factor);
+
+            assertThat(useCase.renewRecoveryCodes(USER.getId()))
+                    .returns(409, Result::getStatus)
+                    .returns("mfa_not_enabled", Result::getCode);
+        }
+        verifyNoInteractions(recoveryCodes);
     }
 
     @Test
     @DisplayName("find tells whether the second factor is enabled, and nothing about an app that was not confirmed")
     void finds() {
         given(factor(NOW));
-        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(true, "phone", NOW));
+        when(recoveryCodes.countLeft(USER.getId())).thenReturn(7L);
+        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(true, "phone", NOW, 7));
 
         given(factor(null));
-        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(false, null, null));
+        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(false, null, null, 0));
 
         given(null);
-        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(false, null, null));
+        assertThat(useCase.find(USER.getId())).isEqualTo(new SecondFactorDTO(false, null, null, 0));
     }
 }

@@ -55,6 +55,15 @@ public class MfaController {
         return Responses.of(secondFactor.confirm(currentUser.id(), dto.code()), "Authenticator app enabled!");
     }
 
+    @POST
+    @Path("/recovery-codes")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresSession(recent = true)
+    public Response renewRecoveryCodes() {
+        return Responses.of(secondFactor.renewRecoveryCodes(currentUser.id()), "Keep the codes in a safe place!");
+    }
+
     @DELETE
     @Path("/authenticator")
     @Idempotent

@@ -6,6 +6,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.mfa.application.dto.factor.EnrollDTO;
 import org.janus.modules.mfa.application.dto.factor.EnrollmentDTO;
+import org.janus.modules.mfa.application.dto.factor.RecoveryCodesDTO;
 import org.janus.modules.mfa.application.dto.factor.SecondFactorDTO;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
@@ -16,8 +17,6 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,13 +32,18 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
     private final MfaFactorRepository factors;
     private final AuthenticatorSecrets secrets;
     private final AuthenticatorCodes codes;
+    private final SecondFactorActivation activation;
+    private final RecoveryCodes recoveryCodes;
     private final IFindUserByIdUseCase findUserById;
     private final MfaProperties properties;
-    private final Clock clock;
 
     @Override
     public SecondFactorDTO find(UUID userId) {
-        return factors.findByUserId(userId).map(SecondFactorDTO::of).orElse(SecondFactorDTO.NONE);
+        return factors.findByUserId(userId)
+                .filter(MfaFactorEntity::isEnabled)
+                .map(factor -> new SecondFactorDTO(
+                        true, factor.getFriendlyName(), factor.getEnabledAt(), recoveryCodes.countLeft(userId)))
+                .orElse(SecondFactorDTO.NONE);
     }
 
     @Override
@@ -66,7 +70,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
      * the meantime, the version of the factor does too, and it is not enabled.
      */
     @Override
-    public Result<Void> confirm(UUID userId, String code) {
+    public Result<RecoveryCodesDTO> confirm(UUID userId, String code) {
         MfaFactorEntity factor = factors.findByUserId(userId).orElse(null);
         if (factor == null) {
             return Result.notFound("There is no authenticator app to confirm");
@@ -74,19 +78,27 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
         if (factor.isEnabled()) {
             return alreadyEnabled();
         }
-        return codes.check(factor, code).flatMap(right -> {
-            factor.setEnabledAt(OffsetDateTime.now(clock));
-            factors.save(factor);
-            return Result.ok();
-        });
+        return codes.check(factor, code)
+                .flatMap(right -> Result.ok(new RecoveryCodesDTO(activation.enable(factor))));
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<RecoveryCodesDTO> renewRecoveryCodes(UUID userId) {
+        if (factors.findByUserId(userId).filter(MfaFactorEntity::isEnabled).isEmpty()) {
+            return Result.<RecoveryCodesDTO>conflict("There is no authenticator app").withCode("mfa_not_enabled");
+        }
+        return Result.ok(new RecoveryCodesDTO(recoveryCodes.renew(userId)));
     }
 
     @Override
     @ResultTransaction
     public Result<Void> disable(UUID userId) {
-        return factors.deleteByUserId(userId) == 0
-                ? Result.notFound("There is no authenticator app")
-                : Result.ok();
+        if (factors.deleteByUserId(userId) == 0) {
+            return Result.notFound("There is no authenticator app");
+        }
+        recoveryCodes.forget(userId);
+        return Result.ok();
     }
 
     private static <T> Result<T> alreadyEnabled() {

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
@@ -66,13 +67,14 @@ class MfaControllerTest extends BaseTest {
 
         TotpSecret secret = enroll();
         asUser().get(PATH).then().body("data.enabled", equalTo(false));
-        confirm(secret.codeAt(Instant.now())).statusCode(200);
+        confirm(secret.codeAt(Instant.now())).statusCode(200).body("data.recoveryCodes", hasSize(10));
 
         asUser().get(PATH).then()
                 .body("data.enabled", equalTo(true))
                 .body("data.friendlyName", equalTo("phone"))
                 .body("data.enabledAt", notNullValue())
-                .body("data.keySet()", hasSize(3));
+                .body("data.recoveryCodesLeft", equalTo(10))
+                .body("data.keySet()", hasSize(4));
         asUser().body("{}").when().post(PATH + "/authenticator").then()
                 .statusCode(409).body("code", equalTo("mfa_already_enabled"));
     }
@@ -110,13 +112,28 @@ class MfaControllerTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("needs a login of a while ago to be confirmed before the app is added or removed")
+    @DisplayName("gives other recovery codes to who asks")
+    void renewsRecoveryCodes() {
+        asUser().post(PATH + "/recovery-codes").then().statusCode(409).body("code", equalTo("mfa_not_enabled"));
+        List<String> first = confirm(enroll().codeAt(Instant.now())).extract().path("data.recoveryCodes");
+
+        List<String> second = asUser().post(PATH + "/recovery-codes").then().statusCode(200)
+                .extract().path("data.recoveryCodes");
+
+        assertThat(second).hasSize(10).doesNotContainAnyElementsOf(first);
+        asUser().get(PATH).then().body("data.recoveryCodesLeft", equalTo(10));
+    }
+
+    @Test
+    @DisplayName("needs a login of a while ago to be confirmed before anything changes")
     void recentLogin() {
         confirm(enroll().codeAt(Instant.now())).statusCode(200);
         loggedInAnHourAgo(user);
 
         for (Response refused : List.of(
-                asUser().body("{}").post(PATH + "/authenticator"), asUser().delete(PATH + "/authenticator"))) {
+                asUser().body("{}").post(PATH + "/authenticator"),
+                asUser().delete(PATH + "/authenticator"),
+                asUser().post(PATH + "/recovery-codes"))) {
             refused.then().statusCode(401).body("code", equalTo("insufficient_user_authentication"));
         }
         asUser().get(PATH).then().statusCode(200).body("data.enabled", equalTo(true));

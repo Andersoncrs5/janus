@@ -16,4 +16,10 @@ public interface MfaProperties {
      * The mistakes with the codes of one user. The right code forgets them.
      */
     BackoffProperties codes();
+
+    /**
+     * How many recovery codes a user gets.
+     */
+    @WithDefault("10")
+    int recoveryCodes();
 }
