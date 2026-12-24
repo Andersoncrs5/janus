@@ -15,6 +15,7 @@ import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.SigningKeyProperties;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -56,6 +57,21 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
         SigningKeyEntity key = create(now.plus(properties.publishAhead()));
         repository.expireOthers(key.getKid(), key.getActiveFrom().plus(properties.keepFor()));
         return Result.created(key);
+    }
+
+    @Override
+    @Transactional
+    public void rotateWhenDue() {
+        Duration maximumAge = properties.rotateEvery().orElse(null);
+        if (maximumAge == null) {
+            return;
+        }
+
+        lock.acquire(LOCK);
+        OffsetDateTime oldest = now().minus(maximumAge);
+        if (repository.findPublished().stream().allMatch(key -> key.getActiveFrom().isBefore(oldest))) {
+            rotate();
+        }
     }
 
     @Override

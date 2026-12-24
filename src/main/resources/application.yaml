@@ -46,11 +46,19 @@ quarkus:
     migrate-at-start: true
     locations: db/migrations
 
+  # The daily jobs run in one instance only
   shedlock:
     defaults-lock-at-most-for: PT30M
-    defaults-lock-at-least-for: PT0S
+    # More than the difference between the clocks of the instances
+    defaults-lock-at-least-for: PT5M
+    jdbc:
+      enable-table-creation: false
+      table-name: shedlock
 
 janus:
+  jobs:
+    rotate-signing-keys: 0 20 3 * * ?
+
   registration:
     enabled: ${REGISTRATION_ENABLED:true}
     default-role: user
@@ -580,6 +588,9 @@ janus:
 
 "%test":
   quarkus:
+    # The tests run the jobs themselves
+    scheduler:
+      enabled: false
     http:
       cors:
         origins: http://localhost:3000

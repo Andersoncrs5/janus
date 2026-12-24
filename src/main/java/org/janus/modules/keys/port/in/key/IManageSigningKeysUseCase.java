@@ -16,6 +16,11 @@ public interface IManageSigningKeysUseCase {
     Result<SigningKeyEntity> rotate();
 
     /**
+     * Does it when the current key signs for longer than it should.
+     */
+    void rotateWhenDue();
+
+    /**
      * Rejects from now on every token that the key signed. For keys that leaked.
      */
     Result<Void> revoke(String kid);

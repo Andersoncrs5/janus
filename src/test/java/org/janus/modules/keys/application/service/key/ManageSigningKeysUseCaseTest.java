@@ -12,6 +12,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
@@ -20,12 +23,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.inOrder;
@@ -143,6 +149,55 @@ class ManageSigningKeysUseCaseTest {
             assertThat(result.getError())
                     .isEqualTo("There is already a new key, which starts to sign at 2030-01-01T03:00Z");
             verify(repository, never()).insert(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("rotate when it is time")
+    class RotateWhenDue {
+
+        @Test
+        @DisplayName("replaces a key that signs for longer than it should, one node at a time")
+        void old() {
+            when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-91))));
+
+            useCase.rotateWhenDue();
+
+            InOrder order = inOrder(lock, repository);
+            order.verify(lock).acquire(LOCK);
+            order.verify(repository).findPublished();
+            order.verify(repository).insert(stored.capture());
+            assertThat(stored.getValue().getActiveFrom()).isEqualTo(clock.now().plusDays(1));
+        }
+
+        static Stream<Arguments> recent() {
+            return Stream.of(
+                    argumentSet("the key is still young", List.of(Duration.ofDays(-89))),
+                    argumentSet("the next key waits for its time", List.of(Duration.ofDays(-91), Duration.ofHours(3))),
+                    argumentSet("the last key is still published", List.of(Duration.ofDays(-91), Duration.ofHours(-3))));
+        }
+
+        @ParameterizedTest
+        @MethodSource("recent")
+        @DisplayName("does nothing before that")
+        void recent(List<Duration> ages) {
+            when(repository.findPublished())
+                    .thenReturn(ages.stream().map(ManageSigningKeysUseCaseTest.this::key).toList());
+
+            useCase.rotateWhenDue();
+
+            verify(repository, never()).insert(any());
+        }
+
+        @Test
+        @DisplayName("never happens where the operators prefer to do it themselves")
+        void turnedOff() {
+            useCase = new ManageSigningKeysUseCase(lock, repository, KeySamples.codec(),
+                    KeySamples.properties(Map.of("janus.security.signing-keys.rotate-every", "")), changes, clock);
+
+            useCase.rotateWhenDue();
+
+            verifyNoInteractions(repository);
         }
     }
 

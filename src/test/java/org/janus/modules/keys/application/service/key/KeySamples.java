@@ -31,6 +31,10 @@ public final class KeySamples {
     }
 
     public static SigningKeyProperties properties() {
-        return ConfigMappings.of(SigningKeyProperties.class, Map.of());
+        return properties(Map.of());
+    }
+
+    static SigningKeyProperties properties(Map<String, String> settings) {
+        return ConfigMappings.of(SigningKeyProperties.class, settings);
     }
 }
