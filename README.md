@@ -165,8 +165,8 @@ Start Quarkus in development mode:
 
 On Windows, use `mvnw.cmd quarkus:dev`.
 
-By default, the HTTP server listens on port `8080`. The configured CORS origin defaults to `http://localhost:3000` and
-can be overridden with `FRONT_URL`.
+By default, the HTTP server listens on port `8080`. Only the sites in `FRONT_URL` (separated by commas)
+may call the API from a page: `http://localhost:3000` in development, none otherwise.
 
 ## Testing
 

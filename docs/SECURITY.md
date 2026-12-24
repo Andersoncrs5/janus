@@ -55,6 +55,7 @@ a deployment:
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
+- **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies.
 - **Idempotency:** a request that changes something carries an `Idempotency-Key`. It runs once, and its repetitions get
   the first answer, which is kept encrypted for a day.
 
@@ -63,17 +64,13 @@ a deployment:
 The reviewed development branch contains security-sensitive configuration and implementation gaps. Treat the following
 as release blockers unless they are resolved or a documented, tested mitigation is in place.
 
-### 1. Tighten production HTTP and CORS configuration
+### 1. Put the API behind HTTPS
 
-The current CORS configuration allows all request headers while the allowed origin is configurable. Set explicit
-production origins, methods, and headers according to the frontend and client requirements. Do not use wildcard origins
-with credentialed requests.
-
-- Require HTTPS for all public traffic; if TLS terminates at a proxy, secure the proxy-to-application path and configure
-  forwarded headers deliberately.
+- Require HTTPS for all public traffic; if TLS terminates at a proxy, secure the proxy-to-application path and put its
+  address in `TRUSTED_PROXIES`. Forwarded headers from any other address are ignored.
 - Do not expose management, health, metrics, or administrative endpoints publicly unless they are intentionally
   protected.
-- Apply request-size limits, timeouts, and rate limits at the edge as appropriate.
+- Apply timeouts and rate limits at the edge as appropriate.
 
 ### 2. Verify authorization and error handling
 

@@ -13,9 +13,13 @@ quarkus:
       trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1}
     cors:
       enabled: true
-      origins: "${FRONT_URL:http://localhost:3000}"
-      methods: GET,POST,PUT,DELETE,OPTIONS
-      headers: "*"
+      # Other sites whose pages may call the API, separated by commas. None when it is not set
+      origins: ${FRONT_URL:}
+      methods: GET,POST,PUT,PATCH,DELETE
+      exposed-headers: Retry-After,WWW-Authenticate
+      access-control-max-age: PT1H
+      # The API takes tokens, never cookies
+      access-control-allow-credentials: false
   banner:
     enabled: false
 
@@ -463,6 +467,10 @@ janus:
         telemetry: true
 
 "%dev":
+  quarkus:
+    http:
+      cors:
+        origins: ${FRONT_URL:http://localhost:3000}
   janus:
     bootstrap:
       master:
@@ -476,6 +484,9 @@ janus:
 
 "%test":
   quarkus:
+    http:
+      cors:
+        origins: http://localhost:3000
     datasource:
       jdbc:
         url: ~
