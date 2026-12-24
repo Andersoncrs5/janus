@@ -76,7 +76,7 @@ public class BaseTest {
     /**
      * The password of the users that {@link #createUserHTTP()} creates.
      */
-    protected static final String PASSWORD = "correct horse battery staple";
+    public static final String PASSWORD = "correct horse battery staple";
 
     @Inject
     protected RoleMapper roleMapper;
@@ -147,7 +147,7 @@ public class BaseTest {
     /**
      * An application that is in the database, and a secret of it.
      */
-    protected record Application(OAuthClientEntity client, String secret) {
+    public record Application(OAuthClientEntity client, String secret) {
     }
 
     protected Application register(OAuthClientEntity.OAuthClientEntityBuilder<?, ?> client) {

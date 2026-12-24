@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 public enum OAuthError {
     INVALID_REQUEST(400),
     INVALID_CLIENT(401),
+    INVALID_GRANT(400),
     UNAUTHORIZED_CLIENT(400),
     UNSUPPORTED_GRANT_TYPE(400),
     INVALID_SCOPE(400),

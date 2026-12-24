@@ -42,6 +42,9 @@ public class OAuthTokenController {
                 .grantType(parameters.get("grant_type"))
                 .scopes(parameters.words("scope"))
                 .resource(parameters.get("resource"))
+                .code(parameters.get("code"))
+                .redirectUri(parameters.get("redirect_uri"))
+                .codeVerifier(parameters.get("code_verifier"))
                 .build();
         return OAuthResponses.of(parameters.authentication(authorization)
                 .flatMap(authentication -> giveTokens.execute(request, authentication)));

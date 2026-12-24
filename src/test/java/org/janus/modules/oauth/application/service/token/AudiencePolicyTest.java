@@ -36,4 +36,15 @@ class AudiencePolicyTest {
         assertThat(policy.audienceOf(CLIENT, null).getData()).isEqualTo("billing");
         assertThat(policy.audienceOf(service().build(), null).getData()).isEqualTo("https://id.janus.org");
     }
+
+    @Test
+    @DisplayName("holds an application to what it said when the user logged in")
+    void granted() {
+        assertThat(policy.audienceOf(CLIENT, null, null).getData()).isEqualTo("billing");
+        assertThat(policy.audienceOf(CLIENT, null, "https://crm.org").getData()).isEqualTo("https://crm.org");
+        assertThat(policy.audienceOf(CLIENT, "https://crm.org", null).getData()).isEqualTo("https://crm.org");
+        assertThat(policy.audienceOf(CLIENT, "https://crm.org", "https://crm.org").getData())
+                .isEqualTo("https://crm.org");
+        assertThat(policy.audienceOf(CLIENT, "https://crm.org", "billing").getCode()).isEqualTo("invalid_target");
+    }
 }

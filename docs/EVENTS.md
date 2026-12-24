@@ -49,49 +49,50 @@ Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, w
 
 The `data` of all of them has the id of the subject. The third column has what else is there.
 
-| Type                                     | Subject     | Data                              | What happened                                                                |
-|------------------------------------------|-------------|-----------------------------------|------------------------------------------------------------------------------|
-| `org.janus.user.created`                 | user        |                                   | There is a new user, who registered or was created                           |
-| `org.janus.user.updated`                 | user        |                                   | The username or the name changed                                             |
-| `org.janus.user.activated`               | user        |                                   | The user may log in again                                                    |
-| `org.janus.user.deactivated`             | user        |                                   | The user cannot log in anymore, and all the sessions ended                   |
-| `org.janus.user.deleted`                 | user        |                                   | The user is gone                                                             |
-| `org.janus.user.password-changed`        | user        |                                   | The user has another password, and all the sessions ended                    |
-| `org.janus.user.email-verified`          | user        |                                   | The user proved that the e-mail is theirs                                    |
-| `org.janus.user.email-changed`           | user        |                                   | The user has another e-mail, which is verified                               |
-| `org.janus.user.mfa-enabled`             | user        |                                   | The user needs a second factor to log in                                     |
-| `org.janus.user.mfa-disabled`            | user        |                                   | The user does not need a second factor anymore                               |
-| `org.janus.user.recovery-codes-renewed`  | user        |                                   | The recovery codes from before do not work anymore                           |
-| `org.janus.user.recovery-code-used`      | user        |                                   | Somebody used a recovery code in place of the authenticator app              |
-| `org.janus.user.passkey-added`           | user        | `passkeyId`                       | The user has a new passkey                                                   |
-| `org.janus.user.passkey-removed`         | user        | `passkeyId`                       | A passkey does not work anymore                                              |
-| `org.janus.user.application-allowed`     | user        | `clientId`, `scopes`              | The user let an application have what it asked for                           |
-| `org.janus.user.application-opened`      | user        | `clientId`, `sessionId`, `scopes` | The user logged in to an application                                         |
-| `org.janus.api-key.created`              | user        | `keyId`                           | A program can act for the user with a new API key                            |
-| `org.janus.api-key.revoked`              | user        | `keyId`                           | An API key of the user does not work anymore                                 |
-| `org.janus.api-key.expiring`             | user        | `keyId`, `start`, `expiresAt`     | An API key of the user stops working soon                                    |
-| `org.janus.session.started`              | user        | `sessionId`                       | The user logged in                                                           |
-| `org.janus.session.ended`                | user        | `sessionId`                       | Somebody or something ended a session. Nothing tells about one that expires  |
-| `org.janus.session.refresh-token-reused` | user        | `sessionId`                       | The session seems to be copied, so it ended                                  |
-| `org.janus.role.created`                 | role        | `change`                          | There is a new role                                                          |
-| `org.janus.role.updated`                 | role        | `change`                          | The role changed, which includes to turn it on or off                        |
-| `org.janus.role.deleted`                 | role        | `change`                          | The role is gone, and nobody has it anymore                                  |
-| `org.janus.permission.created`           | permission  | `change`                          | There is a new permission                                                    |
-| `org.janus.permission.updated`           | permission  | `change`                          | The permission changed, which includes to turn it on or off                  |
-| `org.janus.permission.deleted`           | permission  | `change`                          | The permission is gone, and nobody has it anymore                            |
-| `org.janus.role-permission.created`      | role        | `permissionId`, `change`          | The role has a permission more                                               |
-| `org.janus.role-permission.updated`      | role        | `permissionId`, `change`          | The role has the permission in another way, for example until another date   |
-| `org.janus.role-permission.deleted`      | role        | `permissionId`, `change`          | The role has a permission less                                               |
-| `org.janus.user-role.created`            | user        | `roleId`, `change`                | The user has a role more                                                     |
-| `org.janus.user-role.deleted`            | user        | `roleId`, `change`                | The user has a role less                                                     |
-| `org.janus.oauth-client.created`         | application | `clientId`, `change`              | There is a new application                                                   |
-| `org.janus.oauth-client.updated`         | application | `clientId`, `change`              | The settings of the application changed, which includes to turn it on or off |
-| `org.janus.oauth-client.deleted`         | application | `clientId`, `change`              | The application is gone, and none of its tokens works anymore                |
-| `org.janus.oauth-client.secret-added`    | application | `secretId`                        | The application has a new secret                                             |
-| `org.janus.oauth-client.secret-removed`  | application | `secretId`                        | A secret of the application does not work anymore                            |
-| `org.janus.signing-key.created`          | key (`kid`) |                                   | There is a new key, which does not sign yet: read the JWKS again             |
-| `org.janus.signing-key.revoked`          | key (`kid`) |                                   | Do not accept the tokens of this key anymore: read the JWKS again            |
-| `org.janus.audit-log.exported`           | user        |                                   | The user took records of the audit log away                                  |
+| Type                                      | Subject     | Data                              | What happened                                                                                                                      |
+|-------------------------------------------|-------------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `org.janus.user.created`                  | user        |                                   | There is a new user, who registered or was created                                                                                 |
+| `org.janus.user.updated`                  | user        |                                   | The username or the name changed                                                                                                   |
+| `org.janus.user.activated`                | user        |                                   | The user may log in again                                                                                                          |
+| `org.janus.user.deactivated`              | user        |                                   | The user cannot log in anymore, and all the sessions ended                                                                         |
+| `org.janus.user.deleted`                  | user        |                                   | The user is gone                                                                                                                   |
+| `org.janus.user.password-changed`         | user        |                                   | The user has another password, and all the sessions ended                                                                          |
+| `org.janus.user.email-verified`           | user        |                                   | The user proved that the e-mail is theirs                                                                                          |
+| `org.janus.user.email-changed`            | user        |                                   | The user has another e-mail, which is verified                                                                                     |
+| `org.janus.user.mfa-enabled`              | user        |                                   | The user needs a second factor to log in                                                                                           |
+| `org.janus.user.mfa-disabled`             | user        |                                   | The user does not need a second factor anymore                                                                                     |
+| `org.janus.user.recovery-codes-renewed`   | user        |                                   | The recovery codes from before do not work anymore                                                                                 |
+| `org.janus.user.recovery-code-used`       | user        |                                   | Somebody used a recovery code in place of the authenticator app                                                                    |
+| `org.janus.user.passkey-added`            | user        | `passkeyId`                       | The user has a new passkey                                                                                                         |
+| `org.janus.user.passkey-removed`          | user        | `passkeyId`                       | A passkey does not work anymore                                                                                                    |
+| `org.janus.user.application-allowed`      | user        | `clientId`, `scopes`              | The user let an application have what it asked for                                                                                 |
+| `org.janus.user.application-opened`       | user        | `clientId`, `sessionId`, `scopes` | The user logged in to an application                                                                                               |
+| `org.janus.user.application-token-reused` | user        | `clientId`, `grantId`             | Somebody showed a code or a refresh token of the application twice, so the tokens of that login ended. Somebody may have stolen it |
+| `org.janus.api-key.created`               | user        | `keyId`                           | A program can act for the user with a new API key                                                                                  |
+| `org.janus.api-key.revoked`               | user        | `keyId`                           | An API key of the user does not work anymore                                                                                       |
+| `org.janus.api-key.expiring`              | user        | `keyId`, `start`, `expiresAt`     | An API key of the user stops working soon                                                                                          |
+| `org.janus.session.started`               | user        | `sessionId`                       | The user logged in                                                                                                                 |
+| `org.janus.session.ended`                 | user        | `sessionId`                       | Somebody or something ended a session. Nothing tells about one that expires                                                        |
+| `org.janus.session.refresh-token-reused`  | user        | `sessionId`                       | The session seems to be copied, so it ended                                                                                        |
+| `org.janus.role.created`                  | role        | `change`                          | There is a new role                                                                                                                |
+| `org.janus.role.updated`                  | role        | `change`                          | The role changed, which includes to turn it on or off                                                                              |
+| `org.janus.role.deleted`                  | role        | `change`                          | The role is gone, and nobody has it anymore                                                                                        |
+| `org.janus.permission.created`            | permission  | `change`                          | There is a new permission                                                                                                          |
+| `org.janus.permission.updated`            | permission  | `change`                          | The permission changed, which includes to turn it on or off                                                                        |
+| `org.janus.permission.deleted`            | permission  | `change`                          | The permission is gone, and nobody has it anymore                                                                                  |
+| `org.janus.role-permission.created`       | role        | `permissionId`, `change`          | The role has a permission more                                                                                                     |
+| `org.janus.role-permission.updated`       | role        | `permissionId`, `change`          | The role has the permission in another way, for example until another date                                                         |
+| `org.janus.role-permission.deleted`       | role        | `permissionId`, `change`          | The role has a permission less                                                                                                     |
+| `org.janus.user-role.created`             | user        | `roleId`, `change`                | The user has a role more                                                                                                           |
+| `org.janus.user-role.deleted`             | user        | `roleId`, `change`                | The user has a role less                                                                                                           |
+| `org.janus.oauth-client.created`          | application | `clientId`, `change`              | There is a new application                                                                                                         |
+| `org.janus.oauth-client.updated`          | application | `clientId`, `change`              | The settings of the application changed, which includes to turn it on or off                                                       |
+| `org.janus.oauth-client.deleted`          | application | `clientId`, `change`              | The application is gone, and none of its tokens works anymore                                                                      |
+| `org.janus.oauth-client.secret-added`     | application | `secretId`                        | The application has a new secret                                                                                                   |
+| `org.janus.oauth-client.secret-removed`   | application | `secretId`                        | A secret of the application does not work anymore                                                                                  |
+| `org.janus.signing-key.created`           | key (`kid`) |                                   | There is a new key, which does not sign yet: read the JWKS again                                                                   |
+| `org.janus.signing-key.revoked`           | key (`kid`) |                                   | Do not accept the tokens of this key anymore: read the JWKS again                                                                  |
+| `org.janus.audit-log.exported`            | user        |                                   | The user took records of the audit log away                                                                                        |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.
