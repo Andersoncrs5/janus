@@ -10,6 +10,7 @@ import org.janus.modules.bootstrap.service.MasterUserBootstrap;
 import org.janus.modules.bootstrap.service.PermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolesBootstrap;
+import org.janus.modules.bootstrap.service.SigningKeysBootstrap;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 
 /**
@@ -22,6 +23,7 @@ import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 public class ApplicationBootstrap {
 
     private final AdvisoryLock lock;
+    private final SigningKeysBootstrap signingKeys;
     private final RolesBootstrap roles;
     private final PermissionsBootstrap permissions;
     private final RolePermissionsBootstrap rolePermissions;
@@ -30,6 +32,7 @@ public class ApplicationBootstrap {
     @Transactional
     public void onStart(@Observes StartupEvent event) {
         lock.acquire("janus.bootstrap");
+        signingKeys.execute();
         roles.execute();
         permissions.execute();
         rolePermissions.execute();

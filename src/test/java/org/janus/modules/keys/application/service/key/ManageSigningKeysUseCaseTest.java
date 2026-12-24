@@ -1,0 +1,204 @@
+package org.janus.modules.keys.application.service.key;
+
+import jakarta.enterprise.event.Event;
+import org.janus.modules.keys.domain.entity.SigningKeyEntity;
+import org.janus.modules.keys.domain.key.SigningKeysChanged;
+import org.janus.modules.keys.port.out.SigningKeyRepository;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("ManageSigningKeysUseCase")
+class ManageSigningKeysUseCaseTest {
+
+    private static final String LOCK = "janus.signing-keys";
+
+    @Mock
+    AdvisoryLock lock;
+
+    @Mock
+    SigningKeyRepository repository;
+
+    @Mock
+    Event<SigningKeysChanged> changes;
+
+    @Captor
+    ArgumentCaptor<SigningKeyEntity> stored;
+
+    TestClock clock = new TestClock();
+    ManageSigningKeysUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        useCase = new ManageSigningKeysUseCase(
+                lock, repository, KeySamples.codec(), KeySamples.properties(), changes, clock);
+        lenient().when(repository.insert(any())).then(returnsFirstArg());
+        lenient().when(repository.save(any())).then(returnsFirstArg());
+    }
+
+    private SigningKeyEntity key(Duration sinceNow) {
+        SigningKeyEntity key = KeySamples.codec().generate(clock.now().plus(sinceNow));
+        key.setId(UUID.randomUUID());
+        return key;
+    }
+
+    @Nested
+    @DisplayName("ensure")
+    class Ensure {
+
+        @Test
+        @DisplayName("creates the first key, one node at a time")
+        void createsFirst() {
+            when(repository.findPublished()).thenReturn(List.of());
+
+            useCase.ensure();
+
+            InOrder order = inOrder(lock, repository, changes);
+            order.verify(lock).acquire(LOCK);
+            order.verify(repository).findPublished();
+            order.verify(repository).insert(stored.capture());
+            order.verify(changes).fire(any());
+            assertThat(stored.getValue().getActiveFrom()).isEqualTo(clock.now());
+        }
+
+        @Test
+        @DisplayName("keeps the key that is already signing")
+        void keepsExisting() {
+            when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-1))));
+
+            useCase.ensure();
+
+            verify(repository, never()).insert(any());
+            verifyNoInteractions(changes);
+        }
+
+        @Test
+        @DisplayName("stops the start when the existing keys cannot be read")
+        void unreadableKeys() {
+            SigningKeyEntity key = key(Duration.ofDays(-1));
+            key.setPrivateKey("v1.other.AAAA");
+            when(repository.findPublished()).thenReturn(List.of(key));
+
+            assertThatThrownBy(() -> useCase.ensure()).hasMessageContaining("is JANUS_ENCRYPTION_KEY the same?");
+        }
+    }
+
+    @Nested
+    @DisplayName("rotate")
+    class Rotate {
+
+        @Test
+        @DisplayName("publishes the new key a day before it signs and keeps the old one until its tokens expire")
+        void rotates() {
+            when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-90))));
+
+            Result<SigningKeyEntity> result = useCase.rotate();
+
+            assertThat(result.getStatus()).isEqualTo(201);
+            InOrder order = inOrder(lock, repository);
+            order.verify(lock).acquire(LOCK);
+            order.verify(repository).insert(stored.capture());
+            order.verify(repository).expireOthers(stored.getValue().getKid(), clock.now().plusDays(2));
+            verify(changes).fire(any());
+            assertThat(stored.getValue().getActiveFrom()).isEqualTo(clock.now().plusDays(1));
+        }
+
+        @Test
+        @DisplayName("does not start another one while a new key waits for its time")
+        void alreadyRotating() {
+            when(repository.findPublished())
+                    .thenReturn(List.of(key(Duration.ofDays(-90)), key(Duration.ofHours(3))));
+
+            Result<SigningKeyEntity> result = useCase.rotate();
+
+            assertThat(result.getStatus()).isEqualTo(409);
+            assertThat(result.getFirstError())
+                    .isEqualTo("There is already a new key, which starts to sign at 2030-01-01T03:00Z");
+            verify(repository, never()).insert(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("revoke")
+    class Revoke {
+
+        @Test
+        @DisplayName("puts a new key to work at once when the revoked one was the only one signing")
+        void replaces() {
+            SigningKeyEntity compromised = key(Duration.ofDays(-1));
+            when(repository.findByKid(compromised.getKid())).thenReturn(Optional.of(compromised));
+            when(repository.findPublished()).thenReturn(List.of());
+
+            assertThat(useCase.revoke(compromised.getKid()).isSuccess()).isTrue();
+
+            InOrder order = inOrder(lock, repository, changes);
+            order.verify(lock).acquire(LOCK);
+            order.verify(repository).save(stored.capture());
+            order.verify(repository).insert(stored.capture());
+            order.verify(changes, atLeastOnce()).fire(any());
+            assertThat(stored.getAllValues().getFirst().getRevokedAt()).isEqualTo(clock.now());
+            assertThat(stored.getAllValues().getLast().getActiveFrom()).isEqualTo(clock.now());
+        }
+
+        @Test
+        @DisplayName("needs no new key when another one signs")
+        void keepsOthers() {
+            SigningKeyEntity retired = key(Duration.ofDays(-90));
+            when(repository.findByKid(retired.getKid())).thenReturn(Optional.of(retired));
+            when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-1))));
+
+            assertThat(useCase.revoke(retired.getKid()).isSuccess()).isTrue();
+
+            verify(repository, never()).insert(any());
+            verify(changes).fire(any());
+        }
+
+        @Test
+        @DisplayName("does nothing to a key that is already revoked")
+        void alreadyRevoked() {
+            SigningKeyEntity revoked = key(Duration.ofDays(-1));
+            revoked.setRevokedAt(clock.now().minusHours(1));
+            when(repository.findByKid(revoked.getKid())).thenReturn(Optional.of(revoked));
+
+            assertThat(useCase.revoke(revoked.getKid()).getStatus()).isEqualTo(409);
+            verify(repository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("is not found when there is no such key")
+        void unknown() {
+            when(repository.findByKid("unknown")).thenReturn(Optional.empty());
+
+            assertThat(useCase.revoke("unknown").getStatus()).isEqualTo(404);
+            verifyNoInteractions(changes);
+        }
+    }
+}

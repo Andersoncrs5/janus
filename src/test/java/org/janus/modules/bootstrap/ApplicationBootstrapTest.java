@@ -5,6 +5,7 @@ import org.janus.modules.bootstrap.service.MasterUserBootstrap;
 import org.janus.modules.bootstrap.service.PermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolesBootstrap;
+import org.janus.modules.bootstrap.service.SigningKeysBootstrap;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +28,9 @@ class ApplicationBootstrapTest {
     AdvisoryLock lock;
 
     @Mock
+    SigningKeysBootstrap signingKeys;
+
+    @Mock
     RolesBootstrap roles;
 
     @Mock
@@ -46,8 +50,9 @@ class ApplicationBootstrapTest {
     void runsInOrder() {
         bootstrap.onStart(new StartupEvent());
 
-        InOrder order = inOrder(lock, roles, permissions, rolePermissions, masterUser);
+        InOrder order = inOrder(lock, signingKeys, roles, permissions, rolePermissions, masterUser);
         order.verify(lock).acquire("janus.bootstrap");
+        order.verify(signingKeys).execute();
         order.verify(roles).execute();
         order.verify(permissions).execute();
         order.verify(rolePermissions).execute();
