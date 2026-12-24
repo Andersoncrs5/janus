@@ -34,6 +34,8 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -96,7 +98,7 @@ class LoginUseCaseTest {
         order.verify(verifyPassword).execute(USER.getId(), "the password");
         order.verify(limits).succeeded(EMAIL, CLIENT);
         order.verify(openSession).execute(USER, CLIENT, METHODS);
-        order.verify(journal).succeeded(EMAIL, USER.getId(), CLIENT);
+        order.verify(journal).record(eq(USER), eq(CLIENT), argThat(Result::isSuccess));
         verifyNoInteractions(challenges);
     }
 
@@ -157,12 +159,13 @@ class LoginUseCaseTest {
     void inactiveAccount() {
         UserEntity inactive = UserEntity.builder().id(USER.getId()).email(EMAIL).isActive(false).build();
         when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(inactive));
-        when(openSession.execute(inactive, CLIENT, METHODS))
-                .thenReturn(Result.<TokenResponse>forbidden("not active").withCode("account_not_active"));
+        Result<TokenResponse> refusal =
+                Result.<TokenResponse>forbidden("not active").withCode("account_not_active");
+        when(openSession.execute(inactive, CLIENT, METHODS)).thenReturn(refusal);
 
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(403);
 
-        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "account_not_active");
+        verify(journal).record(inactive, CLIENT, refusal);
         verifyNoInteractions(secondFactor, challenges);
     }
 }

@@ -56,11 +56,8 @@ public class LoginUseCase implements ILoginUseCase {
             return Result.ok(challenges.create(userId));
         }
         Result<TokenResponse> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD));
-        if (session.isFailure()) {
-            return refuse(email, userId, client, session);
-        }
-        journal.succeeded(email, userId, client);
-        return Result.ok(new LoginOutcome.Authenticated(session.getData()));
+        journal.record(user, client, session);
+        return session.flatMap(tokens -> Result.ok(new LoginOutcome.Authenticated(tokens)));
     }
 
     private Result<LoginOutcome> refuse(String email, UUID userId, ClientInfo client, Result<?> refusal) {

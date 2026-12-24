@@ -45,11 +45,7 @@ public class CompleteLoginUseCase implements ICompleteLoginUseCase {
             return startAgain();
         }
         Result<TokenResponse> session = code.flatMap(right -> openSession.execute(user, client, METHODS));
-        if (session.isSuccess()) {
-            journal.succeeded(user.getEmail(), user.getId(), client);
-        } else {
-            journal.failed(user.getEmail(), user.getId(), client, session.getCode());
-        }
+        journal.record(user, client, session);
         return session;
     }
 

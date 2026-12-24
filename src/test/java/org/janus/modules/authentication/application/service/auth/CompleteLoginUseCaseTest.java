@@ -25,6 +25,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -70,18 +72,18 @@ class CompleteLoginUseCaseTest {
     @Test
     @DisplayName("opens a session with both factors, after the token of the login is spent")
     void logsIn() {
-        TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
+        Result<TokenResponse> session = Result.ok(new TokenResponse("token", null, "refresh", null, null, List.of()));
         when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
         when(challenges.finish("mfa")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(session);
 
-        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(tokens);
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(session.getData());
 
         InOrder order = inOrder(secondFactor, challenges, openSession, journal);
         order.verify(secondFactor).execute(USER.getId(), "123456");
         order.verify(challenges).finish("mfa");
         order.verify(openSession).execute(USER, CLIENT, METHODS);
-        order.verify(journal).succeeded(EMAIL, USER.getId(), CLIENT);
+        order.verify(journal).record(eq(USER), eq(CLIENT), argThat(Result::isSuccess));
     }
 
     @Test
@@ -90,11 +92,10 @@ class CompleteLoginUseCaseTest {
         when(secondFactor.execute(USER.getId(), "123456"))
                 .thenReturn(Result.<Void>forbidden("wrong").withCode("invalid_code"));
 
-        assertThat(useCase.execute(DTO, CLIENT))
-                .returns(403, Result::getStatus)
-                .returns("invalid_code", Result::getCode);
+        Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
 
-        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "invalid_code");
+        assertThat(result).returns(403, Result::getStatus).returns("invalid_code", Result::getCode);
+        verify(journal).record(USER, CLIENT, result);
         verify(challenges, never()).finish(any());
         verifyNoInteractions(openSession);
     }
