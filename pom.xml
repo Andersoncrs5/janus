@@ -183,6 +183,13 @@
             <version>2.11</version>
         </dependency>
 
+        <!-- Tells how hard a password is to guess -->
+        <dependency>
+            <groupId>com.nulab-inc</groupId>
+            <artifactId>zxcvbn</artifactId>
+            <version>1.9.0</version>
+        </dependency>
+
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-security</artifactId>

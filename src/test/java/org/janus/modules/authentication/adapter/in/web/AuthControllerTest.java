@@ -5,6 +5,7 @@ import io.restassured.http.ContentType;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.access.SystemRoles;
+import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,8 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 public class AuthControllerTest extends BaseTest {
@@ -129,6 +132,21 @@ public class AuthControllerTest extends BaseTest {
         void givesDefaultRole() {
             assertThat(createUserHTTP().roles()).containsExactly(SystemRoles.USER);
         }
+    }
+
+    @Test
+    @DisplayName("does not register somebody with a weak password")
+    void weakPassword() {
+        String email = "weak." + UUID.randomUUID() + "@example.com";
+
+        given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
+                .body(new CreateUserDTO(email, null, null, "password1234"))
+                .post(url + "/register")
+                .then().statusCode(400)
+                .body("code", equalTo("weak_password"))
+                .body("errors.field", contains("password"));
+
+        assertThat(userRepository.findByEmail(email)).isEmpty();
     }
 
     @Nested

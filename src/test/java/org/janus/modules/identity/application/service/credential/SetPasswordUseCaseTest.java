@@ -44,6 +44,9 @@ class SetPasswordUseCaseTest {
     UserCredentialsRepository repository;
 
     @Mock
+    PasswordPolicy policy;
+
+    @Mock
     PasswordEncoderPort passwordEncoder;
 
     @Mock
@@ -58,6 +61,7 @@ class SetPasswordUseCaseTest {
     @BeforeEach
     void setUp() {
         lenient().when(users.findByIdForUpdate(USER.getId())).thenReturn(Optional.of(USER));
+        lenient().when(policy.check("the password", USER)).thenReturn(Result.ok());
         lenient().when(passwordEncoder.encode("the password")).thenReturn("hash");
     }
 
@@ -93,6 +97,15 @@ class SetPasswordUseCaseTest {
     }
 
     @Test
+    @DisplayName("stores nothing when the password is weak")
+    void weakPassword() {
+        when(policy.check("the password", USER)).thenReturn(Result.badRequest("weak"));
+
+        assertThat(useCase.execute(USER.getId(), "the password").getError()).isEqualTo("weak");
+        verifyNoInteractions(repository, passwordEncoder, changed);
+    }
+
+    @Test
     @DisplayName("needs a user")
     void unknownUser() {
         when(users.findByIdForUpdate(USER.getId())).thenReturn(Optional.empty());
@@ -100,6 +113,6 @@ class SetPasswordUseCaseTest {
         assertThat(useCase.execute(USER.getId(), "the password"))
                 .returns(404, Result::getStatus)
                 .returns("User not found", Result::getError);
-        verifyNoInteractions(repository, passwordEncoder, changed);
+        verifyNoInteractions(policy, repository, passwordEncoder, changed);
     }
 }

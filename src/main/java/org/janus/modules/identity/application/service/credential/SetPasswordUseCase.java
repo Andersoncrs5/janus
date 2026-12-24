@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
+import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
@@ -20,20 +21,27 @@ public class SetPasswordUseCase implements ISetPasswordUseCase {
 
     private final UserRepository users;
     private final UserCredentialsRepository repository;
+    private final PasswordPolicy policy;
     private final PasswordEncoderPort passwordEncoder;
     private final Event<PasswordChanged> changed;
 
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID userId, String password) {
-        if (users.findByIdForUpdate(userId).isEmpty()) {
+        UserEntity user = users.findByIdForUpdate(userId).orElse(null);
+        if (user == null) {
             return Result.notFound("User not found");
         }
-        String hash = passwordEncoder.encode(password);
+        return policy.check(password, user).flatMap(good -> {
+            store(userId, passwordEncoder.encode(password));
+            return Result.ok();
+        });
+    }
+
+    private void store(UUID userId, String hash) {
         repository.findByUserId(userId).ifPresentOrElse(
                 credentials -> replace(credentials, hash),
                 () -> repository.insert(UserCredentialsEntity.builder().userId(userId).passwordHash(hash).build()));
-        return Result.ok();
     }
 
     private void replace(UserCredentialsEntity credentials, String hash) {
