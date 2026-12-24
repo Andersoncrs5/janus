@@ -1,20 +1,5 @@
 <p>If you allow it, it can:</p>
-<ul>
-  {#for scope in scopes}
-  <li>
-    {#when scope}
-    {#is OPENID}Know that it is you when you come back
-    {#is PROFILE}See your name and your username
-    {#is EMAIL}See your e-mail address
-    {#is ROLES}See your roles
-    {#is OFFLINE_ACCESS}Go on when you are not there, until you take it back
-    {/when}
-  </li>
-  {/for}
-  {#for permission in permissions}
-  <li>{permission.description ?: permission.name}</li>
-  {/for}
-</ul>
+{#include oauth/scopes scopes=scopes permissions=permissions /}
 <form method="post" action="/oauth2/consent">
   <input type="hidden" name="request" value="{request}">
   <input type="hidden" name="user" value="{user.id}">

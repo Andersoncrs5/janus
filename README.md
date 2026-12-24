@@ -113,17 +113,18 @@ and Swagger UI are typically available at:
 
 People use these in the browser. The links of the e-mails open them, so an application does not have to make its own.
 
-| Page               | What it is for                                                                     |
-|--------------------|------------------------------------------------------------------------------------|
-| `/login`           | Log in with a password, and the code of who has a second factor, or with a passkey |
-| `/login/confirm`   | Prove again who one is, when an application wants a recent login                   |
-| `/login/account`   | Choose who goes on, when an application asks for it                                |
-| `/register`        | Create an account, unless `REGISTRATION_ENABLED` is `false`                        |
-| `/logout`          | Log out, which ends the session everywhere                                         |
-| `/account`         | See who is logged in                                                               |
-| `/confirm-email`   | Confirm an e-mail address, or ask for another link to do it                        |
-| `/forgot-password` | Get a link by e-mail to choose another password                                    |
-| `/reset-password`  | Choose the password, with that link or with the one of an invitation               |
+| Page                    | What it is for                                                                     |
+|-------------------------|------------------------------------------------------------------------------------|
+| `/login`                | Log in with a password, and the code of who has a second factor, or with a passkey |
+| `/login/confirm`        | Prove again who one is, when an application wants a recent login                   |
+| `/login/account`        | Choose who goes on, when an application asks for it                                |
+| `/register`             | Create an account, unless `REGISTRATION_ENABLED` is `false`                        |
+| `/logout`               | Log out, which ends the session everywhere                                         |
+| `/account`              | See who is logged in                                                               |
+| `/account/applications` | See which applications use the account and what they may have, and remove them     |
+| `/confirm-email`        | Confirm an e-mail address, or ask for another link to do it                        |
+| `/forgot-password`      | Get a link by e-mail to choose another password                                    |
+| `/reset-password`       | Choose the password, with that link or with the one of an invitation               |
 
 ## Prerequisites
 

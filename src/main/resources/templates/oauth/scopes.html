@@ -1,0 +1,18 @@
+{@java.util.List<org.janus.modules.oauth.domain.scope.OidcScope> scopes}
+{@java.util.List<org.janus.modules.authorization.domain.entity.PermissionEntity> permissions}
+<ul>
+  {#for scope in scopes}
+  <li>
+    {#when scope}
+    {#is OPENID}Know that it is you when you come back
+    {#is PROFILE}See your name and your username
+    {#is EMAIL}See your e-mail address
+    {#is ROLES}See your roles
+    {#is OFFLINE_ACCESS}Go on when you are not there, until you take it back
+    {/when}
+  </li>
+  {/for}
+  {#for permission in permissions}
+  <li>{permission.description ?: permission.name}</li>
+  {/for}
+</ul>

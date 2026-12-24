@@ -1,0 +1,25 @@
+{#if connections}
+{#for connection in connections}
+<section>
+  <h2>
+    {#if connection.application.homePage}
+    <a href="{connection.application.homePage}" target="_blank" rel="noopener">{connection.application.name}</a>
+    {#else}
+    {connection.application.name}
+    {/if}
+  </h2>
+  {#include oauth/scopes scopes=connection.scopes permissions=connection.permissions /}
+  <p class="soft">
+    {#if connection.allowedOn}You allowed it on {connection.allowedOn}.{/if}
+    {#if connection.lastUsedOn}Last used on {connection.lastUsedOn}.{/if}
+  </p>
+  <form method="post" action="/account/applications">
+    <input type="hidden" name="id" value="{connection.application.id}">
+    <button class="second" aria-label="Remove {connection.application.name}">Remove</button>
+  </form>
+</section>
+{/for}
+{#else}
+<p>No application uses your account.</p>
+{/if}
+<p><a href="/account">Back to your account</a></p>
