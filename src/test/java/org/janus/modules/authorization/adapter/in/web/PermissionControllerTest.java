@@ -2,7 +2,7 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;

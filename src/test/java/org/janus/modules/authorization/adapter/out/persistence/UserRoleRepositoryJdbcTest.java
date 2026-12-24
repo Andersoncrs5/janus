@@ -1,7 +1,7 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;

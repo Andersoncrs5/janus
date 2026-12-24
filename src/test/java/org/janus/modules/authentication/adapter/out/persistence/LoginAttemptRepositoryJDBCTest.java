@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.junit.jupiter.api.Nested;

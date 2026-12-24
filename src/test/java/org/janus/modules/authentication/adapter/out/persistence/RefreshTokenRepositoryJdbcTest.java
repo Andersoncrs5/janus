@@ -2,7 +2,7 @@ package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;

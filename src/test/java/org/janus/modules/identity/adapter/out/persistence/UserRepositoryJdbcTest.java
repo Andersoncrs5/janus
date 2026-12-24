@@ -1,7 +1,7 @@
 package org.janus.modules.identity.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.dto.user.UserOrder;
 import org.janus.modules.identity.domain.entity.UserEntity;

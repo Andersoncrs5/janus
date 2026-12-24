@@ -1,7 +1,7 @@
 package org.janus.modules.reliability.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.help.BaseTest;
+import org.janus.support.BaseTest;
 import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.application.dto.inbox.InboxOrder;
 import org.janus.modules.reliability.domain.entity.InboxEntity;

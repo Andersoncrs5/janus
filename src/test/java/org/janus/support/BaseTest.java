@@ -1,4 +1,4 @@
-package org.janus.help;
+package org.janus.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.http.ContentType;
