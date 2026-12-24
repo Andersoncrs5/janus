@@ -13,8 +13,9 @@ quarkus:
       trusted-proxies: ${TRUSTED_PROXIES:127.0.0.1}
     cors:
       enabled: true
-      # Other sites whose pages may call the API, separated by commas. None when it is not set
-      origins: ${FRONT_URL:}
+      # Other sites whose pages may call the API, separated by commas. None when it is not set. The own pages are always
+      # there, because a proxy may not say which address the browser used
+      origins: ${janus.security.token.issuer},${FRONT_URL:}
       methods: GET,POST,PUT,PATCH,DELETE
       # Not X-API-Key: a key in a page is no secret
       headers: Accept,Authorization,Content-Type,Idempotency-Key,traceparent,tracestate
@@ -659,7 +660,7 @@ janus:
   quarkus:
     http:
       cors:
-        origins: ${FRONT_URL:http://localhost:3000}
+        origins: ${janus.security.token.issuer},${FRONT_URL:http://localhost:3000}
   janus:
     events:
       enabled: ${EVENTS_ENABLED:true}
@@ -682,7 +683,7 @@ janus:
       enabled: false
     http:
       cors:
-        origins: http://localhost:3000
+        origins: ${janus.security.token.issuer},http://localhost:3000
     datasource:
       jdbc:
         url: ~

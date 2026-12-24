@@ -117,4 +117,12 @@ class HttpHardeningTest extends BaseTest {
                 .when().get("/v1/user/me")
                 .then().statusCode(403).header("Access-Control-Allow-Origin", nullValue());
     }
+
+    @Test
+    @DisplayName("is for the pages of this site, also behind a proxy that uses another address")
+    void ownPages() {
+        given().header("Origin", "http://localhost:8081").header("Host", "janus:8080")
+                .when().get("/v1/user/me")
+                .then().statusCode(401);
+    }
 }
