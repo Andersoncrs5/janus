@@ -110,6 +110,32 @@ input {
   font: inherit;
 }
 
+.choice {
+  margin-bottom: 16px;
+  font-weight: 400;
+}
+
+.choice input {
+  width: 16px;
+  height: 16px;
+  margin: 0 8px 0 0;
+  vertical-align: -2px;
+}
+
+details {
+  margin-top: 24px;
+}
+
+summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+details form,
+form + p {
+  margin-top: 16px;
+}
+
 button {
   width: 100%;
   padding: 12px 24px;

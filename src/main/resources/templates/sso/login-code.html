@@ -1,0 +1,26 @@
+{#if problem}
+<p class="problem" role="alert">{problem}</p>
+{/if}
+<form method="post" action="/login/code">
+  <input type="hidden" name="continue" value="{visit.next}">
+  {#if visit.stay}
+  <input type="hidden" name="stay" value="yes">
+  {/if}
+  <input type="hidden" name="mfaToken" value="{mfaToken}">
+  <label for="code">Code of your authenticator app</label>
+  <input id="code" name="code" inputmode="numeric" maxlength="40" autocomplete="one-time-code" required autofocus>
+  <button>Log in</button>
+</form>
+<details>
+  <summary>Use a recovery code</summary>
+  <form method="post" action="/login/code">
+    <input type="hidden" name="continue" value="{visit.next}">
+    {#if visit.stay}
+    <input type="hidden" name="stay" value="yes">
+    {/if}
+    <input type="hidden" name="mfaToken" value="{mfaToken}">
+    <label for="recovery-code">One of the codes that you kept when you added the app</label>
+    <input id="recovery-code" name="code" maxlength="40" autocomplete="off" spellcheck="false" required>
+    <button>Log in</button>
+  </form>
+</details>

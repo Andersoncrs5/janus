@@ -10,8 +10,10 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.infrastructure.properties.BrandProperties;
+import org.janus.shared.infrastructure.properties.PublicAddress;
 import org.janus.shared.infrastructure.web.Problem;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -29,9 +31,11 @@ public class Pages {
             + "; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
     private final BrandProperties brand;
+    private final PublicAddress address;
 
     @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
-    record Layout(String brand, String title, String style, String content) implements TemplateInstance {
+    record Layout(String brand, String title, String style, String content, @Nullable String next)
+            implements TemplateInstance {
     }
 
     @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
@@ -46,13 +50,36 @@ public class Pages {
      * @param content what goes in the page under the title
      */
     public Response show(int status, String title, TemplateInstance content) {
+        return show(status, title, content, null);
+    }
+
+    /**
+     * Goes on with another page by itself. It answers the forms whose next page may send the user to another site: a
+     * browser does not let a form end up there, not even after a redirect.
+     *
+     * @param path of a page of this site
+     */
+    public Response goOn(String title, String path) {
+        return show(200, title, new Notice("One moment.", new Link("Go on", path)), path);
+    }
+
+    /**
+     * @param path of a page of this site
+     */
+    public Response redirect(String path) {
+        return Response.seeOther(URI.create(address.of(path)))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .build();
+    }
+
+    private Response show(int status, String title, TemplateInstance content, @Nullable String next) {
         return Response.status(status)
                 .type(HTML)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .header("Content-Security-Policy", POLICY)
                 // The forms say where they come from only if this site gets the referrer
                 .header("Referrer-Policy", "same-origin")
-                .entity(new Layout(brand.name(), title, STYLE.text(), content.render()).render())
+                .entity(new Layout(brand.name(), title, STYLE.text(), content.render(), next).render())
                 .build();
     }
 

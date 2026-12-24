@@ -25,6 +25,9 @@ quarkus:
       access-control-allow-credentials: false
     limits:
       max-body-size: 1M
+      # The applications send long addresses to the login, which come back in its forms
+      max-initial-line-length: 16384
+      max-form-attribute-size: 16K
   banner:
     enabled: false
 

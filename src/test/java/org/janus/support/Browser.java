@@ -38,7 +38,14 @@ public class Browser {
      * @param typed what the person fills in. Any value checks a checkbox
      */
     public Browser submit(Map<String, String> typed) {
-        FormElement form = page.expectForm("main form");
+        return submit("main form", typed);
+    }
+
+    /**
+     * @param selector which form, when the page has more than one
+     */
+    public Browser submit(String selector, Map<String, String> typed) {
+        FormElement form = page.expectForm(selector);
         typed.forEach((name, value) -> {
             Element field = form.expectFirst("[name=" + name + "]");
             if (field.is("[type=checkbox]")) {
@@ -95,6 +102,13 @@ public class Browser {
      */
     public String text() {
         return page.expectFirst("main").text();
+    }
+
+    /**
+     * @return where the page goes on by itself
+     */
+    public String next() {
+        return page.expectFirst("meta[http-equiv=refresh]").attr("content").replaceFirst("^0;url=", "");
     }
 
     /**

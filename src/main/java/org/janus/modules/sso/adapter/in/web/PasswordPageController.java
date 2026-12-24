@@ -27,8 +27,6 @@ import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestQuery;
 
-import java.net.URI;
-
 /**
  * The pages for who forgot the password, and for who has to choose the first one.
  */
@@ -78,7 +76,7 @@ public class PasswordPageController {
     @RunOnVirtualThread
     @PermitAll
     public Response open(@RestQuery String token) {
-        return token == null ? Response.seeOther(URI.create(FORGOT)).build() : choose(200, token, null);
+        return token == null ? pages.redirect(FORGOT) : choose(200, token, null);
     }
 
     @POST
@@ -89,7 +87,7 @@ public class PasswordPageController {
     public Response reset(@RestForm @NotNull String token, @RestForm @NotNull String password) {
         Result<Void> result = recoverPassword.complete(token, password);
         if (result.isSuccess()) {
-            return pages.notice(200, "Password changed", "You can log in with it now.", null);
+            return pages.notice(200, "Password changed", "You can log in with it now.", new Link("Log in", "/login"));
         }
         if (result.getFieldErrors().isEmpty()) {
             return pages.notice(result.getStatus(), "This link does not work", result.getError(),

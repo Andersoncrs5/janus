@@ -66,7 +66,8 @@ a deployment:
   comes or goes, when there is a new API key, when somebody uses a recovery code, and when a session ends because it
   seems to be copied.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
-  days without use.
+  days without use. A browser keeps it in a cookie that no script can read and that changes with each login, and forgets
+  it when it closes or after two hours without use, unless the user asks to stay logged in.
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the
   right password only gives a token that waits five minutes for a code. Each code works once, and five wrong ones make the
   next wait 30 seconds, and longer each time, up to an hour. Ten recovery codes, stored as hashes, replace the app when it

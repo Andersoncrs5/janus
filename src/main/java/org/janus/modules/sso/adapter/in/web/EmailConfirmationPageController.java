@@ -63,7 +63,8 @@ public class EmailConfirmationPageController {
     public Response confirm(@RestForm @NotNull String token) {
         Result<Void> result = confirmEmail.complete(token);
         return result.isSuccess()
-                ? pages.notice(200, "E-mail confirmed", "Thank you. This address is yours.", null)
+                ? pages.notice(200, "E-mail confirmed", "Thank you. This address is yours.",
+                        new Link("Log in", "/login"))
                 : pages.notice(result.getStatus(), "This link does not work", result.getError(), ANOTHER_LINK);
     }
 
