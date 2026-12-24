@@ -2,7 +2,7 @@ package org.janus.modules.authorization.domain.entity;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.model.BaseEntity;
+import org.janus.shared.domain.base.BaseEntity;
 
 import java.util.List;
 import java.util.Objects;

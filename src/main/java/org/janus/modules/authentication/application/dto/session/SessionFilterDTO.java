@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.dto.session;
 import jakarta.ws.rs.QueryParam;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
+import org.janus.shared.domain.base.FilterBaseDTO;
 
 import java.time.OffsetDateTime;
 import java.util.List;

@@ -1,7 +1,7 @@
 package org.janus.modules.identity.port.out;
 
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 
 import java.util.Optional;
 import java.util.UUID;

@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.model.BaseEntity;
+import org.janus.shared.domain.base.BaseEntity;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 
 

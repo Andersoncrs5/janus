@@ -1,4 +1,4 @@
-package org.janus.shared.domain.base.dto;
+package org.janus.shared.domain.base;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

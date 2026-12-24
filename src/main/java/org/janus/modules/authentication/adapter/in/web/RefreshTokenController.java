@@ -17,7 +17,7 @@ import org.janus.modules.authentication.port.in.refreshtoken.IDeleteRefreshToken
 import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllTokenByUserIdUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
 
 import java.util.UUID;

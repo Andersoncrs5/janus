@@ -3,7 +3,7 @@ package org.janus.modules.authentication.adapter.out.persistence;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 
 import java.sql.ResultSet;

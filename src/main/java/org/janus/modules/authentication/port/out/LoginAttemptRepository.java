@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.port.out;
 
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 
 import java.time.OffsetDateTime;
 import java.util.List;

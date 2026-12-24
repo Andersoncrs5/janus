@@ -1,4 +1,4 @@
-package org.janus.configs.mapperStruct;
+package org.janus.shared.infrastructure.mapping;
 
 import org.mapstruct.CollectionMappingStrategy;
 import org.mapstruct.MapperConfig;

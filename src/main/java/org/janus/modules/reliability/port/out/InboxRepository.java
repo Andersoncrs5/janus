@@ -2,7 +2,7 @@ package org.janus.modules.reliability.port.out;
 
 import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
 import java.util.Optional;

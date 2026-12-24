@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.dto.loginattempt;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.dto.BaseDTO;
+import org.janus.shared.domain.base.BaseDTO;
 
 import java.util.UUID;
 

@@ -1,4 +1,4 @@
-package org.janus.shared.infrastructure.idempotency.annotation;
+package org.janus.shared.infrastructure.idempotency;
 
 import jakarta.interceptor.InterceptorBinding;
 import java.lang.annotation.ElementType;

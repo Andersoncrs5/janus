@@ -15,7 +15,7 @@ import org.janus.modules.identity.port.in.auth.IRegisterUserCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.api.TokenResponse;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 
 import java.util.UUID;
 

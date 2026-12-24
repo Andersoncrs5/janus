@@ -1,5 +1,6 @@
 package org.janus.modules.authentication.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.application.dto.session.UpdateSessionDTO;
 import org.janus.modules.authentication.application.dto.session.SessionDTO;
@@ -14,7 +15,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class,
+        config = CentralMapperConfig.class,
         builder = @org.mapstruct.Builder(disableBuilder = true)
 )
 public interface SessionMapper {

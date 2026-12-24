@@ -1,7 +1,7 @@
 package org.janus.modules.authorization.application.dto.rolepermission;
 
 
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
 import java.time.OffsetDateTime;
 

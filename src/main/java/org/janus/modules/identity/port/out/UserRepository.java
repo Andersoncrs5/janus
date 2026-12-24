@@ -2,7 +2,7 @@ package org.janus.modules.identity.port.out;
 
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
 import java.util.Optional;

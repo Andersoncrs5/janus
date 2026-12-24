@@ -9,7 +9,7 @@ import org.janus.modules.authorization.application.dto.rolepermission.CreateRole
 import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
 import org.janus.shared.domain.api.TokenResponse;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

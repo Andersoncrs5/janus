@@ -1,5 +1,6 @@
 package org.janus.modules.identity.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
@@ -10,7 +11,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "cdi",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class
+        config = CentralMapperConfig.class
 )
 public interface UserMapper {
 

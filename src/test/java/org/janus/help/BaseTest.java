@@ -39,7 +39,7 @@ import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;

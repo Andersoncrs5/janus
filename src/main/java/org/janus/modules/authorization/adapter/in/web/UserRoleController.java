@@ -18,7 +18,7 @@ import org.janus.modules.authorization.port.in.userrole.IExistsActiveByUserIdAnd
 import org.janus.modules.authorization.port.in.userrole.IExistsByUserIdAndRoleIdUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 
 import java.util.UUID;
 

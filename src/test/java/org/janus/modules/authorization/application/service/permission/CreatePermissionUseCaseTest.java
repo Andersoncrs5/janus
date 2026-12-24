@@ -14,7 +14,7 @@ import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;

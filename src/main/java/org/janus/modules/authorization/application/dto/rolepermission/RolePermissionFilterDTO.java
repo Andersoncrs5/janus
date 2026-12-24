@@ -6,8 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
 import java.time.OffsetDateTime;
 import java.util.List;

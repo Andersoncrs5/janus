@@ -4,7 +4,7 @@ import org.janus.modules.authorization.application.dto.rolepermission.CreateRole
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;

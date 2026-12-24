@@ -9,7 +9,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.page.Page;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

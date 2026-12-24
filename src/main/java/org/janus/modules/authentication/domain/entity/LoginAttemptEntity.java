@@ -3,7 +3,7 @@ package org.janus.modules.authentication.domain.entity;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.model.BaseEntity;
+import org.janus.shared.domain.base.BaseEntity;
 
 import java.util.UUID;
 

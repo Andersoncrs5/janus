@@ -1,4 +1,4 @@
-package org.janus.shared.domain.queries;
+package org.janus.shared.infrastructure.persistence.query;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.Getter;

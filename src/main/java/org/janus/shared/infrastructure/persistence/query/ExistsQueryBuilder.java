@@ -1,4 +1,4 @@
-package org.janus.shared.domain.queries;
+package org.janus.shared.infrastructure.persistence.query;
 
 import javax.sql.DataSource;
 import java.sql.Connection;

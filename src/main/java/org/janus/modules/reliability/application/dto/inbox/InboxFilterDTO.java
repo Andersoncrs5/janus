@@ -2,7 +2,7 @@ package org.janus.modules.reliability.application.dto.inbox;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
+import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 
 import java.util.List;

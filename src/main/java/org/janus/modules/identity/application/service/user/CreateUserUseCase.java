@@ -7,7 +7,7 @@ import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
-import org.janus.shared.domain.base.service.BaseUseCase;
+import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;

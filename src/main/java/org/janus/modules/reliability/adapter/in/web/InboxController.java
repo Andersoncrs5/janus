@@ -13,7 +13,7 @@ import org.janus.modules.reliability.port.in.inbox.*;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
 
 import java.util.Optional;

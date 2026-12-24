@@ -1,5 +1,6 @@
 package org.janus.modules.reliability.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.reliability.application.dto.inbox.CreateInboxDTO;
 import org.janus.modules.reliability.application.dto.inbox.InboxDTO;
 import org.janus.modules.reliability.application.dto.inbox.UpdateInboxDTO;
@@ -14,7 +15,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class
+        config = CentralMapperConfig.class
 )
 public interface InboxMapper {
 

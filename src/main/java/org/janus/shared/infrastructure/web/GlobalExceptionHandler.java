@@ -1,4 +1,4 @@
-package org.janus.configs.exceptions;
+package org.janus.shared.infrastructure.web;
 
 import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.BadRequestException;

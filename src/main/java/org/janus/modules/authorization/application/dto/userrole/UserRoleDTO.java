@@ -5,7 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.dto.BaseDTO;
+import org.janus.shared.domain.base.BaseDTO;
 import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;

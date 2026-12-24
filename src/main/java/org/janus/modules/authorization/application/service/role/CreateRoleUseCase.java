@@ -13,7 +13,7 @@ import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
-import org.janus.shared.domain.base.service.BaseUseCase;
+import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;

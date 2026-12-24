@@ -4,9 +4,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.postgresql.util.PGobject;
 

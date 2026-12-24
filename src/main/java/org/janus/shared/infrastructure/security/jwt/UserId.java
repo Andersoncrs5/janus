@@ -1,4 +1,4 @@
-package org.janus.shared.infrastructure.security.jwt.annotations;
+package org.janus.shared.infrastructure.security.jwt;
 
 import jakarta.inject.Qualifier;
 

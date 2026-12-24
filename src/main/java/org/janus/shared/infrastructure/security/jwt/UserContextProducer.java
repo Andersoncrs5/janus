@@ -1,4 +1,4 @@
-package org.janus.shared.infrastructure.security.jwt.producer;
+package org.janus.shared.infrastructure.security.jwt;
 
 import io.quarkus.security.UnauthorizedException;
 import jakarta.enterprise.context.Dependent;
@@ -6,7 +6,6 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.jwt.JsonWebToken;
-import org.janus.shared.infrastructure.security.jwt.annotations.UserId;
 
 import java.util.UUID;
 

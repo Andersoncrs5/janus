@@ -2,7 +2,7 @@ package org.janus.modules.authentication.application.dto.session;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.dto.BaseDTO;
+import org.janus.shared.domain.base.BaseDTO;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;

@@ -2,7 +2,7 @@ package org.janus.modules.authorization.application.dto.role;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
+import org.janus.shared.domain.base.FilterBaseDTO;
 
 import java.util.ArrayList;
 import java.util.List;

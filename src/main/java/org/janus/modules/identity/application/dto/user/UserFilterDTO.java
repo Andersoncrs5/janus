@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
+import org.janus.shared.domain.base.FilterBaseDTO;
 
 import java.time.OffsetDateTime;
 import java.util.List;

@@ -19,7 +19,7 @@ import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 
 import java.util.UUID;
 

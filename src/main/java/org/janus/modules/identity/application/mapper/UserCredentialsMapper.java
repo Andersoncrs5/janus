@@ -1,5 +1,6 @@
 package org.janus.modules.identity.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.application.dto.credential.UpdateUserCredentialsDTO;
 import org.janus.modules.identity.application.dto.credential.UserCredentialsDTO;
@@ -14,7 +15,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class
+        config = CentralMapperConfig.class
 )
 public interface UserCredentialsMapper {
 

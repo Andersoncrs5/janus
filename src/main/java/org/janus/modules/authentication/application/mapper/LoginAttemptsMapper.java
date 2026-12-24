@@ -1,5 +1,6 @@
 package org.janus.modules.authentication.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
 import org.janus.modules.authentication.application.dto.loginattempt.LoginAttemptDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
@@ -10,7 +11,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class,
+        config = CentralMapperConfig.class,
         builder = @org.mapstruct.Builder(disableBuilder = true)
 )
 public interface LoginAttemptsMapper {

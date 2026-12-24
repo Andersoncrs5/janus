@@ -7,7 +7,7 @@ import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.in.role.IUpdateRoleUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.shared.domain.base.service.BaseUseCase;
+import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 

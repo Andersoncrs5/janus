@@ -2,8 +2,8 @@ package org.janus.modules.authorization.domain.entity;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.model.BaseEntity;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.base.BaseEntity;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;

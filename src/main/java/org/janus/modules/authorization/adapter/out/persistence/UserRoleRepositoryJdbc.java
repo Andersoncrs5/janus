@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 
 import java.sql.Connection;

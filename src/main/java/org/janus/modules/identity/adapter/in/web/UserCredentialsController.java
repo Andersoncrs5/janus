@@ -19,7 +19,7 @@ import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.IUpdateUserCredentialsUseCase;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
+import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.security.abac.PermissionsAllowed;
 
 import java.util.UUID;

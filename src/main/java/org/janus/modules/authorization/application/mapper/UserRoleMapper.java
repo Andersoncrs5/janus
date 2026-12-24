@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
@@ -12,7 +13,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class
+        config = CentralMapperConfig.class
 )
 public interface UserRoleMapper {
 

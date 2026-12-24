@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.application.mapper;
 
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
@@ -10,7 +11,7 @@ import java.util.List;
 
 @Mapper(
         componentModel = "jakarta",
-        config = org.janus.configs.mapperStruct.CentralMapperConfig.class
+        config = CentralMapperConfig.class
 )
 public interface PermissionMapper {
 

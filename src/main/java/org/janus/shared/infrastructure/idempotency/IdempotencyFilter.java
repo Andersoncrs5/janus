@@ -11,7 +11,6 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 import org.janus.shared.domain.api.ResponseHTTP;
 import org.janus.shared.domain.idempotency.IdempotencyService;
-import org.janus.shared.infrastructure.idempotency.annotation.Idempotent;
 
 import java.util.List;
 import java.util.UUID;

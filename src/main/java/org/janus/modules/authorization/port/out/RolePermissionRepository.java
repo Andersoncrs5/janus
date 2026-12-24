@@ -2,7 +2,7 @@ package org.janus.modules.authorization.port.out;
 
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
 import java.time.OffsetDateTime;

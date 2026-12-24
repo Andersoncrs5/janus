@@ -2,7 +2,7 @@ package org.janus.modules.authorization.application.dto.role;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.dto.BaseDTO;
+import org.janus.shared.domain.base.BaseDTO;
 
 @Data
 @SuperBuilder

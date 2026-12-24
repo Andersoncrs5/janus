@@ -1,11 +1,11 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import jakarta.inject.Inject;
-import org.janus.shared.domain.base.filter.FilterBaseDTO;
-import org.janus.shared.domain.base.model.BaseEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.domain.base.BaseEntity;
+import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.postgresql.util.PGobject;
 
 import javax.sql.DataSource;

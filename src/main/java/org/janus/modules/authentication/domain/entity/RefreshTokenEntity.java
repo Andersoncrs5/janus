@@ -2,7 +2,7 @@ package org.janus.modules.authentication.domain.entity;
 
 import lombok.*;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.model.BaseEntity;
+import org.janus.shared.domain.base.BaseEntity;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;

@@ -2,7 +2,7 @@ package org.janus.modules.authorization.port.out;
 
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.shared.domain.base.repository.GenericRepository;
+import org.janus.shared.domain.base.GenericRepository;
 
 import java.util.List;
 import java.util.Optional;

@@ -11,7 +11,7 @@ import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
-import org.janus.shared.domain.enums.rolePermission.PermissionEffectEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.slf4j.Logger;

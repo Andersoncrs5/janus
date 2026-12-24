@@ -5,7 +5,7 @@ import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 
 import java.sql.ResultSet;

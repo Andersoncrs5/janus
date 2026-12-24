@@ -1,4 +1,4 @@
-package org.janus.shared.domain.base.filter;
+package org.janus.shared.domain.base;
 
 import jakarta.ws.rs.QueryParam;
 import lombok.*;

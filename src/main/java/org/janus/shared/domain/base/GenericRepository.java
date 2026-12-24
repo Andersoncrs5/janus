@@ -1,6 +1,5 @@
-package org.janus.shared.domain.base.repository;
+package org.janus.shared.domain.base;
 
-import org.janus.shared.domain.base.model.BaseEntity;
 
 import java.util.List;
 import java.util.Optional;

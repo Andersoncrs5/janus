@@ -6,7 +6,7 @@ import org.janus.modules.authentication.application.dto.session.SessionOrder;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.domain.queries.Query;
+import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 
 import java.sql.ResultSet;

@@ -1,4 +1,4 @@
-package org.janus.shared.domain.base.service;
+package org.janus.shared.domain.base;
 
 import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
