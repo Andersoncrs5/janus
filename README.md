@@ -107,9 +107,11 @@ and Swagger UI are typically available at:
 
 People use these in the browser. The links of the e-mails open them, so an application does not have to make its own.
 
-| Page             | What it is for                                              |
-|------------------|-------------------------------------------------------------|
-| `/confirm-email` | Confirm an e-mail address, or ask for another link to do it |
+| Page               | What it is for                                                       |
+|--------------------|----------------------------------------------------------------------|
+| `/confirm-email`   | Confirm an e-mail address, or ask for another link to do it          |
+| `/forgot-password` | Get a link by e-mail to choose another password                      |
+| `/reset-password`  | Choose the password, with that link or with the one of an invitation |
 
 ## Prerequisites
 
