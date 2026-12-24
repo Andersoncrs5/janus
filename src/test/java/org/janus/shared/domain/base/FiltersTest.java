@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Modifier;
 import java.util.UUID;
@@ -24,6 +25,7 @@ import java.util.stream.Stream;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 @DisplayName("Every filter of a listing")
@@ -99,5 +101,26 @@ class FiltersTest extends BaseTest {
 
         list("/v1/inbox", "messageKey", message.getMessageKey())
                 .body("content.id", contains(message.getId().toString()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/v1/audit-log?outcome=NOPE", "/v1/audit-log?from=yesterday", "/v1/audit-log?size=many", "/v1/user-role?userId=1"})
+    @DisplayName("is wrong, and not something that does not exist, with a value that it cannot have")
+    void invalidValue(String path) {
+        given()
+                .header("Authorization", "Bearer " + loginMasterHTTP().token())
+                .get(path)
+                .then().statusCode(400)
+                .body("detail", equalTo("A parameter of the query has an invalid value"));
+    }
+
+    @Test
+    @DisplayName("is not to blame when the path has something that cannot exist")
+    void invalidPath() {
+        given()
+                .header("Authorization", "Bearer " + loginMasterHTTP().token())
+                .get("/v1/user/1")
+                .then().statusCode(404);
     }
 }

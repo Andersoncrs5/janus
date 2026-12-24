@@ -8,9 +8,11 @@ import io.quarkus.security.UnauthorizedException;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ElementKind;
 import jakarta.validation.Path;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
 import org.janus.shared.domain.database.ConstraintErrors;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
@@ -85,6 +87,17 @@ public class GlobalExceptionHandler {
     public Response violatedConstraint(DataIntegrityViolationException ex) {
         LOG.warn("A database constraint nobody mapped was violated", ex);
         return Responses.of(ConstraintErrors.explain(ex), null);
+    }
+
+    /**
+     * A value that cannot be read counts as something that does not exist, wherever it is. That is right for a path, but
+     * an endpoint without parameters in its path does exist, so the wrong value is in the query.
+     */
+    @ServerExceptionMapper
+    public Response notFound(NotFoundException ex, UriInfo uri) {
+        return ex.getCause() != null && uri.getPathParameters().isEmpty()
+                ? Responses.problem(400, "A parameter of the query has an invalid value")
+                : http(ex);
     }
 
     @ServerExceptionMapper
