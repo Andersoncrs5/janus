@@ -70,17 +70,17 @@ Within modules, the code commonly separates:
 The API uses JSON request and response bodies. Most protected resources require a bearer access token in the
 `Authorization` header. Endpoints that support idempotency can also accept an `Idempotency-Key` header.
 
-| Area                        | Base path                | Main operations                                                                                                             |
-|-----------------------------|--------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| Authentication              | `/v1/auth`               | Register, log in, renew a session, change your password, log out here or everywhere                                         |
-| Sessions                    | `/v1/session`            | See and end your own sessions, or those of other users as an operator                                                       |
-| Users                       | `/v1/user`               | See, update and delete yourself; as an operator, create, see, update, (de)activate and delete users and set their passwords |
-| Permissions                 | `/v1/permission`         | Create, list, retrieve, update, delete, and check permissions                                                               |
-| Roles                       | `/v1/role`               | Create, list, retrieve, update, delete, and check roles                                                                     |
-| User-role assignments       | `/v1/user-role`          | Assign roles to users, list and check who has which role, and remove assignments                                            |
-| Role-permission assignments | `/v1/role-permission`    | Assign, list, update, and remove permissions for roles                                                                      |
-| Inbox                       | `/v1/inbox`              | List, retrieve, update, delete, and check Inbox records                                                                     |
-| Signing keys                | `/.well-known/jwks.json` | The public keys that verify the access tokens                                                                               |
+| Area                        | Base path             | Main operations                                                                                                             |
+|-----------------------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| Authentication              | `/v1/auth`            | Register, log in, renew a session, change your password, log out here or everywhere                                         |
+| Sessions                    | `/v1/session`         | See and end your own sessions, or those of other users as an operator                                                       |
+| Users                       | `/v1/user`            | See, update and delete yourself; as an operator, create, see, update, (de)activate and delete users and set their passwords |
+| Permissions                 | `/v1/permission`      | Create, list, retrieve, update, delete, and check permissions                                                               |
+| Roles                       | `/v1/role`            | Create, list, retrieve, update, delete, and check roles                                                                     |
+| User-role assignments       | `/v1/user-role`       | Assign roles to users, list and check who has which role, and remove assignments                                            |
+| Role-permission assignments | `/v1/role-permission` | Assign, list, update, and remove permissions for roles                                                                      |
+| Inbox                       | `/v1/inbox`           | List, retrieve, update, delete, and check Inbox records                                                                     |
+| Signing keys                | `/v1/signing-key`     | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                          |
 
 The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document
 and Swagger UI are typically available at:

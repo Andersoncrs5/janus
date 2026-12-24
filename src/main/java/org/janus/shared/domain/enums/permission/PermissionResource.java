@@ -14,7 +14,8 @@ public enum PermissionResource {
     SYSTEM_METRIC("SYSTEM_METRIC"),
     API_KEY("API_KEY"),
     USER_ROLE("USER_ROLE"),
-    INBOX("INBOX");
+    INBOX("INBOX"),
+    SIGNING_KEY("SIGNING_KEY");
 
     private final String value;
 

@@ -86,6 +86,7 @@ janus:
           - "role-permissions:*"
           - "user-roles:*"
           - "sessions:*"
+          - "signing-keys:read"
           - "api-keys:*"
           - "audit:*"
           - "system:metrics:read"
@@ -117,6 +118,37 @@ janus:
         resource: "session"
         action: "revoke"
         risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Signing keys ---
+      - name: "View Signing Keys"
+        slug: "signing-keys:read"
+        description: "View the keys that sign the tokens, without their secrets"
+        module: "authentication"
+        resource: "signing_key"
+        action: "read"
+        risk-level: "LOW"
+        is-system: true
+        is-active: true
+
+      - name: "Rotate Signing Keys"
+        slug: "signing-keys:rotate"
+        description: "Publish a new key to sign the tokens, in the place of the current one"
+        module: "authentication"
+        resource: "signing_key"
+        action: "rotate"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Revoke Signing Keys"
+        slug: "signing-keys:revoke"
+        description: "Reject every token that a leaked key signed"
+        module: "authentication"
+        resource: "signing_key"
+        action: "revoke"
+        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 
