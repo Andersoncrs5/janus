@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.domain.entity;
 
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -20,43 +21,9 @@ public class SessionEntity extends BaseEntity {
     private UUID userId;
     private String ipAddress;
     private String userAgent;
+
+    @Builder.Default
     private Boolean isRevoked = false;
+
     private OffsetDateTime expiresAt;
-
-    public boolean isExpired() {
-        if (this.expiresAt == null) {
-            return false;
-        }
-        return OffsetDateTime.now().isAfter(this.expiresAt);
-    }
-
-    public void addTime(long minutes) {
-        OffsetDateTime base = (this.expiresAt != null) ? this.expiresAt : OffsetDateTime.now();
-        this.expiresAt = base.plusMinutes(minutes);
-    }
-
-    public boolean isActive() {
-        return Boolean.FALSE.equals(this.isRevoked) && !isExpired();
-    }
-
-    public void revoke() {
-        this.isRevoked = true;
-    }
-
-    public void extendDuration(long durationInMinutes) {
-        if (this.expiresAt == null) {
-            this.expiresAt = OffsetDateTime.now().plusMinutes(durationInMinutes);
-        } else {
-            this.expiresAt = this.expiresAt.plusMinutes(durationInMinutes);
-        }
-    }
-
-    public boolean isSameUser(UUID userId) {
-        return this.userId != null && this.userId.equals(userId);
-    }
-
-    public void renew(long durationInMinutes) {
-        this.expiresAt = OffsetDateTime.now().plusMinutes(durationInMinutes);
-    }
-
 }

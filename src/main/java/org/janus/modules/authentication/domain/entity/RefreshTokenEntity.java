@@ -1,6 +1,10 @@
 package org.janus.modules.authentication.domain.entity;
 
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.BaseEntity;
 
@@ -18,15 +22,14 @@ public class RefreshTokenEntity extends BaseEntity {
     private UUID sessionId;
     private UUID userId;
     private String tokenHash;
-    private Boolean isUsed;
-    private UUID replacedByTokenId;
-    private Boolean isRevoked;
-    private OffsetDateTime expiresAt;
 
-    public boolean isValid() {
-        boolean notExpired = expiresAt != null && expiresAt.isAfter(OffsetDateTime.now());
-        boolean active = Boolean.FALSE.equals(isUsed) && Boolean.FALSE.equals(isRevoked);
-        boolean notDeleted = deletedAt == null;
-        return notExpired && active && notDeleted;
-    }
+    @Builder.Default
+    private Boolean isUsed = false;
+
+    private UUID replacedByTokenId;
+
+    @Builder.Default
+    private Boolean isRevoked = false;
+
+    private OffsetDateTime expiresAt;
 }

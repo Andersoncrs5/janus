@@ -1,0 +1,22 @@
+package org.janus.shared.infrastructure.properties;
+
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+
+import java.time.Duration;
+
+@ConfigMapping(prefix = "janus.security.session")
+public interface SessionProperties {
+
+    /**
+     * How long a session lasts, however much it is used. After that the user logs in again.
+     */
+    @WithDefault("P30D")
+    Duration lifetime();
+
+    /**
+     * How long a session lasts without being used, which is how long a refresh token is valid.
+     */
+    @WithDefault("P7D")
+    Duration idleTimeout();
+}
