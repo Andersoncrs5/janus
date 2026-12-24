@@ -2,7 +2,7 @@ package org.janus.modules.oauth.adapter.in.web;
 
 import io.netty.handler.codec.http.QueryStringDecoder;
 import jakarta.annotation.Nullable;
-import jakarta.ws.rs.core.MultivaluedHashMap;
+import jakarta.ws.rs.core.AbstractMultivaluedMap;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
@@ -13,6 +13,7 @@ import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,9 +34,31 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
      * @param query what comes after the question mark in an address
      */
     static OAuthParameters parse(String query) {
-        MultivaluedMap<String, String> values = new MultivaluedHashMap<>();
-        new QueryStringDecoder(query, false).parameters().forEach(values::put);
-        return new OAuthParameters(values);
+        return new OAuthParameters(new InOrder(new QueryStringDecoder(query, false).parameters()));
+    }
+
+    /**
+     * @param value {@code null} to leave the parameter out
+     * @return the same parameters, except for this one
+     */
+    OAuthParameters with(String name, @Nullable String value) {
+        MultivaluedMap<String, String> changed = new InOrder(values);
+        if (value == null) {
+            changed.remove(name);
+        } else {
+            changed.put(name, List.of(value));
+        }
+        return new OAuthParameters(changed);
+    }
+
+    /**
+     * Keeps the parameters as they came, so that people who look at an address recognize it.
+     */
+    private static final class InOrder extends AbstractMultivaluedMap<String, String> {
+
+        private InOrder(Map<String, List<String>> values) {
+            super(new LinkedHashMap<>(values));
+        }
     }
 
     /**
@@ -66,6 +89,9 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .codeChallenge(get("code_challenge"))
                 .codeChallengeMethod(get("code_challenge_method"))
                 .resource(get("resource"))
+                .prompts(words("prompt"))
+                .maxAge(get("max_age"))
+                .loginSince(get("login_since"))
                 .repeated(repeated().orElse(null))
                 .request(get("request"))
                 .requestUri(get("request_uri"))

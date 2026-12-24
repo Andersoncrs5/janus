@@ -2,6 +2,7 @@ package org.janus.modules.oauth.adapter.in.web;
 
 import io.quarkus.qute.CheckedTemplate;
 import io.quarkus.qute.TemplateInstance;
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
@@ -9,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+import org.janus.modules.oauth.domain.login.Prompt;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.Pages;
@@ -18,6 +21,8 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -26,6 +31,17 @@ import java.util.stream.Collectors;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class AuthorizationResponses {
+
+    private static final Map<Step, String> STEPS = Map.of(
+            Step.LOG_IN, "/login",
+            Step.CONFIRM_LOGIN, "/login/confirm",
+            Step.CHOOSE_ACCOUNT, "/login/account",
+            Step.REGISTER, "/register");
+    /**
+     * What the user has already done when the browser comes back.
+     */
+    private static final Set<String> DONE = Set.of(
+            Prompt.CREATE.getValue(), Prompt.SELECT_ACCOUNT.getValue());
 
     private final Pages pages;
 
@@ -58,9 +74,20 @@ public class AuthorizationResponses {
         return switch (outcome) {
             case AuthorizationOutcome.Stopped(String problem) -> Responses.problem(400, problem);
             case AuthorizationOutcome.Answered answered -> goBack(urlOf(answered), afterForm);
-            case AuthorizationOutcome.LoginNeeded() -> pages.redirect("/login?continue=" + pathOf(query));
+            case AuthorizationOutcome.UserNeeded(Step step, String mark) ->
+                    pages.redirect(urlOf(step, OAuthParameters.parse(query), mark));
             case AuthorizationOutcome.ConsentNeeded consent -> ask(consent, query);
         };
+    }
+
+    private static String urlOf(Step step, OAuthParameters request, @Nullable String mark) {
+        String prompts = request.words("prompt").stream()
+                .filter(prompt -> !DONE.contains(prompt))
+                .collect(Collectors.joining(" "));
+        String next = request.with("prompt", prompts.isEmpty() ? null : prompts).with("login_since", mark).toQuery();
+        String hint = request.get("login_hint");
+        return STEPS.get(step) + "?continue=" + pathOf(next)
+                + (step == Step.LOG_IN && hint != null ? "&login_hint=" + encode(hint) : "");
     }
 
     private Response ask(AuthorizationOutcome.ConsentNeeded needed, String query) {

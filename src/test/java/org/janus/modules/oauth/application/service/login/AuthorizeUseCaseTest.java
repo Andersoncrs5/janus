@@ -4,6 +4,7 @@ import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
@@ -13,6 +14,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.dto.login.ShownConsent;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -33,6 +35,9 @@ import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
@@ -51,11 +56,13 @@ import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -74,6 +81,8 @@ class AuthorizeUseCaseTest {
     @Mock
     AuthorizationRequestPolicy policy;
     @Mock
+    FreshLoginPolicy freshLogin;
+    @Mock
     AuthorizationCodeRepository codes;
     @Mock
     ConsentRepository consents;
@@ -81,6 +90,8 @@ class AuthorizeUseCaseTest {
     IResolveSessionAccessUseCase resolveAccess;
     @Mock
     IFindActivePermissionsUseCase findPermissions;
+    @Mock
+    IRegisterUseCase register;
     @Mock
     Event<DomainEvent> events;
     @Spy
@@ -97,13 +108,14 @@ class AuthorizeUseCaseTest {
     @Captor
     ArgumentCaptor<AuthorizationCode> code;
 
-    private static AuthorizationRequest.AuthorizationRequestBuilder request() {
-        return AuthorizationRequestSamples.of(SHOP).scopes(Set.of("openid", "orders:read"));
+    private static AuthorizationRequest.AuthorizationRequestBuilder request(String... prompts) {
+        return AuthorizationRequestSamples.of(SHOP).scopes(Set.of("openid", "orders:read")).prompts(Set.of(prompts));
     }
 
     private void registered(OAuthClientEntity client) {
         when(policy.clientOf(any())).thenReturn(Result.ok(client));
         doReturn(Result.ok(true)).when(policy).check(eq(client), any());
+        lenient().when(freshLogin.isFresh(any(), eq(SESSION.session()))).thenReturn(true);
     }
 
     private void allowed(String... permissions) {
@@ -186,14 +198,72 @@ class AuthorizeUseCaseTest {
         assertThat(code.getValue().challenge()).isNull();
     }
 
-    @Test
-    @DisplayName("asks for a login before anything else")
-    void needsLogin() {
-        registered(SHOP);
+    static Stream<Arguments> steps() {
+        return Stream.of(
+                argumentSet("nobody is logged in", null, request(), true, Step.LOG_IN),
+                argumentSet("the application wants another login", SESSION, request(), false, Step.CONFIRM_LOGIN),
+                argumentSet("the application wants the user to choose", SESSION, request("select_account"), true,
+                        Step.CHOOSE_ACCOUNT),
+                argumentSet("the user should choose before they log in again", SESSION,
+                        request("login", "select_account"), false, Step.CHOOSE_ACCOUNT),
+                argumentSet("the application has a new user", null, request("create"), true, Step.REGISTER),
+                argumentSet("the new user is not who is logged in", SESSION, request("create"), true, Step.REGISTER));
+    }
 
-        assertThat(useCase.execute(request().build(), null)).isEqualTo(new AuthorizationOutcome.LoginNeeded());
+    @ParameterizedTest
+    @MethodSource("steps")
+    @DisplayName("needs the user before anything else when")
+    void needsUser(OpenedSession opened, AuthorizationRequest.AuthorizationRequestBuilder request, boolean fresh,
+                   Step step) {
+        registered(SHOP);
+        lenient().when(register.isOpen()).thenReturn(true);
+        lenient().when(freshLogin.isFresh(any(), any())).thenReturn(fresh);
+        when(freshLogin.mark(any())).thenReturn("mark");
+
+        assertThat(useCase.execute(request.build(), opened))
+                .isEqualTo(new AuthorizationOutcome.UserNeeded(step, "mark"));
 
         verifyNoInteractions(codes, consents, events);
+    }
+
+    @Test
+    @DisplayName("lets a new user log in when nobody may register")
+    void closedRegistration() {
+        registered(SHOP);
+
+        assertThat(useCase.execute(request("create").build(), null))
+                .isEqualTo(new AuthorizationOutcome.UserNeeded(Step.LOG_IN, null));
+    }
+
+    static Stream<Arguments> silent() {
+        return Stream.of(
+                argumentSet("nobody is logged in", null, true, "login_required"),
+                argumentSet("the login is too old", SESSION, false, "login_required"),
+                argumentSet("the user has to allow it", SESSION, true, "consent_required"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("silent")
+    @DisplayName("does not disturb the user when the application says so, and tells it that")
+    void silent(OpenedSession opened, boolean fresh, String error) {
+        registered(SHOP);
+        lenient().when(freshLogin.isFresh(any(), any())).thenReturn(fresh);
+
+        assertThat(parametersOf(useCase.execute(request("none").scopes(Set.of("openid")).build(), opened)))
+                .containsEntry("error", error);
+        verifyNoInteractions(codes, events);
+    }
+
+    @Test
+    @DisplayName("asks again about an application that wants it, but only once")
+    void consentAgain() {
+        OAuthClientEntity ours = OAuthClientSamples.webApp().isTrusted(true).build();
+        registered(ours);
+        AuthorizationRequest request = request("consent").scopes(Set.of("openid")).build();
+
+        assertThat(useCase.execute(request, SESSION)).isInstanceOf(AuthorizationOutcome.ConsentNeeded.class);
+        assertThat(parametersOf(useCase.allow(request, SESSION, new ShownConsent(ANA.getId(), Set.of("openid")))))
+                .containsKey("code");
     }
 
     @Test

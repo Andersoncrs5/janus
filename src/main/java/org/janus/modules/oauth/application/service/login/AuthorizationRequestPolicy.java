@@ -8,12 +8,14 @@ import org.janus.modules.oauth.domain.client.ClientUris;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
+import org.janus.modules.oauth.domain.login.Prompt;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.result.Result;
 
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 /**
  * Checks what an application asks for, before anybody talks to the user about it.
@@ -23,6 +25,7 @@ import java.util.TreeSet;
 public class AuthorizationRequestPolicy {
 
     private static final Set<String> IDENTIFICATION = Set.of("client_id", "redirect_uri");
+    private static final Pattern SECONDS = Pattern.compile("\\d{1,9}");
 
     private final OAuthClientRepository clients;
     private final AudiencePolicy audiences;
@@ -70,6 +73,13 @@ public class AuthorizationRequestPolicy {
         }
         if (!request.responseType().equals("code")) {
             return OAuthError.UNSUPPORTED_RESPONSE_TYPE.because("The only response_type is code");
+        }
+        if (!Prompt.areValid(request.prompts())) {
+            return OAuthError.INVALID_REQUEST.because(
+                    "The parameter prompt has something that is unknown, or that does not go together with none");
+        }
+        if (request.maxAge() != null && !SECONDS.matcher(request.maxAge()).matches()) {
+            return OAuthError.INVALID_REQUEST.because("The parameter max_age must be a number of seconds");
         }
         return checkScopes(client, request)
                 .flatMap(right -> checkChallenge(client, request))

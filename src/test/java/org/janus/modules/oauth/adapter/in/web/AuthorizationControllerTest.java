@@ -10,6 +10,8 @@ import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -17,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -131,5 +134,87 @@ class AuthorizationControllerTest extends BaseTest {
         assertThat(browser.status()).isEqualTo(200);
         assertThat(browser.next()).startsWith("com.example.app:/callback?code=");
         assertThat(browser.link("Go on")).isEqualTo(browser.next());
+    }
+
+    private TokenResponse loggedIn() {
+        TokenResponse user = createUserHTTP();
+        browser.open("/login").submit(Map.of("email", user.user().getEmail(), "password", PASSWORD));
+        return user;
+    }
+
+    /**
+     * @return the page that Janus shows before it answers
+     */
+    private Browser openPage(String request) {
+        assertThat(browser.open(request).status()).isEqualTo(303);
+        return browser.follow();
+    }
+
+    private void assertGoesOn(String path) {
+        browser.open(path);
+        assertThat(browser.status()).isEqualTo(303);
+        assertThat(answer(browser.goesTo())).containsKey("code");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"prompt, login", "max_age, 0"})
+    @DisplayName("may want another login, which happens once")
+    void anotherLogin(String parameter, String value) {
+        loggedIn();
+        String request = authorize(shop(true), Map.of(parameter, value));
+
+        openPage(request);
+        assertThat(browser.title()).isEqualTo("Confirm that it is you");
+        browser.submit(Map.of("password", PASSWORD));
+
+        assertGoesOn(browser.next());
+        assertThat(openPage(request).title()).isEqualTo("Confirm that it is you");
+    }
+
+    @Test
+    @DisplayName("do not make somebody log in twice who was not logged in")
+    void loginOnce() {
+        TokenResponse user = createUserHTTP();
+
+        openPage(authorize(shop(true), Map.of("prompt", "login", "login_hint", user.user().getEmail())));
+        assertThat(browser.title()).isEqualTo("Log in");
+        assertThat(browser.typed("email")).isEqualTo(user.user().getEmail());
+        browser.submit(Map.of("password", PASSWORD));
+
+        assertGoesOn(browser.next());
+    }
+
+    @Test
+    @DisplayName("may want to know only whether somebody is logged in")
+    void silent() {
+        String request = authorize(shop(true), Map.of("prompt", "none"));
+        assertThat(answer(browser.open(request).goesTo()))
+                .containsEntry("error", "login_required");
+
+        loggedIn();
+
+        assertGoesOn(request);
+    }
+
+    @Test
+    @DisplayName("may want the user to choose the account")
+    void chooseAccount() {
+        TokenResponse user = loggedIn();
+
+        openPage(authorize(shop(true), Map.of("prompt", "select_account")));
+
+        assertThat(browser.title()).isEqualTo("Choose an account");
+        assertGoesOn(browser.link("Go on as " + user.user().getEmail()));
+    }
+
+    @Test
+    @DisplayName("may have a new user")
+    void newUser() {
+        openPage(authorize(shop(true), Map.of("prompt", "create")));
+
+        assertThat(browser.title()).isEqualTo("Create an account");
+        browser.submit(Map.of(
+                "fullName", "Ana", "email", UUID.randomUUID() + "@example.org", "password", PASSWORD));
+        assertGoesOn(browser.next());
     }
 }

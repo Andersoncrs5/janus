@@ -80,4 +80,16 @@ class OAuthParametersTest {
     void wrongAuthentication(String header, OAuthParameters parameters, String code) {
         assertThat(parameters.authentication(header)).returns(code, Result::getCode);
     }
+
+    @Test
+    @DisplayName("go in an address in the same order, with another value for one of them")
+    void changes() {
+        OAuthParameters parameters = OAuthParameters.parse("z=1&prompt=login+consent&a=%C3%A9%26&state=x%20y&empty=");
+
+        assertThat(parameters.get("a")).isEqualTo("é&");
+        assertThat(parameters.with("prompt", "consent").with("since", "5").toQuery())
+                .isEqualTo("z=1&prompt=consent&a=%C3%A9%26&state=x+y&empty=&since=5");
+        assertThat(parameters.with("prompt", null).toQuery()).isEqualTo("z=1&a=%C3%A9%26&state=x+y&empty=");
+        assertThat(parameters.get("prompt")).isEqualTo("login consent");
+    }
 }

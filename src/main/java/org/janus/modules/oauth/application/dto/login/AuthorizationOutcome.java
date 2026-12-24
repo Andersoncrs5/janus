@@ -1,5 +1,6 @@
 package org.janus.modules.oauth.application.dto.login;
 
+import jakarta.annotation.Nullable;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -26,9 +27,21 @@ public sealed interface AuthorizationOutcome {
     }
 
     /**
-     * The user has to log in before anything else.
+     * The user has to do something first, and then the browser comes back with the same request.
+     *
+     * @param mark goes with the request when a login from before does not count
      */
-    record LoginNeeded() implements AuthorizationOutcome {
+    record UserNeeded(Step step, @Nullable String mark) implements AuthorizationOutcome {
+    }
+
+    enum Step {
+        LOG_IN,
+        /**
+         * Prove again that they are who is logged in.
+         */
+        CONFIRM_LOGIN,
+        CHOOSE_ACCOUNT,
+        REGISTER
     }
 
     /**

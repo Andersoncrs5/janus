@@ -106,6 +106,9 @@ class AuthorizationRequestPolicyTest {
                 argumentSet("the challenge would show the secret", request().codeChallengeMethod("plain"),
                         "invalid_request"),
                 argumentSet("the way to hash is missing", request().codeChallengeMethod(null), "invalid_request"),
+                argumentSet("nobody knows what the user should do", request().prompts(Set.of("dance")),
+                        "invalid_request"),
+                argumentSet("the age of the login is not a number", request().maxAge("-1"), "invalid_request"),
                 argumentSet("the tokens would be for another API", request().resource("https://api.example.com"),
                         "invalid_target"));
     }

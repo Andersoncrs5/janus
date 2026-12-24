@@ -21,7 +21,9 @@ public enum OAuthError {
     ACCESS_DENIED(400),
     UNSUPPORTED_RESPONSE_TYPE(400),
     REQUEST_NOT_SUPPORTED(400),
-    REQUEST_URI_NOT_SUPPORTED(400);
+    REQUEST_URI_NOT_SUPPORTED(400),
+    LOGIN_REQUIRED(400),
+    CONSENT_REQUIRED(400);
 
     /**
      * What the standard lets a description have.

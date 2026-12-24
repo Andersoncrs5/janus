@@ -27,6 +27,7 @@ public final class AuthorizationRequestSamples {
                 .state("abc")
                 .nonce("n-0S6")
                 .codeChallenge(CHALLENGE)
-                .codeChallengeMethod("S256");
+                .codeChallengeMethod("S256")
+                .prompts(Set.of());
     }
 }
