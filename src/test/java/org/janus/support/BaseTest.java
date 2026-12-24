@@ -391,7 +391,6 @@ public class BaseTest {
         entity.setSessionId(sessionId);
         entity.setUserId(userId);
         entity.setTokenHash(tokenHash);
-        entity.setIsRevoked(false);
         entity.setExpiresAt(OffsetDateTime.now().plusDays(1));
         return entity;
     }
@@ -440,6 +439,36 @@ public class BaseTest {
         userRole.setAssignedById(userId);
 
         return userRoleRepository.insert(userRole);
+    }
+
+    /**
+     * Creates a user who has these permissions.
+     */
+    protected TokenResponse createOperatorHTTP(String... permissions) {
+        TokenResponse operator = createUserHTTP();
+        initUserRole(operator.user().getId(), initRoleWith(permissions).getId(), null);
+        return operator;
+    }
+
+    protected RoleEntity initRoleWith(String... permissions) {
+        RoleEntity role = initRole();
+        for (String slug : permissions) {
+            initGrant(role, slug);
+        }
+        return role;
+    }
+
+    protected RolePermissionEntity initGrant(RoleEntity role, String permission) {
+        return rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(role.getId())
+                .permissionId(permissionId(permission))
+                .build());
+    }
+
+    protected UUID permissionId(String slug) {
+        return permissionRepository.findAll().stream()
+                .filter(permission -> permission.getSlug().equals(slug))
+                .findFirst().orElseThrow().getId();
     }
 
     protected InboxEntity createSampleInbox() {

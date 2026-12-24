@@ -11,6 +11,8 @@ import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,9 +49,14 @@ class PrivilegeGuardTest {
     }
 
     private void givenOperator(String role, String... permissions) {
-        when(resolveUserAccess.execute(OPERATOR)).thenReturn(new UserAccess(Set.of(role), Arrays.stream(permissions)
+        when(resolveUserAccess.execute(OPERATOR)).thenReturn(access(role, permissions));
+    }
+
+    private static UserAccess access(String role, String... permissions) {
+        return new UserAccess(Set.of(role), Arrays.stream(permissions)
+                .filter(permission -> !permission.isEmpty())
                 .map(permission -> new Grant(role, permission, PermissionEffectEnum.ALLOW, null))
-                .toList()));
+                .toList());
     }
 
     private static void assertForbidden(Result<Void> result, String message) {
@@ -121,5 +129,38 @@ class PrivilegeGuardTest {
         givenOperator("admin", "users:read");
         assertForbidden(guard.checkGrant(role("support"), PERMISSION, OPERATOR),
                 "You cannot manage a permission that you do not have: users:delete");
+    }
+
+    @Test
+    @DisplayName("lets everybody act on themselves")
+    void themselves() {
+        assertThat(guard.checkUser(OPERATOR, OPERATOR).isSuccess()).isTrue();
+        verifyNoInteractions(resolveUserAccess);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {
+            "admin,   users:read users:update, support, users:read, -",
+            "admin,   users:read,              support, '',         -",
+            "support, users:read,              support, users:read users:delete audit:read, 'You cannot do this to a user who can do more than you: audit:read, users:delete'",
+            "support, users:read,              admin,   users:read, Only a master can do this to an administrator",
+            "admin,   users:read,              admin,   users:read, Only a master can do this to an administrator",
+            "admin,   users:read,              master,  '',         Only a master can do this to an administrator",
+            "master,  '',                      admin,   users:read, -",
+            "master,  '',                      master,  users:read, -",
+    })
+    @DisplayName("keeps an operator from acting on somebody who can do more than them")
+    void users(String operatorRole, String operatorPermissions, String userRole, String userPermissions, String error) {
+        UUID user = UUID.randomUUID();
+        lenient().when(resolveUserAccess.execute(user)).thenReturn(access(userRole, userPermissions.split(" ")));
+        givenOperator(operatorRole, operatorPermissions.split(" "));
+
+        Result<Void> result = guard.checkUser(user, OPERATOR);
+
+        if (error == null) {
+            assertThat(result.isSuccess()).isTrue();
+        } else {
+            assertForbidden(result, error);
+        }
     }
 }

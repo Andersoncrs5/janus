@@ -1,7 +1,6 @@
 package org.janus.modules.authentication.domain.entity;
 
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,9 +27,5 @@ public class RefreshTokenEntity extends BaseEntity {
      */
     private OffsetDateTime usedAt;
     private UUID replacedByTokenId;
-
-    @Builder.Default
-    private Boolean isRevoked = false;
-
     private OffsetDateTime expiresAt;
 }

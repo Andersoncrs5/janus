@@ -9,6 +9,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.authorization.port.out.AccessRepository;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.OperatorLimits;
 
 import java.util.Set;
 import java.util.TreeSet;
@@ -19,10 +20,29 @@ import java.util.UUID;
  */
 @ApplicationScoped
 @RequiredArgsConstructor
-public class PrivilegeGuard {
+public class PrivilegeGuard implements OperatorLimits {
 
     private final IResolveUserAccessUseCase resolveUserAccess;
     private final AccessRepository repository;
+
+    @Override
+    public Result<Void> checkUser(UUID userId, UUID operatorId) {
+        if (userId.equals(operatorId)) {
+            return Result.ok();
+        }
+        UserAccess operator = resolveUserAccess.execute(operatorId);
+        if (operator.hasRole(SystemRoles.MASTER)) {
+            return Result.ok();
+        }
+        UserAccess user = resolveUserAccess.execute(userId);
+        if (user.hasRole(SystemRoles.MASTER) || user.hasRole(SystemRoles.ADMIN)) {
+            return Result.forbidden("Only a master can do this to an administrator");
+        }
+        Set<String> missing = new TreeSet<>(user.permissions());
+        missing.removeAll(operator.permissions());
+        return missing.isEmpty() ? Result.ok() : Result.forbidden(
+                "You cannot do this to a user who can do more than you: " + String.join(", ", missing));
+    }
 
     /**
      * Whether the operator may give the role to a user.

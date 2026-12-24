@@ -14,6 +14,7 @@ public enum SessionOrder implements SortField {
     USER_AGENT("user_agent", "ASC"),
     IS_REVOKED("is_revoked", "ASC"),
     EXPIRES_AT("expires_at", "DESC"),
+    LAST_USED_AT("last_used_at", "DESC"),
     VERSION("version", "ASC"),
     CREATED_AT("created_at", "DESC"),
     UPDATED_AT("updated_at", "DESC"),

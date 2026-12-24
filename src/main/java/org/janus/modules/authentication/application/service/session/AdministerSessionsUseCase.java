@@ -1,0 +1,47 @@
+package org.janus.modules.authentication.application.service.session;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.port.in.session.IAdministerSessionsUseCase;
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.OperatorLimits;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
+
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
+
+    private final SessionRepository repository;
+    private final OperatorLimits limits;
+
+    @Override
+    public Page<SessionEntity> find(SessionFilterDTO filter) {
+        return repository.findAll(filter);
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<Void> end(UUID sessionId, UUID operatorId) {
+        SessionEntity session = repository.findById(sessionId).orElse(null);
+        if (session == null) {
+            return Result.notFound("Session not found");
+        }
+        return limits.checkUser(session.getUserId(), operatorId).flatMap(allowed -> {
+            repository.revokeById(sessionId);
+            return Result.ok();
+        });
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<Integer> endAll(UUID userId, UUID operatorId) {
+        return limits.checkUser(userId, operatorId)
+                .flatMap(allowed -> Result.ok(repository.revokeAllByUserId(userId)));
+    }
+}

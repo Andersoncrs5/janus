@@ -65,7 +65,7 @@ janus:
           - "permissions:read"
           - "role-permissions:*"
           - "user-roles:*"
-          - "refresh-tokens:*"
+          - "sessions:*"
           - "api-keys:*"
           - "audit:*"
           - "system:metrics:read"
@@ -79,24 +79,24 @@ janus:
         is-system: true
 
     permissions:
+      # --- Sessions ---
+      - name: "View Sessions"
+        slug: "sessions:read"
+        description: "View where any user is logged in"
+        module: "authentication"
+        resource: "session"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
 
-      - name: "Revoke Refresh Tokens"
-        slug: "refresh-tokens:revoke"
-        description: "Revoke all refresh tokens belonging to the authenticated user"
+      - name: "End Sessions"
+        slug: "sessions:revoke"
+        description: "End the sessions of any user"
         module: "authentication"
         resource: "session"
         action: "revoke"
         risk-level: "HIGH"
-        is-system: true
-        is-active: true
-
-      - name: "Delete Refresh Token"
-        slug: "refresh-tokens:delete"
-        description: "Delete a specific refresh token by its identifier"
-        module: "authentication"
-        resource: "session"
-        action: "delete"
-        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 

@@ -11,11 +11,7 @@ public interface RefreshTokenRepository extends GenericRepository<RefreshTokenEn
     Optional<RefreshTokenEntity> findByTokenHash(String tokenHash);
 
     /**
-     * Finds a token that was not used, was not revoked and did not expire, and locks it: only one request gets it.
+     * Finds a token that was not used and did not expire, and locks it: only one request gets it.
      */
     Optional<RefreshTokenEntity> findUsableForUpdate(String tokenHash, OffsetDateTime now);
-
-    int revokeAllBySessionId(UUID sessionId);
-    int revokeAllByUserId(UUID userId);
-
 }

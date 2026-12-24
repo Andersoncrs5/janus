@@ -39,5 +39,5 @@ public class SessionFilterDTO extends FilterBaseDTO {
 
     @QueryParam("orders")
     @Builder.Default
-    private List<SessionOrder> orders = List.of(SessionOrder.CREATED_AT);
+    private List<SessionOrder> orders = List.of(SessionOrder.LAST_USED_AT);
 }

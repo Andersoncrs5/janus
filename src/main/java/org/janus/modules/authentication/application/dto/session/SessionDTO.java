@@ -1,21 +1,32 @@
 package org.janus.modules.authentication.application.dto.session;
 
-import lombok.*;
-import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.BaseDTO;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-@Data
-@SuperBuilder
-@NoArgsConstructor
-@AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
-public class SessionDTO extends BaseDTO {
-    private UUID userId;
-    private String ipAddress;
-    private String userAgent;
-    private Boolean isRevoked;
-    private OffsetDateTime expiresAt;
+/**
+ * A session, as an operator sees it.
+ */
+public record SessionDTO(
+        UUID id,
+        UUID userId,
+        String ipAddress,
+        String userAgent,
+        Boolean isRevoked,
+        OffsetDateTime createdAt,
+        OffsetDateTime lastUsedAt,
+        OffsetDateTime expiresAt
+) {
+    public static SessionDTO of(SessionEntity session) {
+        return new SessionDTO(
+                session.getId(),
+                session.getUserId(),
+                session.getIpAddress(),
+                session.getUserAgent(),
+                session.getIsRevoked(),
+                session.getCreatedAt(),
+                session.getLastUsedAt(),
+                session.getExpiresAt());
+    }
 }

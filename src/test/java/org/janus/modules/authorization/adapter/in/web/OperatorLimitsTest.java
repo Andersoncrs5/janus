@@ -31,18 +31,8 @@ class OperatorLimitsTest extends BaseTest {
     @BeforeEach
     void setUp() {
         target = createUserHTTP();
-        operator = createUserHTTP();
-        initUserRole(operator.user().getId(),
-                roleWith("role-permissions:assign", "role-permissions:revoke", "user-roles:assign", "user-roles:revoke").getId(),
-                null);
-        operator = login(operator);
-    }
-
-    private TokenResponse login(TokenResponse user) {
-        return as(null).body(Map.of("email", user.user().getEmail(), "password", "12345678"))
-                .post("/v1/auth/login")
-                .then().statusCode(200)
-                .extract().jsonPath().getObject("data", TokenResponse.class);
+        operator = createOperatorHTTP(
+                "role-permissions:assign", "role-permissions:revoke", "user-roles:assign", "user-roles:revoke");
     }
 
     private RequestSpecification as(TokenResponse user) {
@@ -50,25 +40,6 @@ class OperatorLimitsTest extends BaseTest {
                 .contentType(ContentType.JSON)
                 .header("Idempotency-Key", UUID.randomUUID().toString());
         return user == null ? request : request.header("Authorization", "Bearer " + user.token());
-    }
-
-    private UUID permissionId(String slug) {
-        return permissionRepository.findAll().stream()
-                .filter(permission -> permission.getSlug().equals(slug))
-                .findFirst().orElseThrow().getId();
-    }
-
-    private RoleEntity roleWith(String... slugs) {
-        RoleEntity role = initRole();
-        for (String slug : slugs) {
-            grant(role, slug);
-        }
-        return role;
-    }
-
-    private RolePermissionEntity grant(RoleEntity role, String slug) {
-        return rolePermissionRepository.insert(RolePermissionEntity.builder()
-                .roleId(role.getId()).permissionId(permissionId(slug)).build());
     }
 
     private ValidatableResponse grantTo(RoleEntity role, String slug) {
@@ -101,8 +72,8 @@ class OperatorLimitsTest extends BaseTest {
     @DisplayName("revokes only the permissions they have")
     void revokesOnlyWhatTheyHave() {
         RoleEntity role = initRole();
-        RolePermissionEntity theirs = grant(role, "user-roles:assign");
-        RolePermissionEntity other = grant(role, "users:delete");
+        RolePermissionEntity theirs = initGrant(role, "user-roles:assign");
+        RolePermissionEntity other = initGrant(role, "users:delete");
 
         as(operator).delete("/v1/role-permission/" + theirs.getId()).then().statusCode(200);
         as(operator).delete("/v1/role-permission/" + other.getId()).then().statusCode(403);
@@ -119,8 +90,8 @@ class OperatorLimitsTest extends BaseTest {
     void assignsOnlyWhatTheyHave() {
         String userId = target.user().getId().toString();
 
-        assign(operator, userId, roleWith("user-roles:assign", "role-permissions:assign")).statusCode(201);
-        assign(operator, userId, roleWith("user-roles:assign", "users:delete", "audit:read")).statusCode(403)
+        assign(operator, userId, initRoleWith("user-roles:assign", "role-permissions:assign")).statusCode(201);
+        assign(operator, userId, initRoleWith("user-roles:assign", "users:delete", "audit:read")).statusCode(403)
                 .body("detail", equalTo(
                         "You cannot assign a role with permissions that you do not have: audit:read, users:delete"));
     }
