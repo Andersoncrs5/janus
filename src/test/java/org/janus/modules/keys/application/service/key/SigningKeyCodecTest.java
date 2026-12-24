@@ -2,6 +2,8 @@ package org.janus.modules.keys.application.service.key;
 
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
 import org.janus.modules.keys.domain.key.SigningKey;
+import org.janus.shared.infrastructure.security.AesGcmSecretCipherAdapter;
+import org.janus.support.TestKeys;
 import org.jose4j.jwk.JsonWebKey;
 import org.jose4j.lang.JoseException;
 import org.junit.jupiter.api.DisplayName;
@@ -73,7 +75,7 @@ class SigningKeyCodecTest {
     @DisplayName("explains that the encryption key is another one")
     void otherEncryptionKey() {
         SigningKeyEntity key = codec.generate(ACTIVE_FROM);
-        SigningKeyCodec other = new SigningKeyCodec(KeySamples.cipher("another-encryption-key-of-tests!"));
+        SigningKeyCodec other = new SigningKeyCodec(new AesGcmSecretCipherAdapter(TestKeys.of('b')));
 
         assertThatThrownBy(() -> other.read(key))
                 .isInstanceOf(IllegalStateException.class)
