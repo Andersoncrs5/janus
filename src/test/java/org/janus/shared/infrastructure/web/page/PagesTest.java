@@ -1,14 +1,18 @@
 package org.janus.shared.infrastructure.web.page;
 
+import io.quarkus.qute.TemplateInstance;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,8 +23,17 @@ class PagesTest {
     @Inject
     Pages pages;
 
-    private static String policyOf(Response page) {
-        return page.getHeaderString("Content-Security-Policy");
+    private static List<String> policyOf(Response page) {
+        return List.of(page.getHeaderString("Content-Security-Policy").split("; "));
+    }
+
+    /**
+     * @return how the policy lets in what is between these tags, and nothing else
+     */
+    private static String sourceOf(String tag, Response page) throws NoSuchAlgorithmException {
+        String text = Jsoup.parse((String) page.getEntity()).expectFirst(tag).data();
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
+        return "'sha256-" + Base64.getEncoder().encodeToString(hash) + "'";
     }
 
     @Test
@@ -42,20 +55,29 @@ class PagesTest {
 
     @Test
     @DisplayName("may only use the style that goes inside them, and send what people type to this site")
-    void policy() throws Exception {
+    void policy() throws NoSuchAlgorithmException {
         Response page = pages.notice(200, "Hello", "World", null);
 
-        String html = (String) page.getEntity();
-        String style = html.substring(html.indexOf("<style>") + "<style>".length(), html.indexOf("</style>"));
-        byte[] hash = MessageDigest.getInstance("SHA-256").digest(style.getBytes(StandardCharsets.UTF_8));
-        assertThat(policyOf(page).split("; ")).containsExactlyInAnyOrder(
+        assertThat(policyOf(page)).containsExactlyInAnyOrder(
                 "default-src 'none'",
-                "style-src 'sha256-" + Base64.getEncoder().encodeToString(hash) + "'",
+                "style-src " + sourceOf("style", page),
                 "img-src data:",
                 "form-action 'self'",
                 "base-uri 'none'",
                 "frame-ancestors 'none'");
         assertThat(page.getHeaderString("Cache-Control")).isEqualTo("no-store");
         assertThat(page.getHeaderString("Referrer-Policy")).isEqualTo("same-origin");
+    }
+
+    @Test
+    @DisplayName("run the script of the passkeys only where there is a button for them")
+    void passkeys() throws NoSuchAlgorithmException {
+        TemplateInstance content = new Pages.Notice("World", null);
+
+        Response page = pages.showWithPasskeys(200, "Hello", content);
+
+        assertThat(policyOf(page)).contains("script-src " + sourceOf("script", page), "connect-src 'self'");
+        assertThat(policyOf(pages.show(200, "Hello", content)))
+                .noneMatch(directive -> directive.startsWith("script-src") || directive.startsWith("connect-src"));
     }
 }

@@ -1,11 +1,14 @@
 package org.janus.modules.sso.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
 import io.restassured.http.Cookie;
+import io.restassured.response.Response;
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
+import org.janus.support.SoftwareAuthenticator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 @DisplayName("The login page")
@@ -127,7 +131,7 @@ class LoginPageControllerTest extends BaseTest {
         browser.open("/login").submit(Map.of("email", "\"><script>alert(1)</script>", "password", PASSWORD));
 
         assertThat(browser.status()).isEqualTo(401);
-        assertThat(browser.answer().asString()).doesNotContain("<script>");
+        assertThat(browser.answer().asString()).doesNotContain("<script>alert");
     }
 
     @Test
@@ -214,5 +218,42 @@ class LoginPageControllerTest extends BaseTest {
                 .submit(credentials());
 
         assertThat(browser.next()).isEqualTo(destination);
+    }
+
+    private static Response sendPasskey(Map<String, Object> credential) {
+        return given().contentType(ContentType.JSON).queryParam("stay", true).body(credential)
+                .when().post("/login/passkey");
+    }
+
+    private static Map<String, Object> passkeyOptions() {
+        return given().contentType(ContentType.JSON).when().post("/v1/auth/passkey/options").path("data");
+    }
+
+    @Test
+    @DisplayName("lets in who has a passkey, without a password")
+    void passkey() {
+        SoftwareAuthenticator phone = addPasskeyHTTP(user);
+        assertThat(browser.open("/login").answer().asString())
+                .contains("data-options=\"/v1/auth/passkey/options\"")
+                .contains("data-login=\"/login/passkey\"");
+
+        Response answer = sendPasskey(phone.get(passkeyOptions()));
+
+        assertThat(answer.statusCode()).isEqualTo(204);
+        assertThat(answer.getDetailedCookie(COOKIE).hasMaxAge()).isTrue();
+        assertThat(statusOfAccount(answer.getCookie(COOKIE))).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("says why a passkey does not work")
+    void wrongPasskey() {
+        SoftwareAuthenticator phone = addPasskeyHTTP(user);
+        Map<String, Object> credential = phone.get(passkeyOptions());
+        sendPasskey(credential);
+
+        Response again = sendPasskey(credential);
+
+        again.then().statusCode(401).body("code", equalTo("invalid_challenge"));
+        assertThat(again.getCookies()).isEmpty();
     }
 }

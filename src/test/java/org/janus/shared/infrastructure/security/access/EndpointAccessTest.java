@@ -8,8 +8,10 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.core.MediaType;
 import org.janus.modules.apikey.ApiKeySamples;
 import org.janus.modules.apikey.domain.key.ApiKeySecret;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
@@ -217,11 +219,16 @@ class EndpointAccessTest extends BaseTest {
                 .filter(endpoint -> !endpoint.method().equals("GET"));
     }
 
+    private static String typeOfBody(Method handler) {
+        Consumes consumes = handler.getAnnotation(Consumes.class);
+        return consumes == null ? MediaType.APPLICATION_FORM_URLENCODED : consumes.value()[0];
+    }
+
     @TestFactory
     @DisplayName("that the pages of this site use does not take anything from the pages of another")
     Stream<DynamicTest> refusesOtherSites() {
         return usedByPages().map(endpoint -> dynamicTest(endpoint.toString(), () ->
-                given().header("Sec-Fetch-Site", "cross-site").contentType(ContentType.URLENC)
+                given().header("Sec-Fetch-Site", "cross-site").contentType(typeOfBody(endpoint.handler()))
                         .when().request(endpoint.method(), endpoint.path())
                         .then().statusCode(403).body("detail", equalTo("This did not come from a page of this site"))));
     }

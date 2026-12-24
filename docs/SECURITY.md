@@ -105,9 +105,10 @@ a deployment:
   (`KEEP_ACCESS_RECORDS_FOR`).
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
   framed, run, guessed to be something else or, under `/v1`, kept in a cache.
-- **Pages:** the pages of Janus run no code and use no file of anybody else (Content-Security-Policy), only send what
-  people type to Janus, and take nothing from the pages of other sites. A link that comes by e-mail changes nothing until
-  the user clicks a button, because some mail servers open the links.
+- **Pages:** the pages of Janus run no code but the script for the passkeys, which is part of Janus, and use no file of
+  anybody else (Content-Security-Policy). They only send what people type to Janus, and take nothing from the pages of
+  other sites. A link that comes by e-mail changes nothing until the user clicks a button, because some mail servers open
+  the links.
 - **Large requests:** a body has at most 1 MB.
 - **Idempotency:** a request that changes something carries an `Idempotency-Key`. It runs once, and its repetitions get
   the first answer, which is kept encrypted for a day.

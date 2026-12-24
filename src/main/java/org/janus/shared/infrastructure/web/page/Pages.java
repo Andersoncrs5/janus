@@ -27,6 +27,7 @@ public class Pages {
 
     private static final MediaType HTML = MediaType.TEXT_HTML_TYPE.withCharset(StandardCharsets.UTF_8.name());
     private static final Inline STYLE = Inline.of("/pages/style.css");
+    private static final Inline PASSKEYS = Inline.of("/pages/passkey.js");
     private static final String POLICY = "default-src 'none'; style-src " + STYLE.source()
             + "; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
@@ -34,8 +35,14 @@ public class Pages {
     private final PublicAddress address;
 
     @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
-    record Layout(String brand, String title, String style, String content, @Nullable String next)
-            implements TemplateInstance {
+    record Layout(
+            String brand,
+            String title,
+            String style,
+            String content,
+            @Nullable String script,
+            @Nullable String next
+    ) implements TemplateInstance {
     }
 
     @CheckedTemplate(basePath = "page", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
@@ -50,7 +57,15 @@ public class Pages {
      * @param content what goes in the page under the title
      */
     public Response show(int status, String title, TemplateInstance content) {
-        return show(status, title, content, null);
+        return show(status, title, content, null, null);
+    }
+
+    /**
+     * Shows a page with a button for the passkeys. Its {@code data-options} and {@code data-login} say where Janus
+     * gives the question for the browser and takes the answer.
+     */
+    public Response showWithPasskeys(int status, String title, TemplateInstance content) {
+        return show(status, title, content, PASSKEYS, null);
     }
 
     /**
@@ -60,7 +75,7 @@ public class Pages {
      * @param path of a page of this site
      */
     public Response goOn(String title, String path) {
-        return show(200, title, new Notice("One moment.", new Link("Go on", path)), path);
+        return show(200, title, new Notice("One moment.", new Link("Go on", path)), null, path);
     }
 
     /**
@@ -72,14 +87,20 @@ public class Pages {
                 .build();
     }
 
-    private Response show(int status, String title, TemplateInstance content, @Nullable String next) {
+    private Response show(
+            int status, String title, TemplateInstance content, @Nullable Inline script, @Nullable String next) {
+        String policy = script == null
+                ? POLICY
+                : POLICY + "; script-src " + script.source() + "; connect-src 'self'";
+        Layout page = new Layout(brand.name(), title, STYLE.text(), content.render(),
+                script == null ? null : script.text(), next);
         return Response.status(status)
                 .type(HTML)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .header("Content-Security-Policy", POLICY)
+                .header("Content-Security-Policy", policy)
                 // The forms say where they come from only if this site gets the referrer
                 .header("Referrer-Policy", "same-origin")
-                .entity(new Layout(brand.name(), title, STYLE.text(), content.render(), next).render())
+                .entity(page.render())
                 .build();
     }
 

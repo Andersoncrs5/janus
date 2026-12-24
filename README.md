@@ -107,14 +107,14 @@ and Swagger UI are typically available at:
 
 People use these in the browser. The links of the e-mails open them, so an application does not have to make its own.
 
-| Page               | What it is for                                                       |
-|--------------------|----------------------------------------------------------------------|
-| `/login`           | Log in, with the code of who has a second factor                     |
-| `/logout`          | Log out, which ends the session everywhere                           |
-| `/account`         | See who is logged in                                                 |
-| `/confirm-email`   | Confirm an e-mail address, or ask for another link to do it          |
-| `/forgot-password` | Get a link by e-mail to choose another password                      |
-| `/reset-password`  | Choose the password, with that link or with the one of an invitation |
+| Page               | What it is for                                                                     |
+|--------------------|------------------------------------------------------------------------------------|
+| `/login`           | Log in with a password, and the code of who has a second factor, or with a passkey |
+| `/logout`          | Log out, which ends the session everywhere                                         |
+| `/account`         | See who is logged in                                                               |
+| `/confirm-email`   | Confirm an e-mail address, or ask for another link to do it                        |
+| `/forgot-password` | Get a link by e-mail to choose another password                                    |
+| `/reset-password`  | Choose the password, with that link or with the one of an invitation               |
 
 ## Prerequisites
 

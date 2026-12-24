@@ -5,7 +5,8 @@ password manager, and signs what Janus sends. Janus keeps the other one, which o
 Nobody can guess it, a copy of the database is not enough to log in, and a fake site gets nothing, because the browser only
 offers a passkey to the domain it was made for.
 
-This guide shows how a page adds passkeys and logs in with them.
+The login page of Janus already asks for them. This guide shows how a page of your own adds passkeys and logs in with
+them.
 
 ## Before you start
 

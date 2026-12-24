@@ -5,8 +5,11 @@ import io.quarkus.qute.TemplateInstance;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.annotation.Nullable;
 import jakarta.annotation.security.PermitAll;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -20,8 +23,11 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
+import org.janus.modules.authentication.port.in.auth.ILoginWithPasskeyUseCase;
+import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.web.CurrentClient;
+import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
 import org.janus.shared.infrastructure.web.page.Link;
 import org.janus.shared.infrastructure.web.page.Pages;
@@ -42,6 +48,7 @@ public class LoginPageController {
 
     private final ILoginUseCase login;
     private final ICompleteLoginUseCase completeLogin;
+    private final ILoginWithPasskeyUseCase loginWithPasskey;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
@@ -121,6 +128,23 @@ public class LoginPageController {
         };
     }
 
+    /**
+     * The script of the page sends the passkey, and then goes on by itself.
+     */
+    @POST
+    @Path("/passkey")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    @FromOwnPages
+    @RunOnVirtualThread
+    @PermitAll
+    public Response withPasskey(@RestQuery boolean stay, @NotNull @Valid AuthenticationCredentialDTO credential) {
+        Result<OpenedSession> result = loginWithPasskey.execute(credential, client.info());
+        return result.isSuccess()
+                ? Response.noContent().cookie(browser.keep(result.getData(), stay)).build()
+                : Responses.of(result, null);
+    }
+
     private Response enter(OpenedSession opened, Visit visit) {
         Response page = pages.goOn("You are logged in", visit.next());
         return Response.fromResponse(page).cookie(browser.keep(opened, visit.stay())).build();
@@ -133,7 +157,7 @@ public class LoginPageController {
     }
 
     private Response askToLogIn(int status, Visit visit, @Nullable String email, @Nullable String problem) {
-        return pages.show(status, "Log in", new Login(visit, email, problem));
+        return pages.showWithPasskeys(status, "Log in", new Login(visit, email, problem));
     }
 
     private Response askForCode(int status, Visit visit, String mfaToken, @Nullable String problem) {

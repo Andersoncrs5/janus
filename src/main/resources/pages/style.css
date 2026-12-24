@@ -42,6 +42,8 @@ body {
   background: var(--page);
   color: var(--text);
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* An e-mail has to look as it is, and some fonts would show 5x5 as 5×5 */
+  font-variant-ligatures: none;
 }
 
 main {
@@ -150,6 +152,17 @@ button {
 
 button:hover {
   background: var(--action-over);
+}
+
+button.second {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--link);
+}
+
+button.second:hover {
+  background: var(--page);
 }
 
 :focus-visible {
