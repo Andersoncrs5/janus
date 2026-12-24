@@ -1,10 +1,13 @@
 package org.janus.modules.mfa.application.service.factor;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
 import org.janus.modules.mfa.domain.recovery.RecoveryCode;
 import org.janus.modules.mfa.port.out.RecoveryCodeRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 
 import java.time.Clock;
@@ -23,6 +26,7 @@ public class RecoveryCodes {
     private final RecoveryCodeRepository repository;
     private final MfaProperties properties;
     private final Clock clock;
+    private final Event<DomainEvent> events;
 
     /**
      * Gives new codes to the user. The ones they had do not work anymore, and these cannot be read again.
@@ -39,8 +43,13 @@ public class RecoveryCodes {
     /**
      * @return whether the code is good. It does not work again.
      */
+    @Transactional
     public boolean use(UUID userId, String code) {
-        return repository.use(userId, RecoveryCode.of(code).hash(), OffsetDateTime.now(clock));
+        boolean good = repository.use(userId, RecoveryCode.of(code).hash(), OffsetDateTime.now(clock));
+        if (good) {
+            events.fire(new RecoveryCodeUsed(userId));
+        }
+        return good;
     }
 
     public long countLeft(UUID userId) {

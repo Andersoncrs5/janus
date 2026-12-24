@@ -1,7 +1,10 @@
 package org.janus.modules.mfa.application.service.factor;
 
+import jakarta.enterprise.event.Event;
+import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
 import org.janus.modules.mfa.domain.recovery.RecoveryCode;
 import org.janus.modules.mfa.port.out.RecoveryCodeRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -26,6 +29,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,6 +48,9 @@ class RecoveryCodesTest {
 
     @Spy
     Clock clock = new TestClock();
+
+    @Mock
+    Event<DomainEvent> events;
 
     @InjectMocks
     RecoveryCodes codes;
@@ -64,12 +72,15 @@ class RecoveryCodesTest {
     }
 
     @Test
-    @DisplayName("accepts a code only if the repository says that it was not used")
+    @DisplayName("accepts a code only if the repository says that it was not used, and then tells the others")
     void uses() {
         RecoveryCode code = RecoveryCode.generate();
         when(repository.use(USER, code.hash(), NOW)).thenReturn(true, false);
 
         assertThat(codes.use(USER, code.text())).isTrue();
+        verify(events).fire(new RecoveryCodeUsed(USER));
+
         assertThat(codes.use(USER, code.text())).isFalse();
+        verifyNoMoreInteractions(events);
     }
 }

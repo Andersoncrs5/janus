@@ -1,10 +1,13 @@
 package org.janus.modules.mfa.application.service.factor;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
+import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
+import org.janus.shared.domain.event.DomainEvent;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -17,6 +20,7 @@ public class SecondFactorActivation {
     private final MfaFactorRepository factors;
     private final RecoveryCodes recoveryCodes;
     private final Clock clock;
+    private final Event<DomainEvent> events;
 
     /**
      * Enables the factor and gives the recovery codes, or does neither: without the codes, who loses the app loses the
@@ -26,6 +30,8 @@ public class SecondFactorActivation {
     public List<String> enable(MfaFactorEntity factor) {
         factor.setEnabledAt(OffsetDateTime.now(clock));
         factors.save(factor);
-        return recoveryCodes.renew(factor.getUserId());
+        List<String> codes = recoveryCodes.renew(factor.getUserId());
+        events.fire(new SecondFactorEnabled(factor.getUserId()));
+        return codes;
     }
 }

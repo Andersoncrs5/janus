@@ -1,5 +1,6 @@
 package org.janus.modules.mfa.application.service.factor;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.mfa.application.dto.factor.EnrollDTO;
@@ -7,9 +8,12 @@ import org.janus.modules.mfa.application.dto.factor.EnrollmentDTO;
 import org.janus.modules.mfa.application.dto.factor.RecoveryCodesDTO;
 import org.janus.modules.mfa.application.dto.factor.SecondFactorDTO;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
+import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
+import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
 import org.janus.modules.mfa.domain.totp.TotpSecret;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 import org.janus.support.ConfigMappings;
@@ -72,6 +76,9 @@ class ManageSecondFactorUseCaseTest {
 
     @Spy
     MfaProperties properties = ConfigMappings.of(MfaProperties.class, Map.of());
+
+    @Mock
+    Event<DomainEvent> events;
 
     @InjectMocks
     ManageSecondFactorUseCase useCase;
@@ -192,23 +199,27 @@ class ManageSecondFactorUseCaseTest {
     }
 
     @Test
-    @DisplayName("disable forgets the app and the recovery codes of the user, if they have them")
+    @DisplayName("disable forgets the app and the recovery codes of the user, if they have them, and tells the others")
     void disables() {
         when(factors.deleteByUserId(USER.getId())).thenReturn(1, 0);
 
         assertThat(useCase.disable(USER.getId()).isSuccess()).isTrue();
         assertThat(useCase.disable(USER.getId()).getStatus()).isEqualTo(404);
 
-        verify(recoveryCodes).forget(USER.getId());
+        InOrder order = inOrder(recoveryCodes, events);
+        order.verify(recoveryCodes).forget(USER.getId());
+        order.verify(events).fire(new SecondFactorDisabled(USER.getId()));
+        order.verifyNoMoreInteractions();
     }
 
     @Test
-    @DisplayName("renewRecoveryCodes gives new codes to who has an app")
+    @DisplayName("renewRecoveryCodes gives new codes to who has an app, and tells the others")
     void renewsRecoveryCodes() {
         given(factor(NOW));
         when(recoveryCodes.renew(USER.getId())).thenReturn(List.of("c"));
 
         assertThat(useCase.renewRecoveryCodes(USER.getId()).getData()).isEqualTo(new RecoveryCodesDTO(List.of("c")));
+        verify(events).fire(new RecoveryCodesRenewed(USER.getId()));
     }
 
     @Test
@@ -221,7 +232,7 @@ class ManageSecondFactorUseCaseTest {
                     .returns(409, Result::getStatus)
                     .returns("mfa_not_enabled", Result::getCode);
         }
-        verifyNoInteractions(recoveryCodes);
+        verifyNoInteractions(recoveryCodes, events);
     }
 
     @Test

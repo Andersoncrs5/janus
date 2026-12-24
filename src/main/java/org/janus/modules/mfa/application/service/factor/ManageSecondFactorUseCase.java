@@ -1,6 +1,7 @@
 package org.janus.modules.mfa.application.service.factor;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
@@ -9,14 +10,18 @@ import org.janus.modules.mfa.application.dto.factor.EnrollmentDTO;
 import org.janus.modules.mfa.application.dto.factor.RecoveryCodesDTO;
 import org.janus.modules.mfa.application.dto.factor.SecondFactorDTO;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
+import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
+import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
 import org.janus.modules.mfa.domain.totp.TotpSecret;
 import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.MfaProperties;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -36,6 +41,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
     private final RecoveryCodes recoveryCodes;
     private final IFindUserByIdUseCase findUserById;
     private final MfaProperties properties;
+    private final Event<DomainEvent> events;
 
     @Override
     public SecondFactorDTO find(UUID userId) {
@@ -88,7 +94,9 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
         if (factors.findByUserId(userId).filter(MfaFactorEntity::isEnabled).isEmpty()) {
             return Result.<RecoveryCodesDTO>conflict("There is no authenticator app").withCode("mfa_not_enabled");
         }
-        return Result.ok(new RecoveryCodesDTO(recoveryCodes.renew(userId)));
+        List<String> renewed = recoveryCodes.renew(userId);
+        events.fire(new RecoveryCodesRenewed(userId));
+        return Result.ok(new RecoveryCodesDTO(renewed));
     }
 
     @Override
@@ -98,6 +106,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
             return Result.notFound("There is no authenticator app");
         }
         recoveryCodes.forget(userId);
+        events.fire(new SecondFactorDisabled(userId));
         return Result.ok();
     }
 
