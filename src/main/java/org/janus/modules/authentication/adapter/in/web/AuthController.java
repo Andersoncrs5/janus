@@ -6,14 +6,17 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.RefreshSessionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.port.in.auth.IChangePasswordUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
@@ -38,6 +41,7 @@ public class AuthController {
     private final IManageSessionsUseCase sessions;
     private final IRegisterUseCase register;
     private final IRefreshSessionUseCase refreshSession;
+    private final IChangePasswordUseCase changePassword;
 
     @POST
     @Idempotent
@@ -71,6 +75,17 @@ public class AuthController {
         Result<TokenResponse> result = refreshSession.execute(dto.refreshToken(), client.info());
 
         return Responses.of(result, "Session renewed!");
+    }
+
+    @PUT
+    @Idempotent
+    @Path("/password")
+    @RunOnVirtualThread
+    @RequiresSession
+    public Response changePassword(@NotNull @Valid ChangePasswordDTO dto) {
+        Result<TokenResponse> result = changePassword.execute(currentUser.id(), dto, client.info());
+
+        return Responses.of(result, "Password changed!");
     }
 
     @POST

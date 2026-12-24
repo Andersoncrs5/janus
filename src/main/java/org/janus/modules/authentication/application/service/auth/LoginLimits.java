@@ -3,6 +3,7 @@ package org.janus.modules.authentication.application.service.auth;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.throttle.Backoff;
 import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.shared.domain.throttle.Throttle;
@@ -46,6 +47,11 @@ public class LoginLimits {
             wait.ifPresent(blocked -> throttle.refund(ADDRESS, client.network()));
         }
         return wait;
+    }
+
+    public static <T> Result<T> tooManyAttempts(Duration wait) {
+        return Result.<T>tooManyRequests("Too many failed attempts. Try again later", wait)
+                .withCode("too_many_attempts");
     }
 
     public void succeeded(String email, ClientInfo client) {

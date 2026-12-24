@@ -37,8 +37,7 @@ public class LoginUseCase implements ILoginUseCase {
         String email = dto.email().strip().toLowerCase(Locale.ROOT);
         Optional<Duration> wait = limits.attempt(email, client);
         if (wait.isPresent()) {
-            return record(email, null, client, Result.<TokenResponse>tooManyRequests(
-                    "Too many failed attempts. Try again later", wait.get()).withCode("too_many_attempts"));
+            return record(email, null, client, LoginLimits.tooManyAttempts(wait.get()));
         }
 
         UserEntity user = findUserByEmail.execute(email).getData();
