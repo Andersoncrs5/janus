@@ -65,6 +65,8 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.user.recovery-code-used`      | user        |                          | Somebody used a recovery code in place of the authenticator app             |
 | `org.janus.user.passkey-added`           | user        | `passkeyId`              | The user has a new passkey                                                  |
 | `org.janus.user.passkey-removed`         | user        | `passkeyId`              | A passkey does not work anymore                                             |
+| `org.janus.api-key.created`              | user        | `keyId`                  | A program can act for the user with a new API key                           |
+| `org.janus.api-key.revoked`              | user        | `keyId`                  | An API key of the user does not work anymore                                |
 | `org.janus.session.started`              | user        | `sessionId`              | The user logged in                                                          |
 | `org.janus.session.ended`                | user        | `sessionId`              | Somebody or something ended a session. Nothing tells about one that expires |
 | `org.janus.session.refresh-token-reused` | user        | `sessionId`              | The session seems to be copied, so it ended                                 |

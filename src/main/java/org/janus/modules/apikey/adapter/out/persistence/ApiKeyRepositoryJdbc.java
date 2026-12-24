@@ -1,0 +1,61 @@
+package org.janus.modules.apikey.adapter.out.persistence;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
+import org.janus.modules.apikey.port.out.ApiKeyRepository;
+import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.query.Columns;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
+
+@ApplicationScoped
+public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository {
+
+    @Override
+    public List<ApiKeyEntity> findByUserId(UUID userId) {
+        return list(select().where("user_id", userId).orderBy("created_at DESC", "id"));
+    }
+
+    @Override
+    public long countActive(UUID userId, OffsetDateTime now) {
+        return count(select().where("user_id", userId).and("expires_at > ?", now));
+    }
+
+    @Override
+    protected String getTableName() {
+        return "api_keys";
+    }
+
+    @Override
+    protected void writeColumns(ApiKeyEntity key, Columns columns) {
+        columns.setOnInsert("user_id", key.getUserId())
+                .setOnInsert("key_start", key.getStart())
+                .setOnInsert("key_hash", key.getHash())
+                .setOnInsert("permissions", key.getPermissions().toArray(String[]::new))
+                .setOnInsert("expires_at", key.getExpiresAt())
+                .set("name", key.getName())
+                .set("last_used_at", key.getLastUsedAt())
+                .set("last_used_from", key.getLastUsedFrom());
+    }
+
+    @Override
+    protected ApiKeyEntity mapRow(ResultSet rs) throws SQLException {
+        ApiKeyEntity key = new ApiKeyEntity();
+        mapBaseFields(key, rs);
+        key.setUserId(rs.getObject("user_id", UUID.class));
+        key.setName(rs.getString("name"));
+        key.setStart(rs.getString("key_start"));
+        key.setHash(rs.getString("key_hash"));
+        key.setPermissions(textsOf(rs, "permissions"));
+        key.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
+        key.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));
+        key.setLastUsedFrom(rs.getString("last_used_from"));
+        return key;
+    }
+}

@@ -157,6 +157,7 @@ class EndpointAccessTest extends BaseTest {
                         "PasskeyController.add",
                         "PasskeyController.remove",
                         "PasskeyController.revoke",
+                        "ApiKeyController.create",
                         "SigningKeyController.revoke");
     }
 

@@ -108,6 +108,14 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 | `janus.security.passkey.timeout`       | `PT5M`  | How long the user has to answer the browser                                                      |
 | `janus.security.passkey.max-per-user`  | `20`    | How many passkeys a user may have                                                                |
 
+### API keys
+
+| Property                                  | Default | What it is                                               |
+|-------------------------------------------|---------|----------------------------------------------------------|
+| `janus.security.api-key.default-lifetime` | `P90D`  | How long an API key works when its owner does not choose |
+| `janus.security.api-key.max-lifetime`     | `P365D` | The longest that the owner may choose                    |
+| `janus.security.api-key.max-per-user`     | `25`    | How many API keys that work a user may have              |
+
 ### Limits for who guesses
 
 | Property                                     | Default | What it is                                                                                            |
