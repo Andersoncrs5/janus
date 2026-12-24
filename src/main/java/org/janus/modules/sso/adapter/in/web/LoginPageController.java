@@ -45,6 +45,7 @@ import java.time.OffsetDateTime;
 @RequiredArgsConstructor
 public class LoginPageController {
 
+    private static final int EMAIL_SIZE = 320;
     private static final Link CONFIRM_EMAIL = new Link("Send me another link", "/confirm-email");
 
     private final ILoginUseCase login;
@@ -82,15 +83,21 @@ public class LoginPageController {
 
     /**
      * @param another whether somebody else wants to log in, and not who is logged in already
+     * @param hint    the e-mail of the user, when an application knows it
      */
     @GET
     @RunOnVirtualThread
     @PermitAll
-    public Response open(@RestQuery("continue") String next, @RestQuery("switch") boolean another) {
+    public Response open(
+            @RestQuery("continue") String next,
+            @RestQuery("switch") boolean another,
+            @RestQuery("login_hint") String hint
+    ) {
         Visit visit = Visit.of(next, null);
+        String email = hint == null || hint.length() > EMAIL_SIZE ? null : hint;
         return !another && browser.session().isPresent()
                 ? pages.redirect(visit.next())
-                : askToLogIn(200, visit, null, null);
+                : askToLogIn(200, visit, email, null);
     }
 
     @POST
@@ -100,7 +107,7 @@ public class LoginPageController {
     public Response login(
             @RestForm("continue") String next,
             @RestForm String stay,
-            @RestForm @NotBlank @Size(max = 320) String email,
+            @RestForm @NotBlank @Size(max = EMAIL_SIZE) String email,
             @RestForm @NotBlank @Size(max = 128) String password
     ) {
         Visit visit = Visit.of(next, stay);

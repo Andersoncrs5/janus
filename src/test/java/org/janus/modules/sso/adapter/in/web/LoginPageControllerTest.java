@@ -256,4 +256,15 @@ class LoginPageControllerTest extends BaseTest {
         again.then().statusCode(401).body("code", equalTo("invalid_challenge"));
         assertThat(again.getCookies()).isEmpty();
     }
+
+    @Test
+    @DisplayName("already has the e-mail that the application knows, which the person may change")
+    void loginHint() {
+        browser.open("/login?login_hint=ana%2Bshop%40example.org%22%3E%3Cb%3E");
+
+        assertThat(browser.status()).isEqualTo(200);
+        assertThat(browser.typed("email")).isEqualTo("ana+shop@example.org\"><b>");
+
+        assertThat(browser.open("/login?login_hint=" + "a".repeat(321)).typed("email")).isEmpty();
+    }
 }

@@ -129,6 +129,13 @@ public class Browser {
     }
 
     /**
+     * @return what is in a field of the page
+     */
+    public String typed(String name) {
+        return page.expectFirst("main form [name=" + name + "]").val();
+    }
+
+    /**
      * @return where the page goes on by itself
      */
     public String next() {
