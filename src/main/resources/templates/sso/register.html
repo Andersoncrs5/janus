@@ -1,0 +1,18 @@
+{#if problem}
+<p class="problem" role="alert">{problem}</p>
+{/if}
+<form method="post" action="/register">
+  <input type="hidden" name="continue" value="{next}">
+  <label for="full-name">Name</label>
+  <input id="full-name" name="fullName" maxlength="150" autocomplete="name" value="{fullName}" required
+         {#if !email}autofocus{/if}>
+  <label for="email">E-mail</label>
+  <input id="email" name="email" type="email" maxlength="320" autocomplete="username" value="{email}" required>
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" minlength="{minLength}" maxlength="128"
+         autocomplete="new-password" aria-describedby="rules" required {#if email}autofocus{/if}>
+  <p id="rules" class="soft">At least {minLength} characters, and hard to guess. A few words that have nothing to do with
+    each other make a good one.</p>
+  <button>Create my account</button>
+</form>
+<p>Already have an account? <a href="{login}">Log in</a></p>

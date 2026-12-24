@@ -2,7 +2,6 @@ package org.janus.modules.sso.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
-import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.janus.support.StrictProfile;
@@ -25,9 +24,13 @@ class VerifiedEmailLoginPageTest extends BaseTest {
     @DisplayName("says what is missing, and lets the user in after that")
     void newUser() {
         String email = "ana." + UUID.randomUUID() + "@example.org";
-        request().body(new CreateUserDTO(email, null, "Ana", PASSWORD))
-                .when().post("/v1/auth/register").then().statusCode(201);
         Map<String, String> credentials = Map.of("email", email, "password", PASSWORD);
+
+        browser.open("/register").submit(Map.of("fullName", "Ana", "email", email, "password", PASSWORD));
+
+        assertThat(browser.status()).isEqualTo(200);
+        assertThat(browser.title()).isEqualTo("Look at your mailbox");
+        assertThat(browser.answer().getCookies()).isEmpty();
 
         browser.open("/login").submit(credentials);
 

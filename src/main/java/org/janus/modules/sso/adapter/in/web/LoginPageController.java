@@ -24,6 +24,7 @@ import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginWithPasskeyUseCase;
+import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.web.CurrentClient;
@@ -49,6 +50,7 @@ public class LoginPageController {
     private final ILoginUseCase login;
     private final ICompleteLoginUseCase completeLogin;
     private final ILoginWithPasskeyUseCase loginWithPasskey;
+    private final IRegisterUseCase register;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
@@ -66,8 +68,12 @@ public class LoginPageController {
         }
     }
 
+    /**
+     * @param register where people create an account, if they may
+     */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
-    record Login(Visit visit, @Nullable String email, @Nullable String problem) implements TemplateInstance {
+    record Login(Visit visit, @Nullable String register, @Nullable String email, @Nullable String problem)
+            implements TemplateInstance {
     }
 
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
@@ -162,7 +168,8 @@ public class LoginPageController {
     }
 
     private Response askToLogIn(int status, Visit visit, @Nullable String email, @Nullable String problem) {
-        return pages.showWithPasskeys(status, "Log in", new Login(visit, email, problem));
+        String newAccount = register.isOpen() ? new Destination(visit.next()).after("/register") : null;
+        return pages.showWithPasskeys(status, "Log in", new Login(visit, newAccount, email, problem));
     }
 
     private Response askForCode(int status, Visit visit, String mfaToken, @Nullable String problem) {

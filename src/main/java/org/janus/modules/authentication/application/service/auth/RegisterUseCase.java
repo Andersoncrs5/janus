@@ -27,9 +27,14 @@ public class RegisterUseCase implements IRegisterUseCase {
     private final IOpenSessionUseCase openSession;
 
     @Override
+    public boolean isOpen() {
+        return properties.enabled();
+    }
+
+    @Override
     @ResultTransaction
     public Result<LoginOutcome> execute(CreateUserDTO dto, ClientInfo client) {
-        if (!properties.enabled()) {
+        if (!isOpen()) {
             return Result.forbidden("Registration is closed");
         }
         return createUser.execute(dto).flatMap(user -> start(user, dto, client)).flatMap(Result::created);

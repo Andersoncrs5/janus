@@ -93,7 +93,7 @@ public class PasswordPageController {
             return pages.notice(result.getStatus(), "This link does not work", result.getError(),
                     new Link("Ask for another link", FORGOT));
         }
-        return choose(result.getStatus(), token, "The password " + result.getFieldErrors().getFirst().message());
+        return choose(result.getStatus(), token, Refusals.explain(result));
     }
 
     private Response choose(int status, String token, @Nullable String problem) {
