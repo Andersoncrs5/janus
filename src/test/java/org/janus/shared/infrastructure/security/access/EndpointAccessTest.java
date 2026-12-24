@@ -153,6 +153,7 @@ class EndpointAccessTest extends BaseTest {
                         "MfaController.reset",
                         "PasskeyController.options",
                         "PasskeyController.add",
+                        "PasskeyController.remove",
                         "SigningKeyController.revoke");
     }
 

@@ -118,6 +118,23 @@ class PasskeyControllerTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("lets only its user rename and remove a passkey")
+    void manages() {
+        String path = PATH + "/" + add(user, "phone", phone.create(options(user))).extract().path("data.id");
+        TokenResponse other = createUserHTTP();
+
+        as(other).body(Map.of("name", "stolen")).patch(path).then().statusCode(404);
+        as(user).body(Map.of("name", " ")).patch(path).then().statusCode(400);
+        as(user).body(Map.of("name", "Old phone")).patch(path).then()
+                .statusCode(200).body("data.name", equalTo("Old phone"));
+
+        as(other).delete(path).then().statusCode(404);
+        as(user).delete(path).then().statusCode(200);
+        as(user).get(PATH).then().body("data.passkeys", empty());
+        add(user, "phone", phone.create(options(user))).statusCode(201);
+    }
+
+    @Test
     @DisplayName("says which fields are missing")
     void invalid() {
         as(user).body(Map.of("name", "x".repeat(101), "credential", Map.of("response", Map.of()))).post(PATH).then()
