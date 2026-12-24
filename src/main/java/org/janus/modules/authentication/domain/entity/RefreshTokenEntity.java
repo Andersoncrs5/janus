@@ -23,9 +23,10 @@ public class RefreshTokenEntity extends BaseEntity {
     private UUID userId;
     private String tokenHash;
 
-    @Builder.Default
-    private Boolean isUsed = false;
-
+    /**
+     * When it was exchanged for another one.
+     */
+    private OffsetDateTime usedAt;
     private UUID replacedByTokenId;
 
     @Builder.Default

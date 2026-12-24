@@ -24,6 +24,16 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
     }
 
     @Override
+    public Optional<RefreshTokenEntity> findUsableForUpdate(String tokenHash, OffsetDateTime now) {
+        return first(select()
+                .where("token_hash", tokenHash)
+                .and("used_at IS NULL")
+                .where("is_revoked", false)
+                .and("expires_at > ?", now)
+                .forUpdate());
+    }
+
+    @Override
     public int revokeAllBySessionId(UUID sessionId) {
         return execute(revoke().where("session_id", sessionId));
     }
@@ -47,7 +57,7 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
         columns.set("session_id", token.getSessionId())
                 .set("user_id", token.getUserId())
                 .set("token_hash", token.getTokenHash())
-                .set("is_used", requireNonNullElse(token.getIsUsed(), false))
+                .set("used_at", token.getUsedAt())
                 .set("replaced_by_token_id", token.getReplacedByTokenId())
                 .set("is_revoked", requireNonNullElse(token.getIsRevoked(), false))
                 .set("expires_at", token.getExpiresAt());
@@ -60,7 +70,7 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
         token.setSessionId(rs.getObject("session_id", UUID.class));
         token.setUserId(rs.getObject("user_id", UUID.class));
         token.setTokenHash(rs.getString("token_hash"));
-        token.setIsUsed(rs.getBoolean("is_used"));
+        token.setUsedAt(rs.getObject("used_at", OffsetDateTime.class));
         token.setReplacedByTokenId(rs.getObject("replaced_by_token_id", UUID.class));
         token.setIsRevoked(rs.getBoolean("is_revoked"));
         token.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));

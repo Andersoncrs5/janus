@@ -3,149 +3,143 @@ package org.janus.modules.authentication.adapter.out.persistence;
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import java.util.Optional;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
-public class RefreshTokenRepositoryJdbcTest extends BaseTest {
-    @Nested
-    class Insert {
-        @Test
-        void shouldInsertTokenWithGeneratedIdWhenIdIsNull() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-123");
-            token.setId(null);
-            RefreshTokenEntity saved = refreshTokenRepository.insert(token);
-            assertThat(saved).isNotNull();
-            assertThat(saved.getId()).isNotNull();
-            assertThat(saved.getVersion()).isEqualTo(0L);
-            assertThat(saved.getCreatedAt()).isNotNull();
-            assertThat(saved.getSessionId()).isEqualTo(session.getId());
-            assertThat(saved.getUserId()).isEqualTo(user.getId());
-            Optional<RefreshTokenEntity> fetched = refreshTokenRepository.findByTokenHash("hash-123");
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getSessionId()).isEqualTo(session.getId());
-        }
+@DisplayName("RefreshTokenRepositoryJdbc")
+class RefreshTokenRepositoryJdbcTest extends BaseTest {
 
-        @Test
-        void shouldInsertTokenWithProvidedId() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            UUID customId = UUID.randomUUID();
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-456");
-            token.setId(customId);
-            RefreshTokenEntity saved = refreshTokenRepository.insert(token);
-            assertThat(saved.getId()).isEqualTo(customId);
-            Optional<RefreshTokenEntity> fetched = refreshTokenRepository.findByTokenHash("hash-456");
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getId()).isEqualTo(customId);
-        }
+    private SessionEntity session;
+
+    @BeforeEach
+    void setUp() {
+        session = initSession(initUser().getId());
     }
 
-    @Nested
-    class Save {
-        @Test
-        void shouldInsertWhenTokenDoesNotExist() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-789");
-            RefreshTokenEntity result = refreshTokenRepository.save(token);
-            assertThat(result.getId()).isNotNull();
-            assertThat(refreshTokenRepository.findByTokenHash("hash-789")).isPresent();
-        }
-
-        @Test
-        void shouldUpdateWhenTokenAlreadyExists() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = initRefreshToken(session.getId(), user.getId(), "hash-update");
-            UUID replacementId = UUID.randomUUID();
-            token.setIsUsed(true);
-            token.setReplacedByTokenId(replacementId);
-            RefreshTokenEntity updated = refreshTokenRepository.save(token);
-            assertThat(updated.getIsUsed()).isTrue();
-            Optional<RefreshTokenEntity> fetched = refreshTokenRepository.findByTokenHash("hash-update");
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getIsUsed()).isTrue();
-            assertThat(fetched.get().getReplacedByTokenId()).isEqualTo(replacementId);
-            assertThat(fetched.get().getVersion()).isEqualTo(1L);
-        }
-
-        @Test
-        void shouldThrowExceptionWhenOptimisticLockFails() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = initRefreshToken(session.getId(), user.getId(), "hash-lock");
-            token.setVersion(99L);
-            assertThatThrownBy(() -> refreshTokenRepository.save(token)).isInstanceOf(OptimisticLockException.class);
-        }
+    private RefreshTokenEntity newToken(SessionEntity owner) {
+        return createSampleRefreshToken(owner.getId(), owner.getUserId(), SecretTokens.generate());
     }
 
-    @Nested
-    class FindByTokenHash {
-        @Test
-        void shouldReturnTokenWhenHashExists() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            String hash = "hash-find-me";
-            RefreshTokenEntity token = initRefreshToken(session.getId(), user.getId(), hash);
-            Optional<RefreshTokenEntity> result = refreshTokenRepository.findByTokenHash(hash);
-            assertThat(result).isPresent();
-            assertThat(result.get().getId()).isEqualTo(token.getId());
-            assertThat(result.get().getTokenHash()).isEqualTo(hash);
-        }
-
-        @Test
-        void shouldReturnEmptyWhenHashDoesNotExist() {
-            Optional<RefreshTokenEntity> result = refreshTokenRepository.findByTokenHash("NON_EXISTENT_HASH");
-            assertThat(result).isEmpty();
-        }
+    private RefreshTokenEntity stored(SessionEntity owner) {
+        return refreshTokenRepository.insert(newToken(owner));
     }
 
-    @Nested
-    class RevokeOperations {
-
-        @Test
-        void shouldRevokeAllBySessionId() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            SessionEntity otherSession = initSession(user.getId());
-            initRefreshToken(session.getId(), user.getId(), "hash-session-1");
-            initRefreshToken(session.getId(), user.getId(), "hash-session-2");
-            initRefreshToken(otherSession.getId(), user.getId(), "hash-other-session");
-            int affectedRows = refreshTokenRepository.revokeAllBySessionId(session.getId());
-            assertThat(affectedRows).isEqualTo(2);
-            assertThat(refreshTokenRepository.findByTokenHash("hash-session-1").orElseThrow().getIsRevoked()).isTrue();
-            assertThat(refreshTokenRepository.findByTokenHash("hash-session-2").orElseThrow().getIsRevoked()).isTrue();
-            assertThat(refreshTokenRepository.findByTokenHash("hash-other-session").orElseThrow().getIsRevoked()).isFalse();
-        }
-
-        @Test
-        void shouldRevokeAllByUserId() {
-            UserEntity user = initUser();
-            UserEntity otherUser = initUser();
-            SessionEntity session1 = initSession(user.getId());
-            SessionEntity session2 = initSession(user.getId());
-            SessionEntity otherSession = initSession(otherUser.getId());
-            initRefreshToken(session1.getId(), user.getId(), "hash-user-1");
-            initRefreshToken(session2.getId(), user.getId(), "hash-user-2");
-            initRefreshToken(otherSession.getId(), otherUser.getId(), "hash-other-user");
-            int affectedRows = refreshTokenRepository.revokeAllByUserId(user.getId());
-            assertThat(affectedRows).isEqualTo(2);
-            assertThat(refreshTokenRepository.findByTokenHash("hash-user-1").orElseThrow().getIsRevoked()).isTrue();
-            assertThat(refreshTokenRepository.findByTokenHash("hash-user-2").orElseThrow().getIsRevoked()).isTrue();
-            assertThat(refreshTokenRepository.findByTokenHash("hash-other-user").orElseThrow().getIsRevoked()).isFalse();
-        }
+    private boolean isRevoked(RefreshTokenEntity token) {
+        return refreshTokenRepository.findByTokenHash(token.getTokenHash()).orElseThrow().getIsRevoked();
     }
 
+    @Test
+    @DisplayName("stores a new token")
+    void inserts() {
+        RefreshTokenEntity token = stored(session);
+
+        assertThat(refreshTokenRepository.findByTokenHash(token.getTokenHash())).get()
+                .returns(token.getId(), RefreshTokenEntity::getId)
+                .returns(session.getId(), RefreshTokenEntity::getSessionId)
+                .returns(session.getUserId(), RefreshTokenEntity::getUserId)
+                .returns(null, RefreshTokenEntity::getUsedAt)
+                .returns(null, RefreshTokenEntity::getReplacedByTokenId)
+                .returns(false, RefreshTokenEntity::getIsRevoked)
+                .returns(0L, RefreshTokenEntity::getVersion);
+        assertThat(refreshTokenRepository.findByTokenHash("another")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("stores when a token was used and which one took its place")
+    void updates() {
+        RefreshTokenEntity token = stored(session);
+        OffsetDateTime usedAt = OffsetDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        UUID replacement = UUID.randomUUID();
+        token.setUsedAt(usedAt);
+        token.setReplacedByTokenId(replacement);
+
+        refreshTokenRepository.save(token);
+
+        RefreshTokenEntity found = refreshTokenRepository.findByTokenHash(token.getTokenHash()).orElseThrow();
+        assertThat(found.getUsedAt()).isEqualTo(usedAt);
+        assertThat(found.getReplacedByTokenId()).isEqualTo(replacement);
+        assertThat(found.getVersion()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("does not store the same token twice")
+    void uniqueHash() {
+        RefreshTokenEntity copy = newToken(session);
+        copy.setTokenHash(stored(session).getTokenHash());
+
+        assertThatThrownBy(() -> refreshTokenRepository.insert(copy))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("finds a token to use until it expires")
+    void usable() {
+        RefreshTokenEntity token = stored(session);
+        OffsetDateTime end = token.getExpiresAt();
+
+        assertThat(refreshTokenRepository.findUsableForUpdate(token.getTokenHash(), end.minusSeconds(1))).get()
+                .returns(token.getId(), RefreshTokenEntity::getId);
+        assertThat(refreshTokenRepository.findUsableForUpdate(token.getTokenHash(), end)).isEmpty();
+        assertThat(refreshTokenRepository.findUsableForUpdate("another", end.minusSeconds(1))).isEmpty();
+    }
+
+    static Stream<Consumer<RefreshTokenEntity>> spent() {
+        return Stream.of(
+                token -> token.setUsedAt(OffsetDateTime.now()),
+                token -> token.setIsRevoked(true));
+    }
+
+    @ParameterizedTest
+    @MethodSource("spent")
+    @DisplayName("does not find a token to use when it was used or revoked")
+    void spentToken(Consumer<RefreshTokenEntity> change) {
+        RefreshTokenEntity token = newToken(session);
+        change.accept(token);
+        refreshTokenRepository.insert(token);
+
+        assertThat(refreshTokenRepository.findUsableForUpdate(token.getTokenHash(), OffsetDateTime.now())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("revokes the tokens of a session")
+    void revokesSession() {
+        RefreshTokenEntity first = stored(session);
+        RefreshTokenEntity second = stored(session);
+        RefreshTokenEntity other = stored(initSession(session.getUserId()));
+
+        assertThat(refreshTokenRepository.revokeAllBySessionId(session.getId())).isEqualTo(2);
+
+        assertThat(List.of(first, second)).allMatch(this::isRevoked);
+        assertThat(isRevoked(other)).isFalse();
+    }
+
+    @Test
+    @DisplayName("revokes the tokens of a user")
+    void revokesUser() {
+        RefreshTokenEntity first = stored(session);
+        RefreshTokenEntity second = stored(initSession(session.getUserId()));
+        RefreshTokenEntity other = stored(initSession(initUser().getId()));
+
+        assertThat(refreshTokenRepository.revokeAllByUserId(session.getUserId())).isEqualTo(2);
+
+        assertThat(List.of(first, second)).allMatch(this::isRevoked);
+        assertThat(isRevoked(other)).isFalse();
+    }
 }

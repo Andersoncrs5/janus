@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
@@ -54,6 +55,19 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
+    public Optional<SessionEntity> renew(UUID id, ClientInfo client, OffsetDateTime now) {
+        Update renew = update()
+                .set("last_used_at", now)
+                .set("ip_address", client.ipAddress())
+                .set("user_agent", client.userAgent())
+                .where("id", id)
+                .where("is_revoked", false)
+                .and("expires_at > ?", now)
+                .returning("*");
+        return jdbc.first(renew.toSql(), this::mapRow);
+    }
+
+    @Override
     public List<SessionEntity> findActiveByUserId(UUID userId) {
         return list(select()
                 .where("user_id", userId)
@@ -87,7 +101,8 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
                 .set("ip_address", session.getIpAddress())
                 .set("user_agent", session.getUserAgent())
                 .set("is_revoked", requireNonNullElse(session.getIsRevoked(), false))
-                .set("expires_at", session.getExpiresAt());
+                .set("expires_at", session.getExpiresAt())
+                .set("last_used_at", session.getLastUsedAt());
     }
 
     @Override
@@ -99,6 +114,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
         session.setUserAgent(rs.getString("user_agent"));
         session.setIsRevoked(rs.getBoolean("is_revoked"));
         session.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
+        session.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));
         return session;
     }
 }

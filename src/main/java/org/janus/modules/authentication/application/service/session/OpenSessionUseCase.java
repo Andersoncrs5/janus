@@ -32,12 +32,14 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         if (!user.getIsActive()) {
             return Result.forbidden("This account is not active");
         }
+        OffsetDateTime now = OffsetDateTime.now(clock);
         return revokeAllUserAccess.execute(user.getId()).flatMap(revoked -> {
             SessionEntity session = sessions.insert(SessionEntity.builder()
                     .userId(user.getId())
                     .ipAddress(client.ipAddress())
                     .userAgent(client.userAgent())
-                    .expiresAt(OffsetDateTime.now(clock).plus(properties.lifetime()))
+                    .lastUsedAt(now)
+                    .expiresAt(now.plus(properties.lifetime()))
                     .build());
             return Result.ok(tokens.issue(session, user));
         });

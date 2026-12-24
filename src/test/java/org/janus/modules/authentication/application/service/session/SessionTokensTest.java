@@ -21,6 +21,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -39,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -105,6 +107,27 @@ class SessionTokensTest {
                 .returns(NOW.plusDays(7), TokenResponse::expRefreshToken)
                 .returns(List.of("admin", "support"), TokenResponse::roles);
         assertThat(response.user().getEmail()).isEqualTo("user@janus.org");
+    }
+
+    @Test
+    @DisplayName("marks the exchanged refresh token as used, and which one took its place")
+    void renewsTokens() {
+        RefreshTokenEntity used = RefreshTokenEntity.builder().id(UUID.randomUUID()).build();
+        when(refreshTokens.insert(any())).then(call -> {
+            RefreshTokenEntity token = call.getArgument(0);
+            token.setId(UUID.randomUUID());
+            return token;
+        });
+
+        TokenResponse response = tokens.renew(used, session(Duration.ofDays(30)), USER);
+
+        InOrder order = inOrder(refreshTokens);
+        order.verify(refreshTokens).insert(stored.capture());
+        order.verify(refreshTokens).save(used);
+        assertThat(used)
+                .returns(NOW, RefreshTokenEntity::getUsedAt)
+                .returns(stored.getValue().getId(), RefreshTokenEntity::getReplacedByTokenId);
+        assertThat(stored.getValue().getTokenHash()).isEqualTo(SecretTokens.hash(response.refreshToken()));
     }
 
     @Test

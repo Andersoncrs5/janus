@@ -26,4 +26,9 @@ public class SessionEntity extends BaseEntity {
     private Boolean isRevoked = false;
 
     private OffsetDateTime expiresAt;
+
+    /**
+     * When the session was opened or renewed for the last time.
+     */
+    private OffsetDateTime lastUsedAt;
 }

@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -176,6 +178,41 @@ public class SessionRepositoryJdbcTest extends BaseTest {
 
             sessionRepository.revokeById(session.getId());
             assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("renew")
+    class Renew {
+
+        private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+
+        @Test
+        @DisplayName("records when and where from the session was used")
+        void renews() {
+            SessionEntity session = initSession(initUser().getId());
+            OffsetDateTime now = OffsetDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MILLIS);
+
+            SessionEntity renewed = sessionRepository.renew(session.getId(), CLIENT, now).orElseThrow();
+
+            SessionEntity found = sessionRepository.findById(session.getId()).orElseThrow();
+            assertThat(renewed).usingRecursiveComparison().isEqualTo(found);
+            assertThat(found.getLastUsedAt()).isEqualTo(now);
+            assertThat(found.getIpAddress()).isEqualTo("10.0.0.7");
+            assertThat(found.getUserAgent()).isEqualTo("JUnit");
+        }
+
+        @Test
+        @DisplayName("does not bring back a session that expired or was ended")
+        void endedSession() {
+            SessionEntity session = initSession(initUser().getId());
+
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, session.getExpiresAt())).isEmpty();
+
+            sessionRepository.revokeById(session.getId());
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, OffsetDateTime.now())).isEmpty();
+            assertThat(sessionRepository.findById(session.getId()).orElseThrow().getIpAddress())
+                    .isEqualTo(session.getIpAddress());
         }
     }
 

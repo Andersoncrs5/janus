@@ -80,6 +80,7 @@ class OpenSessionUseCaseTest {
                 .returns(USER.getId(), SessionEntity::getUserId)
                 .returns("10.0.0.7", SessionEntity::getIpAddress)
                 .returns("JUnit", SessionEntity::getUserAgent)
+                .returns(OffsetDateTime.now(clock), SessionEntity::getLastUsedAt)
                 .returns(OffsetDateTime.now(clock).plusDays(30), SessionEntity::getExpiresAt);
     }
 

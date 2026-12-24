@@ -19,4 +19,10 @@ public interface SessionProperties {
      */
     @WithDefault("P7D")
     Duration idleTimeout();
+
+    /**
+     * For how long a refresh token that comes back is taken for an accident of the client, which sent it twice.
+     */
+    @WithDefault("PT10S")
+    Duration reuseLeeway();
 }

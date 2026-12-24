@@ -378,6 +378,7 @@ public class BaseTest {
         entity.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
         entity.setIsRevoked(false);
         entity.setExpiresAt(OffsetDateTime.now().plusHours(24));
+        entity.setLastUsedAt(OffsetDateTime.now());
         return entity;
     }
 
@@ -390,7 +391,6 @@ public class BaseTest {
         entity.setSessionId(sessionId);
         entity.setUserId(userId);
         entity.setTokenHash(tokenHash);
-        entity.setIsUsed(false);
         entity.setIsRevoked(false);
         entity.setExpiresAt(OffsetDateTime.now().plusDays(1));
         return entity;

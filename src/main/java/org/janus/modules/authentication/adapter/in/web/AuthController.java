@@ -12,9 +12,11 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.RefreshSessionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
+import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
@@ -35,6 +37,7 @@ public class AuthController {
     private final CurrentClient client;
     private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
     private final IRegisterUseCase register;
+    private final IRefreshSessionUseCase refreshSession;
 
     @POST
     @Idempotent
@@ -57,6 +60,17 @@ public class AuthController {
         Result<TokenResponse> result = login.execute(dto, client.info());
 
         return Responses.of(result, "User logged!");
+    }
+
+    @POST
+    @Idempotent
+    @Path("/refresh")
+    @RunOnVirtualThread
+    @PermitAll
+    public Response refresh(@NotNull @Valid RefreshSessionDTO dto) {
+        Result<TokenResponse> result = refreshSession.execute(dto.refreshToken(), client.info());
+
+        return Responses.of(result, "Session renewed!");
     }
 
     @POST
