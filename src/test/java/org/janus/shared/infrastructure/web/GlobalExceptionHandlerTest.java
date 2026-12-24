@@ -118,7 +118,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("a lost update is 409")
     void lostUpdate() {
-        when(login.execute(any(), any(), any())).thenThrow(new OptimisticLockException("version 3 of row 9"));
+        when(login.execute(any(), any())).thenThrow(new OptimisticLockException("version 3 of row 9"));
 
         assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 409, "conflict")
                 .body("detail", not(containsString("version 3")));
@@ -127,7 +127,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("a violated constraint nobody mapped is explained by its kind")
     void violatedConstraint() {
-        when(login.execute(any(), any(), any())).thenThrow(new DataIntegrityViolationException(
+        when(login.execute(any(), any())).thenThrow(new DataIntegrityViolationException(
                 DataIntegrityViolationException.Kind.UNIQUE, "uk_secret_name", null, "database detail", null));
 
         assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 409, "conflict")
@@ -137,7 +137,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("an unexpected error is 500 and never shows what happened inside")
     void unexpectedError() {
-        when(login.execute(any(), any(), any())).thenThrow(new IllegalArgumentException("jdbc:postgresql://secret"));
+        when(login.execute(any(), any())).thenThrow(new IllegalArgumentException("jdbc:postgresql://secret"));
 
         assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 500, "internal_server_error")
                 .body("detail", equalTo("An unexpected error occurred"));

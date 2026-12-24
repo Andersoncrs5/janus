@@ -2,19 +2,24 @@ package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
-import lombok.RequiredArgsConstructor;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.Valid;
-import jakarta.ws.rs.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.HeaderParam;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.jwt.JsonWebToken;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
-import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
+import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.idempotency.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -41,12 +46,7 @@ public class AuthController {
             @HeaderParam("X-Forwarded-For") String ipAddress,
             @HeaderParam("User-Agent") String userAgent) {
 
-        Result<TokenResponse> result =
-                register.execute(
-                        dto,
-                        ipAddress,
-                        userAgent
-                );
+        Result<TokenResponse> result = register.execute(dto, new ClientInfo(ipAddress, userAgent));
 
         return Responses.of(result, "User created!");
     }
@@ -60,12 +60,7 @@ public class AuthController {
             @HeaderParam("X-Forwarded-For") String ipAddress,
             @HeaderParam("User-Agent") String userAgent) {
 
-        Result<TokenResponse> result =
-                login.execute(
-                        dto,
-                        ipAddress,
-                        userAgent
-                );
+        Result<TokenResponse> result = login.execute(dto, new ClientInfo(ipAddress, userAgent));
 
         return Responses.of(result, "User logged!");
     }

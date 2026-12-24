@@ -5,35 +5,23 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
-import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
-import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
-import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
-import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByIpUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICountFailedLoginAttemptsByUserIdUseCase;
 import org.janus.modules.authentication.port.in.loginattempt.ICreateLoginAttemptUseCase;
-import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshTokenUseCase;
-import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
-import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
-import org.janus.modules.authentication.port.in.token.ITokenService;
-import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
-import org.janus.modules.identity.application.mapper.UserMapper;
+import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
-import org.janus.shared.domain.exception.InternalServerErrorException;
+import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
-import org.janus.shared.infrastructure.properties.JwtProperties;
 
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -43,144 +31,61 @@ public class LoginUseCase implements ILoginUseCase {
     private static final int LOCKOUT_MINUTES = 15;
 
     private final IFindUserByEmailUseCase findUserByEmail;
-    private final IFindUserCredentialsByUserIdUseCase getUserCredentialsByUserId;
+    private final IFindUserCredentialsByUserIdUseCase findCredentials;
     private final PasswordEncoderPort passwordEncoder;
-    private final ICreateLoginAttemptUseCase createLoginAttempts;
+    private final ICreateLoginAttemptUseCase createLoginAttempt;
     private final ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;
     private final ICountFailedLoginAttemptsByIpUseCase countFailedAttemptsByIp;
-    private final IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
-    private final IRevokeAllUserSessionsUseCase revokeAllUserSessions;
-    private final IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokenByUserId;
-    private final ICreateSessionUseCase createSession;
-    private final ICreateRefreshTokenUseCase createRefreshToken;
-    private final IFindPermissionSlugsByRoleNameUseCase findPermissionSlugsByRoleName;
-
-    private final JwtProperties jwtProperties;
-    private final ITokenService tokenService;
-    private final UserMapper userMapper;
-
+    private final IOpenSessionUseCase openSession;
 
     @Override
     @ResultTransaction
-    public Result<TokenResponse> execute(LoginUserDTO dto, String ipAddress, String userAgent) {
+    public Result<TokenResponse> execute(LoginUserDTO dto, ClientInfo client) {
         OffsetDateTime windowStart = OffsetDateTime.now().minusMinutes(LOCKOUT_MINUTES);
 
-        Result<Long> ipFailedCountResult = countFailedAttemptsByIp.execute(ipAddress, windowStart);
-        if (ipFailedCountResult.isSuccess() && ipFailedCountResult.getData() >= MAX_FAILED_ATTEMPTS) {
-            recordFailedAttempt(dto.email(), null, ipAddress, userAgent, "IP_TEMPORARILY_BLOCKED");
+        Result<Long> failuresOfAddress = countFailedAttemptsByIp.execute(client.ipAddress(), windowStart);
+        if (failuresOfAddress.isSuccess() && failuresOfAddress.getData() >= MAX_FAILED_ATTEMPTS) {
+            record(dto, null, client, "IP_TEMPORARILY_BLOCKED");
             return Result.failure("Too many failed attempts from this address. Try again later", 429);
         }
 
-        Result<UserEntity> userResult = findUserByEmail.execute(dto.email());
-        if (userResult.isFailure()) {
-            recordFailedAttempt(dto.email(), null, ipAddress, userAgent, "USER_NOT_FOUND");
-            return Result.unauthorized("Invalid credentials");
+        UserEntity user = findUserByEmail.execute(dto.email()).getData();
+        if (user == null) {
+            record(dto, null, client, "USER_NOT_FOUND");
+            return invalidCredentials();
         }
 
-        UserEntity user = userResult.getData();
-
-        Result<Long> userFailedCountResult = countFailedAttemptsByUserId.execute(user.getId(), windowStart);
-        if (userFailedCountResult.isSuccess() && userFailedCountResult.getData() >= MAX_FAILED_ATTEMPTS) {
-            recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "USER_TEMPORARILY_LOCKED");
+        if (countFailedAttemptsByUserId.execute(user.getId(), windowStart).getData() >= MAX_FAILED_ATTEMPTS) {
+            record(dto, user.getId(), client, "USER_TEMPORARILY_LOCKED");
             return Result.failure("Account temporarily locked. Try again later", 423);
         }
 
-        Result<UserCredentialsEntity> credentialsResult = getUserCredentialsByUserId.execute(user.getId());
-        if (credentialsResult.isFailure()) {
-            recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "CREDENTIALS_NOT_FOUND");
-            return Result.unauthorized("Invalid credentials");
+        UserCredentialsEntity credentials = findCredentials.execute(user.getId()).getData();
+        if (credentials == null) {
+            record(dto, user.getId(), client, "CREDENTIALS_NOT_FOUND");
+            return invalidCredentials();
+        }
+        if (!passwordEncoder.matches(dto.password(), credentials.getPasswordHash())) {
+            record(dto, user.getId(), client, "INVALID_PASSWORD");
+            return invalidCredentials();
         }
 
-        UserCredentialsEntity credentials = credentialsResult.getData();
+        record(dto, user.getId(), client, null);
+        return openSession.execute(user, client);
+    }
 
-        boolean matches = passwordEncoder.matches(dto.password(), credentials.getPasswordHash());
-        if (!matches) {
-            recordFailedAttempt(dto.email(), user.getId(), ipAddress, userAgent, "INVALID_PASSWORD");
-            return Result.unauthorized("Invalid credentials");
+    private static Result<TokenResponse> invalidCredentials() {
+        return Result.unauthorized("Invalid credentials");
+    }
+
+    /**
+     * @param failure why the attempt failed, {@code null} when it succeeded
+     */
+    private void record(LoginUserDTO dto, UUID userId, ClientInfo client, String failure) {
+        Result<LoginAttemptEntity> attempt = createLoginAttempt.execute(new CreateLoginAttemptDTO(
+                dto.email(), client.ipAddress(), client.userAgent(), failure == null, failure), userId);
+        if (attempt.isFailure()) {
+            throw new IllegalStateException("Could not record the login attempt: " + attempt.getFirstError());
         }
-
-        recordSuccessfulAttempt(dto.email(), user.getId(), ipAddress, userAgent);
-
-        Result<TokenResponse> tokensResult = generateToken(user, ipAddress, userAgent);
-        if (tokensResult.isFailure()) return tokensResult.asFailure();
-
-        return Result.ok(tokensResult.getData());
-    }
-
-    private void recordFailedAttempt(String email, java.util.UUID userId, String ip, String userAgent, String reason) {
-        CreateLoginAttemptDTO attemptDTO = CreateLoginAttemptDTO.init(
-                email,
-                ip,
-                userAgent,
-                false,
-                reason
-        );
-
-        Result<LoginAttemptEntity> executed = createLoginAttempts.execute(attemptDTO, userId);
-
-        if (executed.isFailure())
-            throw new InternalServerErrorException(executed.getFirstError());
-    }
-
-    private void recordSuccessfulAttempt(String email, java.util.UUID userId, String ip, String userAgent) {
-        CreateLoginAttemptDTO attemptDTO = CreateLoginAttemptDTO.init(
-                email, ip, userAgent, true, null
-        );
-
-        Result<LoginAttemptEntity> executed = createLoginAttempts.execute(attemptDTO, userId);
-
-        if (executed.isFailure())
-            throw new InternalServerErrorException(executed.getFirstError());
-    }
-
-    private Result<TokenResponse> generateToken(UserEntity user, String ipAddress, String userAgent) {
-
-        Result<List<String>> findRoleNameResult = findRolesOnlyNameByUserId.execute(user.getId());
-        if (findRoleNameResult.isFailure())
-            return findRoleNameResult.asFailure();
-        var rolesName = findRoleNameResult.getData();
-
-        Result<List<String>> listResult = findPermissionSlugsByRoleName.execute(rolesName);
-        if (listResult.isFailure())
-            return listResult.asFailure();
-
-        Result<String> tokenResult = tokenService.generateToken(user, rolesName, listResult.getData());
-        if (tokenResult.isFailure()) return tokenResult.asFailure();
-
-        Result<Integer> revokeResult = revokeAllUserSessions.execute(user.getId());
-        if (revokeResult.isFailure()) return revokeResult.asFailure();
-
-        Result<SessionEntity> sessionResult = createSession.execute(new CreateSessionDTO(
-                user.getId(),
-                ipAddress,
-                userAgent,
-                jwtProperties.exp().session()
-        ));
-        if (sessionResult.isFailure())
-            return sessionResult.asFailure();
-        SessionEntity session = sessionResult.getData();
-
-        Result<Integer> revokeAllRefreshTokenResult = revokeAllTokenByUserId.execute(user.getId());
-        if (revokeAllRefreshTokenResult.isFailure())
-            return revokeAllRefreshTokenResult.asFailure();
-
-        Result<RefreshTokenEntity> refreshTokenResult = createRefreshToken.execute(new CreateRefreshTokenDTO(
-                session.getId(),
-                user.getId()
-        ));
-        if (refreshTokenResult.isFailure())
-            return refreshTokenResult.asFailure();
-        RefreshTokenEntity refreshToken = refreshTokenResult.getData();
-
-        TokenResponse tokens = new TokenResponse(
-                tokenResult.getData(),
-                OffsetDateTime.now().plusDays(jwtProperties.exp().token() * 60),
-                refreshToken.getTokenHash(),
-                refreshToken.getExpiresAt(),
-                userMapper.toDTO(user),
-                rolesName
-        );
-
-        return Result.ok(tokens);
     }
 }

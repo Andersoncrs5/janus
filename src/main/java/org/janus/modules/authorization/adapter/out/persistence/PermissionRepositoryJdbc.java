@@ -10,11 +10,9 @@ import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
-import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -60,41 +58,6 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
     @Override
     public boolean existsBySlug(String slug) {
         return exists(select().where("slug", slug));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleName(String roleName) {
-        return roleName == null ? List.of() : findPermissionSlugsByRoleNames(List.of(roleName));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleNames(List<String> roleNames) {
-        return roleNames == null ? List.of() : slugs(grantedPermissions().whereIn("r.name", roleNames));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleId(UUID roleId) {
-        return roleId == null ? List.of() : findPermissionSlugsByRoleIds(List.of(roleId));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleIds(List<UUID> roleIds) {
-        return roleIds == null ? List.of() : slugs(grantedPermissions().whereIn("r.id", roleIds));
-    }
-
-    private Select grantedPermissions() {
-        return new Select("permissions p")
-                .columns("DISTINCT p.slug")
-                .join("role_permissions rp ON rp.permission_id = p.id")
-                .join("roles r ON r.id = rp.role_id")
-                .and("r.is_active AND r.deleted_at IS NULL")
-                .and("p.is_active AND p.deleted_at IS NULL")
-                .and("rp.deleted_at IS NULL")
-                .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
-    }
-
-    private List<String> slugs(Select select) {
-        return jdbc.list(select.toSql(), rs -> rs.getString("slug"));
     }
 
     @Override

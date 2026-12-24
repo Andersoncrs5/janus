@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTokensByUserIdUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
@@ -11,30 +11,17 @@ import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import java.util.UUID;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class RevokeAllUserAccessUseCase implements IRevokeAllUserAccessUseCase {
 
     private final IRevokeAllUserSessionsUseCase revokeAllUserSessions;
-    private final IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokenByUserId;
-
-    @Inject
-    public RevokeAllUserAccessUseCase(
-            IRevokeAllUserSessionsUseCase revokeAllUserSessions,
-            IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokenByUserId) {
-        this.revokeAllUserSessions = revokeAllUserSessions;
-        this.revokeAllTokenByUserId = revokeAllTokenByUserId;
-    }
+    private final IRevokeAllRefreshTokensByUserIdUseCase revokeAllRefreshTokens;
 
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID userId) {
-        Result<Integer> result1 = revokeAllTokenByUserId.execute(userId);
-        if (result1.isFailure())
-            return result1.asFailure();
-
-        Result<Integer> result = revokeAllUserSessions.execute(userId);
-        if (result.isFailure())
-            return result.asFailure();
-
-        return Result.ok();
+        return revokeAllRefreshTokens.execute(userId)
+                .flatMap(tokens -> revokeAllUserSessions.execute(userId))
+                .flatMap(sessions -> Result.ok());
     }
 }
