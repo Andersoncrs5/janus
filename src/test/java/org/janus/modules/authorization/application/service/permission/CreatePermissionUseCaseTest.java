@@ -120,7 +120,7 @@ class CreatePermissionUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(status);
-        assertThat(result.getFirstError()).isEqualTo(message);
+        assertThat(result.getError()).isEqualTo(message);
         verifyNoInteractions(rolePermissionRepository);
     }
 

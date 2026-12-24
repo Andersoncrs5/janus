@@ -121,7 +121,7 @@ class LoginUseCaseTest {
         assertThat(useCase.execute(DTO, CLIENT))
                 .returns(401, Result::getStatus)
                 .returns("invalid_credentials", Result::getCode)
-                .returns("Invalid credentials", Result::getFirstError);
+                .returns("Invalid credentials", Result::getError);
 
         assertRecorded(userId, "invalid_credentials");
         verify(limits, never()).succeeded(any(), any());

@@ -82,7 +82,7 @@ class AssignRoleBySlugUseCaseTest {
         Result<Void> result = useCase.execute(USER, "user");
 
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("The role 'user' does not exist");
+        assertThat(result.getError()).isEqualTo("The role 'user' does not exist");
         verifyNoInteractions(repository);
     }
 }

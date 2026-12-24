@@ -73,6 +73,6 @@ class CreateRoleUseCaseTest {
         Result<RoleEntity> result = useCase.execute(DTO);
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getErrors()).containsExactly(message);
+        assertThat(result.getError()).isEqualTo(message);
     }
 }

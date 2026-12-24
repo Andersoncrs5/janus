@@ -84,7 +84,7 @@ class UpdateRoleUseCaseTest {
         Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Help desk", null, null, null));
 
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo("System roles cannot be changed");
+        assertThat(result.getError()).isEqualTo("System roles cannot be changed");
         assertThat(role.getName()).isEqualTo("Support");
         verify(repository, never()).save(any());
     }
@@ -113,6 +113,6 @@ class UpdateRoleUseCaseTest {
         Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Taken", null, null, "taken"));
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getErrors()).containsExactly(message);
+        assertThat(result.getError()).isEqualTo(message);
     }
 }

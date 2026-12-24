@@ -111,7 +111,7 @@ class RegisterUseCaseTest {
         Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
 
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo("Registration is closed");
+        assertThat(result.getError()).isEqualTo("Registration is closed");
         verifyNoInteractions(createUser, createUserCredentials, assignRole, openSession);
     }
 
@@ -122,7 +122,7 @@ class RegisterUseCaseTest {
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(404);
 
         when(createUserCredentials.execute(any(), any())).thenReturn(Result.badRequest("Weak password"));
-        assertThat(useCase.execute(DTO, CLIENT).getFirstError()).isEqualTo("Weak password");
+        assertThat(useCase.execute(DTO, CLIENT).getError()).isEqualTo("Weak password");
 
         when(createUser.execute(DTO)).thenReturn(Result.conflict("Email already exists"));
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(409);

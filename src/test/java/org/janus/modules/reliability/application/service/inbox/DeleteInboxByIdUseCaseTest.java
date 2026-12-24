@@ -53,7 +53,7 @@ class DeleteInboxByIdUseCaseTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("Inbox record not found for deletion with ID: " + id);
+        assertThat(result.getError()).isEqualTo("Inbox record not found for deletion with ID: " + id);
 
         verify(repository, times(1)).deleteById(id);
     }

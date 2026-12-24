@@ -66,7 +66,7 @@ class RefreshTokenRotationTest {
     private void assertRefused() {
         assertThat(rotation.rotate("hash", CLIENT))
                 .returns(401, Result::getStatus)
-                .returns("The refresh token is invalid or has expired", Result::getFirstError);
+                .returns("The refresh token is invalid or has expired", Result::getError);
         verifyNoInteractions(tokens);
     }
 

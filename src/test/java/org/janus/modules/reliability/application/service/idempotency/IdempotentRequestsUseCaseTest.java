@@ -115,7 +115,7 @@ class IdempotentRequestsUseCaseTest {
         Result<Idempotency> result = useCase.begin(REQUEST);
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getFirstError()).isEqualTo("The first request with this Idempotency-Key is still running");
+        assertThat(result.getError()).isEqualTo("The first request with this Idempotency-Key is still running");
     }
 
     @Test

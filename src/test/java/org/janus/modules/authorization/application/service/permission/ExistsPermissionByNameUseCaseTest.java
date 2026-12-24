@@ -29,7 +29,7 @@ class ExistsPermissionByNameUseCaseTest {
         Result<Boolean> result = useCase.execute(null);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission name should be defined");
+        assertThat(result.getError()).isEqualTo("Permission name should be defined");
         verifyNoInteractions(repository);
     }
 
@@ -40,7 +40,7 @@ class ExistsPermissionByNameUseCaseTest {
         Result<Boolean> result = useCase.execute(name);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission name should be defined");
+        assertThat(result.getError()).isEqualTo("Permission name should be defined");
         verifyNoInteractions(repository);
     }
 

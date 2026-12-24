@@ -85,7 +85,7 @@ class CreateUserCredentialsUseCaseTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getFirstError()).isEqualTo("User already have one credential");
+        assertThat(result.getError()).isEqualTo("User already have one credential");
         verify(repository, times(1)).insert(any());
     }
 
@@ -102,7 +102,7 @@ class CreateUserCredentialsUseCaseTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("User not found");
+        assertThat(result.getError()).isEqualTo("User not found");
         verify(repository, times(1)).insert(any());
     }
 

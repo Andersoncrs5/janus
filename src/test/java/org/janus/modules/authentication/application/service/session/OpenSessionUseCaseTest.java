@@ -93,7 +93,7 @@ class OpenSessionUseCaseTest {
         assertThat(useCase.execute(inactive, CLIENT))
                 .returns(403, Result::getStatus)
                 .returns("account_not_active", Result::getCode)
-                .returns("This account is not active", Result::getFirstError);
+                .returns("This account is not active", Result::getError);
         verifyNoInteractions(sessions, tokens, recordLogin);
     }
 }

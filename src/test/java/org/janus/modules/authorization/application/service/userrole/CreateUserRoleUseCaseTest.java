@@ -94,7 +94,7 @@ class CreateUserRoleUseCaseTest {
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo("Not you");
+        assertThat(result.getError()).isEqualTo("Not you");
         verifyNoInteractions(repository);
     }
 
@@ -126,7 +126,7 @@ class CreateUserRoleUseCaseTest {
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).contains(DTO.userId().toString());
+        assertThat(result.getError()).contains(DTO.userId().toString());
     }
 
     @Test

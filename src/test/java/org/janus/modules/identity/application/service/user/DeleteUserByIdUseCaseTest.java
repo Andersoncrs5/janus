@@ -53,7 +53,7 @@ class DeleteUserByIdUseCaseTest {
 
         assertThat(useCase.execute(USER))
                 .returns(404, Result::getStatus)
-                .returns("User not found", Result::getFirstError);
+                .returns("User not found", Result::getError);
         verifyNoInteractions(deactivated);
     }
 }

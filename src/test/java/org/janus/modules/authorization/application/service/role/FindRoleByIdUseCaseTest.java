@@ -56,7 +56,7 @@ class FindRoleByIdUseCaseTest {
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
             assertThat(result.getStatus()).isEqualTo(400);
-            assertThat(result.getFirstError())
+            assertThat(result.getError())
                     .isEqualTo("ID is required");
 
             verifyNoInteractions(repository);
@@ -104,7 +104,7 @@ class FindRoleByIdUseCaseTest {
             assertThat(result).isNotNull();
             assertThat(result.isSuccess()).isFalse();
             assertThat(result.getStatus()).isEqualTo(404);
-            assertThat(result.getFirstError())
+            assertThat(result.getError())
                     .isEqualTo("Role not found");
             assertThat(result.getData()).isNull();
 

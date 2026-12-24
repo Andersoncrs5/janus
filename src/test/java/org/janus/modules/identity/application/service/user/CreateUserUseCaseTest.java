@@ -74,7 +74,7 @@ class CreateUserUseCaseTest {
         Result<UserEntity> result = useCase.execute(dto("test@janus.org"));
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getErrors()).containsExactly(message);
+        assertThat(result.getError()).isEqualTo(message);
     }
 
     @Test

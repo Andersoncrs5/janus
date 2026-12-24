@@ -2,6 +2,7 @@ package org.janus.shared.infrastructure.web;
 
 import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,7 +84,7 @@ class ResponsesTest {
                 assertThat(problem.title()).isEqualTo(title);
                 assertThat(problem.code()).isEqualTo(code);
                 assertThat(problem.detail()).isEqualTo("what went wrong");
-                assertThat(problem.errors()).isNull();
+                assertThat(problem.errors()).isEmpty();
             });
         }
     }
@@ -98,6 +99,20 @@ class ResponsesTest {
             assertThat(List.of(response, page)).extracting(Response::getEntity).allSatisfy(problem ->
                     assertThat(problem).isInstanceOfSatisfying(Problem.class,
                             named -> assertThat(named.code()).isEqualTo("account_not_active")));
+        }
+    }
+
+    @Test
+    @DisplayName("tells what is wrong with each field")
+    void invalidFields() {
+        List<FieldError> fields = List.of(new FieldError("password", "is too short"));
+
+        try (Response response = Responses.of(Result.invalid("Weak password", fields), "never used")) {
+            assertThat(response.getStatus()).isEqualTo(400);
+            assertThat(response.getEntity()).isInstanceOfSatisfying(Problem.class, problem -> {
+                assertThat(problem.detail()).isEqualTo("Weak password");
+                assertThat(problem.errors()).isEqualTo(fields);
+            });
         }
     }
 

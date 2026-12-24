@@ -78,7 +78,7 @@ public class FindUserByIdUseCaseTest {
             assertThat(result).isNotNull();
             assertThat(result.isFailure()).isTrue();
             assertThat(result.getStatus()).isEqualTo(404);
-            assertThat(result.getFirstError()).isEqualTo("User not found");
+            assertThat(result.getError()).isEqualTo("User not found");
 
             verify(repository).findById(userId);
         }

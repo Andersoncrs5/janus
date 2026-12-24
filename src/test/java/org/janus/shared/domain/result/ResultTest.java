@@ -34,8 +34,8 @@ class ResultTest {
         assertThat(result.isFailure()).isFalse();
         assertThat(result.getData()).isEqualTo(data);
         assertThat(result.getStatus()).isEqualTo(status);
-        assertThat(result.getErrors()).isEmpty();
-        assertThat(result.getFirstError()).isEmpty();
+        assertThat(result.getError()).isNull();
+        assertThat(result.getFieldErrors()).isEmpty();
     }
 
     static Stream<Arguments> failures() {
@@ -56,16 +56,19 @@ class ResultTest {
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getData()).isNull();
         assertThat(result.getStatus()).isEqualTo(status);
-        assertThat(result.getFirstError()).isEqualTo("why");
+        assertThat(result.getError()).isEqualTo("why");
     }
 
     @Test
     @DisplayName("a failure can be repeated as the answer of another operation")
     void repeatsFailure() {
-        Result<Integer> other = Result.<String>failure(List.of("first", "second"), 409).asFailure();
+        List<FieldError> fields = List.of(new FieldError("password", "is too short"));
+        Result<Integer> other = Result.<String>invalid("Weak password", fields).asFailure();
 
-        assertThat(other.getStatus()).isEqualTo(409);
-        assertThat(other.getErrors()).containsExactly("first", "second");
+        assertThat(other)
+                .returns(400, Result::getStatus)
+                .returns("Weak password", Result::getError)
+                .returns(fields, Result::getFieldErrors);
     }
 
     @Test
@@ -77,7 +80,7 @@ class ResultTest {
         assertThat(List.of(failure, failure.asFailure(), failure.map(String::length),
                 failure.flatMap(value -> Result.ok(1)))).allSatisfy(result -> {
             assertThat(result.getStatus()).isEqualTo(429);
-            assertThat(result.getFirstError()).isEqualTo("why");
+            assertThat(result.getError()).isEqualTo("why");
             assertThat(result.getCode()).isEqualTo("too_many_attempts");
             assertThat(result.getRetryAfter()).isEqualTo(Duration.ofSeconds(30));
         });
@@ -100,7 +103,7 @@ class ResultTest {
                 .returns(201, Result::getStatus);
         assertThat(Result.<String>notFound("why").map(String::length))
                 .returns(404, Result::getStatus)
-                .returns("why", Result::getFirstError);
+                .returns("why", Result::getError);
         assertThat(Result.<String>noContent().map(String::length).getData()).isNull();
     }
 

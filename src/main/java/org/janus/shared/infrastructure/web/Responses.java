@@ -64,7 +64,7 @@ public final class Responses {
     }
 
     private static Response failure(Result<?> result) {
-        Response response = problem(Problem.of(result.getStatus(), result.getFirstError(), result.getCode()));
+        Response response = problem(Problem.of(result));
         if (result.getRetryAfter() == null) {
             return response;
         }

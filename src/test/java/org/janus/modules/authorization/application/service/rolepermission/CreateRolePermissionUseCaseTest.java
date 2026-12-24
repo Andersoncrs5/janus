@@ -109,13 +109,13 @@ class CreateRolePermissionUseCaseTest {
     @DisplayName("says which of the two records does not exist")
     void unknownRecords() {
         when(permissionRepository.findById(DTO.permissionId())).thenReturn(Optional.empty());
-        assertThat(useCase.execute(DTO, OPERATOR).getFirstError())
+        assertThat(useCase.execute(DTO, OPERATOR).getError())
                 .isEqualTo("Permission not found with ID: " + DTO.permissionId());
 
         when(roleRepository.findById(DTO.roleId())).thenReturn(Optional.empty());
         Result<RolePermissionEntity> result = useCase.execute(DTO, OPERATOR);
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("Role not found with ID: " + DTO.roleId());
+        assertThat(result.getError()).isEqualTo("Role not found with ID: " + DTO.roleId());
         verifyNoInteractions(privilegeGuard, repository);
     }
 

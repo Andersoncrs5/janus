@@ -67,7 +67,7 @@ class ManageSessionsUseCaseTest {
 
         assertThat(useCase.end(USER, SESSION))
                 .returns(404, Result::getStatus)
-                .returns("Session not found", Result::getFirstError);
+                .returns("Session not found", Result::getError);
     }
 
     @Test

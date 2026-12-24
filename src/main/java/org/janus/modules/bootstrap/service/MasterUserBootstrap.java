@@ -47,7 +47,7 @@ public class MasterUserBootstrap implements BootstrapStep {
 
     private static <T> T orStop(Result<T> result) {
         if (result.isFailure()) {
-            throw new IllegalStateException("Could not prepare the master user: " + result.getFirstError());
+            throw new IllegalStateException("Could not prepare the master user: " + result.getError());
         }
         return result.getData();
     }

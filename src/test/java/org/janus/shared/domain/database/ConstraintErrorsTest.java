@@ -42,7 +42,7 @@ class ConstraintErrorsTest {
         Result<String> result = ConstraintErrors.guard(violating(Kind.UNIQUE, "uk_roles_name_active", null), ERRORS);
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getErrors()).containsExactly("Active name taken");
+        assertThat(result.getError()).isEqualTo("Active name taken");
     }
 
     @ParameterizedTest(name = "{0} -> {2}")
@@ -60,7 +60,7 @@ class ConstraintErrorsTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getStatus()).isEqualTo(status);
-        assertThat(result.getErrors()).containsExactly(message);
+        assertThat(result.getError()).isEqualTo(message);
     }
 
     @Test

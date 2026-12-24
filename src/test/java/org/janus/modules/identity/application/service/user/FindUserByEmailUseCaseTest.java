@@ -63,7 +63,7 @@ class FindUserByEmailUseCaseTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("User not found");
+        assertThat(result.getError()).isEqualTo("User not found");
 
         verify(repository, times(1)).findByEmail(email);
     }

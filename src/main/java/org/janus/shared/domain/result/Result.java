@@ -18,8 +18,17 @@ import java.util.function.Function;
 public final class Result<T> {
 
     private final T data;
-    private final List<String> errors;
     private final int status;
+
+    /**
+     * Why there is no value, or {@code null} in a success.
+     */
+    private final String error;
+
+    /**
+     * What is wrong with each field, when the input is invalid.
+     */
+    private final List<FieldError> fieldErrors;
 
     /**
      * Tells a failure from others with the same status, or is {@code null} when the status says enough.
@@ -69,34 +78,27 @@ public final class Result<T> {
     }
 
     public static <T> Result<T> tooManyRequests(String error, Duration retryAfter) {
-        return new Result<>(null, List.of(error), 429, null, retryAfter);
+        return new Result<>(null, 429, error, List.of(), null, retryAfter);
+    }
+
+    public static <T> Result<T> invalid(String error, List<FieldError> fieldErrors) {
+        return new Result<>(null, 400, error, List.copyOf(fieldErrors), null, null);
     }
 
     public static <T> Result<T> failure(String error, int status) {
-        return failure(List.of(error), status);
-    }
-
-    public static <T> Result<T> failure(List<String> errors, int status) {
-        return new Result<>(null, List.copyOf(errors), status, null, null);
+        return new Result<>(null, status, error, List.of(), null, null);
     }
 
     private static <T> Result<T> success(T data, int status) {
-        return new Result<>(data, List.of(), status, null, null);
+        return new Result<>(data, status, null, List.of(), null, null);
     }
 
     public boolean isSuccess() {
-        return errors.isEmpty();
+        return error == null;
     }
 
     public boolean isFailure() {
         return !isSuccess();
-    }
-
-    /**
-     * @return the first error, or an empty text when there is none
-     */
-    public String getFirstError() {
-        return errors.isEmpty() ? "" : errors.getFirst();
     }
 
     /**
@@ -106,7 +108,7 @@ public final class Result<T> {
         if (isSuccess()) {
             throw new IllegalStateException("A success cannot be repeated as a failure");
         }
-        return new Result<>(null, errors, status, code, retryAfter);
+        return new Result<>(null, status, error, fieldErrors, code, retryAfter);
     }
 
     public <R> Result<R> map(Function<? super T, ? extends R> mapper) {

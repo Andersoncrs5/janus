@@ -63,7 +63,7 @@ class FindInboxByIdUseCaseTest {
 
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).isEqualTo("Inbox record not found with ID: " + id);
+        assertThat(result.getError()).isEqualTo("Inbox record not found with ID: " + id);
 
         verify(repository, times(1)).findById(id);
     }

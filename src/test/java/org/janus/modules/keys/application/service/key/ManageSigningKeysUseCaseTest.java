@@ -140,7 +140,7 @@ class ManageSigningKeysUseCaseTest {
             Result<SigningKeyEntity> result = useCase.rotate();
 
             assertThat(result.getStatus()).isEqualTo(409);
-            assertThat(result.getFirstError())
+            assertThat(result.getError())
                     .isEqualTo("There is already a new key, which starts to sign at 2030-01-01T03:00Z");
             verify(repository, never()).insert(any());
         }

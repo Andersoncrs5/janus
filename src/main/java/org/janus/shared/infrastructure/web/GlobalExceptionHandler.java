@@ -14,7 +14,8 @@ import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.database.ConstraintErrors;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
-import org.janus.shared.infrastructure.web.Problem.FieldError;
+import org.janus.shared.domain.result.FieldError;
+import org.janus.shared.domain.result.Result;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -38,8 +39,8 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response authenticationFailed(AuthenticationFailedException ex) {
         LOG.debug("Rejected credentials", ex);
-        return Responses.problem(
-                Problem.of(401, "The access token is invalid or has expired", Problem.INVALID_TOKEN));
+        return Responses.of(Result.unauthorized("The access token is invalid or has expired")
+                .withCode(Problem.INVALID_TOKEN), null);
     }
 
     @ServerExceptionMapper
@@ -56,8 +57,8 @@ public class GlobalExceptionHandler {
         if (field.isEmpty()) {
             return Responses.problem(400, "The request body does not have the expected format");
         }
-        return Responses.problem(Problem.of(400, "The request body has an invalid value",
-                List.of(new FieldError(field, "Invalid value"))));
+        return Responses.of(Result.invalid("The request body has an invalid value",
+                List.of(new FieldError(field, "Invalid value"))), null);
     }
 
     @ServerExceptionMapper
@@ -66,7 +67,7 @@ public class GlobalExceptionHandler {
                 .map(violation -> new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
                 .sorted(Comparator.comparing(FieldError::field))
                 .toList();
-        return Responses.problem(Problem.of(400, "The request has invalid fields", errors));
+        return Responses.of(Result.invalid("The request has invalid fields", errors), null);
     }
 
     @ServerExceptionMapper

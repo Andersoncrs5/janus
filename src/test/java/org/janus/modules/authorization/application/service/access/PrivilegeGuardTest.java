@@ -61,7 +61,7 @@ class PrivilegeGuardTest {
 
     private static void assertForbidden(Result<Void> result, String message) {
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo(message);
+        assertThat(result.getError()).isEqualTo(message);
     }
 
     @Test

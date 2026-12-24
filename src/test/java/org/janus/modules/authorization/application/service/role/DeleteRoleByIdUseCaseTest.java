@@ -53,7 +53,7 @@ class DeleteRoleByIdUseCaseTest {
         Result<Void> result = useCase.execute(ID);
 
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo("System roles cannot be deleted");
+        assertThat(result.getError()).isEqualTo("System roles cannot be deleted");
         verify(repository, never()).deleteById(any());
     }
 

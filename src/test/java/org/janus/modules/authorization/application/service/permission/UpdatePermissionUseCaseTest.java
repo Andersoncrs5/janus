@@ -88,7 +88,7 @@ class UpdatePermissionUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(DTO, ID);
 
         assertThat(result.getStatus()).isEqualTo(403);
-        assertThat(result.getFirstError()).isEqualTo("System permissions cannot be changed");
+        assertThat(result.getError()).isEqualTo("System permissions cannot be changed");
         assertThat(permission.getName()).isEqualTo("Read reports");
         verify(repository, never()).save(any());
     }
@@ -113,6 +113,6 @@ class UpdatePermissionUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(DTO, ID);
 
         assertThat(result.getStatus()).isEqualTo(409);
-        assertThat(result.getFirstError()).startsWith("Permission already exists with this");
+        assertThat(result.getError()).startsWith("Permission already exists with this");
     }
 }

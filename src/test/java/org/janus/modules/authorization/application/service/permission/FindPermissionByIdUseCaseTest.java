@@ -31,7 +31,7 @@ class FindPermissionByIdUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(null);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission id should be defined");
+        assertThat(result.getError()).isEqualTo("Permission id should be defined");
         verifyNoInteractions(repository);
     }
 
@@ -44,7 +44,7 @@ class FindPermissionByIdUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(id);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission not found");
+        assertThat(result.getError()).isEqualTo("Permission not found");
         verify(repository, times(1)).findById(id);
     }
 
