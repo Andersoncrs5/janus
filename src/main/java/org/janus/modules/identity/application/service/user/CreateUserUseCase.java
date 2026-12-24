@@ -10,6 +10,7 @@ import org.janus.modules.identity.domain.event.UserCreated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -24,7 +25,7 @@ public class CreateUserUseCase implements ICreateUserUseCase {
     private final UserRepository repository;
     private final UserMapper mapper;
     private final ISetPasswordUseCase setPassword;
-    private final Event<UserCreated> created;
+    private final Event<DomainEvent> events;
 
     @Override
     @ResultTransaction
@@ -37,7 +38,7 @@ public class CreateUserUseCase implements ICreateUserUseCase {
     }
 
     private Result<UserEntity> announce(UserEntity user) {
-        created.fire(new UserCreated(user.getId()));
+        events.fire(new UserCreated(user.getId()));
         return Result.created(user);
     }
 }

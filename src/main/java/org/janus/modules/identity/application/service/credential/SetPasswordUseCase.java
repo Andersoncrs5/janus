@@ -9,6 +9,7 @@ import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -24,7 +25,7 @@ public class SetPasswordUseCase implements ISetPasswordUseCase {
     private final PasswordPolicy policy;
     private final PasswordHistory history;
     private final PasswordEncoderPort passwordEncoder;
-    private final Event<PasswordChanged> changed;
+    private final Event<DomainEvent> events;
 
     @Override
     @ResultTransaction
@@ -51,6 +52,6 @@ public class SetPasswordUseCase implements ISetPasswordUseCase {
     private void replace(UserCredentialsEntity credentials, String hash) {
         credentials.setPasswordHash(hash);
         repository.save(credentials);
-        changed.fire(new PasswordChanged(credentials.getUserId()));
+        events.fire(new PasswordChanged(credentials.getUserId()));
     }
 }

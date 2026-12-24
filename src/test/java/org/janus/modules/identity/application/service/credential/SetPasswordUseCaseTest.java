@@ -6,6 +6,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +54,7 @@ class SetPasswordUseCaseTest {
     PasswordEncoderPort passwordEncoder;
 
     @Mock
-    Event<PasswordChanged> changed;
+    Event<DomainEvent> events;
 
     @InjectMocks
     SetPasswordUseCase useCase;
@@ -81,7 +82,7 @@ class SetPasswordUseCaseTest {
                 .returns(USER.getId(), UserCredentialsEntity::getUserId)
                 .returns("hash", UserCredentialsEntity::getPasswordHash);
         verify(history).add(USER.getId(), "hash");
-        verifyNoInteractions(changed);
+        verifyNoInteractions(events);
     }
 
     @Test
@@ -94,12 +95,12 @@ class SetPasswordUseCaseTest {
         assertThat(useCase.execute(USER.getId(), "the password").isSuccess()).isTrue();
 
         assertThat(current.getPasswordHash()).isEqualTo("hash");
-        InOrder order = inOrder(users, repository, history, changed);
+        InOrder order = inOrder(users, repository, history, events);
         order.verify(users).findByIdForUpdate(USER.getId());
         order.verify(history).check(USER.getId(), "the password");
         order.verify(history).add(USER.getId(), "hash");
         order.verify(repository).save(current);
-        order.verify(changed).fire(new PasswordChanged(USER.getId()));
+        order.verify(events).fire(new PasswordChanged(USER.getId()));
         verify(repository, never()).insert(any());
     }
 
@@ -109,7 +110,7 @@ class SetPasswordUseCaseTest {
         when(policy.check("the password", USER)).thenReturn(Result.badRequest("weak"));
 
         assertThat(useCase.execute(USER.getId(), "the password").getError()).isEqualTo("weak");
-        verifyNoInteractions(repository, passwordEncoder, changed);
+        verifyNoInteractions(repository, passwordEncoder, events);
     }
 
     @Test
@@ -119,7 +120,7 @@ class SetPasswordUseCaseTest {
 
         assertThat(useCase.execute(USER.getId(), "the password").getError()).isEqualTo("used before");
         verify(history, never()).add(any(), any());
-        verifyNoInteractions(repository, passwordEncoder, changed);
+        verifyNoInteractions(repository, passwordEncoder, events);
     }
 
     @Test
@@ -130,6 +131,6 @@ class SetPasswordUseCaseTest {
         assertThat(useCase.execute(USER.getId(), "the password"))
                 .returns(404, Result::getStatus)
                 .returns("User not found", Result::getError);
-        verifyNoInteractions(policy, repository, passwordEncoder, changed);
+        verifyNoInteractions(policy, repository, passwordEncoder, events);
     }
 }

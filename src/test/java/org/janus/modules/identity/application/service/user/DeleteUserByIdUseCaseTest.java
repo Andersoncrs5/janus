@@ -1,8 +1,9 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.event.Event;
-import org.janus.modules.identity.domain.event.UserDeactivated;
+import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class DeleteUserByIdUseCaseTest {
     UserRepository repository;
 
     @Mock
-    Event<UserDeactivated> deactivated;
+    Event<DomainEvent> events;
 
     @InjectMocks
     DeleteUserByIdUseCase useCase;
@@ -41,9 +42,9 @@ class DeleteUserByIdUseCaseTest {
 
         assertThat(useCase.execute(USER).isSuccess()).isTrue();
 
-        InOrder order = inOrder(repository, deactivated);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).deleteById(USER);
-        order.verify(deactivated).fire(new UserDeactivated(USER));
+        order.verify(events).fire(new UserDeleted(USER));
     }
 
     @Test
@@ -54,6 +55,6 @@ class DeleteUserByIdUseCaseTest {
         assertThat(useCase.execute(USER))
                 .returns(404, Result::getStatus)
                 .returns("User not found", Result::getError);
-        verifyNoInteractions(deactivated);
+        verifyNoInteractions(events);
     }
 }

@@ -3,7 +3,12 @@ package org.janus.modules.identity.domain.event;
 import java.util.UUID;
 
 /**
- * A user may not use the system anymore, because the account was deactivated or deleted.
+ * The user may not use the system until somebody activates the account again.
  */
-public record UserDeactivated(UUID userId) {
+public record UserDeactivated(UUID userId) implements UserEvent {
+
+    @Override
+    public String type() {
+        return "user.deactivated";
+    }
 }

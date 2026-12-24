@@ -7,6 +7,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.UserCreated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +44,7 @@ class CreateUserUseCaseTest {
     ISetPasswordUseCase setPassword;
 
     @Mock
-    Event<UserCreated> created;
+    Event<DomainEvent> events;
 
     @Spy
     UserMapper mapper = Mappers.getMapper(UserMapper.class);
@@ -69,10 +70,10 @@ class CreateUserUseCaseTest {
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getData()).isSameAs(stored);
-        InOrder order = inOrder(repository, setPassword, created);
+        InOrder order = inOrder(repository, setPassword, events);
         order.verify(repository).insert(user.capture());
         order.verify(setPassword).execute(stored.getId(), "the password");
-        order.verify(created).fire(new UserCreated(stored.getId()));
+        order.verify(events).fire(new UserCreated(stored.getId()));
         assertThat(user.getValue())
                 .returns("test@janus.org", UserEntity::getEmail)
                 .returns("janus_user", UserEntity::getUsername)
@@ -89,7 +90,7 @@ class CreateUserUseCaseTest {
         when(setPassword.execute(stored.getId(), "the password")).thenReturn(Result.badRequest("weak"));
 
         assertThat(useCase.execute(dto("test@janus.org")).getError()).isEqualTo("weak");
-        verifyNoInteractions(created);
+        verifyNoInteractions(events);
     }
 
     @ParameterizedTest

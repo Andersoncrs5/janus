@@ -1,0 +1,49 @@
+package org.janus.modules.authentication.adapter.in.event;
+
+import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserDeactivated;
+import org.janus.modules.identity.domain.event.UserDeleted;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("What the sessions do when something happens to a user")
+class IdentityEventsTest {
+
+    private static final UUID USER = UUID.randomUUID();
+
+    @Mock
+    IManageSessionsUseCase sessions;
+
+    @InjectMocks
+    IdentityEvents events;
+
+    static Stream<Named<Consumer<IdentityEvents>>> happenings() {
+        return Stream.of(
+                Named.of("deactivated", events -> events.endSessions(new UserDeactivated(USER))),
+                Named.of("deleted", events -> events.endSessions(new UserDeleted(USER))),
+                Named.of("with another password", events -> events.endSessions(new PasswordChanged(USER))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("happenings")
+    @DisplayName("they end")
+    void end(Consumer<IdentityEvents> happening) {
+        happening.accept(events);
+
+        verify(sessions).endAll(USER);
+    }
+}

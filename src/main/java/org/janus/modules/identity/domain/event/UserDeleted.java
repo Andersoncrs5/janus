@@ -1,0 +1,11 @@
+package org.janus.modules.identity.domain.event;
+
+import java.util.UUID;
+
+public record UserDeleted(UUID userId) implements UserEvent {
+
+    @Override
+    public String type() {
+        return "user.deleted";
+    }
+}

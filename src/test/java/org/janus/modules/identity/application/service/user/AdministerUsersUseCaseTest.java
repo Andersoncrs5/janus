@@ -3,11 +3,13 @@ package org.janus.modules.identity.application.service.user;
 import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserActivated;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +62,7 @@ class AdministerUsersUseCaseTest {
     ISetPasswordUseCase setPassword;
 
     @Mock
-    Event<UserDeactivated> deactivated;
+    Event<DomainEvent> events;
 
     @InjectMocks
     AdministerUsersUseCase useCase;
@@ -91,7 +93,7 @@ class AdministerUsersUseCaseTest {
         assertThat(operation.apply(useCase))
                 .returns(403, Result::getStatus)
                 .returns("no", Result::getError);
-        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, deactivated);
+        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, events);
     }
 
     @Test
@@ -120,9 +122,9 @@ class AdministerUsersUseCaseTest {
         assertThat(useCase.deactivate(USER, OPERATOR).isSuccess()).isTrue();
 
         assertThat(user.getIsActive()).isFalse();
-        InOrder order = inOrder(repository, deactivated);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).save(user);
-        order.verify(deactivated).fire(new UserDeactivated(USER));
+        order.verify(events).fire(new UserDeactivated(USER));
     }
 
     @Test
@@ -133,8 +135,18 @@ class AdministerUsersUseCaseTest {
         assertThat(useCase.activate(USER, OPERATOR).isSuccess()).isTrue();
 
         assertThat(user.getIsActive()).isTrue();
-        verify(repository).save(user);
-        verifyNoInteractions(deactivated);
+        InOrder order = inOrder(repository, events);
+        order.verify(repository).save(user);
+        order.verify(events).fire(new UserActivated(USER));
+    }
+
+    @Test
+    @DisplayName("changes nothing in a user who is already as asked")
+    void unchanged() {
+        assertThat(useCase.activate(USER, OPERATOR).getData()).isSameAs(user);
+
+        verify(repository, never()).save(any());
+        verifyNoInteractions(events);
     }
 
     @Test
@@ -145,7 +157,7 @@ class AdministerUsersUseCaseTest {
         assertThat(useCase.activate(USER, OPERATOR)).returns(404, Result::getStatus);
         assertThat(useCase.deactivate(USER, OPERATOR)).returns(404, Result::getStatus);
         verify(repository, never()).save(any());
-        verifyNoInteractions(deactivated);
+        verifyNoInteractions(events);
     }
 
     @Test
@@ -157,6 +169,6 @@ class AdministerUsersUseCaseTest {
         assertThat(useCase.setPassword(OPERATOR, "the password", OPERATOR))
                 .returns(403, Result::getStatus)
                 .returns("Change your own password with the current one", Result::getError);
-        verifyNoInteractions(limits, repository, setPassword, deactivated);
+        verifyNoInteractions(limits, repository, setPassword, events);
     }
 }

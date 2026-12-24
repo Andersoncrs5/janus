@@ -1,9 +1,12 @@
 package org.janus.modules.identity.application.service.user;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserUpdated;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -25,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,6 +44,9 @@ class UpdateUserUseCaseTest {
     @Spy
     UserMapper mapper = Mappers.getMapper(UserMapper.class);
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     UpdateUserUseCase useCase;
 
@@ -48,7 +55,7 @@ class UpdateUserUseCaseTest {
     }
 
     @Test
-    @DisplayName("locks the user, changes only what was sent and saves it")
+    @DisplayName("locks the user, changes only what was sent, saves it and tells the others")
     void changesOnlyWhatWasSent() {
         UserEntity user = user();
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(user));
@@ -61,9 +68,10 @@ class UpdateUserUseCaseTest {
                 .returns("New Name", UserEntity::getFullName)
                 .returns("janus_user", UserEntity::getUsername)
                 .returns("test@janus.org", UserEntity::getEmail);
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(user);
+        order.verify(events).fire(new UserUpdated(ID));
     }
 
     @Test
@@ -83,5 +91,6 @@ class UpdateUserUseCaseTest {
                 violationOf(DataIntegrityViolationException.Kind.UNIQUE, "uk_users_active_username"));
 
         assertThat(useCase.execute(ID, DTO).getStatus()).isEqualTo(409);
+        verifyNoInteractions(events);
     }
 }
