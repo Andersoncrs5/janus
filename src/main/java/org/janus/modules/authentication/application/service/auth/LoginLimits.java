@@ -8,6 +8,7 @@ import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.shared.domain.throttle.Throttle;
 import org.janus.shared.infrastructure.properties.BackoffProperties;
 import org.janus.shared.infrastructure.properties.LoginProperties;
+import org.janus.shared.infrastructure.properties.RateLimitProperties;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -29,7 +30,7 @@ public class LoginLimits {
     public LoginLimits(Throttle throttle, LoginProperties properties) {
         this.throttle = throttle;
         this.accountPolicy = BackoffProperties.policyOf(properties.account());
-        this.addressPolicy = new RateLimit(properties.address().limit(), properties.address().window());
+        this.addressPolicy = RateLimitProperties.policyOf(properties.address());
     }
 
     /**

@@ -19,23 +19,11 @@ public interface LoginProperties {
     /**
      * The mistakes that come from one address, whatever the accounts.
      */
-    Address address();
+    RateLimitProperties address();
 
     /**
      * How long after the password the user may give the second factor.
      */
     @WithDefault("PT5M")
     Duration secondFactorTimeout();
-
-    interface Address {
-
-        /**
-         * How many mistakes there may be in the window.
-         */
-        @WithDefault("20")
-        int limit();
-
-        @WithDefault("PT15M")
-        Duration window();
-    }
 }
