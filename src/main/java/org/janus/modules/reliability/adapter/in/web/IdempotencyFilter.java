@@ -1,6 +1,5 @@
 package org.janus.modules.reliability.adapter.in.web;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Priority;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -18,6 +17,7 @@ import org.janus.modules.reliability.port.in.idempotency.IIdempotentRequestsUseC
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -45,7 +45,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
 
     private final IIdempotentRequestsUseCase idempotentRequests;
     private final RequestCaller requestCaller;
-    private final ObjectMapper json;
+    private final JsonCodec json;
 
     @Override
     public void filter(ContainerRequestContext context) throws IOException {
@@ -79,7 +79,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
     }
 
     @Override
-    public void filter(ContainerRequestContext context, ContainerResponseContext response) throws IOException {
+    public void filter(ContainerRequestContext context, ContainerResponseContext response) {
         UUID reservation = (UUID) context.getProperty(RESERVATION);
         if (reservation == null) {
             return;
@@ -88,7 +88,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
             idempotentRequests.abandon(reservation);
             return;
         }
-        String body = response.hasEntity() ? json.writeValueAsString(response.getEntity()) : null;
+        String body = response.hasEntity() ? json.write(response.getEntity()) : null;
         idempotentRequests.complete((IdempotentRequest) context.getProperty(REQUEST), reservation,
                 new StoredResponse(response.getStatus(), MediaType.APPLICATION_JSON, body));
     }

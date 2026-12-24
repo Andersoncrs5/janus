@@ -8,6 +8,7 @@ import org.janus.modules.reliability.domain.idempotency.StoredResponse;
 import org.janus.modules.reliability.port.out.IdempotencyKeyRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretCipherPort;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.IdempotencyProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -59,7 +60,7 @@ class IdempotentRequestsUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new IdempotentRequestsUseCase(
-                repository, cipher, new ObjectMapper(), ConfigMappings.of(IdempotencyProperties.class, Map.of()), clock);
+                repository, cipher, new JsonCodec(new ObjectMapper()), ConfigMappings.of(IdempotencyProperties.class, Map.of()), clock);
         lenient().when(cipher.encrypt(any(), any())).then(call -> "encrypted " + call.getArgument(0));
         lenient().when(cipher.decrypt(any(), any()))
                 .then(call -> call.<String>getArgument(0).substring("encrypted ".length()));

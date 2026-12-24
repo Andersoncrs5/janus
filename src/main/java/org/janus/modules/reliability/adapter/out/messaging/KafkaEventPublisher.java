@@ -1,7 +1,5 @@
 package org.janus.modules.reliability.adapter.out.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.propagation.TextMapGetter;
@@ -17,6 +15,7 @@ import org.eclipse.microprofile.reactive.messaging.Message;
 import org.eclipse.microprofile.reactive.messaging.Metadata;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.nio.charset.StandardCharsets;
@@ -46,13 +45,12 @@ public class KafkaEventPublisher implements EventPublisher {
     };
 
     private final MutinyEmitter<String> emitter;
-    private final ObjectMapper objectMapper;
+    private final JsonCodec json;
     private final TokenProperties tokens;
 
-    KafkaEventPublisher(@Channel("events") MutinyEmitter<String> emitter, ObjectMapper objectMapper,
-                        TokenProperties tokens) {
+    KafkaEventPublisher(@Channel("events") MutinyEmitter<String> emitter, JsonCodec json, TokenProperties tokens) {
         this.emitter = emitter;
-        this.objectMapper = objectMapper;
+        this.json = json;
         this.tokens = tokens;
     }
 
@@ -76,7 +74,7 @@ public class KafkaEventPublisher implements EventPublisher {
     }
 
     private CompletableFuture<Void> send(OutboxEvent event) {
-        return emitter.sendMessage(Message.of(toJson(event), Metadata.of(
+        return emitter.sendMessage(Message.of(json.write(CloudEvent.of(event, tokens.issuer())), Metadata.of(
                         OutgoingKafkaRecordMetadata.<String>builder()
                                 .withKey(event.subject())
                                 .withHeaders(new RecordHeaders().add("content-type",
@@ -96,14 +94,6 @@ public class KafkaEventPublisher implements EventPublisher {
         } catch (ExecutionException | TimeoutException e) {
             log.warn("Kafka did not take an event, which goes again later: {}", String.valueOf(e.getCause()));
             return false;
-        }
-    }
-
-    private String toJson(OutboxEvent event) {
-        try {
-            return objectMapper.writeValueAsString(CloudEvent.of(event, tokens.issuer()));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("The event " + event.id() + " cannot be written as JSON", e);
         }
     }
 

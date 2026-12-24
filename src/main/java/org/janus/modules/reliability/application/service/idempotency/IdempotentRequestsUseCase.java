@@ -1,7 +1,5 @@
 package org.janus.modules.reliability.application.service.idempotency;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +11,7 @@ import org.janus.modules.reliability.port.in.idempotency.IIdempotentRequestsUseC
 import org.janus.modules.reliability.port.out.IdempotencyKeyRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretCipherPort;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.IdempotencyProperties;
 
@@ -27,7 +26,7 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
 
     private final IdempotencyKeyRepository repository;
     private final SecretCipherPort cipher;
-    private final ObjectMapper json;
+    private final JsonCodec json;
     private final IdempotencyProperties properties;
     private final Clock clock;
 
@@ -51,14 +50,15 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
         if (first == null || first.response() == null) {
             return Result.conflict("The first request with this Idempotency-Key is still running");
         }
-        return Result.ok(new Idempotency.Repeated(read(cipher.decrypt(first.response(), purposeOf(request)))));
+        return Result.ok(new Idempotency.Repeated(json.read(
+                cipher.decrypt(first.response(), purposeOf(request)), StoredResponse.class)));
     }
 
     @Override
     @Transactional
     public void complete(IdempotentRequest request, UUID reservation, StoredResponse response) {
-        repository.complete(
-                reservation, cipher.encrypt(write(response), purposeOf(request)), now().plus(properties.retention()));
+        repository.complete(reservation, cipher.encrypt(json.write(response), purposeOf(request)),
+                now().plus(properties.retention()));
     }
 
     @Override
@@ -69,22 +69,6 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
 
     private static String purposeOf(IdempotentRequest request) {
         return "idempotency:" + request.key();
-    }
-
-    private String write(StoredResponse response) {
-        try {
-            return json.writeValueAsString(response);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("The answer cannot be stored", e);
-        }
-    }
-
-    private StoredResponse read(String content) {
-        try {
-            return json.readValue(content, StoredResponse.class);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("The stored answer cannot be read", e);
-        }
     }
 
     private OffsetDateTime now() {

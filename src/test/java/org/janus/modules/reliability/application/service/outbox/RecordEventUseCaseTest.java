@@ -9,6 +9,7 @@ import io.opentelemetry.context.Scope;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.EventProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -60,7 +61,7 @@ class RecordEventUseCaseTest {
 
     private RecordEventUseCase useCase(boolean enabled) {
         return new RecordEventUseCase(ConfigMappings.of(EventProperties.class,
-                Map.of("janus.events.enabled", String.valueOf(enabled))), repository, new ObjectMapper(), clock);
+                Map.of("janus.events.enabled", String.valueOf(enabled))), repository, new JsonCodec(new ObjectMapper()), clock);
     }
 
     @Test

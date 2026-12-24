@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.shared.domain.security.SecretCipherPort;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,7 +37,7 @@ class EmailContentsTest {
     SecretCipherPort cipher;
 
     @Spy
-    ObjectMapper json = new ObjectMapper();
+    JsonCodec json = new JsonCodec(new ObjectMapper());
 
     @InjectMocks
     EmailContents contents;
