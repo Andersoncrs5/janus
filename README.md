@@ -158,6 +158,9 @@ Everywhere else the application has no default for these and does not start with
 master user is. Use an e-mail address that you control. The master user is there to let the others in: once somebody else
 has the role `master`, you may delete it. If nobody has the role anymore, the next start creates the user again.
 
+[Configuration](docs/CONFIGURATION.md) has everything else, such as the mail server, the sites that may call the API, the
+second factor for operators and the events for other systems.
+
 The RSA keys that sign the tokens are created by the application, which stores them encrypted and publishes the public
 halves at `/.well-known/jwks.json`.
 
