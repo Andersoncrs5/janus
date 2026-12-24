@@ -1,7 +1,7 @@
 package org.janus.modules.authorization.application.service.userrole;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
-public class FindRolesOnlyNameByUserIdUseCase implements IFindRolesOnlyNameByUserIdUseCase {
+public class FindRoleNamesByUserIdUseCase implements IFindRoleNamesByUserIdUseCase {
 
     private final UserRoleRepository repository;
 
-    public FindRolesOnlyNameByUserIdUseCase(UserRoleRepository repository) {
+    public FindRoleNamesByUserIdUseCase(UserRoleRepository repository) {
         this.repository = repository;
     }
 

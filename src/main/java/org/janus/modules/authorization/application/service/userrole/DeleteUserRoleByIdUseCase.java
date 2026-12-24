@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.modules.authorization.port.in.userrole.IDeleteUserRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.IFindRoleNameByIdUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -23,7 +23,7 @@ public class DeleteUserRoleByIdUseCase implements IDeleteUserRoleByIdUseCase {
     @Inject
     private IFindRoleNameByIdUseCase findRoleNameById;
     @Inject
-    private IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
 
     @Override
     @ResultTransaction

@@ -9,7 +9,7 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshTokenUseCase;
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
@@ -35,7 +35,7 @@ public class RegisterUseCase implements IRegisterUseCase {
     private final ICreateUserUseCase createUser;
     private final ICreateSessionUseCase createSession;
     private final ICreateRefreshTokenUseCase createRefreshToken;
-    private final IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private final IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
     private final ITokenService tokenService;

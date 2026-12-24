@@ -20,13 +20,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class FindRolesOnlyNameByUserIdUseCaseTest {
+class FindRoleNamesByUserIdUseCaseTest {
 
     @Mock
     private UserRoleRepository repository;
 
     @InjectMocks
-    private FindRolesOnlyNameByUserIdUseCase useCase;
+    private FindRoleNamesByUserIdUseCase useCase;
 
     private UUID userId;
 

@@ -16,7 +16,7 @@ import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTo
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
@@ -48,7 +48,7 @@ public class LoginUseCase implements ILoginUseCase {
     private final ICreateLoginAttemptUseCase createLoginAttempts;
     private final ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;
     private final ICountFailedLoginAttemptsByIpUseCase countFailedAttemptsByIp;
-    private final IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private final IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
     private final IRevokeAllUserSessionsUseCase revokeAllUserSessions;
     private final IRevokeAllRefreshTokensByUserIdUseCase revokeAllTokenByUserId;
     private final ICreateSessionUseCase createSession;

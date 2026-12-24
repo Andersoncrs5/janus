@@ -14,7 +14,7 @@ import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllRefreshTo
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
@@ -69,7 +69,7 @@ class LoginUseCaseTest {
     private ICountFailedLoginAttemptsByIpUseCase countFailedAttemptsByIp;
 
     @Mock
-    private IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
 
     @Mock
     private IFindPermissionSlugsByRoleNameUseCase findPermissionSlugsByRoleName;

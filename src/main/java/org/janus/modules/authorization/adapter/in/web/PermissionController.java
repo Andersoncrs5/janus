@@ -35,7 +35,7 @@ public class PermissionController {
     private IExistsPermissionBySlugUseCase existsPermissionBySlug;
 
     @Inject
-    private IFindAllPermissionUseCase findAllPermission;
+    private IFindAllPermissionsUseCase findAllPermission;
 
     @Inject
     private IDeletePermissionByIdUseCase permissionByIdUseCase;

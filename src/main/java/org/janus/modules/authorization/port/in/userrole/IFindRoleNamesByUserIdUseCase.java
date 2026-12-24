@@ -5,6 +5,6 @@ import org.janus.shared.domain.result.Result;
 import java.util.List;
 import java.util.UUID;
 
-public interface IFindRolesOnlyNameByUserIdUseCase {
+public interface IFindRoleNamesByUserIdUseCase {
     Result<List<String>> execute(UUID userId);
 }

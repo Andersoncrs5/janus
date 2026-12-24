@@ -32,7 +32,7 @@ public class RoleController {
     private IExistsRoleByNameUseCase existsRoleByName;
 
     @Inject
-    private IFindAllRoleUseCase findAllRole;
+    private IFindAllRolesUseCase findAllRole;
 
     @Inject
     private IDeleteRoleByIdUseCase roleByIdUseCase;

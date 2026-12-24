@@ -5,7 +5,7 @@ import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
@@ -38,7 +38,7 @@ class CreateUserRoleUseCaseTest {
     private IFindRoleByIdUseCase findRoleById;
 
     @Mock
-    private IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
 
     @InjectMocks
     private CreateUserRoleUseCase useCase;

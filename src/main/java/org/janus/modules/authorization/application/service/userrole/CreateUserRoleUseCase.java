@@ -9,7 +9,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
-import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRoleNamesByUserIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.result.Result;
@@ -33,7 +33,7 @@ public class CreateUserRoleUseCase
     @Inject
     private IFindRoleByIdUseCase findRoleById;
     @Inject
-    private IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
+    private IFindRoleNamesByUserIdUseCase findRolesOnlyNameByUserId;
 
     @Override
     @ResultTransaction

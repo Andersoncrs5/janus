@@ -4,6 +4,6 @@ import org.janus.modules.authorization.application.dto.permission.PermissionFilt
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.shared.domain.page.Page;
 
-public interface IFindAllPermissionUseCase {
+public interface IFindAllPermissionsUseCase {
     Page<PermissionEntity> execute(PermissionFilterDTO dto);
 }
