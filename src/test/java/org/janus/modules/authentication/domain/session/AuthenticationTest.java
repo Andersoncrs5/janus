@@ -22,13 +22,15 @@ class AuthenticationTest {
         assertThat(with(AuthenticationMethod.PASSWORD).references()).containsExactly("pwd");
         assertThat(with(AuthenticationMethod.ONE_TIME_CODE, AuthenticationMethod.PASSWORD).references())
                 .containsExactly("pwd", "otp", "mfa");
+        assertThat(with(AuthenticationMethod.PASSKEY).references()).containsExactly("pop", "mfa");
     }
 
     @Test
-    @DisplayName("has more than one factor when there are two methods")
+    @DisplayName("has more than one factor when there are two methods, or one that is worth two")
     void multiFactor() {
         assertThat(with(AuthenticationMethod.PASSWORD).isMultiFactor()).isFalse();
         assertThat(with(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE).isMultiFactor()).isTrue();
+        assertThat(with(AuthenticationMethod.PASSKEY).isMultiFactor()).isTrue();
     }
 
     @Test

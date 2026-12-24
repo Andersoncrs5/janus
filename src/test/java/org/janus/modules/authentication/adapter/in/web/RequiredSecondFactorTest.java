@@ -9,6 +9,7 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.support.BaseTest;
+import org.janus.support.SoftwareAuthenticator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 
 @QuarkusTest
 @DisplayName("A role that needs a second factor")
@@ -77,6 +79,20 @@ class RequiredSecondFactorTest extends BaseTest {
         assertThat(SignedJWT.parse(token).getJWTClaimsSet())
                 .returns("urn:janus:acr:2fa", claims -> claims.getClaim("acr"))
                 .returns(List.of("needs-second-factor", "user"), claims -> claims.getClaim("groups"));
+    }
+
+    @Test
+    @DisplayName("is satisfied by a passkey, which is worth two factors")
+    void passkey() {
+        SoftwareAuthenticator phone = addPasskeyHTTP(user);
+        Map<String, Object> options = given().contentType(ContentType.JSON).post("/v1/auth/passkey/options").path("data");
+
+        String token = given().contentType(ContentType.JSON).body(phone.get(options)).post("/v1/auth/passkey").then()
+                .statusCode(200)
+                .body("data.roles", hasItem(ROLE))
+                .extract().path("data.token");
+
+        as(token).get("/v1/user").then().statusCode(200);
     }
 
     @Test

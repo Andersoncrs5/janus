@@ -58,6 +58,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.oneOf;
 
 public class BaseTest {
 
@@ -375,6 +376,16 @@ public class BaseTest {
         return new Authenticator(secret, recoveryCodes);
     }
 
+    /**
+     * The device recognizes the user, so it logs in alone.
+     */
+    protected SoftwareAuthenticator addPasskeyHTTP(TokenResponse user) {
+        SoftwareAuthenticator authenticator = new SoftwareAuthenticator("http://localhost:3000");
+        Map<String, Object> options = postAs(user, "/v1/passkey/options", Map.of()).path("data");
+        postAs(user, "/v1/passkey", Map.of("name", "phone", "credential", authenticator.create(options)));
+        return authenticator;
+    }
+
     private static ExtractableResponse<Response> postAs(TokenResponse user, String path, Object body) {
         return given()
                 .contentType(ContentType.JSON)
@@ -382,7 +393,7 @@ public class BaseTest {
                 .header("Idempotency-Key", UUID.randomUUID())
                 .body(body)
                 .when().post(path)
-                .then().statusCode(200).extract();
+                .then().statusCode(oneOf(200, 201)).extract();
     }
 
     /**

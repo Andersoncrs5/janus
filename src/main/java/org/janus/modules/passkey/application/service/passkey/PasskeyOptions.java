@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.passkey.application.dto.passkey.CreationOptionsDTO;
 import org.janus.modules.passkey.application.dto.passkey.CredentialDescriptorDTO;
+import org.janus.modules.passkey.application.dto.passkey.RequestOptionsDTO;
 import org.janus.modules.passkey.domain.ceremony.PasskeyAlgorithm;
 import org.janus.modules.passkey.domain.ceremony.UserHandle;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
@@ -47,5 +48,17 @@ public class PasskeyOptions {
                 existing.stream().map(CredentialDescriptorDTO::of).toList(),
                 new CreationOptionsDTO.Selection(REQUIRED, true, REQUIRED),
                 "none");
+    }
+
+    /**
+     * @param known the ones that are good, or none when any is
+     */
+    public RequestOptionsDTO toUse(String challenge, List<PasskeyEntity> known) {
+        return new RequestOptionsDTO(
+                challenge,
+                properties.timeout().toMillis(),
+                relyingParty.getId(),
+                known.stream().map(CredentialDescriptorDTO::of).toList(),
+                REQUIRED);
     }
 }

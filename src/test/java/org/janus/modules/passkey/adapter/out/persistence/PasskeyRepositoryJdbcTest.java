@@ -4,6 +4,7 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
+import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -61,6 +62,30 @@ class PasskeyRepositoryJdbcTest extends BaseTest {
                         .withComparatorForType(OffsetDateTime.timeLineOrder(), OffsetDateTime.class).build())
                 .containsExactly(first, second);
         assertThat(repository.findByUserId(UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("finds a passkey by how the authenticator calls it")
+    void findsByCredential() {
+        PasskeyEntity passkey = stored(initUser().getId());
+
+        assertThat(repository.findByCredentialId(passkey.getCredentialId())).contains(passkey);
+        assertThat(repository.findByCredentialId("unknown")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("records the use of a passkey, unless it was removed")
+    void recordsUse() {
+        UUID id = stored(initUser().getId()).getId();
+        OffsetDateTime at = OffsetDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MICROS);
+
+        assertThat(repository.recordUse(id, new PasskeyUse(9, true), at)).isTrue();
+
+        assertThat(repository.findById(id)).hasValueSatisfying(passkey -> assertThat(passkey)
+                .returns(9L, PasskeyEntity::getSignCount)
+                .returns(true, PasskeyEntity::isBackedUp)
+                .returns(at.toInstant(), used -> used.getLastUsedAt().toInstant()));
+        assertThat(repository.recordUse(UUID.randomUUID(), new PasskeyUse(9, true), at)).isFalse();
     }
 
     @Test

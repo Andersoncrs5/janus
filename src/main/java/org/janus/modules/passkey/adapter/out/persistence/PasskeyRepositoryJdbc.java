@@ -1,6 +1,7 @@
 package org.janus.modules.passkey.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
@@ -10,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
@@ -20,6 +22,20 @@ public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> 
     @Override
     public List<PasskeyEntity> findByUserId(UUID userId) {
         return list(select().where("user_id", userId).orderBy("created_at", "id"));
+    }
+
+    @Override
+    public Optional<PasskeyEntity> findByCredentialId(String credentialId) {
+        return first(select().where("credential_id", credentialId));
+    }
+
+    @Override
+    public boolean recordUse(UUID id, PasskeyUse use, OffsetDateTime at) {
+        return execute(update()
+                .set("sign_count", use.signCount())
+                .set("is_backed_up", use.backedUp())
+                .set("last_used_at", at)
+                .where("id", id)) > 0;
     }
 
     @Override

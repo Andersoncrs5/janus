@@ -23,10 +23,13 @@ public record LoginResponse(
         MFA_REQUIRED
     }
 
+    static LoginResponse authenticated(TokenResponse tokens) {
+        return new LoginResponse(Status.AUTHENTICATED, tokens, null, null);
+    }
+
     static LoginResponse of(LoginOutcome outcome) {
         return switch (outcome) {
-            case LoginOutcome.Authenticated(TokenResponse tokens) ->
-                    new LoginResponse(Status.AUTHENTICATED, tokens, null, null);
+            case LoginOutcome.Authenticated(TokenResponse tokens) -> authenticated(tokens);
             case LoginOutcome.SecondFactorRequired(String token, OffsetDateTime expiresAt) ->
                     new LoginResponse(Status.MFA_REQUIRED, null, token, expiresAt);
         };

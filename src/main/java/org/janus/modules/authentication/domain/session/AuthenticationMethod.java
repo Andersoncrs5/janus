@@ -10,8 +10,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AuthenticationMethod {
 
-    PASSWORD("pwd"),
-    ONE_TIME_CODE("otp");
+    PASSWORD("pwd", false),
+    ONE_TIME_CODE("otp", false),
+    PASSKEY("pop", true);
 
     private final String reference;
+
+    /**
+     * Whether it is worth two factors: the user has something, and it recognizes them before it is used.
+     */
+    private final boolean multiFactor;
 }
