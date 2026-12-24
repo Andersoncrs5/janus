@@ -23,8 +23,6 @@ import static java.util.Objects.requireNonNullElse;
 @ApplicationScoped
 public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> implements SessionRepository {
 
-    private static final String NOT_EXPIRED = "expires_at > CURRENT_TIMESTAMP";
-
     @Override
     public Page<SessionEntity> findAll(SessionFilterDTO filter) {
         Select select = select(filter)
@@ -35,14 +33,9 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
                 .filterFrom("expires_at", filter.getExpiresAtFrom())
                 .filterTo("expires_at", filter.getExpiresAtTo());
         if (Boolean.FALSE.equals(filter.getIncludeExpired())) {
-            select.and(NOT_EXPIRED);
+            select.and("expires_at > CURRENT_TIMESTAMP");
         }
         return page(select, filter, filter.getOrders());
-    }
-
-    @Override
-    public Optional<SessionEntity> findBySessionIdAndUserId(UUID sessionId, UUID userId) {
-        return first(select().where("id", sessionId).where("user_id", userId));
     }
 
     @Override
@@ -68,17 +61,28 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
-    public List<SessionEntity> findActiveByUserId(UUID userId) {
+    public List<SessionEntity> findActiveByUserId(UUID userId, OffsetDateTime now, OffsetDateTime usedSince) {
         return list(select()
                 .where("user_id", userId)
                 .where("is_revoked", false)
-                .and(NOT_EXPIRED)
-                .orderBy("created_at DESC"));
+                .and("expires_at > ?", now)
+                .and("last_used_at > ?", usedSince)
+                .orderBy("last_used_at DESC"));
     }
 
     @Override
     public int revokeById(UUID id) {
         return execute(revoke().where("id", id));
+    }
+
+    @Override
+    public int revoke(UUID id, UUID userId) {
+        return execute(revoke().where("id", id).where("user_id", userId));
+    }
+
+    @Override
+    public int revokeOthers(UUID userId, UUID keptId) {
+        return execute(revoke().where("user_id", userId).and("id <> ?", keptId));
     }
 
     @Override

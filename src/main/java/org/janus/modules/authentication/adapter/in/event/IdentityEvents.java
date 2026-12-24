@@ -3,7 +3,7 @@ package org.janus.modules.authentication.adapter.in.event;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
+import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 
 /**
@@ -13,9 +13,9 @@ import org.janus.modules.identity.domain.event.UserDeactivated;
 @RequiredArgsConstructor
 public class IdentityEvents {
 
-    private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
+    private final IManageSessionsUseCase sessions;
 
-    void endAccess(@Observes UserDeactivated event) {
-        revokeAllUserAccess.execute(event.userId());
+    void endSessions(@Observes UserDeactivated event) {
+        sessions.endAll(event.userId());
     }
 }

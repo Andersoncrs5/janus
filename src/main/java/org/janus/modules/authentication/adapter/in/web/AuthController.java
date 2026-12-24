@@ -16,8 +16,8 @@ import org.janus.modules.authentication.application.dto.auth.RefreshSessionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
+import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
-import org.janus.modules.authentication.port.in.session.IRevokeAllUserAccessUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
@@ -35,7 +35,7 @@ public class AuthController {
     private final ILoginUseCase login;
     private final CurrentUser currentUser;
     private final CurrentClient client;
-    private final IRevokeAllUserAccessUseCase revokeAllUserAccess;
+    private final IManageSessionsUseCase sessions;
     private final IRegisterUseCase register;
     private final IRefreshSessionUseCase refreshSession;
 
@@ -75,13 +75,24 @@ public class AuthController {
 
     @POST
     @Idempotent
+    @Path("/logout")
+    @RunOnVirtualThread
+    @RequiresSession
+    public Response logout() {
+        Result<Void> result = sessions.end(currentUser.id(), currentUser.caller().credentialId());
+
+        return Responses.of(result, "User logged out!");
+    }
+
+    @POST
+    @Idempotent
     @Path("/logout-all")
     @RunOnVirtualThread
     @RequiresSession
     public Response logoutAll() {
-        Result<Void> result = revokeAllUserAccess.execute(currentUser.id());
+        int ended = sessions.endAll(currentUser.id());
 
-        return Responses.of(result, "All sessions and tokens revoked successfully!");
+        return Responses.of(Result.ok(ended), "All sessions ended!");
     }
 
 }

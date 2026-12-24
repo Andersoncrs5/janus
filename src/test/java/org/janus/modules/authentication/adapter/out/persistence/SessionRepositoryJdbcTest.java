@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,25 +39,6 @@ public class SessionRepositoryJdbcTest extends BaseTest {
 
             assertThat(page.getContent()).isEmpty();
             assertThat(page.getTotalElements()).isZero();
-        }
-    }
-
-    @Nested
-    class FindBySessionIdAndUserId {
-
-        @Test
-        void shouldFindSessionOfItsOwner() {
-            SessionEntity session = sessionRepository.insert(createSampleSession(initUser().getId()));
-
-            assertThat(sessionRepository.findBySessionIdAndUserId(session.getId(), session.getUserId()))
-                    .hasValueSatisfying(found -> assertThat(found.getId()).isEqualTo(session.getId()));
-        }
-
-        @Test
-        void shouldNotFindSessionOfAnotherUser() {
-            SessionEntity session = sessionRepository.insert(createSampleSession(initUser().getId()));
-
-            assertThat(sessionRepository.findBySessionIdAndUserId(session.getId(), UUID.randomUUID())).isEmpty();
         }
     }
 
@@ -218,35 +200,33 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("findActiveByUserId")
     class FindActiveByUserId {
 
         @Test
-        void shouldReturnOnlyActiveSessionsForUser() {
+        @DisplayName("leaves out the sessions that ended, expired or were not used for long")
+        void active() {
             UUID userId = initUser().getId();
+            OffsetDateTime now = OffsetDateTime.now();
+            SessionEntity older = stored(userId, session -> session.setLastUsedAt(now.minusHours(2)));
+            SessionEntity newer = stored(userId, session -> session.setLastUsedAt(now.minusHours(1)));
+            stored(userId, session -> session.setLastUsedAt(now.minusDays(8)));
+            stored(userId, session -> session.setIsRevoked(true));
+            stored(userId, session -> {
+                session.setCreatedAt(now.minusDays(2));
+                session.setExpiresAt(now.minusDays(1));
+            });
+            initSession(initUser().getId());
 
-            initSession(userId);
-
-            SessionEntity revokedSession = createSampleSession(userId);
-            revokedSession.setIsRevoked(true);
-            sessionRepository.insert(revokedSession);
-
-            SessionEntity expiredSession = createSampleSession(userId);
-            expiredSession.setCreatedAt(OffsetDateTime.now().minusDays(2));
-            expiredSession.setExpiresAt(OffsetDateTime.now().minusDays(1));
-            sessionRepository.insert(expiredSession);
-
-            List<SessionEntity> activeSessions = sessionRepository.findActiveByUserId(userId);
-
-            assertThat(activeSessions).hasSize(1);
+            assertThat(sessionRepository.findActiveByUserId(userId, now, now.minusDays(7)))
+                    .extracting(SessionEntity::getId)
+                    .containsExactly(newer.getId(), older.getId());
         }
 
-        @Test
-        void shouldReturnEmptyListWhenUserHasNoActiveSessions() {
-            UUID userId = initUser().getId();
-
-            List<SessionEntity> activeSessions = sessionRepository.findActiveByUserId(userId);
-
-            assertThat(activeSessions).isEmpty();
+        private SessionEntity stored(UUID userId, Consumer<SessionEntity> changes) {
+            SessionEntity session = createSampleSession(userId);
+            changes.accept(session);
+            return sessionRepository.insert(session);
         }
     }
 
@@ -290,25 +270,39 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             assertThat(sessionRepository.isActive(ofAnotherUser.getId(), ofAnotherUser.getUserId(), now)).isTrue();
         }
 
+        private boolean isActive(SessionEntity session) {
+            return sessionRepository.isActive(session.getId(), session.getUserId(), OffsetDateTime.now());
+        }
+
         @Test
-        void shouldRevokeAllByUserId() {
+        @DisplayName("revoke ends a session once, and only for its user")
+        void revokesOne() {
+            SessionEntity session = initSession(initUser().getId());
+
+            assertThat(sessionRepository.revoke(session.getId(), UUID.randomUUID())).isZero();
+            assertThat(isActive(session)).isTrue();
+
+            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).isEqualTo(1);
+            assertThat(isActive(session)).isFalse();
+            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).isZero();
+        }
+
+        @Test
+        @DisplayName("revokeOthers keeps one session, and revokeAllByUserId none")
+        void revokesMany() {
             UUID userId = initUser().getId();
-            initSession(userId);
-            initSession(userId);
+            SessionEntity kept = initSession(userId);
+            SessionEntity first = initSession(userId);
+            SessionEntity second = initSession(userId);
+            SessionEntity ofAnotherUser = initSession(initUser().getId());
 
-            UUID otherUserId = initUser().getId();
-            initSession(otherUserId);
+            assertThat(sessionRepository.revokeOthers(userId, kept.getId())).isEqualTo(2);
+            assertThat(List.of(kept, ofAnotherUser)).allMatch(this::isActive);
+            assertThat(List.of(first, second)).noneMatch(this::isActive);
 
-            int affectedRows = sessionRepository.revokeAllByUserId(userId);
-
-            assertThat(affectedRows).isEqualTo(2);
-
-            List<SessionEntity> userActiveSessions = sessionRepository.findActiveByUserId(userId);
-            assertThat(userActiveSessions).isEmpty();
-
-            List<SessionEntity> otherActiveSessions = sessionRepository.findActiveByUserId(otherUserId);
-            assertThat(otherActiveSessions).hasSize(1);
+            assertThat(sessionRepository.revokeAllByUserId(userId)).isEqualTo(1);
+            assertThat(isActive(kept)).isFalse();
+            assertThat(isActive(ofAnotherUser)).isTrue();
         }
     }
-
 }

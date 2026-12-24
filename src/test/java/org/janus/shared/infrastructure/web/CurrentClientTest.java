@@ -8,6 +8,7 @@ import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -27,7 +28,8 @@ class CurrentClientTest extends BaseTest {
                 .body(Map.of("email", user.user().getEmail(), "password", "12345678"))
                 .post("/v1/auth/login")
                 .then().statusCode(200);
-        return sessionRepository.findActiveByUserId(user.user().getId()).getFirst();
+        OffsetDateTime now = OffsetDateTime.now();
+        return sessionRepository.findActiveByUserId(user.user().getId(), now, now.minusMinutes(1)).getFirst();
     }
 
     @Test

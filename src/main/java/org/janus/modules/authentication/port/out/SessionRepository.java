@@ -22,9 +22,17 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
      */
     Optional<SessionEntity> renew(UUID id, ClientInfo client, OffsetDateTime now);
 
-    List<SessionEntity> findActiveByUserId(UUID userId);
+    /**
+     * @param usedSince leaves out the sessions that nobody used after this
+     * @return the sessions that were not ended and did not expire, the one used last first
+     */
+    List<SessionEntity> findActiveByUserId(UUID userId, OffsetDateTime now, OffsetDateTime usedSince);
 
     int revokeById(UUID id);
+
+    int revoke(UUID id, UUID userId);
+
+    int revokeOthers(UUID userId, UUID keptId);
 
     int revokeAllByUserId(UUID userId);
 
@@ -34,8 +42,6 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
      * @param kept how many go on
      */
     int revokeLeastUsed(UUID userId, int kept, OffsetDateTime now);
-
-    Optional<SessionEntity> findBySessionIdAndUserId(UUID sessionId, UUID userId);
 
     Page<SessionEntity> findAll(SessionFilterDTO dto);
 }
