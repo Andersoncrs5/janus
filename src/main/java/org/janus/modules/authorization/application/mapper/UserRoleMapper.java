@@ -26,6 +26,7 @@ public interface UserRoleMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
+    @Mapping(target = "assignedById", ignore = true)
     UserRoleEntity toEntity(CreateUserRoleDTO dto);
 
 

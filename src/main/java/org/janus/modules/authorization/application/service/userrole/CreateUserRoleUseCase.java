@@ -30,10 +30,10 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
     @Override
     @ResultTransaction
     public Result<UserRoleEntity> execute(CreateUserRoleDTO dto, UUID operatorId) {
-        if (dto.getUserId().equals(operatorId)) {
+        if (dto.userId().equals(operatorId)) {
             return Result.forbidden("Cannot assign roles to yourself");
         }
-        Result<RoleEntity> found = findRoleById.execute(dto.getRoleId());
+        Result<RoleEntity> found = findRoleById.execute(dto.roleId());
         if (found.isFailure()) {
             return found.asFailure();
         }
@@ -52,6 +52,6 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
         assignment.setAssignedById(operatorId);
         return guard(() -> Result.created(repository.insert(assignment)), Map.of(
                 "uk_user_roles_active", Result.conflict("The user already has this role assigned"),
-                "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.getUserId() + "'")));
+                "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.userId() + "'")));
     }
 }

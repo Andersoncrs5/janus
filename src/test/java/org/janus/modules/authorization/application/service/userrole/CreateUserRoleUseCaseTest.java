@@ -38,7 +38,7 @@ class CreateUserRoleUseCaseTest {
 
     private static final UUID OPERATOR = UUID.randomUUID();
     private static final CreateUserRoleDTO DTO =
-            new CreateUserRoleDTO(UUID.randomUUID(), UUID.randomUUID(), null, OffsetDateTime.now().plusDays(1));
+            new CreateUserRoleDTO(UUID.randomUUID(), UUID.randomUUID(), OffsetDateTime.now().plusDays(1));
 
     @Mock
     UserRoleRepository repository;
@@ -60,10 +60,10 @@ class CreateUserRoleUseCaseTest {
 
     private void givenRole(String name, boolean active) {
         RoleEntity role = new RoleEntity();
-        role.setId(DTO.getRoleId());
+        role.setId(DTO.roleId());
         role.setName(name);
         role.setIsActive(active);
-        when(findRoleById.execute(DTO.getRoleId())).thenReturn(Result.ok(role));
+        when(findRoleById.execute(DTO.roleId())).thenReturn(Result.ok(role));
     }
 
     @Test
@@ -76,12 +76,12 @@ class CreateUserRoleUseCaseTest {
 
         assertThat(result.getStatus()).isEqualTo(201);
         InOrder order = inOrder(findRoleById, repository);
-        order.verify(findRoleById).execute(DTO.getRoleId());
+        order.verify(findRoleById).execute(DTO.roleId());
         order.verify(repository).insert(assignment.capture());
         assertThat(assignment.getValue())
-                .returns(DTO.getUserId(), UserRoleEntity::getUserId)
-                .returns(DTO.getRoleId(), UserRoleEntity::getRoleId)
-                .returns(DTO.getExpiresAt(), UserRoleEntity::getExpiresAt)
+                .returns(DTO.userId(), UserRoleEntity::getUserId)
+                .returns(DTO.roleId(), UserRoleEntity::getRoleId)
+                .returns(DTO.expiresAt(), UserRoleEntity::getExpiresAt)
                 .returns(OPERATOR, UserRoleEntity::getAssignedById);
     }
 
@@ -112,7 +112,7 @@ class CreateUserRoleUseCaseTest {
     @Test
     @DisplayName("refuses an operator who assigns a role to themselves")
     void selfAssignment() {
-        assertThat(useCase.execute(DTO, DTO.getUserId()).getStatus()).isEqualTo(403);
+        assertThat(useCase.execute(DTO, DTO.userId()).getStatus()).isEqualTo(403);
         verifyNoInteractions(findRoleById, repository);
     }
 
@@ -128,7 +128,7 @@ class CreateUserRoleUseCaseTest {
     @Test
     @DisplayName("repeats the answer of the role lookup when there is no such role")
     void unknownRole() {
-        when(findRoleById.execute(DTO.getRoleId())).thenReturn(Result.notFound("Role not found"));
+        when(findRoleById.execute(DTO.roleId())).thenReturn(Result.notFound("Role not found"));
 
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
@@ -147,7 +147,7 @@ class CreateUserRoleUseCaseTest {
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(404);
-        assertThat(result.getFirstError()).contains(DTO.getUserId().toString());
+        assertThat(result.getFirstError()).contains(DTO.userId().toString());
     }
 
     @Test

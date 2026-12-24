@@ -5,6 +5,8 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.adapter.out.persistence.RefreshTokenRepositoryJdbc;
 import org.janus.modules.authentication.adapter.out.persistence.SessionRepositoryJdbc;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
@@ -26,7 +28,6 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -34,12 +35,11 @@ import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.enums.InboxStatusEnum;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
-import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
@@ -408,11 +408,7 @@ public class BaseTest {
         UUID key = UUID.randomUUID();
         String url = "/v1/user-role";
 
-        CreateUserRoleDTO dto = new CreateUserRoleDTO();
-        dto.setUserId(usr.user().getId());
-        dto.setRoleId(role.getId());
-        dto.setAssignedById(master.user().getId());
-        dto.setExpiresAt(null);
+        CreateUserRoleDTO dto = new CreateUserRoleDTO(usr.user().getId(), role.getId(), null);
 
         UserRoleDTO object = given()
                 .contentType(ContentType.JSON)

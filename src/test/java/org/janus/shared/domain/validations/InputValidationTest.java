@@ -107,11 +107,7 @@ class InputValidationTest {
     }
 
     private static CreateUserRoleDTO userRole(UUID userId, UUID roleId, OffsetDateTime expiresAt) {
-        CreateUserRoleDTO dto = new CreateUserRoleDTO();
-        dto.setUserId(userId);
-        dto.setRoleId(roleId);
-        dto.setExpiresAt(expiresAt);
-        return dto;
+        return new CreateUserRoleDTO(userId, roleId, expiresAt);
     }
 
     private static FilterBaseDTO page(int page, int size) {

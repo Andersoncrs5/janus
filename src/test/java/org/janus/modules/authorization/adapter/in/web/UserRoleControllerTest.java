@@ -42,7 +42,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     UUID.randomUUID(),
                     UUID.randomUUID(),
-                    null,
                     null
             );
 
@@ -71,7 +70,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     nonexistentUserId,
                     role.getId(),
-                    null,
                     null
             );
 
@@ -104,7 +102,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     user.user().getId(),
                     nonexistentRoleId,
-                    null,
                     null
             );
 
@@ -137,7 +134,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     user.user().getId(),
                     role.getId(),
-                    null,
                     null
             );
 
@@ -170,7 +166,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     masterId,
                     role.getId(),
-                    null,
                     null
             );
 
@@ -207,7 +202,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     user.user().getId(),
                     masterRole.getId(),
-                    null,
                     null
             );
 
@@ -250,7 +244,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO duplicateDto = new CreateUserRoleDTO(
                     user.user().getId(),
                     role.getId(),
-                    null,
                     null
             );
 
@@ -285,7 +278,6 @@ public class UserRoleControllerTest extends BaseTest {
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     null,
                     role.getId(),
-                    null,
                     null
             );
 
@@ -319,7 +311,6 @@ public class UserRoleControllerTest extends BaseTest {
 
             CreateUserRoleDTO dto = new CreateUserRoleDTO(
                     user.user().getId(),
-                    null,
                     null,
                     null
             );
