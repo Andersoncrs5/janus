@@ -1,8 +1,11 @@
 package org.janus.modules.identity.application.service.user;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserCreated;
+import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
@@ -14,15 +17,19 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,6 +38,12 @@ class CreateUserUseCaseTest {
 
     @Mock
     UserRepository repository;
+
+    @Mock
+    ISetPasswordUseCase setPassword;
+
+    @Mock
+    Event<UserCreated> created;
 
     @Spy
     UserMapper mapper = Mappers.getMapper(UserMapper.class);
@@ -42,26 +55,41 @@ class CreateUserUseCaseTest {
     ArgumentCaptor<UserEntity> user;
 
     private static CreateUserDTO dto(String email) {
-        return new CreateUserDTO(email, "janus_user", "Janus User", "irrelevant here");
+        return new CreateUserDTO(email, "janus_user", "Janus User", "the password");
     }
 
     @Test
-    @DisplayName("creates an active user with the e-mail normalized")
+    @DisplayName("creates an active user with the e-mail normalized and the password, and then tells the others")
     void createsUser() {
-        UserEntity stored = new UserEntity();
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).build();
         when(repository.insert(any())).thenReturn(stored);
+        when(setPassword.execute(stored.getId(), "the password")).thenReturn(Result.ok());
 
         Result<UserEntity> result = useCase.execute(dto("  TEST@Janus.org "));
 
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getData()).isSameAs(stored);
-        verify(repository).insert(user.capture());
+        InOrder order = inOrder(repository, setPassword, created);
+        order.verify(repository).insert(user.capture());
+        order.verify(setPassword).execute(stored.getId(), "the password");
+        order.verify(created).fire(new UserCreated(stored.getId()));
         assertThat(user.getValue())
                 .returns("test@janus.org", UserEntity::getEmail)
                 .returns("janus_user", UserEntity::getUsername)
                 .returns("Janus User", UserEntity::getFullName)
                 .returns(true, UserEntity::getIsActive)
                 .returns(false, UserEntity::getIsEmailVerified);
+    }
+
+    @Test
+    @DisplayName("does not create a user whose password is refused")
+    void refusedPassword() {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).build();
+        when(repository.insert(any())).thenReturn(stored);
+        when(setPassword.execute(stored.getId(), "the password")).thenReturn(Result.badRequest("weak"));
+
+        assertThat(useCase.execute(dto("test@janus.org")).getError()).isEqualTo("weak");
+        verifyNoInteractions(created);
     }
 
     @ParameterizedTest

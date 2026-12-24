@@ -2,15 +2,12 @@ package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
-import org.janus.modules.authorization.port.in.userrole.IAssignRoleBySlugUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.RegistrationProperties;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,15 +17,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -47,51 +39,26 @@ class RegisterUseCaseTest {
     ICreateUserUseCase createUser;
 
     @Mock
-    ISetPasswordUseCase setPassword;
-
-    @Mock
-    IAssignRoleBySlugUseCase assignRole;
-
-    @Mock
     IOpenSessionUseCase openSession;
 
     @InjectMocks
     RegisterUseCase useCase;
 
-    @BeforeEach
-    void setUp() {
-        lenient().when(properties.enabled()).thenReturn(true);
-        lenient().when(properties.defaultRole()).thenReturn(Optional.of("user"));
-        lenient().when(createUser.execute(DTO)).thenReturn(Result.ok(USER));
-        lenient().when(setPassword.execute(USER.getId(), "the password")).thenReturn(Result.ok());
-        lenient().when(assignRole.execute(USER.getId(), "user")).thenReturn(Result.ok());
-    }
-
     @Test
-    @DisplayName("creates the user, the password and the default role, and then opens a session")
+    @DisplayName("creates the user and then opens a session")
     void registers() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
+        when(properties.enabled()).thenReturn(true);
+        when(createUser.execute(DTO)).thenReturn(Result.ok(USER));
         when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok(tokens));
 
         Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
 
         assertThat(result.getStatus()).isEqualTo(201);
         assertThat(result.getData()).isSameAs(tokens);
-        InOrder order = inOrder(createUser, setPassword, assignRole, openSession);
+        InOrder order = inOrder(createUser, openSession);
         order.verify(createUser).execute(DTO);
-        order.verify(setPassword).execute(USER.getId(), "the password");
-        order.verify(assignRole).execute(USER.getId(), "user");
         order.verify(openSession).execute(USER, CLIENT);
-    }
-
-    @Test
-    @DisplayName("gives no role when none is configured")
-    void withoutDefaultRole() {
-        when(properties.defaultRole()).thenReturn(Optional.empty());
-        when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok());
-
-        assertThat(useCase.execute(DTO, CLIENT).isSuccess()).isTrue();
-        verifyNoInteractions(assignRole);
     }
 
     @Test
@@ -103,22 +70,16 @@ class RegisterUseCaseTest {
 
         assertThat(result.getStatus()).isEqualTo(403);
         assertThat(result.getError()).isEqualTo("Registration is closed");
-        verifyNoInteractions(createUser, setPassword, assignRole, openSession);
+        verifyNoInteractions(createUser, openSession);
     }
 
     @Test
-    @DisplayName("stops at the first failure and repeats it")
-    void stopsAtFirstFailure() {
-        when(assignRole.execute(USER.getId(), "user")).thenReturn(Result.notFound("The role 'user' does not exist"));
-        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(404);
-
-        when(setPassword.execute(any(), any())).thenReturn(Result.badRequest("Weak password"));
-        assertThat(useCase.execute(DTO, CLIENT).getError()).isEqualTo("Weak password");
-
+    @DisplayName("opens no session when the user cannot be created")
+    void refusedUser() {
+        when(properties.enabled()).thenReturn(true);
         when(createUser.execute(DTO)).thenReturn(Result.conflict("Email already exists"));
-        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(409);
 
-        verify(assignRole, times(1)).execute(any(), any());
+        assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(409);
         verifyNoInteractions(openSession);
     }
 }

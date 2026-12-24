@@ -6,7 +6,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authorization.port.in.userrole.IAssignRoleBySlugUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
@@ -22,7 +21,6 @@ public class MasterUserBootstrap implements BootstrapStep {
     private final BootstrapProperties properties;
     private final UserRepository userRepository;
     private final ICreateUserUseCase createUser;
-    private final ISetPasswordUseCase setPassword;
     private final IAssignRoleBySlugUseCase assignRole;
 
     @Override
@@ -39,7 +37,6 @@ public class MasterUserBootstrap implements BootstrapStep {
                 "There is no master user: set JANUS_BOOTSTRAP_MASTER_PASSWORD to create " + master.email()));
         UserEntity user = orStop(createUser.execute(
                 new CreateUserDTO(master.email(), master.username(), master.fullName(), password)));
-        orStop(setPassword.execute(user.getId(), password));
         log.info("Master user '{}' created", master.email());
         return user;
     }

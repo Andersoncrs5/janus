@@ -3,6 +3,8 @@ package org.janus.modules.bootstrap.service;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
+import org.janus.shared.infrastructure.properties.RegistrationProperties;
+import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -41,7 +44,22 @@ class RolesBootstrapTest {
 
     @BeforeEach
     void setUp() {
-        step = new RolesBootstrap(properties, repository);
+        step = stepWith("");
+    }
+
+    private RolesBootstrap stepWith(String defaultRole) {
+        return new RolesBootstrap(properties, ConfigMappings.of(RegistrationProperties.class,
+                Map.of("janus.registration.default-role", defaultRole)), repository);
+    }
+
+    @Test
+    @DisplayName("stops the start when the default role does not exist")
+    void missingDefaultRole() {
+        when(repository.findBySlug(any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> stepWith("member").execute())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The role 'member' of janus.registration.default-role does not exist");
     }
 
     @Test

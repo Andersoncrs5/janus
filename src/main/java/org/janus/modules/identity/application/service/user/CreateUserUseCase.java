@@ -1,10 +1,13 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.UserCreated;
+import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
@@ -20,12 +23,21 @@ public class CreateUserUseCase implements ICreateUserUseCase {
 
     private final UserRepository repository;
     private final UserMapper mapper;
+    private final ISetPasswordUseCase setPassword;
+    private final Event<UserCreated> created;
 
     @Override
     @ResultTransaction
     public Result<UserEntity> execute(CreateUserDTO dto) {
         UserEntity user = mapper.toEntity(dto);
         user.setEmail(dto.getEmail().strip().toLowerCase(Locale.ROOT));
-        return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS);
+        return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
+                .flatMap(stored -> setPassword.execute(stored.getId(), dto.getPassword())
+                        .flatMap(done -> announce(stored)));
+    }
+
+    private Result<UserEntity> announce(UserEntity user) {
+        created.fire(new UserCreated(user.getId()));
+        return Result.created(user);
     }
 }
