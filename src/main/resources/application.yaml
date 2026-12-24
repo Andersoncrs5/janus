@@ -50,6 +50,11 @@ quarkus:
     migrate-at-start: true
     locations: db/migrations
 
+  otel:
+    metrics:
+      # Prometheus reads the metrics. A reader that sends them nowhere makes the application wait 5 seconds to stop
+      exporter: none
+
   # Where the mail server is comes from QUARKUS_MAILER_HOST, QUARKUS_MAILER_USERNAME and QUARKUS_MAILER_PASSWORD
   mailer:
     from: ${janus.brand.name} <no-reply@localhost>
