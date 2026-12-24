@@ -42,9 +42,9 @@ import static org.mockito.Mockito.when;
 @DisplayName("TokenSigner")
 class TokenSignerTest {
 
-    private static final SigningKeyEntity KEY = KeySamples.codec()
+    private static final SigningKeyEntity KEY = KeySamples.quickCodec()
             .generate(OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC));
-    private static final SigningKeyEntity FOREIGN_KEY = KeySamples.codec()
+    private static final SigningKeyEntity FOREIGN_KEY = KeySamples.quickCodec()
             .generate(OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC));
     private static final Map<String, Object> CLAIMS =
             Map.of("sub", "someone", "aud", "janus", "groups", List.of("user", "admin"));
@@ -64,7 +64,7 @@ class TokenSignerTest {
 
     private TokenSigner signer(String issuer, SigningKeyRepository keys) {
         return new TokenSigner(
-                new KeyRing(keys, KeySamples.codec(), KeySamples.properties(), clock),
+                new KeyRing(keys, KeySamples.quickCodec(), KeySamples.properties(), clock),
                 ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", issuer)),
                 clock);
     }
@@ -182,7 +182,7 @@ class TokenSignerTest {
         jws.setAlgorithmHeaderValue("RS256");
         jws.setKeyIdHeaderValue(KEY.getKid());
         jws.setHeader("typ", "at+jwt");
-        jws.setKey(KeySamples.codec().read(KEY).privateKey());
+        jws.setKey(KeySamples.quickCodec().read(KEY).privateKey());
         jws.setPayload(claims.toJson());
 
         assertThat(signer.verify(TokenType.ACCESS, "janus", jws.getCompactSerialization()).isPresent())

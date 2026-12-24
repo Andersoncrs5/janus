@@ -31,8 +31,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("KeyRing")
 class KeyRingTest {
 
-    private static final SigningKeyEntity OLD = KeySamples.codec().generate(at(Duration.ofDays(-90)));
-    private static final SigningKeyEntity NEW = KeySamples.codec().generate(at(Duration.ofHours(1)));
+    private static final SigningKeyEntity OLD = KeySamples.quickCodec().generate(at(Duration.ofDays(-90)));
+    private static final SigningKeyEntity NEW = KeySamples.quickCodec().generate(at(Duration.ofHours(1)));
 
     @Mock
     SigningKeyRepository repository;
@@ -46,7 +46,7 @@ class KeyRingTest {
 
     @BeforeEach
     void setUp() {
-        ring = new KeyRing(repository, KeySamples.codec(), KeySamples.properties(), clock);
+        ring = new KeyRing(repository, KeySamples.quickCodec(), KeySamples.properties(), clock);
         OLD.setExpiresAt(null);
         lenient().when(repository.findPublished()).thenReturn(List.of(OLD));
     }
@@ -55,7 +55,7 @@ class KeyRingTest {
     @DisplayName("signs with the newest key that already started, without asking the database again")
     void switchesByItself() {
         when(repository.findPublished()).thenReturn(List.of(OLD, NEW));
-        ring = new KeyRing(repository, KeySamples.codec(), refreshingEvery("PT24H"), clock);
+        ring = new KeyRing(repository, KeySamples.quickCodec(), refreshingEvery("PT24H"), clock);
 
         assertThat(ring.current().kid()).isEqualTo(OLD.getKid());
         assertThat(ring.published()).extracting(SigningKey::kid).containsExactly(OLD.getKid(), NEW.getKid());

@@ -66,13 +66,13 @@ class ManageSigningKeysUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new ManageSigningKeysUseCase(
-                lock, repository, KeySamples.codec(), KeySamples.properties(), events, clock);
+                lock, repository, KeySamples.quickCodec(), KeySamples.properties(), events, clock);
         lenient().when(repository.insert(any())).then(returnsFirstArg());
         lenient().when(repository.save(any())).then(returnsFirstArg());
     }
 
     private SigningKeyEntity key(Duration sinceNow) {
-        SigningKeyEntity key = KeySamples.codec().generate(clock.now().plus(sinceNow));
+        SigningKeyEntity key = KeySamples.quickCodec().generate(clock.now().plus(sinceNow));
         key.setId(UUID.randomUUID());
         return key;
     }
@@ -194,7 +194,7 @@ class ManageSigningKeysUseCaseTest {
         @Test
         @DisplayName("never happens where the operators prefer to do it themselves")
         void turnedOff() {
-            useCase = new ManageSigningKeysUseCase(lock, repository, KeySamples.codec(),
+            useCase = new ManageSigningKeysUseCase(lock, repository, KeySamples.quickCodec(),
                     KeySamples.properties(Map.of("janus.security.signing-keys.rotate-every", "")), events, clock);
 
             useCase.rotateWhenDue();

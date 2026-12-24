@@ -3,9 +3,9 @@ package org.janus.modules.keys.adapter.out.persistence;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.janus.modules.keys.application.service.key.SigningKeyCodec;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
+import org.janus.shared.domain.security.SecretTokens;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,11 +23,14 @@ class SigningKeyRepositoryJdbcTest {
     @Inject
     SigningKeyRepository repository;
 
-    @Inject
-    SigningKeyCodec codec;
-
     private SigningKeyEntity insert(Consumer<SigningKeyEntity> change) {
-        SigningKeyEntity key = codec.generate(OffsetDateTime.now().minusDays(1).truncatedTo(ChronoUnit.MICROS));
+        SigningKeyEntity key = SigningKeyEntity.builder()
+                .kid(SecretTokens.generate())
+                .algorithm("RS256")
+                .publicKey("public")
+                .privateKey("private")
+                .activeFrom(OffsetDateTime.now().minusDays(1).truncatedTo(ChronoUnit.MICROS))
+                .build();
         change.accept(key);
         return repository.insert(key);
     }
