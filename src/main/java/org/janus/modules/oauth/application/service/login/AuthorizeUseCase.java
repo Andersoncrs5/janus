@@ -6,14 +6,10 @@ import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
-import org.janus.modules.authentication.domain.session.AuthenticationMethod;
-import org.janus.modules.authentication.port.in.auth.IFindAuthenticationMethodsUseCase;
-import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindActivePermissionsUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.dto.login.ShownConsent;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -51,13 +47,11 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
     private static final Duration CODE_LIFETIME = Duration.ofMinutes(1);
 
     private final AuthorizationRequestPolicy policy;
-    private final FreshLoginPolicy freshLogin;
+    private final LoginStepPolicy loginSteps;
     private final AuthorizationCodeRepository codes;
     private final ConsentRepository consents;
     private final IResolveSessionAccessUseCase resolveAccess;
     private final IFindActivePermissionsUseCase findPermissions;
-    private final IFindAuthenticationMethodsUseCase findMethods;
-    private final IRegisterUseCase register;
     private final TokenProperties properties;
     private final Event<DomainEvent> events;
     private final Clock clock;
@@ -108,23 +102,12 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
             @Nullable OpenedSession opened,
             boolean asksAlways
     ) {
-        if (request.asks(Prompt.CREATE) && register.isOpen()) {
-            return need(Step.REGISTER, request);
+        Result<Optional<AuthorizationOutcome.UserNeeded>> login = loginSteps.check(request, opened);
+        if (login.isFailure()) {
+            return refuse(request, login);
         }
-        if (opened == null) {
-            return need(Step.LOG_IN, request);
-        }
-        if (request.asks(Prompt.SELECT_ACCOUNT)) {
-            return need(Step.CHOOSE_ACCOUNT, request);
-        }
-        if (request.needsTwoFactors() && !opened.session().getAuthentication().isMultiFactor()) {
-            return AuthenticationMethod.areMultiFactor(findMethods.execute(opened.user().getId()))
-                    ? need(Step.USE_TWO_FACTORS, request)
-                    : refuse(request, OAuthError.UNMET_AUTHENTICATION_REQUIREMENTS.because(
-                            "The user has no second factor"));
-        }
-        if (!freshLogin.isFresh(request, opened.session())) {
-            return need(Step.CONFIRM_LOGIN, request);
+        if (login.getData().isPresent()) {
+            return login.getData().get();
         }
         Set<String> scopes = scopesOf(request, opened);
         if (scopes.isEmpty()) {
@@ -153,12 +136,6 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
                 .build());
         events.fire(new ApplicationOpened(user.getId(), client.getClientId(), opened.session().getId(), scopes));
         return answer(request, Map.of("code", code));
-    }
-
-    private AuthorizationOutcome need(Step step, AuthorizationRequest request) {
-        return request.asks(Prompt.NONE)
-                ? refuse(request, OAuthError.LOGIN_REQUIRED.because("The user has to log in first"))
-                : new AuthorizationOutcome.UserNeeded(step, freshLogin.mark(request));
     }
 
     /**
