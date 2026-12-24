@@ -13,12 +13,15 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
+import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
+import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.RefreshSessionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.application.dto.session.AccessTokenDTO;
 import org.janus.modules.authentication.application.dto.session.StepUpDTO;
 import org.janus.modules.authentication.port.in.auth.IChangePasswordUseCase;
+import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
@@ -39,6 +42,7 @@ import org.janus.shared.infrastructure.web.Responses;
 public class AuthController {
 
     private final ILoginUseCase login;
+    private final ICompleteLoginUseCase completeLogin;
     private final CurrentUser currentUser;
     private final CurrentClient client;
     private final IManageSessionsUseCase sessions;
@@ -65,8 +69,17 @@ public class AuthController {
     @PermitAll
     public Response login(@NotNull @Valid LoginUserDTO dto) {
 
-        Result<TokenResponse> result = login.execute(dto, client.info());
+        Result<LoginOutcome> result = login.execute(dto, client.info());
+        boolean waits = result.getData() instanceof LoginOutcome.SecondFactorRequired;
+        return Responses.of(result, LoginResponse::of, waits ? "Second factor required!" : "User logged!");
+    }
 
+    @POST
+    @Path("/login/mfa")
+    @RunOnVirtualThread
+    @PermitAll
+    public Response completeLogin(@NotNull @Valid CompleteLoginDTO dto) {
+        Result<TokenResponse> result = completeLogin.execute(dto, client.info());
         return Responses.of(result, "User logged!");
     }
 

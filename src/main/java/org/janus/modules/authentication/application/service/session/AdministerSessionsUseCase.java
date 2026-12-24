@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IAdministerSessionsUseCase;
+import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
 
     private final SessionRepository repository;
+    private final IManageSessionsUseCase sessions;
     private final OperatorLimits limits;
 
     @Override
@@ -42,6 +44,6 @@ public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
     @ResultTransaction
     public Result<Integer> endAll(UUID userId, UUID operatorId) {
         return limits.checkUser(userId, operatorId)
-                .flatMap(allowed -> Result.ok(repository.revokeAllByUserId(userId)));
+                .flatMap(allowed -> Result.ok(sessions.endAll(userId)));
     }
 }

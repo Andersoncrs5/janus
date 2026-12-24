@@ -1,0 +1,129 @@
+package org.janus.modules.authentication.application.service.auth;
+
+import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
+import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
+import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.result.Result;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("CompleteLoginUseCase")
+class CompleteLoginUseCaseTest {
+
+    private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+    private static final String EMAIL = "user@janus.org";
+    private static final CompleteLoginDTO DTO = new CompleteLoginDTO("mfa", "123456");
+    private static final Set<AuthenticationMethod> METHODS =
+            Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE);
+    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
+
+    @Mock
+    LoginChallenges challenges;
+
+    @Mock
+    IFindUserByIdUseCase findUserById;
+
+    @Mock
+    IVerifySecondFactorUseCase secondFactor;
+
+    @Mock
+    IOpenSessionUseCase openSession;
+
+    @Mock
+    LoginJournal journal;
+
+    @InjectMocks
+    CompleteLoginUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(challenges.userOf("mfa")).thenReturn(Optional.of(USER.getId()));
+        lenient().when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
+    }
+
+    @Test
+    @DisplayName("opens a session with both factors, after the token of the login is spent")
+    void logsIn() {
+        TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
+        when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
+        when(challenges.finish("mfa")).thenReturn(true);
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
+
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(tokens);
+
+        InOrder order = inOrder(secondFactor, challenges, openSession, journal);
+        order.verify(secondFactor).execute(USER.getId(), "123456");
+        order.verify(challenges).finish("mfa");
+        order.verify(openSession).execute(USER, CLIENT, METHODS);
+        order.verify(journal).succeeded(EMAIL, USER.getId(), CLIENT);
+    }
+
+    @Test
+    @DisplayName("lets the user try again after a wrong code")
+    void wrongCode() {
+        when(secondFactor.execute(USER.getId(), "123456"))
+                .thenReturn(Result.<Void>forbidden("wrong").withCode("invalid_code"));
+
+        assertThat(useCase.execute(DTO, CLIENT))
+                .returns(403, Result::getStatus)
+                .returns("invalid_code", Result::getCode);
+
+        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "invalid_code");
+        verify(challenges, never()).finish(any());
+        verifyNoInteractions(openSession);
+    }
+
+    private void assertStartsAgain() {
+        assertThat(useCase.execute(DTO, CLIENT))
+                .returns(401, Result::getStatus)
+                .returns("invalid_mfa_token", Result::getCode);
+        verifyNoInteractions(openSession, journal);
+    }
+
+    @Test
+    @DisplayName("asks to start again when the token is unknown, expired or of a deleted user")
+    void invalidToken() {
+        when(findUserById.execute(USER.getId())).thenReturn(Result.notFound("gone"));
+        assertStartsAgain();
+
+        when(challenges.userOf("mfa")).thenReturn(Optional.empty());
+        assertStartsAgain();
+
+        verifyNoInteractions(secondFactor);
+    }
+
+    @Test
+    @DisplayName("opens one session when the same login is completed twice at the same time")
+    void twice() {
+        when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
+        when(challenges.finish("mfa")).thenReturn(false);
+
+        assertStartsAgain();
+    }
+}

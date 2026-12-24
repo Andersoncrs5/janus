@@ -26,7 +26,9 @@ public interface IManageSessionsUseCase {
     int endOthers(UUID userId, UUID keptSessionId);
 
     /**
-     * @return how many ended
+     * Ends the sessions of the user, and the logins that wait for the second factor.
+     *
+     * @return how many sessions ended
      */
     int endAll(UUID userId);
 }

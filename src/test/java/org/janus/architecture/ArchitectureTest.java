@@ -55,7 +55,7 @@ class ArchitectureTest {
                 "reliability    | nothing",
                 "keys           | nothing",
                 "mfa            | identity",
-                "authentication | identity authorization keys",
+                "authentication | identity authorization keys mfa",
         })
         void onlyDependOnAllowedModules(String module, String allowed) {
             Stream<String> others = allowed == null ? Stream.empty() : Arrays.stream(allowed.split(" "));

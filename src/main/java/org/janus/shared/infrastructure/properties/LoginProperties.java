@@ -21,6 +21,12 @@ public interface LoginProperties {
      */
     Address address();
 
+    /**
+     * How long after the password the user may give the second factor.
+     */
+    @WithDefault("PT5M")
+    Duration secondFactorTimeout();
+
     interface Address {
 
         /**

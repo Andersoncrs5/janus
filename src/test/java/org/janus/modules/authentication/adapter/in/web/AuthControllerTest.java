@@ -47,7 +47,7 @@ public class AuthControllerTest extends BaseTest {
                     PASSWORD
             );
 
-            TokenResponse result = given()
+            LoginResponse login = given()
                     .contentType(ContentType.JSON)
                     .header("Idempotency-Key", UUID.randomUUID().toString())
                     .body(dto)
@@ -57,8 +57,10 @@ public class AuthControllerTest extends BaseTest {
                     .statusCode(200)
                     .extract()
                     .jsonPath()
-                    .getObject("data", TokenResponse.class);
+                    .getObject("data", LoginResponse.class);
 
+            assertThat(login.status()).isEqualTo(LoginResponse.Status.AUTHENTICATED);
+            TokenResponse result = login.tokens();
             assertThat(result.user().getId()).isNotNull();
             assertThat(result.user().getEmail()).isEqualTo(dto.email());
 

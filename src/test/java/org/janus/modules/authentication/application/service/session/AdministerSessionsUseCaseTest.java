@@ -2,6 +2,7 @@ package org.janus.modules.authentication.application.service.session;
 
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
@@ -39,6 +40,9 @@ class AdministerSessionsUseCaseTest {
     SessionRepository repository;
 
     @Mock
+    IManageSessionsUseCase sessions;
+
+    @Mock
     OperatorLimits limits;
 
     @InjectMocks
@@ -67,7 +71,7 @@ class AdministerSessionsUseCaseTest {
         assertThat(useCase.endAll(USER, OPERATOR).getStatus()).isEqualTo(403);
 
         verify(repository, never()).revokeById(any());
-        verify(repository, never()).revokeAllByUserId(any());
+        verifyNoInteractions(sessions);
     }
 
     @Test
@@ -83,7 +87,7 @@ class AdministerSessionsUseCaseTest {
     @DisplayName("ends every session of a user")
     void endsAll() {
         when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.ok());
-        when(repository.revokeAllByUserId(USER)).thenReturn(3);
+        when(sessions.endAll(USER)).thenReturn(3);
 
         assertThat(useCase.endAll(USER, OPERATOR).getData()).isEqualTo(3);
     }

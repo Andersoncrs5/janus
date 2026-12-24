@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.application.service.session;
 
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,6 +40,9 @@ class ManageSessionsUseCaseTest {
 
     @Spy
     Clock clock = new TestClock();
+
+    @Mock
+    LoginChallengeRepository logins;
 
     @InjectMocks
     ManageSessionsUseCase useCase;
@@ -78,5 +83,7 @@ class ManageSessionsUseCaseTest {
 
         assertThat(useCase.endOthers(USER, SESSION)).isEqualTo(3);
         assertThat(useCase.endAll(USER)).isEqualTo(4);
+
+        verify(logins).deleteByUserId(USER);
     }
 }

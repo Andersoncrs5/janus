@@ -2,7 +2,10 @@ package org.janus.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.restassured.http.ContentType;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
 import jakarta.inject.Inject;
+import org.janus.modules.authentication.adapter.in.web.LoginResponse;
 import org.janus.modules.authentication.adapter.out.persistence.RefreshTokenRepositoryJdbc;
 import org.janus.modules.authentication.adapter.out.persistence.SessionRepositoryJdbc;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
@@ -34,6 +37,7 @@ import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.modules.mfa.domain.totp.TotpSecret;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
@@ -43,8 +47,11 @@ import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -154,7 +161,7 @@ public class BaseTest {
                 .statusCode(200)
                 .extract()
                 .jsonPath()
-                .getObject("data", TokenResponse.class);
+                .getObject("data", LoginResponse.class).tokens();
 
         assertThat(result.user().getId()).isNotNull();
         assertThat(result.user().getEmail()).isEqualTo(dto.email());
@@ -350,6 +357,32 @@ public class BaseTest {
 
     protected SessionEntity initSession(UUID userId) {
         return sessionRepository.insert(createSampleSession(userId));
+    }
+
+    /**
+     * What a user has to give the second factor.
+     */
+    protected record Authenticator(TotpSecret secret, List<String> recoveryCodes) {
+    }
+
+    /**
+     * The code of now is used here: the next one that works is the one of 30 seconds from now.
+     */
+    protected Authenticator addAuthenticatorHTTP(TokenResponse user) {
+        TotpSecret secret = new TotpSecret(postAs(user, "/v1/mfa/authenticator", Map.of()).path("data.secret"));
+        List<String> recoveryCodes = postAs(user, "/v1/mfa/authenticator/confirm",
+                Map.of("code", secret.codeAt(Instant.now()))).path("data.recoveryCodes");
+        return new Authenticator(secret, recoveryCodes);
+    }
+
+    private static ExtractableResponse<Response> postAs(TokenResponse user, String path, Object body) {
+        return given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer " + user.token())
+                .header("Idempotency-Key", UUID.randomUUID())
+                .body(body)
+                .when().post(path)
+                .then().statusCode(200).extract();
     }
 
     /**

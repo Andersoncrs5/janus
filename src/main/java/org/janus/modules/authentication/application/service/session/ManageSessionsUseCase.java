@@ -5,6 +5,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
+import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -20,6 +21,7 @@ import java.util.UUID;
 public class ManageSessionsUseCase implements IManageSessionsUseCase {
 
     private final SessionRepository repository;
+    private final LoginChallengeRepository logins;
     private final SessionProperties properties;
     private final Clock clock;
 
@@ -44,6 +46,7 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
     @Override
     @Transactional
     public int endAll(UUID userId) {
+        logins.deleteByUserId(userId);
         return repository.revokeAllByUserId(userId);
     }
 }

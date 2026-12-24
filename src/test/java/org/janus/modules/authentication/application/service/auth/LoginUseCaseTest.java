@@ -1,14 +1,14 @@
 package org.janus.modules.authentication.application.service.auth;
 
+import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
-import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
+import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,14 +18,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -49,7 +48,9 @@ class LoginUseCaseTest {
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
     private static final String EMAIL = "user@janus.org";
     private static final LoginUserDTO DTO = new LoginUserDTO(" User@Janus.org ", "the password");
-    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
+    private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
+    private static final UserEntity USER =
+            UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).isActive(true).build();
 
     @Mock
     LoginLimits limits;
@@ -61,50 +62,57 @@ class LoginUseCaseTest {
     IVerifyPasswordUseCase verifyPassword;
 
     @Mock
+    IVerifySecondFactorUseCase secondFactor;
+
+    @Mock
+    LoginChallenges challenges;
+
+    @Mock
     IOpenSessionUseCase openSession;
 
     @Mock
-    LoginAttemptRepository attempts;
+    LoginJournal journal;
 
     @InjectMocks
     LoginUseCase useCase;
-
-    @Captor
-    ArgumentCaptor<LoginAttemptEntity> attempt;
 
     @BeforeEach
     void setUp() {
         lenient().when(limits.attempt(EMAIL, CLIENT)).thenReturn(Optional.empty());
         lenient().when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(USER));
-    }
-
-    private void assertRecorded(UUID userId, String failure) {
-        verify(attempts).insert(attempt.capture());
-        assertThat(attempt.getValue())
-                .returns(userId, LoginAttemptEntity::getUserId)
-                .returns(EMAIL, LoginAttemptEntity::getEmailAttempted)
-                .returns("10.0.0.7", LoginAttemptEntity::getIpAddress)
-                .returns("JUnit", LoginAttemptEntity::getUserAgent)
-                .returns(failure == null, LoginAttemptEntity::getSuccess)
-                .returns(failure, LoginAttemptEntity::getFailureReason);
+        lenient().when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
     }
 
     @Test
     @DisplayName("opens a session for who knows the password")
     void logsIn() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
-        when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD))).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
 
-        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(tokens);
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isEqualTo(new LoginOutcome.Authenticated(tokens));
 
-        assertRecorded(USER.getId(), null);
-        InOrder order = inOrder(limits, verifyPassword, openSession, attempts);
+        InOrder order = inOrder(limits, verifyPassword, openSession, journal);
         order.verify(limits).attempt(EMAIL, CLIENT);
-        order.verify(verifyPassword).execute(any(), any());
+        order.verify(verifyPassword).execute(USER.getId(), "the password");
         order.verify(limits).succeeded(EMAIL, CLIENT);
-        order.verify(openSession).execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD));
-        order.verify(attempts).insert(any());
+        order.verify(openSession).execute(USER, CLIENT, METHODS);
+        order.verify(journal).succeeded(EMAIL, USER.getId(), CLIENT);
+        verifyNoInteractions(challenges);
+    }
+
+    @Test
+    @DisplayName("asks who has a second factor for it, and opens no session yet")
+    void secondFactor() {
+        LoginOutcome.SecondFactorRequired challenge =
+                new LoginOutcome.SecondFactorRequired("mfa", OffsetDateTime.now());
+        when(secondFactor.isEnabled(USER.getId())).thenReturn(true);
+        when(challenges.create(USER.getId())).thenReturn(challenge);
+
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(challenge);
+
+        verify(limits).succeeded(EMAIL, CLIENT);
+        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "mfa_required");
+        verifyNoInteractions(openSession);
     }
 
     static Stream<Arguments> strangers() {
@@ -125,9 +133,9 @@ class LoginUseCaseTest {
                 .returns("invalid_credentials", Result::getCode)
                 .returns("Invalid credentials", Result::getError);
 
-        assertRecorded(userId, "invalid_credentials");
+        verify(journal).failed(EMAIL, userId, CLIENT, "invalid_credentials");
         verify(limits, never()).succeeded(any(), any());
-        verifyNoInteractions(openSession);
+        verifyNoInteractions(secondFactor, openSession);
     }
 
     @Test
@@ -140,18 +148,21 @@ class LoginUseCaseTest {
                 .returns("too_many_attempts", Result::getCode)
                 .returns(Duration.ofSeconds(30), Result::getRetryAfter);
 
-        assertRecorded(null, "too_many_attempts");
+        verify(journal).failed(EMAIL, null, CLIENT, "too_many_attempts");
         verifyNoInteractions(findUserByEmail, verifyPassword, openSession);
     }
 
     @Test
-    @DisplayName("records why somebody with the right password did not get in")
-    void refusedSession() {
-        when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD)))
+    @DisplayName("tells who has the right password that the account is not active, with or without a second factor")
+    void inactiveAccount() {
+        UserEntity inactive = UserEntity.builder().id(USER.getId()).email(EMAIL).isActive(false).build();
+        when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(inactive));
+        when(openSession.execute(inactive, CLIENT, METHODS))
                 .thenReturn(Result.<TokenResponse>forbidden("not active").withCode("account_not_active"));
 
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(403);
-        assertRecorded(USER.getId(), "account_not_active");
+
+        verify(journal).failed(EMAIL, USER.getId(), CLIENT, "account_not_active");
+        verifyNoInteractions(secondFactor, challenges);
     }
 }
