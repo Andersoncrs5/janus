@@ -1,16 +1,14 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
-import org.janus.support.BaseTest;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -116,17 +114,6 @@ public class RefreshTokenRepositoryJdbcTest extends BaseTest {
 
     @Nested
     class RevokeOperations {
-        @Test
-        void shouldRevokeById() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = initRefreshToken(session.getId(), user.getId(), "hash-revoke-id");
-            int affectedRows = refreshTokenRepository.revokeById(token.getId());
-            assertThat(affectedRows).isEqualTo(1);
-            Optional<RefreshTokenEntity> fetched = refreshTokenRepository.findByTokenHash("hash-revoke-id");
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getIsRevoked()).isTrue();
-        }
 
         @Test
         void shouldRevokeAllBySessionId() {
@@ -159,86 +146,6 @@ public class RefreshTokenRepositoryJdbcTest extends BaseTest {
             assertThat(refreshTokenRepository.findByTokenHash("hash-user-2").orElseThrow().getIsRevoked()).isTrue();
             assertThat(refreshTokenRepository.findByTokenHash("hash-other-user").orElseThrow().getIsRevoked()).isFalse();
         }
-
-        @Test
-        void shouldRevokeFamilyBySessionId() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            initRefreshToken(session.getId(), user.getId(), "hash-family-1");
-            int affectedRows = refreshTokenRepository.revokeFamilyBySessionId(session.getId());
-            assertThat(affectedRows).isEqualTo(1);
-            assertThat(refreshTokenRepository.findByTokenHash("hash-family-1").orElseThrow().getIsRevoked()).isTrue();
-        }
     }
 
-    @Nested
-    class ExistsActiveBySessionId {
-        @Test
-        void shouldReturnTrueWhenActiveTokenExists() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            initRefreshToken(session.getId(), user.getId(), "hash-active");
-            boolean exists = refreshTokenRepository.existsActiveBySessionId(session.getId());
-            assertThat(exists).isTrue();
-        }
-
-        @Test
-        void shouldReturnFalseWhenTokenIsRevoked() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-revoked");
-            token.setIsRevoked(true);
-            refreshTokenRepository.insert(token);
-            boolean exists = refreshTokenRepository.existsActiveBySessionId(session.getId());
-            assertThat(exists).isFalse();
-        }
-
-        @Test
-        void shouldReturnFalseWhenTokenIsUsed() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-used");
-            token.setIsUsed(true);
-            refreshTokenRepository.insert(token);
-            boolean exists = refreshTokenRepository.existsActiveBySessionId(session.getId());
-            assertThat(exists).isFalse();
-        }
-
-        @Test
-        void shouldReturnFalseWhenTokenIsExpired() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity token = createSampleRefreshToken(session.getId(), user.getId(), "hash-expired");
-            token.setExpiresAt(OffsetDateTime.now().minusMinutes(5)); /* * This intentionally violates the database constraint * expires_at > created_at. * * Therefore, if the schema enforces that constraint, * this fixture cannot be inserted as-is. * * The repository test should instead create a valid * historical record or the repository should allow * explicitly controlled created_at values. */
-            token.setCreatedAt(OffsetDateTime.now().minusMinutes(10));
-            refreshTokenRepository.insert(token);
-            boolean exists = refreshTokenRepository.existsActiveBySessionId(session.getId());
-            assertThat(exists).isFalse();
-        }
-    }
-
-    @Nested
-    class FindLatestBySessionId {
-        @Test
-        void shouldReturnMostRecentTokenForSession() throws InterruptedException {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            RefreshTokenEntity olderToken = createSampleRefreshToken(session.getId(), user.getId(), "hash-older");
-            refreshTokenRepository.insert(olderToken);
-            Thread.sleep(50);
-            RefreshTokenEntity newerToken = createSampleRefreshToken(session.getId(), user.getId(), "hash-newer");
-            refreshTokenRepository.insert(newerToken);
-            Optional<RefreshTokenEntity> result = refreshTokenRepository.findLatestBySessionId(session.getId());
-            assertThat(result).isPresent();
-            assertThat(result.get().getTokenHash()).isEqualTo("hash-newer");
-        }
-
-        @Test
-        void shouldReturnEmptyWhenNoTokensForSession() {
-            UserEntity user = initUser();
-            SessionEntity session = initSession(user.getId());
-            Optional<RefreshTokenEntity> result = refreshTokenRepository.findLatestBySessionId(session.getId());
-            assertThat(result).isEmpty();
-        }
-    }
 }

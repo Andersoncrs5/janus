@@ -9,12 +9,7 @@ import java.util.UUID;
 public interface RefreshTokenRepository extends GenericRepository<RefreshTokenEntity, UUID> {
     Optional<RefreshTokenEntity> findByTokenHash(String tokenHash);
 
-    int revokeById(UUID id);
     int revokeAllBySessionId(UUID sessionId);
     int revokeAllByUserId(UUID userId);
-    int revokeFamilyBySessionId(UUID sessionId);
 
-    boolean existsActiveBySessionId(UUID sessionId);
-
-    Optional<RefreshTokenEntity> findLatestBySessionId(UUID sessionId);
 }

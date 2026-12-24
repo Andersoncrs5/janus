@@ -10,7 +10,6 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
@@ -33,32 +32,8 @@ public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttem
         return isBlank(email) ? 0 : count(failuresSince(since).whereIgnoreCase("email_attempted", email));
     }
 
-    @Override
-    public List<LoginAttemptEntity> findRecentByUserId(UUID userId, int limit) {
-        return list(latest(limit).where("user_id", userId));
-    }
-
-    @Override
-    public List<LoginAttemptEntity> findRecentByIpAddress(String ipAddress, int limit) {
-        return isBlank(ipAddress) ? List.of() : list(latest(limit).where("ip_address", ipAddress));
-    }
-
-    @Override
-    public List<LoginAttemptEntity> findRecentByEmail(String email, int limit) {
-        return isBlank(email) ? List.of() : list(latest(limit).whereIgnoreCase("email_attempted", email));
-    }
-
-    @Override
-    public boolean existsSuccessfulAttemptByUserIdSince(UUID userId, OffsetDateTime since) {
-        return exists(select().where("user_id", userId).where("success", true).filterFrom("created_at", since));
-    }
-
     private Select failuresSince(OffsetDateTime since) {
         return select().where("success", false).filterFrom("created_at", since);
-    }
-
-    private Select latest(int limit) {
-        return select().orderBy("created_at DESC").limit(limit);
     }
 
     private static boolean isBlank(String text) {

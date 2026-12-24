@@ -1,14 +1,13 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.BaseTest;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,33 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class LoginAttemptRepositoryJdbcTest extends BaseTest {
     @Nested
     class Insert {
-        @Test
-        void shouldInsertLoginAttemptWithGeneratedIdWhenIdIsNull() {
-            UserEntity user = initUser();
-            LoginAttemptEntity attempt = createSampleLoginAttempt(user.getId(), user.getEmail(), false);
-            attempt.setId(null);
-            LoginAttemptEntity saved = loginAttemptRepository.insert(attempt);
-            assertThat(saved).isNotNull();
-            assertThat(saved.getId()).isNotNull();
-            assertThat(saved.getCreatedAt()).isNotNull();
-            assertThat(saved.getUserId()).isEqualTo(user.getId());
-            assertThat(saved.getEmailAttempted()).isEqualTo(user.getEmail());
-            assertThat(saved.getSuccess()).isFalse();
-            List<LoginAttemptEntity> attempts = loginAttemptRepository.findRecentByUserId(user.getId(), 10);
-            assertThat(attempts).anyMatch(item -> item.getId().equals(saved.getId()));
-        }
-
-        @Test
-        void shouldInsertLoginAttemptWithProvidedId() {
-            UserEntity user = initUser();
-            UUID customId = UUID.randomUUID();
-            LoginAttemptEntity attempt = createSampleLoginAttempt(user.getId(), user.getEmail(), false);
-            attempt.setId(customId);
-            LoginAttemptEntity saved = loginAttemptRepository.insert(attempt);
-            assertThat(saved.getId()).isEqualTo(customId);
-            List<LoginAttemptEntity> attempts = loginAttemptRepository.findRecentByUserId(user.getId(), 10);
-            assertThat(attempts).anyMatch(item -> item.getId().equals(customId));
-        }
 
         @Test
         void shouldInsertSuccessfulLoginAttempt() {
@@ -154,144 +126,6 @@ public class LoginAttemptRepositoryJdbcTest extends BaseTest {
         void shouldReturnZeroForNullEmail() {
             long count = loginAttemptRepository.countFailedAttemptsByEmail(null, OffsetDateTime.now().minusMinutes(5));
             assertThat(count).isZero();
-        }
-    }
-
-    @Nested
-    class FindRecentByUserId {
-        @Test
-        void shouldReturnRecentAttemptsForUser() {
-            UserEntity user = initUser();
-            LoginAttemptEntity first = insertAttempt(user.getId(), user.getEmail(), false);
-            LoginAttemptEntity second = insertAttempt(user.getId(), user.getEmail(), true);
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByUserId(user.getId(), 10);
-            assertThat(result).hasSize(2).extracting(LoginAttemptEntity::getId).containsExactly(second.getId(), first.getId());
-        }
-
-        @Test
-        void shouldRespectLimit() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByUserId(user.getId(), 2);
-            assertThat(result).hasSize(2);
-        }
-
-        @Test
-        void shouldReturnEmptyListWhenUserHasNoAttempts() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByUserId(UUID.randomUUID(), 10);
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    class FindRecentByIpAddress {
-        @Test
-        void shouldReturnRecentAttemptsForIpAddress() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.10");
-            insertAttempt(user.getId(), user.getEmail(), true, "192.168.1.10");
-            insertAttempt(user.getId(), user.getEmail(), false, "10.0.0.1");
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByIpAddress("192.168.1.10", 10);
-            assertThat(result).hasSize(2).allMatch(attempt -> attempt.getIpAddress().equals("192.168.1.10"));
-        }
-
-        @Test
-        void shouldRespectLimit() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.20");
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.20");
-            insertAttempt(user.getId(), user.getEmail(), false, "192.168.1.20");
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByIpAddress("192.168.1.20", 2);
-            assertThat(result).hasSize(2);
-        }
-
-        @Test
-        void shouldReturnEmptyListForBlankIpAddress() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByIpAddress(" ", 10);
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        void shouldReturnEmptyListForNullIpAddress() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByIpAddress(null, 10);
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    class FindRecentByEmail {
-        @Test
-        void shouldReturnRecentAttemptsIgnoringEmailCase() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false);
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByEmail(user.getEmail().toUpperCase(), 10);
-            assertThat(result).hasSize(1);
-            assertThat(result.getFirst().getEmailAttempted()).isEqualTo(user.getEmail());
-        }
-
-        @Test
-        void shouldRespectLimit() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            insertAttempt(user.getId(), user.getEmail(), false);
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByEmail(user.getEmail(), 2);
-            assertThat(result).hasSize(2);
-        }
-
-        @Test
-        void shouldReturnEmptyListForUnknownEmail() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByEmail("unknown@example.com", 10);
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        void shouldReturnEmptyListForBlankEmail() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByEmail(" ", 10);
-            assertThat(result).isEmpty();
-        }
-
-        @Test
-        void shouldReturnEmptyListForNullEmail() {
-            List<LoginAttemptEntity> result = loginAttemptRepository.findRecentByEmail(null, 10);
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    class ExistsSuccessfulAttemptByUserIdSince {
-        @Test
-        void shouldReturnTrueWhenSuccessfulAttemptExists() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), true);
-            boolean exists = loginAttemptRepository.existsSuccessfulAttemptByUserIdSince(user.getId(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(exists).isTrue();
-        }
-
-        @Test
-        void shouldReturnFalseWhenOnlyFailedAttemptsExist() {
-            UserEntity user = initUser();
-            insertAttempt(user.getId(), user.getEmail(), false);
-            boolean exists = loginAttemptRepository.existsSuccessfulAttemptByUserIdSince(user.getId(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(exists).isFalse();
-        }
-
-        @Test
-        void shouldReturnFalseWhenSuccessfulAttemptIsOlderThanSince() {
-            UserEntity user = initUser();
-            LoginAttemptEntity attempt = createSampleLoginAttempt(user.getId(), user.getEmail(), true);
-            attempt.setCreatedAt(OffsetDateTime.now().minusHours(2));
-            loginAttemptRepository.insert(attempt);
-            boolean exists = loginAttemptRepository.existsSuccessfulAttemptByUserIdSince(user.getId(), OffsetDateTime.now().minusMinutes(30));
-            assertThat(exists).isFalse();
-        }
-
-        @Test
-        void shouldReturnFalseWhenUserHasNoAttempts() {
-            boolean exists = loginAttemptRepository.existsSuccessfulAttemptByUserIdSince(UUID.randomUUID(), OffsetDateTime.now().minusMinutes(5));
-            assertThat(exists).isFalse();
         }
     }
 

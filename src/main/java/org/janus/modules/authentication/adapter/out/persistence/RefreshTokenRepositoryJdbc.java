@@ -24,25 +24,6 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
     }
 
     @Override
-    public Optional<RefreshTokenEntity> findLatestBySessionId(UUID sessionId) {
-        return first(select().where("session_id", sessionId).orderBy("created_at DESC"));
-    }
-
-    @Override
-    public boolean existsActiveBySessionId(UUID sessionId) {
-        return exists(select()
-                .where("session_id", sessionId)
-                .where("is_revoked", false)
-                .where("is_used", false)
-                .and("expires_at > CURRENT_TIMESTAMP"));
-    }
-
-    @Override
-    public int revokeById(UUID id) {
-        return execute(revoke().where("id", id));
-    }
-
-    @Override
     public int revokeAllBySessionId(UUID sessionId) {
         return execute(revoke().where("session_id", sessionId));
     }
@@ -50,11 +31,6 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
     @Override
     public int revokeAllByUserId(UUID userId) {
         return execute(revoke().where("user_id", userId));
-    }
-
-    @Override
-    public int revokeFamilyBySessionId(UUID sessionId) {
-        return revokeAllBySessionId(sessionId);
     }
 
     private Update revoke() {
