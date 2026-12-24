@@ -1,405 +1,148 @@
 package org.janus.modules.bootstrap.service;
 
+import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
-import org.janus.modules.identity.application.service.user.CreateUserUseCase;
-import org.janus.modules.identity.application.service.user.ExistsUserByEmailUseCase;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
-import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
+import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
+import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("MasterUserBootstrap")
 class MasterUserBootstrapTest {
 
-    @Mock
-    private BootstrapProperties properties;
+    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
+    private static final UUID MASTER = UUID.randomUUID();
+    private static final UUID SUPPORT = UUID.randomUUID();
+
+    @Spy
+    BootstrapProperties properties = BootstrapConfig.sample(Map.of());
 
     @Mock
-    private BootstrapProperties.MasterConfig masterConfig;
+    UserRepository userRepository;
 
     @Mock
-    private ExistsUserByEmailUseCase existsUserByEmailUseCase;
+    ICreateUserUseCase createUser;
 
     @Mock
-    private CreateUserUseCase createUserUseCase;
+    ICreateUserCredentialsUseCase createUserCredentials;
 
     @Mock
-    private ICreateUserCredentialsUseCase createUserCredential;
+    RoleRepository roleRepository;
+
+    @Mock
+    UserRoleRepository userRoleRepository;
 
     @InjectMocks
-    private MasterUserBootstrap useCase;
+    MasterUserBootstrap step;
 
-    private static final String EMAIL = "admin@gmail.com";
-    private static final String USERNAME = "admin";
-    private static final String FULL_NAME = "System Administrator";
-    private static final String PASSWORD = "MasterPassword123!";
+    @Captor
+    ArgumentCaptor<CreateUserDTO> user;
 
-    private UUID userId;
-    private UserEntity masterUser;
+    @Captor
+    ArgumentCaptor<CreateUserCredentialsDTO> credentials;
+
+    @Captor
+    ArgumentCaptor<UserRoleEntity> assignment;
 
     @BeforeEach
     void setUp() {
-
-        userId = UUID.randomUUID();
-
-        masterUser = new UserEntity();
-        masterUser.setId(userId);
-        masterUser.setEmail(EMAIL);
-        masterUser.setUsername(USERNAME);
-        masterUser.setFullName(FULL_NAME);
-
-        lenient()
-                .when(properties.master())
-                .thenReturn(masterConfig);
-
-        lenient()
-                .when(masterConfig.email())
-                .thenReturn(EMAIL);
-
-        lenient()
-                .when(masterConfig.username())
-                .thenReturn(USERNAME);
-
-        lenient()
-                .when(masterConfig.fullName())
-                .thenReturn(FULL_NAME);
-
-        lenient()
-                .when(masterConfig.password())
-                .thenReturn(PASSWORD);
+        lenient().when(roleRepository.findBySlug("master"))
+                .thenReturn(Optional.of(RoleEntity.builder().id(MASTER).build()));
+        lenient().when(roleRepository.findBySlug("support"))
+                .thenReturn(Optional.of(RoleEntity.builder().id(SUPPORT).build()));
     }
 
-    @Nested
-    @DisplayName("Successful Scenarios")
-    class SuccessfulScenarios {
+    @Test
+    @DisplayName("creates the user, then the password, then assigns every configured role")
+    void createsMaster() {
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
+        when(createUser.execute(any())).thenReturn(Result.created(USER));
+        when(createUserCredentials.execute(any(), any())).thenReturn(Result.created(new UserCredentialsEntity()));
 
-        @Test
-        @DisplayName("Should create master user and credentials successfully")
-        void shouldCreateMasterUserAndCredentialsSuccessfully() {
+        step.execute();
 
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.ok(masterUser));
-
-            UserCredentialsEntity credentials =
-                    new UserCredentialsEntity();
-
-            when(createUserCredential.execute(
-                    any(CreateUserCredentialsDTO.class),
-                    any(UUID.class)
-            )).thenReturn(Result.ok(credentials));
-
-            useCase.execute();
-
-            verify(existsUserByEmailUseCase)
-                    .execute(EMAIL);
-
-            verify(createUserUseCase)
-                    .execute(any(CreateUserDTO.class));
-
-            verify(createUserCredential)
-                    .execute(any(CreateUserCredentialsDTO.class), eq(userId));
-        }
-
-        @Test
-        @DisplayName("Should create user with values from master configuration")
-        void shouldCreateUserWithConfiguredValues() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.ok(masterUser));
-
-            when(createUserCredential.execute(
-                    any(CreateUserCredentialsDTO.class),
-                    eq(userId)
-            )).thenReturn(Result.ok(new UserCredentialsEntity()));
-
-            useCase.execute();
-
-            ArgumentCaptor<CreateUserDTO> captor =
-                    ArgumentCaptor.forClass(CreateUserDTO.class);
-
-            verify(createUserUseCase)
-                    .execute(captor.capture());
-
-            CreateUserDTO dto = captor.getValue();
-
-            assertThat(dto.getEmail())
-                    .isEqualTo(EMAIL);
-
-            assertThat(dto.getUsername())
-                    .isEqualTo(USERNAME);
-
-            assertThat(dto.getFullName())
-                    .isEqualTo(FULL_NAME);
-
-            assertThat(dto.getPassword())
-                    .isEqualTo(PASSWORD);
-        }
-
-        @Test
-        @DisplayName("Should create credentials using configured password and ARGON2ID")
-        void shouldCreateCredentialsWithArgon2Id() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.ok(masterUser));
-
-            when(createUserCredential.execute(
-                    any(CreateUserCredentialsDTO.class),
-                    eq(userId)
-            )).thenReturn(Result.ok(new UserCredentialsEntity()));
-
-            useCase.execute();
-
-            ArgumentCaptor<CreateUserCredentialsDTO> captor =
-                    ArgumentCaptor.forClass(
-                            CreateUserCredentialsDTO.class
-                    );
-
-            verify(createUserCredential)
-                    .execute(captor.capture(), eq(userId));
-
-            CreateUserCredentialsDTO credentials =
-                    captor.getValue();
-
-            assertThat(credentials.algorithm())
-                    .isEqualTo(PasswordAlgorithmEnum.ARGON2ID);
-        }
-
-        @Test
-        @DisplayName("Should execute operations in the correct order")
-        void shouldExecuteOperationsInCorrectOrder() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.ok(masterUser));
-
-            when(createUserCredential.execute(
-                    any(CreateUserCredentialsDTO.class),
-                    eq(userId)
-            )).thenReturn(Result.ok(new UserCredentialsEntity()));
-
-            useCase.execute();
-
-            InOrder order =
-                    inOrder(
-                            existsUserByEmailUseCase,
-                            createUserUseCase,
-                            createUserCredential
-                    );
-
-            order.verify(existsUserByEmailUseCase)
-                    .execute(EMAIL);
-
-            order.verify(createUserUseCase)
-                    .execute(any(CreateUserDTO.class));
-
-            order.verify(createUserCredential)
-                    .execute(
-                            any(CreateUserCredentialsDTO.class),
-                            eq(userId)
-                    );
-        }
+        InOrder order = inOrder(createUser, createUserCredentials, userRoleRepository);
+        order.verify(createUser).execute(user.capture());
+        order.verify(createUserCredentials).execute(credentials.capture(), eq(USER.getId()));
+        order.verify(userRoleRepository).insert(assignment.capture());
+        order.verify(userRoleRepository).insert(assignment.capture());
+        assertThat(user.getValue())
+                .returns("root@janus.org", CreateUserDTO::getEmail)
+                .returns("root", CreateUserDTO::getUsername)
+                .returns("The Master", CreateUserDTO::getFullName);
+        assertThat(credentials.getValue().passwordHash()).isEqualTo("a good password");
+        assertThat(assignment.getAllValues())
+                .extracting(UserRoleEntity::getUserId, UserRoleEntity::getRoleId)
+                .containsExactly(tuple(USER.getId(), MASTER), tuple(USER.getId(), SUPPORT));
     }
 
-    @Nested
-    @DisplayName("Existing User Scenarios")
-    class ExistingUserScenarios {
+    @Test
+    @DisplayName("gives an existing user only the roles they lack")
+    void completesRoles() {
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.of(USER));
+        when(userRoleRepository.existsByUserIdAndRoleId(USER.getId(), MASTER)).thenReturn(true);
+        when(userRoleRepository.existsByUserIdAndRoleId(USER.getId(), SUPPORT)).thenReturn(false);
 
-        @Test
-        @DisplayName("Should skip creation when master user already exists")
-        void shouldSkipCreationWhenMasterUserAlreadyExists() {
+        step.execute();
 
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(true));
-
-            useCase.execute();
-
-            verify(existsUserByEmailUseCase)
-                    .execute(EMAIL);
-
-            verify(createUserUseCase, never())
-                    .execute(any(CreateUserDTO.class));
-
-            verifyNoInteractions(createUserCredential);
-        }
+        verify(userRoleRepository).insert(assignment.capture());
+        assertThat(assignment.getValue().getRoleId()).isEqualTo(SUPPORT);
+        verifyNoInteractions(createUser, createUserCredentials);
     }
 
-    @Nested
-    @DisplayName("Existence Check Failure Scenarios")
-    class ExistenceCheckFailureScenarios {
+    @Test
+    @DisplayName("stops the start, and says why, when the user cannot be created")
+    void cannotCreate() {
+        when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
+        when(createUser.execute(any())).thenReturn(Result.conflict("Username already exists"));
 
-        @Test
-        @DisplayName("Should abort when master user existence check fails")
-        void shouldAbortWhenExistenceCheckFails() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(
-                            Result.failure(
-                                    "Database connection error",
-                                    500
-                            )
-                    );
-
-            useCase.execute();
-
-            verify(existsUserByEmailUseCase)
-                    .execute(EMAIL);
-
-            verify(createUserUseCase, never())
-                    .execute(any(CreateUserDTO.class));
-
-            verifyNoInteractions(createUserCredential);
-        }
+        assertThatThrownBy(() -> step.execute())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Username already exists");
+        verifyNoInteractions(createUserCredentials, userRoleRepository);
     }
 
-    @Nested
-    @DisplayName("User Creation Failure Scenarios")
-    class UserCreationFailureScenarios {
+    @Test
+    @DisplayName("stops the start when a configured role does not exist")
+    void unknownRole() {
+        when(userRepository.findByEmail(any())).thenReturn(Optional.of(USER));
+        when(roleRepository.findBySlug("master")).thenReturn(Optional.empty());
 
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when master user creation fails")
-        void shouldThrowWhenMasterUserCreationFails() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(
-                            Result.failure(
-                                    "Error creating user",
-                                    500
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessageContaining(
-                            "Failed to create user master"
-                    )
-                    .hasMessageContaining(
-                            "Error creating user"
-                    );
-
-            verify(createUserUseCase)
-                    .execute(any(CreateUserDTO.class));
-
-            verifyNoInteractions(createUserCredential);
-        }
-    }
-
-    @Nested
-    @DisplayName("Unexpected Error Scenarios")
-    class UnexpectedErrorScenarios {
-
-        @Test
-        @DisplayName("Should propagate unexpected exception from existence check")
-        void shouldPropagateUnexpectedExceptionFromExistenceCheck() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Database connection failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Database connection failure"
-                    );
-
-            verify(createUserUseCase, never())
-                    .execute(any(CreateUserDTO.class));
-
-            verifyNoInteractions(createUserCredential);
-        }
-
-        @Test
-        @DisplayName("Should propagate unexpected exception from user creation")
-        void shouldPropagateUnexpectedExceptionFromUserCreation() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "User creation failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "User creation failure"
-                    );
-
-            verifyNoInteractions(createUserCredential);
-        }
-
-        @Test
-        @DisplayName("Should propagate unexpected exception from credential creation")
-        void shouldPropagateUnexpectedExceptionFromCredentialCreation() {
-
-            when(existsUserByEmailUseCase.execute(EMAIL))
-                    .thenReturn(Result.ok(false));
-
-            when(createUserUseCase.execute(any(CreateUserDTO.class)))
-                    .thenReturn(Result.ok(masterUser));
-
-            when(createUserCredential.execute(
-                    any(CreateUserCredentialsDTO.class),
-                    eq(userId)
-            )).thenThrow(
-                    new RuntimeException(
-                            "Credential creation failure"
-                    )
-            );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Credential creation failure"
-                    );
-        }
+        assertThatThrownBy(() -> step.execute()).hasMessage("The role 'master' does not exist");
+        verifyNoInteractions(userRoleRepository);
     }
 }

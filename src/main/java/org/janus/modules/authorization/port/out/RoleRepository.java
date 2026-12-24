@@ -10,6 +10,9 @@ import java.util.UUID;
 
 public interface RoleRepository extends GenericRepository<RoleEntity, UUID> {
     Page<RoleEntity> findAll(RoleFilterDTO filter);
+    Optional<RoleEntity> findBySlug(String slug);
+
     Optional<RoleEntity> findByName(String name);
+
     boolean existsByName(String name);
 }

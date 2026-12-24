@@ -9,12 +9,15 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
@@ -74,6 +77,12 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
     @Override
     public long countByRoleId(UUID roleId) {
         return count(select().where("role_id", roleId));
+    }
+
+    @Override
+    public Set<UUID> findPermissionIdsWithRevoked(UUID roleId) {
+        SqlStatement statement = new Select(getTableName()).columns("DISTINCT permission_id").where("role_id", roleId).toSql();
+        return new HashSet<>(jdbc.list(statement, rs -> rs.getObject("permission_id", UUID.class)));
     }
 
     @Override

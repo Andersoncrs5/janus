@@ -31,6 +31,11 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
     }
 
     @Override
+    public Optional<RoleEntity> findBySlug(String slug) {
+        return first(select().where("slug", slug));
+    }
+
+    @Override
     public Optional<RoleEntity> findByName(String name) {
         return first(select().where("name", name));
     }

@@ -7,607 +7,121 @@ import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
-import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("RolePermissionsBootstrap")
 class RolePermissionsBootstrapTest {
 
-    @Mock
-    private BootstrapProperties properties;
+    private static final Map<String, UUID> PERMISSIONS = Map.of(
+            "users:read", UUID.randomUUID(),
+            "users:update", UUID.randomUUID(),
+            "roles:read", UUID.randomUUID(),
+            "audit:read", UUID.randomUUID(),
+            "users:custom", UUID.randomUUID());
+    private static final RoleEntity MASTER = RoleEntity.builder().id(UUID.randomUUID()).slug("master").build();
+    private static final RoleEntity SUPPORT = RoleEntity.builder().id(UUID.randomUUID()).slug("support").build();
 
     @Mock
-    private RoleRepository roleRepository;
+    RoleRepository roleRepository;
 
     @Mock
-    private PermissionRepository permissionRepository;
+    PermissionRepository permissionRepository;
 
     @Mock
-    private RolePermissionRepository rolePermissionRepository;
+    RolePermissionRepository rolePermissionRepository;
 
-    @InjectMocks
-    private RolePermissionsBootstrap useCase;
-
-    private BootstrapProperties.PermissionConfig permissionConfig;
-    private RoleEntity masterRole;
-    private PermissionEntity permission;
+    @Captor
+    ArgumentCaptor<List<RolePermissionEntity>> grants;
 
     @BeforeEach
     void setUp() {
-        permissionConfig =
-                mock(BootstrapProperties.PermissionConfig.class);
-
-        lenient()
-                .when(permissionConfig.name())
-                .thenReturn("Create User");
-
-        masterRole = new RoleEntity();
-        masterRole.setId(UUID.randomUUID());
-        masterRole.setName("MASTER");
-
-        permission = new PermissionEntity();
-        permission.setId(UUID.randomUUID());
-        permission.setName("Create User");
+        when(permissionRepository.findAll()).thenReturn(PERMISSIONS.entrySet().stream()
+                .<PermissionEntity>map(entry -> PermissionEntity.builder().id(entry.getValue()).slug(entry.getKey()).build())
+                .toList());
+        lenient().when(roleRepository.findBySlug("master")).thenReturn(Optional.of(MASTER));
+        lenient().when(roleRepository.findBySlug("support")).thenReturn(Optional.of(SUPPORT));
+        lenient().when(rolePermissionRepository.findPermissionIdsWithRevoked(any())).thenReturn(Set.of());
     }
 
-    @Nested
-    @DisplayName("Validation & Early Return Scenarios")
-    class EarlyReturnScenarios {
-
-        @Test
-        @DisplayName("Should return early when permissions list is null")
-        void shouldReturnEarlyWhenPermissionsListIsNull() {
-
-            when(properties.permissions())
-                    .thenReturn(null);
-
-            useCase.execute();
-
-            verify(properties)
-                    .permissions();
-
-            verifyNoInteractions(
-                    roleRepository,
-                    permissionRepository,
-                    rolePermissionRepository
-            );
-        }
-
+    private void execute(Map<String, String> changes) {
+        new RolePermissionsBootstrap(BootstrapConfig.sample(changes), roleRepository, permissionRepository,
+                rolePermissionRepository).execute();
     }
 
-    @Nested
-    @DisplayName("Master Role Scenarios")
-    class MasterRoleScenarios {
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when MASTER role does not exist")
-        void shouldThrowWhenMasterRoleDoesNotExist() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.empty());
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessage(
-                            "MASTER role not found during bootstrap"
-                    );
-
-            verify(roleRepository)
-                    .findByName("MASTER");
-
-            verifyNoInteractions(
-                    permissionRepository,
-                    rolePermissionRepository
-            );
-        }
-
-        @Test
-        @DisplayName("Should find MASTER role before processing permissions")
-        void shouldFindMasterRoleBeforeProcessingPermissions() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(true);
-
-            useCase.execute();
-
-            var order = inOrder(
-                    roleRepository,
-                    permissionRepository,
-                    rolePermissionRepository
-            );
-
-            order.verify(roleRepository)
-                    .findByName("MASTER");
-
-            order.verify(permissionRepository)
-                    .findByName("Create User");
-
-            order.verify(rolePermissionRepository)
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    );
-        }
+    private static UUID[] ids(String... slugs) {
+        return Arrays.stream(slugs).map(PERMISSIONS::get).toArray(UUID[]::new);
     }
 
-    @Nested
-    @DisplayName("Permission Scenarios")
-    class PermissionScenarios {
+    @Test
+    @DisplayName("grants the configured permissions that match the patterns of each role")
+    void grantsPatterns() {
+        execute(Map.of());
 
-        @BeforeEach
-        void setupMasterRole() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-        }
-
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when permission does not exist")
-        void shouldThrowWhenPermissionDoesNotExist() {
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.empty());
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(InternalServerErrorException.class)
-                    .hasMessage(
-                            "Permission 'Create User' not found during bootstrap"
-                    );
-
-            verify(permissionRepository)
-                    .findByName("Create User");
-
-            verify(rolePermissionRepository, never())
-                    .existsByRoleIdAndPermissionId(any(), any());
-
-            verify(rolePermissionRepository, never())
-                    .insert(any());
-        }
-
-        @Test
-        @DisplayName("Should skip permission when relation already exists")
-        void shouldSkipPermissionWhenRelationAlreadyExists() {
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(true);
-
-            useCase.execute();
-
-            verify(rolePermissionRepository)
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    );
-
-            verify(rolePermissionRepository, never())
-                    .insert(any(RolePermissionEntity.class));
-        }
+        verify(rolePermissionRepository, times(2)).insertAll(grants.capture());
+        List<RolePermissionEntity> toMaster = grants.getAllValues().getFirst();
+        List<RolePermissionEntity> toSupport = grants.getAllValues().getLast();
+        assertThat(toMaster).allMatch(grant -> grant.getRoleId().equals(MASTER.getId()))
+                .extracting(RolePermissionEntity::getPermissionId)
+                .containsExactlyInAnyOrder(ids("users:read", "users:update", "roles:read", "audit:read"));
+        assertThat(toSupport).allMatch(grant -> grant.getRoleId().equals(SUPPORT.getId()))
+                .allMatch(grant -> grant.getEffect() == PermissionEffectEnum.ALLOW)
+                .extracting(RolePermissionEntity::getPermissionId)
+                .containsExactlyInAnyOrder(ids("users:read", "users:update", "roles:read"));
     }
 
-    @Nested
-    @DisplayName("Role-Permission Creation Scenarios")
-    class RolePermissionCreationScenarios {
+    @Test
+    @DisplayName("does not grant again what the role has or what an operator revoked")
+    void keepsDecisions() {
+        when(rolePermissionRepository.findPermissionIdsWithRevoked(MASTER.getId()))
+                .thenReturn(Set.copyOf(PERMISSIONS.values()));
+        when(rolePermissionRepository.findPermissionIdsWithRevoked(SUPPORT.getId()))
+                .thenReturn(Set.of(PERMISSIONS.get("users:read"), PERMISSIONS.get("users:update")));
 
-        @BeforeEach
-        void setupMasterRoleAndPermission() {
+        execute(Map.of());
 
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(false);
-        }
-
-        @Test
-        @DisplayName("Should create role-permission relation successfully")
-        void shouldCreateRolePermissionSuccessfully() {
-
-            RolePermissionEntity inserted =
-                    new RolePermissionEntity();
-
-            inserted.setId(UUID.randomUUID());
-
-            when(rolePermissionRepository
-                    .insert(any(RolePermissionEntity.class)))
-                    .thenReturn(inserted);
-
-            useCase.execute();
-
-            ArgumentCaptor<RolePermissionEntity> captor =
-                    ArgumentCaptor.forClass(
-                            RolePermissionEntity.class
-                    );
-
-            verify(rolePermissionRepository)
-                    .insert(captor.capture());
-
-            RolePermissionEntity rolePermission =
-                    captor.getValue();
-
-            assertThat(rolePermission.getRoleId())
-                    .isEqualTo(masterRole.getId());
-
-            assertThat(rolePermission.getPermissionId())
-                    .isEqualTo(permission.getId());
-
-            assertThat(rolePermission.getEffect())
-                    .isEqualTo(PermissionEffectEnum.ALLOW);
-
-            assertThat(rolePermission.getConditions())
-                    .isNull();
-
-            assertThat(rolePermission.getExpiresAt())
-                    .isNull();
-
-            assertThat(rolePermission.getAssignedBy())
-                    .isNull();
-        }
-
-        @Test
-        @DisplayName("Should not insert more than once for a single permission")
-        void shouldInsertOnlyOnceForSinglePermission() {
-
-            when(rolePermissionRepository
-                    .insert(any(RolePermissionEntity.class)))
-                    .thenAnswer(invocation ->
-                            invocation.getArgument(0));
-
-            useCase.execute();
-
-            verify(rolePermissionRepository, times(1))
-                    .insert(any(RolePermissionEntity.class));
-        }
+        verify(rolePermissionRepository).insertAll(grants.capture());
+        assertThat(grants.getValue()).singleElement()
+                .returns(SUPPORT.getId(), RolePermissionEntity::getRoleId)
+                .returns(PERMISSIONS.get("roles:read"), RolePermissionEntity::getPermissionId);
     }
 
-    @Nested
-    @DisplayName("Multiple Permissions Scenarios")
-    class MultiplePermissionsScenarios {
-
-        private BootstrapProperties.PermissionConfig secondPermissionConfig;
-        private PermissionEntity secondPermission;
-
-        @BeforeEach
-        void setUpMultiplePermissions() {
-
-            secondPermissionConfig =
-                    mock(BootstrapProperties.PermissionConfig.class);
-
-            when(secondPermissionConfig.name())
-                    .thenReturn("Read Users");
-
-            secondPermission =
-                    new PermissionEntity();
-
-            secondPermission.setId(UUID.randomUUID());
-            secondPermission.setName("Read Users");
-
-            when(properties.permissions())
-                    .thenReturn(
-                            List.of(
-                                    permissionConfig,
-                                    secondPermissionConfig
-                            )
-                    );
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(permissionRepository.findByName("Read Users"))
-                    .thenReturn(Optional.of(secondPermission));
-        }
-
-        @Test
-        @DisplayName("Should link all permissions that are not already assigned")
-        void shouldLinkAllUnassignedPermissions() {
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(false);
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            secondPermission.getId()
-                    ))
-                    .thenReturn(false);
-
-            when(rolePermissionRepository
-                    .insert(any(RolePermissionEntity.class)))
-                    .thenAnswer(invocation ->
-                            invocation.getArgument(0));
-
-            useCase.execute();
-
-            verify(rolePermissionRepository, times(2))
-                    .insert(any(RolePermissionEntity.class));
-        }
-
-        @Test
-        @DisplayName("Should only link permissions that are not already assigned")
-        void shouldOnlyLinkUnassignedPermissions() {
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(true);
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            secondPermission.getId()
-                    ))
-                    .thenReturn(false);
-
-            when(rolePermissionRepository
-                    .insert(any(RolePermissionEntity.class)))
-                    .thenAnswer(invocation ->
-                            invocation.getArgument(0));
-
-            useCase.execute();
-
-            verify(rolePermissionRepository, times(1))
-                    .insert(any(RolePermissionEntity.class));
-        }
-
-        @Test
-        @DisplayName("Should process permissions in configuration order")
-        void shouldProcessPermissionsInConfigurationOrder() {
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            any(),
-                            any()
-                    ))
-                    .thenReturn(false);
-
-            when(rolePermissionRepository
-                    .insert(any(RolePermissionEntity.class)))
-                    .thenAnswer(invocation ->
-                            invocation.getArgument(0));
-
-            useCase.execute();
-
-            var order = inOrder(
-                    permissionRepository,
-                    rolePermissionRepository
-            );
-
-            order.verify(permissionRepository)
-                    .findByName("Create User");
-
-            order.verify(rolePermissionRepository)
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    );
-
-            order.verify(rolePermissionRepository)
-                    .insert(any(RolePermissionEntity.class));
-
-            order.verify(permissionRepository)
-                    .findByName("Read Users");
-
-            order.verify(rolePermissionRepository)
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            secondPermission.getId()
-                    );
-
-            order.verify(rolePermissionRepository)
-                    .insert(any(RolePermissionEntity.class));
-        }
+    @Test
+    @DisplayName("refuses to start with a pattern that matches nothing")
+    void refusesTypo() {
+        assertThatThrownBy(() -> execute(Map.of("janus.bootstrap.roles[1].permissions", "user:*")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("'user:*', in the role 'support', matches no permission");
     }
 
-    @Nested
-    @DisplayName("Unexpected Error Scenarios")
-    class UnexpectedErrorScenarios {
+    @Test
+    @DisplayName("leaves a role without permissions alone")
+    void withoutPermissions() {
+        execute(Map.of("janus.bootstrap.roles[0].permissions", "", "janus.bootstrap.roles[1].permissions", ""));
 
-        @Test
-        @DisplayName("Should propagate exception when MASTER role lookup fails")
-        void shouldPropagateExceptionWhenMasterRoleLookupFails() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Database connection failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Database connection failure"
-                    );
-
-            verifyNoInteractions(
-                    permissionRepository,
-                    rolePermissionRepository
-            );
-        }
-
-        @Test
-        @DisplayName("Should propagate exception when permission lookup fails")
-        void shouldPropagateExceptionWhenPermissionLookupFails() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Database connection failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Database connection failure"
-                    );
-
-            verify(roleRepository)
-                    .findByName("MASTER");
-
-            verifyNoInteractions(
-                    rolePermissionRepository
-            );
-        }
-
-        @Test
-        @DisplayName("Should propagate exception when relation existence check fails")
-        void shouldPropagateExceptionWhenRelationCheckFails() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "Database connection failure"
-                            )
-                    );
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Database connection failure"
-                    );
-
-            verify(rolePermissionRepository)
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    );
-
-            verify(rolePermissionRepository, never())
-                    .insert(any());
-        }
-
-        @Test
-        @DisplayName("Should propagate exception when role-permission insertion fails")
-        void shouldPropagateExceptionWhenInsertionFails() {
-
-            when(properties.permissions())
-                    .thenReturn(List.of(permissionConfig));
-
-            when(roleRepository.findByName("MASTER"))
-                    .thenReturn(Optional.of(masterRole));
-
-            when(permissionRepository.findByName("Create User"))
-                    .thenReturn(Optional.of(permission));
-
-            when(rolePermissionRepository
-                    .existsByRoleIdAndPermissionId(
-                            masterRole.getId(),
-                            permission.getId()
-                    ))
-                    .thenReturn(false);
-
-            doThrow(
-                    new RuntimeException(
-                            "Database insertion failure"
-                    )
-            ).when(rolePermissionRepository)
-                    .insert(any(RolePermissionEntity.class));
-
-            assertThatThrownBy(
-                    () -> useCase.execute()
-            )
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessage(
-                            "Database insertion failure"
-                    );
-
-            verify(rolePermissionRepository)
-                    .insert(any(RolePermissionEntity.class));
-        }
+        verifyNoInteractions(roleRepository, rolePermissionRepository);
     }
 }

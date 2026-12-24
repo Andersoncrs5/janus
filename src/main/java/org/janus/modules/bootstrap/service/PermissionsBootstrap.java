@@ -1,70 +1,48 @@
 package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.shared.domain.exception.InternalServerErrorException;
-import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.helpers.MessageFormatter;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
 public class PermissionsBootstrap implements BootstrapStep {
-
-    private static final Logger log =
-            LoggerFactory.getLogger(PermissionsBootstrap.class);
 
     private final BootstrapProperties properties;
     private final PermissionRepository repository;
 
     @Override
-    @Transactional
     public void execute() {
-
-        if (properties.permissions() == null || properties.permissions().isEmpty()) {
-            log.info("No initial permissions defined for bootstrap.");
-            return;
-        }
-
-        for (BootstrapProperties.PermissionConfig item : properties.permissions()) {
-
-            boolean existsResult =
-                    repository.existsByName(item.name());
-
-            if (existsResult) {
-                log.info(
-                        "Permission '{}' already exists. Skipping creation.",
-                        item.name()
-                );
-                continue;
+        Set<String> existing = repository.findAll().stream()
+                .map(PermissionEntity::getSlug)
+                .collect(Collectors.toSet());
+        for (BootstrapProperties.PermissionConfig config : properties.permissions()) {
+            if (!existing.contains(config.slug())) {
+                repository.insert(toEntity(config));
+                log.info("Permission '{}' created", config.slug());
             }
-
-            PermissionEntity permission = PermissionEntity.builder()
-                    .name(item.name())
-                    .slug(item.slug())
-                    .description(item.description())
-                    .module(item.module())
-                    .resource(item.resource())
-                    .action(item.action())
-                    .riskLevel(item.riskLevel())
-                    .isActive(item.isActive())
-                    .isSystem(item.isSystem())
-                    .metadata(item.metadata().orElse(null))
-                    .createdBy(null)
-                    .build();
-
-            PermissionEntity inserted = repository.insert(permission);
-
-            log.info(
-                    "Permission '{}' created successfully with ID: {}",
-                    inserted.getName(),
-                    inserted.getId()
-            );
         }
+    }
+
+    private static PermissionEntity toEntity(BootstrapProperties.PermissionConfig config) {
+        return PermissionEntity.builder()
+                .slug(config.slug())
+                .name(config.name())
+                .description(config.description())
+                .module(config.module())
+                .resource(config.resource())
+                .action(config.action())
+                .riskLevel(config.riskLevel())
+                .isActive(config.isActive())
+                .isSystem(config.isSystem())
+                .metadata(config.metadata().orElse(null))
+                .build();
     }
 }

@@ -3,34 +3,37 @@ package org.janus.modules.bootstrap;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.modules.bootstrap.service.MasterRoleBootstrap;
 import org.janus.modules.bootstrap.service.MasterUserBootstrap;
 import org.janus.modules.bootstrap.service.PermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolesBootstrap;
+import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 
+/**
+ * Creates the records that the application needs to work. Instances that start together take turns, and either all
+ * the records are created or none is.
+ */
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
 public class ApplicationBootstrap {
 
+    private final AdvisoryLock lock;
     private final RolesBootstrap roles;
     private final PermissionsBootstrap permissions;
     private final RolePermissionsBootstrap rolePermissions;
     private final MasterUserBootstrap masterUser;
-    private final MasterRoleBootstrap masterRole;
 
+    @Transactional
     public void onStart(@Observes StartupEvent event) {
-        log.info("Starting application data bootstrap...");
-
+        lock.acquire("janus.bootstrap");
         roles.execute();
         permissions.execute();
         rolePermissions.execute();
         masterUser.execute();
-        masterRole.execute();
-
-        log.info("Application data bootstrap completed successfully.");
+        log.info("The initial records are in place");
     }
 }

@@ -1,0 +1,66 @@
+package org.janus.modules.bootstrap;
+
+import io.quarkus.runtime.StartupEvent;
+import org.janus.modules.bootstrap.service.MasterUserBootstrap;
+import org.janus.modules.bootstrap.service.PermissionsBootstrap;
+import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
+import org.janus.modules.bootstrap.service.RolesBootstrap;
+import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("ApplicationBootstrap")
+class ApplicationBootstrapTest {
+
+    @Mock
+    AdvisoryLock lock;
+
+    @Mock
+    RolesBootstrap roles;
+
+    @Mock
+    PermissionsBootstrap permissions;
+
+    @Mock
+    RolePermissionsBootstrap rolePermissions;
+
+    @Mock
+    MasterUserBootstrap masterUser;
+
+    @InjectMocks
+    ApplicationBootstrap bootstrap;
+
+    @Test
+    @DisplayName("waits for its turn and then creates each kind of record after the ones it depends on")
+    void runsInOrder() {
+        bootstrap.onStart(new StartupEvent());
+
+        InOrder order = inOrder(lock, roles, permissions, rolePermissions, masterUser);
+        order.verify(lock).acquire("janus.bootstrap");
+        order.verify(roles).execute();
+        order.verify(permissions).execute();
+        order.verify(rolePermissions).execute();
+        order.verify(masterUser).execute();
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    @DisplayName("stops at the first step that fails")
+    void stopsAtFailure() {
+        doThrow(new IllegalStateException("no")).when(permissions).execute();
+
+        assertThatThrownBy(() -> bootstrap.onStart(new StartupEvent())).hasMessage("no");
+        verifyNoInteractions(rolePermissions, masterUser);
+    }
+}

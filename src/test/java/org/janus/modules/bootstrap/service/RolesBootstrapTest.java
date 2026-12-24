@@ -1,418 +1,93 @@
 package org.janus.modules.bootstrap.service;
 
-import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
-import org.janus.modules.authorization.application.service.role.CreateRoleUseCase;
-import org.janus.modules.authorization.application.service.role.ExistsRoleByNameUseCase;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.shared.domain.exception.InternalServerErrorException;
-import org.janus.shared.domain.result.Result;
+import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("RolesBootstrap")
 class RolesBootstrapTest {
 
     @Mock
-    private BootstrapProperties properties;
+    RoleRepository repository;
 
-    @Mock
-    private ExistsRoleByNameUseCase existsRoleByNameUseCase;
+    @Captor
+    ArgumentCaptor<RoleEntity> role;
 
-    @Mock
-    private CreateRoleUseCase createRoleUseCase;
+    private final BootstrapProperties properties =
+            BootstrapConfig.sample(Map.of("janus.bootstrap.roles[1].is-system", "false"));
 
-    @InjectMocks
-    private RolesBootstrap useCase;
-
-    private BootstrapProperties.RoleConfig adminRoleConfig;
-    private BootstrapProperties.RoleConfig userRoleConfig;
+    private RolesBootstrap step;
 
     @BeforeEach
     void setUp() {
-        adminRoleConfig = mock(BootstrapProperties.RoleConfig.class);
-
-        lenient()
-                .when(adminRoleConfig.name())
-                .thenReturn("Administrator");
-
-        lenient()
-                .when(adminRoleConfig.description())
-                .thenReturn("System Administrator Role");
-
-        lenient()
-                .when(adminRoleConfig.slug())
-                .thenReturn("admin");
-
-        userRoleConfig = mock(BootstrapProperties.RoleConfig.class);
-
-        lenient()
-                .when(userRoleConfig.name())
-                .thenReturn("Regular User");
-
-        lenient()
-                .when(userRoleConfig.description())
-                .thenReturn("Standard User Role");
-
-        lenient()
-                .when(userRoleConfig.slug())
-                .thenReturn("user");
+        step = new RolesBootstrap(properties, repository);
     }
 
     @Test
-    @DisplayName("Should throw exception when roles list is null")
-    void shouldThrowExceptionWhenRolesListIsNull() {
+    @DisplayName("creates the roles that do not exist, in the order of the configuration")
+    void createsRoles() {
+        when(repository.findBySlug(any())).thenReturn(Optional.empty());
 
-        when(properties.roles()).thenReturn(null);
+        step.execute();
 
-        assertThatThrownBy(() -> useCase.execute())
-                .isInstanceOf(InternalServerErrorException.class)
-                .hasMessage("No initial roles defined for bootstrap.");
-
-        verifyNoInteractions(existsRoleByNameUseCase, createRoleUseCase);
+        verify(repository, times(2)).insert(role.capture());
+        assertThat(role.getAllValues())
+                .extracting(RoleEntity::getSlug, RoleEntity::getName, RoleEntity::getDescription,
+                        RoleEntity::getIsSystem, RoleEntity::getIsActive)
+                .containsExactly(
+                        tuple("master", "MASTER", "The role master", true, true),
+                        tuple("support", "SUPPORT", "The role support", false, true));
+        verify(repository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw exception when roles list is empty")
-    void shouldThrowExceptionWhenRolesListIsEmpty() {
+    @DisplayName("marks a system role that an older version created without the mark and leaves the others alone")
+    void restoresMark() {
+        RoleEntity master = RoleEntity.builder().slug("master").name("Renamed by an operator").isSystem(false).build();
+        when(repository.findBySlug("master")).thenReturn(Optional.of(master));
+        when(repository.findBySlug("support"))
+                .thenReturn(Optional.of(RoleEntity.builder().slug("support").isSystem(false).build()));
 
-        when(properties.roles())
-                .thenReturn(Collections.emptyList());
+        step.execute();
 
-        assertThatThrownBy(() -> useCase.execute())
-                .isInstanceOf(InternalServerErrorException.class)
-                .hasMessage("No initial roles defined for bootstrap.");
-
-        verifyNoInteractions(existsRoleByNameUseCase, createRoleUseCase);
+        verify(repository).save(role.capture());
+        assertThat(role.getValue())
+                .isSameAs(master)
+                .returns(true, RoleEntity::getIsSystem)
+                .returns("Renamed by an operator", RoleEntity::getName);
+        verify(repository, never()).insert(any());
     }
 
     @Test
-    @DisplayName("Should create all roles successfully when none exist")
-    void shouldCreateRolesSuccessfully() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(false));
-
-        when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.ok(false));
-
-        RoleEntity adminEntity = new RoleEntity();
-        adminEntity.setId(UUID.randomUUID());
-
-        RoleEntity userEntity = new RoleEntity();
-        userEntity.setId(UUID.randomUUID());
-
-        when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.ok(adminEntity))
-                .thenReturn(Result.ok(userEntity));
-
-        useCase.execute();
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(existsRoleByNameUseCase)
-                .execute("Regular User");
-
-        ArgumentCaptor<CreateRoleDTO> captor =
-                ArgumentCaptor.forClass(CreateRoleDTO.class);
-
-        verify(createRoleUseCase, times(2))
-                .execute(captor.capture());
-
-        List<CreateRoleDTO> capturedDtos =
-                captor.getAllValues();
-
-        CreateRoleDTO adminDto = capturedDtos.get(0);
-
-        assertThat(adminDto.name()).isEqualTo("Administrator");
-
-        assertThat(adminDto.description()).isEqualTo("System Administrator Role");
-
-        assertThat(adminDto.slug()).isEqualTo("admin");
-
-        CreateRoleDTO userDto = capturedDtos.get(1);
-
-        assertThat(userDto.name()).isEqualTo("Regular User");
-
-        assertThat(userDto.description()).isEqualTo("Standard User Role");
-
-        assertThat(userDto.slug()).isEqualTo("user");
-    }
-
-    @Test
-    @DisplayName("Should skip role creation when role already exists")
-    void shouldSkipRoleCreationWhenRoleExists() {
-
-        when(properties.roles())
-                .thenReturn(List.of(adminRoleConfig));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(true));
-
-        useCase.execute();
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(createRoleUseCase, never())
-                .execute(any(CreateRoleDTO.class));
-    }
-
-    @Test
-    @DisplayName("Should skip existing roles and create missing roles")
-    void shouldSkipExistingRolesAndCreateMissingRoles() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(true));
-
-        when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.ok(false));
-
-        RoleEntity userEntity = new RoleEntity();
-        userEntity.setId(UUID.randomUUID());
-
-        when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.ok(userEntity));
-
-        useCase.execute();
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(existsRoleByNameUseCase)
-                .execute("Regular User");
-
-        ArgumentCaptor<CreateRoleDTO> captor =
-                ArgumentCaptor.forClass(CreateRoleDTO.class);
-
-        verify(createRoleUseCase)
-                .execute(captor.capture());
-
-        CreateRoleDTO dto = captor.getValue();
-
-        assertThat(dto.name()).isEqualTo("Regular User");
-
-        assertThat(dto.description()).isEqualTo("Standard User Role");
-
-        assertThat(dto.slug()).isEqualTo("user");
-    }
-
-    @Test
-    @DisplayName("Should throw exception when role existence check fails")
-    void shouldThrowExceptionWhenExistenceCheckFails() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(
-                        Result.failure(
-                                "Database error",
-                                500
-                        )
-                );
-
-        assertThatThrownBy(() -> useCase.execute())
-                .isInstanceOf(InternalServerErrorException.class)
-                .hasMessage(
-                        "Failed to check existence for role 'Administrator': Database error"
-                );
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(existsRoleByNameUseCase, never())
-                .execute("Regular User");
-
-        verify(createRoleUseCase, never())
-                .execute(any(CreateRoleDTO.class));
-    }
-
-    @Test
-    @DisplayName("Should throw exception when role creation fails")
-    void shouldThrowExceptionWhenRoleCreationFails() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(false));
-
-        when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(
-                        Result.failure(
-                                "Constraint error",
-                                500
-                        )
-                );
-
-        assertThatThrownBy(() -> useCase.execute())
-                .isInstanceOf(InternalServerErrorException.class)
-                .hasMessage(
-                        "Failed to create role 'Administrator': Constraint error"
-                );
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(createRoleUseCase)
-                .execute(any(CreateRoleDTO.class));
-
-        verify(existsRoleByNameUseCase, never())
-                .execute("Regular User");
-
-        verify(createRoleUseCase, times(1))
-                .execute(any(CreateRoleDTO.class));
-    }
-
-    @Test
-    @DisplayName("Should propagate unexpected exception from existence check")
-    void shouldPropagateUnexpectedExceptionFromExistenceCheck() {
-
-        when(properties.roles())
-                .thenReturn(List.of(adminRoleConfig));
-
-        RuntimeException exception =
-                new RuntimeException("Unexpected database failure");
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenThrow(exception);
-
-        assertThatThrownBy(() -> useCase.execute())
-                .isSameAs(exception);
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(createRoleUseCase, never())
-                .execute(any(CreateRoleDTO.class));
-    }
-
-    @Test
-    @DisplayName("Should propagate unexpected exception from role creation")
-    void shouldPropagateUnexpectedExceptionFromRoleCreation() {
-
-        when(properties.roles())
-                .thenReturn(List.of(adminRoleConfig));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(false));
-
-        RuntimeException exception =
-                new RuntimeException("Unexpected creation failure");
-
-        when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenThrow(exception);
-
-        assertThatThrownBy(() -> useCase.execute())
-                .isSameAs(exception);
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(createRoleUseCase)
-                .execute(any(CreateRoleDTO.class));
-    }
-
-    @Test
-    @DisplayName("Should process roles in configuration order")
-    void shouldProcessRolesInConfigurationOrder() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute(anyString()))
-                .thenReturn(Result.ok(false));
-
-        RoleEntity adminEntity = new RoleEntity();
-        adminEntity.setId(UUID.randomUUID());
-
-        RoleEntity userEntity = new RoleEntity();
-        userEntity.setId(UUID.randomUUID());
-
-        when(createRoleUseCase.execute(any(CreateRoleDTO.class)))
-                .thenReturn(Result.ok(adminEntity))
-                .thenReturn(Result.ok(userEntity));
-
-        useCase.execute();
-
-        ArgumentCaptor<CreateRoleDTO> captor =
-                ArgumentCaptor.forClass(CreateRoleDTO.class);
-
-        verify(createRoleUseCase, times(2))
-                .execute(captor.capture());
-
-        List<CreateRoleDTO> dtos =
-                captor.getAllValues();
-
-        assertThat(dtos.get(0).name()).isEqualTo("Administrator");
-
-        assertThat(dtos.get(1).name()).isEqualTo("Regular User");
-    }
-
-    @Test
-    @DisplayName("Should not create any role when all roles already exist")
-    void shouldNotCreateAnyRoleWhenAllRolesAlreadyExist() {
-
-        when(properties.roles())
-                .thenReturn(List.of(
-                        adminRoleConfig,
-                        userRoleConfig
-                ));
-
-        when(existsRoleByNameUseCase.execute("Administrator"))
-                .thenReturn(Result.ok(true));
-
-        when(existsRoleByNameUseCase.execute("Regular User"))
-                .thenReturn(Result.ok(true));
-
-        useCase.execute();
-
-        verify(existsRoleByNameUseCase)
-                .execute("Administrator");
-
-        verify(existsRoleByNameUseCase)
-                .execute("Regular User");
-
-        verify(createRoleUseCase, never())
-                .execute(any(CreateRoleDTO.class));
+    @DisplayName("does not write a role that is already right")
+    void leavesRolesAlone() {
+        when(repository.findBySlug(any()))
+                .thenReturn(Optional.of(RoleEntity.builder().slug("master").isSystem(true).build()));
+
+        step.execute();
+
+        verify(repository, times(2)).findBySlug(any());
+        verifyNoMoreInteractions(repository);
     }
 }

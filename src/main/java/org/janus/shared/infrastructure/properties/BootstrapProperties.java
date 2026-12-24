@@ -40,6 +40,11 @@ public interface BootstrapProperties {
 
         @WithDefault("true")
         boolean isSystem();
+
+        /**
+         * Slugs of the permissions that the role starts with. A trailing {@code *} stands for anything.
+         */
+        Optional<List<String>> permissions();
     }
 
     interface PermissionConfig {

@@ -1,27 +1,29 @@
 package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
-import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Gives each role the permissions of its configuration. What an operator revoked later stays revoked.
+ */
+@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class RolePermissionsBootstrap
-        implements BootstrapStep {
-
-    private static final Logger log =
-            LoggerFactory.getLogger(RolePermissionsBootstrap.class);
+public class RolePermissionsBootstrap implements BootstrapStep {
 
     private final BootstrapProperties properties;
     private final RoleRepository roleRepository;
@@ -29,82 +31,52 @@ public class RolePermissionsBootstrap
     private final RolePermissionRepository rolePermissionRepository;
 
     @Override
-    @Transactional
     public void execute() {
-
-        if (properties.permissions() == null
-                || properties.permissions().isEmpty()) {
-
-            log.info("No initial permissions defined to link with roles.");
-            return;
-        }
-
-        RoleEntity masterRole = roleRepository
-                .findByName("MASTER")
-                .orElseThrow(() ->
-                        new InternalServerErrorException(
-                                "MASTER role not found during bootstrap"
-                        )
-                );
-
-        int linkedCount = 0;
-
-        for (BootstrapProperties.PermissionConfig item
-                : properties.permissions()) {
-
-            PermissionEntity permission = permissionRepository
-                    .findByName(item.name())
-                    .orElseThrow(() ->
-                            new InternalServerErrorException(
-                                    "Permission '" + item.name()
-                                            + "' not found during bootstrap"
-                            )
-                    );
-
-            boolean alreadyExists =
-                    rolePermissionRepository
-                            .existsByRoleIdAndPermissionId(
-                                    masterRole.getId(),
-                                    permission.getId()
-                            );
-
-            if (alreadyExists) {
-                log.debug(
-                        "Permission '{}' is already assigned to 'MASTER'.",
-                        item.name()
-                );
-                continue;
+        Map<String, UUID> ids = permissionRepository.findAll().stream()
+                .collect(Collectors.toMap(PermissionEntity::getSlug, PermissionEntity::getId));
+        for (BootstrapProperties.RoleConfig config : properties.roles()) {
+            Set<String> slugs = slugsOf(config);
+            if (!slugs.isEmpty()) {
+                grant(config.slug(), slugs, ids);
             }
-
-            RolePermissionEntity rolePermission =
-                    RolePermissionEntity.builder()
-                            .roleId(masterRole.getId())
-                            .permissionId(permission.getId())
-                            .effect(PermissionEffectEnum.ALLOW)
-                            .conditions(null)
-                            .expiresAt(null)
-                            .assignedBy(null)
-                            .build();
-
-            rolePermissionRepository.insert(rolePermission);
-
-            linkedCount++;
-
-            log.debug(
-                    "Permission '{}' linked to 'MASTER' successfully.",
-                    item.name()
-            );
         }
+    }
 
-        if (linkedCount > 0) {
-            log.info(
-                    "Successfully linked {} new permissions to the 'MASTER' role.",
-                    linkedCount
-            );
-        } else {
-            log.info(
-                    "All configured permissions are already linked to the 'MASTER' role."
-            );
+    private void grant(String roleSlug, Set<String> slugs, Map<String, UUID> ids) {
+        UUID roleId = roleRepository.findBySlug(roleSlug)
+                .orElseThrow(() -> new IllegalStateException("The role '" + roleSlug + "' does not exist"))
+                .getId();
+        Set<UUID> alreadyDecided = rolePermissionRepository.findPermissionIdsWithRevoked(roleId);
+        List<RolePermissionEntity> grants = slugs.stream()
+                .map(ids::get)
+                .filter(id -> !alreadyDecided.contains(id))
+                .<RolePermissionEntity>map(id -> RolePermissionEntity.builder().roleId(roleId).permissionId(id).build())
+                .toList();
+        if (!grants.isEmpty()) {
+            rolePermissionRepository.insertAll(grants);
+            log.info("Role '{}' received {} permissions", roleSlug, grants.size());
         }
+    }
+
+    private Set<String> slugsOf(BootstrapProperties.RoleConfig config) {
+        Set<String> slugs = new LinkedHashSet<>();
+        for (String pattern : config.permissions().orElse(List.of())) {
+            List<String> matching = properties.permissions().stream()
+                    .map(BootstrapProperties.PermissionConfig::slug)
+                    .filter(slug -> matches(pattern, slug))
+                    .toList();
+            if (matching.isEmpty()) {
+                throw new IllegalStateException(
+                        "'" + pattern + "', in the role '" + config.slug() + "', matches no permission");
+            }
+            slugs.addAll(matching);
+        }
+        return slugs;
+    }
+
+    private static boolean matches(String pattern, String slug) {
+        return pattern.endsWith("*")
+                ? slug.startsWith(pattern.substring(0, pattern.length() - 1))
+                : slug.equals(pattern);
     }
 }

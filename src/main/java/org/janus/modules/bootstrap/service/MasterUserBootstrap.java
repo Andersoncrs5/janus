@@ -2,74 +2,62 @@ package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import lombok.extern.slf4j.Slf4j;
+import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
-import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
+import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
-import org.janus.modules.identity.port.in.user.IExistsUserByEmailUseCase;
-import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
-import org.janus.shared.domain.exception.InternalServerErrorException;
+import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.helpers.MessageFormatter;
 
+import java.util.UUID;
+
+@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
 public class MasterUserBootstrap implements BootstrapStep {
 
-    private static final Logger log = LoggerFactory.getLogger(MasterUserBootstrap.class);
-
-    private final IExistsUserByEmailUseCase existsUserByEmail;
-    private final ICreateUserUseCase createUser;
-    private final ICreateUserCredentialsUseCase createUserCredential;
     private final BootstrapProperties properties;
+    private final UserRepository userRepository;
+    private final ICreateUserUseCase createUser;
+    private final ICreateUserCredentialsUseCase createUserCredentials;
+    private final RoleRepository roleRepository;
+    private final UserRoleRepository userRoleRepository;
 
     @Override
     public void execute() {
-        Result<Boolean> booleanResult = existsUserByEmail.execute(properties.master().email());
-
-        if (booleanResult.isFailure()) {
-            log.error("Failed to check master user existence: {}", booleanResult.getFirstError());
-            return;
+        BootstrapProperties.MasterConfig master = properties.master();
+        UUID userId = userRepository.findByEmail(master.email()).orElseGet(() -> create(master)).getId();
+        for (String slug : master.roles()) {
+            assign(userId, slug);
         }
+    }
 
-        if (Boolean.TRUE.equals(booleanResult.getData())) {
-            log.info("User master already exists.");
-            return;
+    private UserEntity create(BootstrapProperties.MasterConfig master) {
+        Result<UserEntity> created = createUser
+                .execute(new CreateUserDTO(master.email(), master.username(), master.fullName(), master.password()))
+                .flatMap(user -> createUserCredentials
+                        .execute(CreateUserCredentialsDTO.init(master.password(), null), user.getId())
+                        .map(credentials -> user));
+        if (created.isFailure()) {
+            throw new IllegalStateException("Could not create the master user: " + created.getErrors());
         }
+        log.info("Master user '{}' created", master.email());
+        return created.getData();
+    }
 
-        CreateUserDTO dto = new CreateUserDTO();
-        dto.setEmail(properties.master().email());
-        dto.setFullName(properties.master().fullName());
-        dto.setUsername(properties.master().username());
-        dto.setPassword(properties.master().password());
-
-        Result<UserEntity> executed = createUser.execute(dto);
-
-        if (executed.isFailure()) {
-            throw new InternalServerErrorException(
-                    MessageFormatter.format(
-                            "Failed to create user master: {}", executed.getFirstError()).getMessage()
-            );
+    private void assign(UUID userId, String slug) {
+        UUID roleId = roleRepository.findBySlug(slug)
+                .orElseThrow(() -> new IllegalStateException("The role '" + slug + "' does not exist"))
+                .getId();
+        if (!userRoleRepository.existsByUserIdAndRoleId(userId, roleId)) {
+            userRoleRepository.insert(UserRoleEntity.builder().userId(userId).roleId(roleId).build());
+            log.info("Role '{}' assigned to the master user", slug);
         }
-
-        UserEntity masterUser = executed.getData();
-
-        CreateUserCredentialsDTO dtoCredential = new CreateUserCredentialsDTO(
-                properties.master().password(),
-                PasswordAlgorithmEnum.ARGON2ID
-        );
-
-        Result<UserCredentialsEntity> credentialsEntityResult = createUserCredential.execute(dtoCredential, masterUser.getId());
-
-        if (credentialsEntityResult.isFailure()) {
-            throw new InternalServerErrorException(MessageFormatter.format("Failed to create credential to user master: {}", credentialsEntityResult.getFirstError()).getMessage());
-        }
-
-        log.info("User master created successfully with ID: {}", masterUser.getId());
     }
 }

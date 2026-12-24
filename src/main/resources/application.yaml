@@ -80,11 +80,28 @@ janus:
         slug: master
         description: System Master Role
         is-system: true
+        permissions: ["*"]
 
       - name: ADMINISTRADOR
         slug: admin
         description: System Administrator Role
         is-system: true
+        permissions:
+          - "users:create"
+          - "users:read"
+          - "users:update"
+          - "users:delete"
+          - "roles:*"
+          - "permissions:read"
+          - "role-permissions:*"
+          - "user-roles:*"
+          - "refresh-tokens:*"
+          - "api-keys:*"
+          - "audit:*"
+          - "system:metrics:read"
+          - "system:settings:read"
+          - "reliability:inbox:read"
+          - "reliability:inbox:retry"
 
       - name: USER
         slug: user

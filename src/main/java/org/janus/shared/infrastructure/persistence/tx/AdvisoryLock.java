@@ -1,0 +1,29 @@
+package org.janus.shared.infrastructure.persistence.tx;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
+
+import java.util.List;
+
+/**
+ * Lets only one transaction at a time, among all the instances of the application, do a piece of work.
+ */
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AdvisoryLock {
+
+    private static final String SQL = "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))";
+
+    private final JdbcExecutor jdbc;
+
+    /**
+     * Waits for the lock, which the current transaction then keeps until it ends.
+     */
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void acquire(String name) {
+        jdbc.list(new SqlStatement(SQL, List.of(name)), rs -> name);
+    }
+}
