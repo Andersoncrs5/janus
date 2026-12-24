@@ -2,7 +2,6 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
@@ -10,17 +9,18 @@ import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.page.Page;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 public class RolePermissionRepositoryJdbcTest extends BaseTest {
@@ -41,14 +41,14 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             RolePermissionEntity saved = repository.save(rolePermission);
 
-            assertNotNull(saved.getId());
-            assertEquals(role.getId(), saved.getRoleId());
-            assertEquals(permission.getId(), saved.getPermissionId());
-            assertEquals(user.getId(), saved.getAssignedBy());
-            assertEquals(PermissionEffectEnum.ALLOW, saved.getEffect());
-            assertNotNull(saved.getCreatedAt());
-            assertNotNull(saved.getUpdatedAt());
-            assertEquals(0L, saved.getVersion());
+            assertThat(saved.getId()).isNotNull();
+            assertThat(saved.getRoleId()).isEqualTo(role.getId());
+            assertThat(saved.getPermissionId()).isEqualTo(permission.getId());
+            assertThat(saved.getAssignedBy()).isEqualTo(user.getId());
+            assertThat(saved.getEffect()).isEqualTo(PermissionEffectEnum.ALLOW);
+            assertThat(saved.getCreatedAt()).isNotNull();
+            assertThat(saved.getUpdatedAt()).isNotNull();
+            assertThat(saved.getVersion()).isEqualTo(0L);
         }
     }
 
@@ -64,15 +64,15 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             Optional<RolePermissionEntity> result = repository.findByRoleIdAndPermissionId(role.getId(), permission.getId());
 
-            assertTrue(result.isPresent());
-            assertEquals(created.getId(), result.get().getId());
+            assertThat(result.isPresent()).isTrue();
+            assertThat(result.get().getId()).isEqualTo(created.getId());
         }
 
         @Test
         void emptyWhenNotFound() {
             Optional<RolePermissionEntity> result = repository.findByRoleIdAndPermissionId(UUID.randomUUID(), UUID.randomUUID());
 
-            assertTrue(result.isEmpty());
+            assertThat(result.isEmpty()).isTrue();
         }
     }
 
@@ -91,7 +91,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             List<RolePermissionEntity> results = repository.findAllByRoleId(role.getId());
 
-            assertEquals(2, results.size());
+            assertThat(results.size()).isEqualTo(2);
         }
     }
 
@@ -110,7 +110,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             List<RolePermissionEntity> results = repository.findAllByPermissionId(perm.getId());
 
-            assertEquals(2, results.size());
+            assertThat(results.size()).isEqualTo(2);
         }
     }
 
@@ -126,14 +126,14 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             boolean exists = repository.existsByRoleIdAndPermissionId(role.getId(), permission.getId());
 
-            assertTrue(exists);
+            assertThat(exists).isTrue();
         }
 
         @Test
         void returnsFalseWhenDoesNotExist() {
             boolean exists = repository.existsByRoleIdAndPermissionId(UUID.randomUUID(), UUID.randomUUID());
 
-            assertFalse(exists);
+            assertThat(exists).isFalse();
         }
     }
 
@@ -152,7 +152,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             long count = repository.countByRoleId(role.getId());
 
-            assertEquals(2, count);
+            assertThat(count).isEqualTo(2);
         }
     }
 
@@ -173,9 +173,9 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             Page<RolePermissionEntity> page = repository.findAll(filter);
 
-            assertEquals(1, page.getTotalElements());
-            assertEquals(1, page.getContent().size());
-            assertEquals(role.getId(), page.getContent().get(0).getRoleId());
+            assertThat(page.getTotalElements()).isEqualTo(1);
+            assertThat(page.getContent().size()).isEqualTo(1);
+            assertThat(page.getContent().get(0).getRoleId()).isEqualTo(role.getId());
         }
     }
 
@@ -193,7 +193,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
             entity.setEffect(PermissionEffectEnum.DENY);
             RolePermissionEntity updated = repository.save(entity);
 
-            assertEquals(PermissionEffectEnum.DENY, updated.getEffect());
+            assertThat(updated.getEffect()).isEqualTo(PermissionEffectEnum.DENY);
 
         }
 
@@ -207,7 +207,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             entity.setVersion(99L);
 
-            assertThrows(OptimisticLockException.class, () -> repository.save(entity));
+            assertThatThrownBy(() -> repository.save(entity)).isInstanceOf(OptimisticLockException.class);
         }
     }
 }

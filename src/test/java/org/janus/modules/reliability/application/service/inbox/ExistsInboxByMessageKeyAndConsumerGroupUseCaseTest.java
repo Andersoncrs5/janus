@@ -9,7 +9,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,7 +38,7 @@ class ExistsInboxByMessageKeyAndConsumerGroupUseCaseTest {
 
         boolean exists = useCase.execute(messageKey, consumerGroup);
 
-        assertTrue(exists);
+        assertThat(exists).isTrue();
         verify(repository, times(1)).existsByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
     }
 
@@ -50,7 +50,7 @@ class ExistsInboxByMessageKeyAndConsumerGroupUseCaseTest {
 
         boolean exists = useCase.execute(messageKey, consumerGroup);
 
-        assertFalse(exists);
+        assertThat(exists).isFalse();
         verify(repository, times(1)).existsByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
     }
 }

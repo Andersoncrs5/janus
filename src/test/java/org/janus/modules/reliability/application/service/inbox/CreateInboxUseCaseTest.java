@@ -17,8 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -64,11 +64,11 @@ class CreateInboxUseCaseTest {
 
         Result<InboxEntity> result = useCase.execute(dto);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(entity.getId(), result.getData().getId());
-        assertEquals("order-created-key-123", result.getData().getMessageKey());
-        assertEquals("order-processing-group", result.getData().getConsumerGroup());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().getId()).isEqualTo(entity.getId());
+        assertThat(result.getData().getMessageKey()).isEqualTo("order-created-key-123");
+        assertThat(result.getData().getConsumerGroup()).isEqualTo("order-processing-group");
 
         verify(mapper, times(1)).toEntity(dto);
         verify(repository, times(1)).insert(entity);
@@ -84,12 +84,9 @@ class CreateInboxUseCaseTest {
 
         Result<InboxEntity> result = useCase.execute(dto);
 
-        assertFalse(result.isSuccess());
-        assertEquals(409, result.getStatus());
-        assertEquals(
-                "Inbox already exists with message key: 'order-created-key-123' and group: 'order-processing-group'",
-                result.getFirstError()
-        );
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(409);
+        assertThat(result.getFirstError()).isEqualTo("Inbox already exists with message key: 'order-created-key-123' and group: 'order-processing-group'");
 
         verify(mapper, times(1)).toEntity(dto);
         verify(repository, times(1)).insert(entity);
@@ -105,7 +102,7 @@ class CreateInboxUseCaseTest {
 
         Result<InboxEntity> result = useCase.execute(dto);
 
-        assertFalse(result.isSuccess());
+        assertThat(result.isSuccess()).isFalse();
         verify(mapper, times(1)).toEntity(dto);
         verify(repository, times(1)).insert(entity);
     }
@@ -120,7 +117,7 @@ class CreateInboxUseCaseTest {
 
         Result<InboxEntity> result = useCase.execute(dto);
 
-        assertFalse(result.isSuccess());
+        assertThat(result.isSuccess()).isFalse();
         verify(mapper, times(1)).toEntity(dto);
         verify(repository, times(1)).insert(entity);
     }

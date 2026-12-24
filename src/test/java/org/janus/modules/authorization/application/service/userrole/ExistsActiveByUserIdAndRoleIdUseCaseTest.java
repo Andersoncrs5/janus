@@ -12,7 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,9 +40,9 @@ class ExistsActiveByUserIdAndRoleIdUseCaseTest {
 
         Result<Boolean> result = useCase.execute(userId, roleId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertTrue(result.getData());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData()).isTrue();
 
         verify(repository, times(1)).existsActiveByUserIdAndRoleId(userId, roleId);
     }
@@ -54,9 +54,9 @@ class ExistsActiveByUserIdAndRoleIdUseCaseTest {
 
         Result<Boolean> result = useCase.execute(userId, roleId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertFalse(result.getData());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData()).isFalse();
 
         verify(repository, times(1)).existsActiveByUserIdAndRoleId(userId, roleId);
     }

@@ -20,8 +20,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -147,37 +147,19 @@ class RolesBootstrapTest {
 
         CreateRoleDTO adminDto = capturedDtos.get(0);
 
-        assertEquals(
-                "Administrator",
-                adminDto.name()
-        );
+        assertThat(adminDto.name()).isEqualTo("Administrator");
 
-        assertEquals(
-                "System Administrator Role",
-                adminDto.description()
-        );
+        assertThat(adminDto.description()).isEqualTo("System Administrator Role");
 
-        assertEquals(
-                "admin",
-                adminDto.slug()
-        );
+        assertThat(adminDto.slug()).isEqualTo("admin");
 
         CreateRoleDTO userDto = capturedDtos.get(1);
 
-        assertEquals(
-                "Regular User",
-                userDto.name()
-        );
+        assertThat(userDto.name()).isEqualTo("Regular User");
 
-        assertEquals(
-                "Standard User Role",
-                userDto.description()
-        );
+        assertThat(userDto.description()).isEqualTo("Standard User Role");
 
-        assertEquals(
-                "user",
-                userDto.slug()
-        );
+        assertThat(userDto.slug()).isEqualTo("user");
     }
 
     @Test
@@ -237,20 +219,11 @@ class RolesBootstrapTest {
 
         CreateRoleDTO dto = captor.getValue();
 
-        assertEquals(
-                "Regular User",
-                dto.name()
-        );
+        assertThat(dto.name()).isEqualTo("Regular User");
 
-        assertEquals(
-                "Standard User Role",
-                dto.description()
-        );
+        assertThat(dto.description()).isEqualTo("Standard User Role");
 
-        assertEquals(
-                "user",
-                dto.slug()
-        );
+        assertThat(dto.slug()).isEqualTo("user");
     }
 
     @Test
@@ -410,15 +383,9 @@ class RolesBootstrapTest {
         List<CreateRoleDTO> dtos =
                 captor.getAllValues();
 
-        assertEquals(
-                "Administrator",
-                dtos.get(0).name()
-        );
+        assertThat(dtos.get(0).name()).isEqualTo("Administrator");
 
-        assertEquals(
-                "Regular User",
-                dtos.get(1).name()
-        );
+        assertThat(dtos.get(1).name()).isEqualTo("Regular User");
     }
 
     @Test

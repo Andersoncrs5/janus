@@ -9,8 +9,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,8 +30,8 @@ class ExistsRoleByNameUseCaseTest {
 
         Result<Boolean> result = useCase.execute(roleName);
 
-        assertNotNull(result);
-        assertEquals(true, result.getData());
+        assertThat(result).isNotNull();
+        assertThat(result.getData()).isEqualTo(true);
         verify(repository, times(1)).existsByName(roleName);
     }
 
@@ -44,8 +43,8 @@ class ExistsRoleByNameUseCaseTest {
 
         Result<Boolean> result = useCase.execute(roleName);
 
-        assertNotNull(result);
-        assertEquals(false, result.getData());
+        assertThat(result).isNotNull();
+        assertThat(result.getData()).isEqualTo(false);
         verify(repository, times(1)).existsByName(roleName);
     }
 }

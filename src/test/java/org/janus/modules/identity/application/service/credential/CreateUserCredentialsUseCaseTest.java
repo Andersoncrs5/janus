@@ -18,8 +18,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -61,11 +61,11 @@ class CreateUserCredentialsUseCaseTest {
 
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(userId, result.getData().getUserId());
-        assertEquals(hashedPassword, result.getData().getPasswordHash());
-        assertEquals(PasswordAlgorithmEnum.ARGON2ID.getValue(), result.getData().getAlgorithm());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().getUserId()).isEqualTo(userId);
+        assertThat(result.getData().getPasswordHash()).isEqualTo(hashedPassword);
+        assertThat(result.getData().getAlgorithm()).isEqualTo(PasswordAlgorithmEnum.ARGON2ID.getValue());
 
         verify(mapper, times(1)).toEntity(dto);
         verify(passwordEncoder, times(1)).encode(rawPassword);
@@ -83,9 +83,9 @@ class CreateUserCredentialsUseCaseTest {
 
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
 
-        assertFalse(result.isSuccess());
-        assertEquals(409, result.getStatus());
-        assertEquals("User already have one credential", result.getFirstError());
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(409);
+        assertThat(result.getFirstError()).isEqualTo("User already have one credential");
         verify(repository, times(1)).insert(any());
     }
 
@@ -100,9 +100,9 @@ class CreateUserCredentialsUseCaseTest {
 
         Result<UserCredentialsEntity> result = useCase.execute(dto, userId);
 
-        assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatus());
-        assertEquals("User not found", result.getFirstError());
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).isEqualTo("User not found");
         verify(repository, times(1)).insert(any());
     }
 

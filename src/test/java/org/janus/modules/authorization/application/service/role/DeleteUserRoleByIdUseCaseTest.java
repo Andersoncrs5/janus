@@ -15,7 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,8 +52,8 @@ class DeleteUserRoleByIdUseCaseTest {
             Result<Void> result = useCase.execute(roleId);
 
             // Assert
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isTrue();
 
             verify(repository, times(1)).findById(roleId);
             verify(repository, times(1)).deleteById(roleId);
@@ -74,9 +74,9 @@ class DeleteUserRoleByIdUseCaseTest {
             Result<Void> result = useCase.execute(roleId);
 
             // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertTrue(result.getFirstError().contains("Role not found"));
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getFirstError().contains("Role not found")).isTrue();
 
             verify(repository, times(1)).findById(roleId);
             verify(repository, never()).deleteById(any());
@@ -93,10 +93,10 @@ class DeleteUserRoleByIdUseCaseTest {
             Result<Void> result = useCase.execute(roleId);
 
             // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(403, result.getStatus());
-            assertTrue(result.getFirstError().contains("This role is of system"));
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getStatus()).isEqualTo(403);
+            assertThat(result.getFirstError().contains("This role is of system")).isTrue();
 
             verify(repository, times(1)).findById(roleId);
             verify(repository, never()).deleteById(any());
@@ -113,9 +113,9 @@ class DeleteUserRoleByIdUseCaseTest {
             Result<Void> result = useCase.execute(roleId);
 
             // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertTrue(result.getFirstError().contains("Role not found"));
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getFirstError().contains("Role not found")).isTrue();
 
             verify(repository, times(1)).findById(roleId);
             verify(repository, times(1)).deleteById(roleId);
@@ -132,9 +132,9 @@ class DeleteUserRoleByIdUseCaseTest {
             Result<Void> result = useCase.execute(roleId);
 
             // Assert
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertTrue(result.getFirstError().contains("More of one role deleted"));
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getFirstError().contains("More of one role deleted")).isTrue();
 
             verify(repository, times(1)).findById(roleId);
             verify(repository, times(1)).deleteById(roleId);

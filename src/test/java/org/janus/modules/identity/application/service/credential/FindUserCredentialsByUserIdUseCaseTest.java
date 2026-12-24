@@ -14,7 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,9 +43,9 @@ class FindUserCredentialsByUserIdUseCaseTest {
 
         Result<UserCredentialsEntity> result = service.execute(userId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(userId, result.getData().getUserId());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().getUserId()).isEqualTo(userId);
         verify(repository, times(1)).findByUserId(userId);
     }
 
@@ -56,9 +56,9 @@ class FindUserCredentialsByUserIdUseCaseTest {
 
         Result<UserCredentialsEntity> result = service.execute(userId);
 
-        assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatus());
-        assertEquals("User credentials not found", result.getFirstError());
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).isEqualTo("User credentials not found");
         verify(repository, times(1)).findByUserId(userId);
     }
 }

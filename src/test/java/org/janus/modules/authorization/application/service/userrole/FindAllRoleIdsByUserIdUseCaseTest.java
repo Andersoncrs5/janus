@@ -13,7 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,10 +41,10 @@ class FindAllRoleIdsByUserIdUseCaseTest {
 
         Result<List<UUID>> result = useCase.execute(userId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(2, result.getData().size());
-        assertEquals(roleIds, result.getData());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().size()).isEqualTo(2);
+        assertThat(result.getData()).isEqualTo(roleIds);
 
         verify(repository, times(1)).findAllRoleIdsByUserId(userId);
     }
@@ -56,9 +56,9 @@ class FindAllRoleIdsByUserIdUseCaseTest {
 
         Result<List<UUID>> result = useCase.execute(userId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertTrue(result.getData().isEmpty());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().isEmpty()).isTrue();
 
         verify(repository, times(1)).findAllRoleIdsByUserId(userId);
     }

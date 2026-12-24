@@ -14,7 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,10 +52,10 @@ class FindInboxByMessageKeyAndConsumerGroupUseCaseTest {
 
         Optional<InboxEntity> result = useCase.execute(messageKey, consumerGroup);
 
-        assertTrue(result.isPresent());
-        assertEquals(entity.getId(), result.get().getId());
-        assertEquals(messageKey, result.get().getMessageKey());
-        assertEquals(consumerGroup, result.get().getConsumerGroup());
+        assertThat(result.isPresent()).isTrue();
+        assertThat(result.get().getId()).isEqualTo(entity.getId());
+        assertThat(result.get().getMessageKey()).isEqualTo(messageKey);
+        assertThat(result.get().getConsumerGroup()).isEqualTo(consumerGroup);
 
         verify(repository, times(1)).findByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
     }
@@ -68,7 +68,7 @@ class FindInboxByMessageKeyAndConsumerGroupUseCaseTest {
 
         Optional<InboxEntity> result = useCase.execute(messageKey, consumerGroup);
 
-        assertTrue(result.isEmpty());
+        assertThat(result.isEmpty()).isTrue();
         verify(repository, times(1)).findByMessageKeyAndConsumerGroup(messageKey, consumerGroup);
     }
 

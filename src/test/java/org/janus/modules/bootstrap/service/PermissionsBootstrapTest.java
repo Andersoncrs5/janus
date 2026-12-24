@@ -16,14 +16,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -85,7 +84,7 @@ class PermissionsBootstrapTest {
 
             when(properties.permissions()).thenReturn(null);
 
-            assertDoesNotThrow(() -> useCase.execute());
+            assertThatCode(() -> useCase.execute()).doesNotThrowAnyException();
 
             verify(properties).permissions();
             verifyNoInteractions(repository);
@@ -266,7 +265,7 @@ class PermissionsBootstrapTest {
             when(repository.existsByName("Create User"))
                     .thenThrow(new RuntimeException("Database connection failure"));
 
-            RuntimeException exception = assertThrows(
+            RuntimeException exception = catchThrowableOfType(
                     RuntimeException.class,
                     () -> useCase.execute()
             );
@@ -294,7 +293,7 @@ class PermissionsBootstrapTest {
             when(repository.insert(any(PermissionEntity.class)))
                     .thenThrow(new RuntimeException("Database insertion failure"));
 
-            RuntimeException exception = assertThrows(
+            RuntimeException exception = catchThrowableOfType(
                     RuntimeException.class,
                     () -> useCase.execute()
             );

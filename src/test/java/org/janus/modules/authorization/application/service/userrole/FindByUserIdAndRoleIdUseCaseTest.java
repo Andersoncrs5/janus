@@ -14,7 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,10 +46,10 @@ class FindByUserIdAndRoleIdUseCaseTest {
 
         Result<UserRoleEntity> result = useCase.execute(userId, roleId);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(userId, result.getData().getUserId());
-        assertEquals(roleId, result.getData().getRoleId());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().getUserId()).isEqualTo(userId);
+        assertThat(result.getData().getRoleId()).isEqualTo(roleId);
 
         verify(repository, times(1)).findByUserIdAndRoleId(userId, roleId);
     }
@@ -61,9 +61,9 @@ class FindByUserIdAndRoleIdUseCaseTest {
 
         Result<UserRoleEntity> result = useCase.execute(userId, roleId);
 
-        assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatus());
-        assertEquals("User Role not found", result.getFirstError());
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).isEqualTo("User Role not found");
 
         verify(repository, times(1)).findByUserIdAndRoleId(userId, roleId);
     }

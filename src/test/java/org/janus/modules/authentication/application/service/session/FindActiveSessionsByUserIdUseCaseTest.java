@@ -17,7 +17,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,10 +55,10 @@ class FindActiveSessionsByUserIdUseCaseTest {
         void shouldReturn400WhenUserIdIsNull() {
             Result<List<SessionEntity>> result = useCase.execute(null);
 
-            assertNotNull(result);
-            assertFalse(result.isSuccess());
-            assertEquals(400, result.getStatus());
-            assertTrue(result.getFirstError().contains("User ID cannot be null"));
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isFalse();
+            assertThat(result.getStatus()).isEqualTo(400);
+            assertThat(result.getFirstError().contains("User ID cannot be null")).isTrue();
             verifyNoInteractions(repository);
         }
     }
@@ -75,12 +75,12 @@ class FindActiveSessionsByUserIdUseCaseTest {
 
             Result<List<SessionEntity>> result = useCase.execute(userId);
 
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatus());
-            assertNotNull(result.getData());
-            assertEquals(1, result.getData().size());
-            assertEquals(sessionEntity.getId(), result.getData().get(0).getId());
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isTrue();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isNotNull();
+            assertThat(result.getData().size()).isEqualTo(1);
+            assertThat(result.getData().get(0).getId()).isEqualTo(sessionEntity.getId());
 
             verify(repository, times(1)).findActiveByUserId(userId);
         }
@@ -92,11 +92,11 @@ class FindActiveSessionsByUserIdUseCaseTest {
 
             Result<List<SessionEntity>> result = useCase.execute(userId);
 
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatus());
-            assertNotNull(result.getData());
-            assertTrue(result.getData().isEmpty());
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isTrue();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData()).isNotNull();
+            assertThat(result.getData().isEmpty()).isTrue();
 
             verify(repository, times(1)).findActiveByUserId(userId);
         }

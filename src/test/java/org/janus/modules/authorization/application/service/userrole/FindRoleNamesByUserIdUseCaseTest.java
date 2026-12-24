@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,11 +51,11 @@ class FindRoleNamesByUserIdUseCaseTest {
 
             Result<List<String>> result = useCase.execute(userId);
 
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatus());
-            assertEquals(2, result.getData().size());
-            assertEquals(expectedRoles, result.getData());
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isTrue();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData().size()).isEqualTo(2);
+            assertThat(result.getData()).isEqualTo(expectedRoles);
 
             verify(repository, times(1)).findRolesOnlyNameByUserId(userId);
         }
@@ -67,10 +67,10 @@ class FindRoleNamesByUserIdUseCaseTest {
 
             Result<List<String>> result = useCase.execute(userId);
 
-            assertNotNull(result);
-            assertTrue(result.isSuccess());
-            assertEquals(200, result.getStatus());
-            assertTrue(result.getData().isEmpty());
+            assertThat(result).isNotNull();
+            assertThat(result.isSuccess()).isTrue();
+            assertThat(result.getStatus()).isEqualTo(200);
+            assertThat(result.getData().isEmpty()).isTrue();
 
             verify(repository, times(1)).findRolesOnlyNameByUserId(userId);
         }

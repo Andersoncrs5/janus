@@ -10,7 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,9 +36,9 @@ class ExistsInboxByMessageKeyUseCaseTest {
 
         Result<Boolean> result = useCase.execute(messageKey);
 
-        assertTrue(result.isSuccess());
-        assertEquals(200, result.getStatus());
-        assertTrue(result.getData());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getStatus()).isEqualTo(200);
+        assertThat(result.getData()).isTrue();
         verify(repository, times(1)).existsByMessageKey(messageKey);
     }
 
@@ -49,9 +49,9 @@ class ExistsInboxByMessageKeyUseCaseTest {
 
         Result<Boolean> result = useCase.execute(messageKey);
 
-        assertTrue(result.isSuccess());
-        assertEquals(200, result.getStatus());
-        assertFalse(result.getData());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getStatus()).isEqualTo(200);
+        assertThat(result.getData()).isFalse();
         verify(repository, times(1)).existsByMessageKey(messageKey);
     }
 

@@ -14,7 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,10 +46,10 @@ class FindUserByEmailUseCaseTest {
 
         Result<UserEntity> result = useCase.execute(email);
 
-        assertTrue(result.isSuccess());
-        assertNotNull(result.getData());
-        assertEquals(email, result.getData().getEmail());
-        assertEquals(userEntity.getId(), result.getData().getId());
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(result.getData()).isNotNull();
+        assertThat(result.getData().getEmail()).isEqualTo(email);
+        assertThat(result.getData().getId()).isEqualTo(userEntity.getId());
 
         verify(repository, times(1)).findByEmail(email);
     }
@@ -61,9 +61,9 @@ class FindUserByEmailUseCaseTest {
 
         Result<UserEntity> result = useCase.execute(email);
 
-        assertFalse(result.isSuccess());
-        assertEquals(404, result.getStatus());
-        assertEquals("User not found", result.getFirstError());
+        assertThat(result.isSuccess()).isFalse();
+        assertThat(result.getStatus()).isEqualTo(404);
+        assertThat(result.getFirstError()).isEqualTo("User not found");
 
         verify(repository, times(1)).findByEmail(email);
     }
