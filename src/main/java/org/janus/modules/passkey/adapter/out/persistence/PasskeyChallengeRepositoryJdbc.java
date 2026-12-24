@@ -5,16 +5,19 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.passkey.domain.ceremony.Ceremony;
 import org.janus.modules.passkey.port.out.PasskeyChallengeRepository;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepository {
+public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepository, HasOldRows {
 
     private static final String TABLE = "passkey_challenges";
 
@@ -38,5 +41,10 @@ public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepositor
                 .and("user_id IS NOT DISTINCT FROM ?", userId)
                 .and("expires_at > ?", now)
                 .toSql()) > 0;
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(TABLE, "expires_at", Duration.ZERO);
     }
 }

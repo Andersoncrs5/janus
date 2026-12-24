@@ -7,6 +7,8 @@ import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.domain.throttle.Throttle;
 import org.janus.shared.domain.throttle.ThrottlePolicy;
 import org.janus.shared.domain.throttle.ThrottleState;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
@@ -21,7 +23,7 @@ import java.util.Optional;
  */
 @ApplicationScoped
 @RequiredArgsConstructor
-public class ThrottleJdbc implements Throttle {
+public class ThrottleJdbc implements Throttle, HasOldRows {
 
     /**
      * Changes nothing in a row that exists, but keeps the others waiting until this attempt is counted.
@@ -71,5 +73,10 @@ public class ThrottleJdbc implements Throttle {
 
     private static String key(String action, String subject) {
         return SecretTokens.hash(action + ":" + subject);
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows("throttles", "forget_at", Duration.ZERO);
     }
 }

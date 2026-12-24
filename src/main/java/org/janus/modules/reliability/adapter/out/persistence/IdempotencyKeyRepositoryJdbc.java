@@ -6,9 +6,12 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.idempotency.IdempotencyRecord;
 import org.janus.modules.reliability.domain.idempotency.IdempotentRequest;
 import org.janus.modules.reliability.port.out.IdempotencyKeyRepository;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +19,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository {
+public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository, HasOldRows {
 
     private static final String RESERVE = """
             INSERT INTO idempotency_keys (caller, idempotency_key, fingerprint, expires_at)
@@ -57,5 +60,10 @@ public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository {
     @Override
     public void delete(UUID reservation) {
         jdbc.execute(new SqlStatement(DELETE, List.of(reservation)));
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows("idempotency_keys", "expires_at", Duration.ZERO);
     }
 }

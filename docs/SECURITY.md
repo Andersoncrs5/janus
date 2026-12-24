@@ -69,6 +69,8 @@ a deployment:
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on
   in the same session. A passkey works there too, at `/v1/auth/step-up/passkey`.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
+- **Old records:** every night the application deletes the expired tokens, challenges and answers to repeated requests. The
+  sessions and login attempts, which say who logged in, when and from where, go 185 days later (`KEEP_ACCESS_RECORDS_FOR`).
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
   framed, run, guessed to be something else or, under `/v1`, kept in a cache.
 - **Large requests:** a body has at most 1 MB.

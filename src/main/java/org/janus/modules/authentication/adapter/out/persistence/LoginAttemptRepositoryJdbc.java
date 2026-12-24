@@ -1,10 +1,14 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -13,7 +17,15 @@ import java.util.UUID;
 import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
-public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttemptEntity> implements LoginAttemptRepository {
+public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttemptEntity> implements LoginAttemptRepository, HasOldRows {
+
+    @Inject
+    HousekeepingProperties housekeeping;
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(getTableName(), "created_at", housekeeping.keepAccessRecordsFor());
+    }
 
     @Override
     protected String getTableName() {

@@ -1,0 +1,16 @@
+package org.janus.shared.infrastructure.properties;
+
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+
+import java.time.Duration;
+
+@ConfigMapping(prefix = "janus.housekeeping")
+public interface HousekeepingProperties {
+
+    /**
+     * How long to know who logged in, when and from where: the sessions, after they end, and the login attempts.
+     */
+    @WithDefault("P185D")
+    Duration keepAccessRecordsFor();
+}

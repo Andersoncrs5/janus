@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
@@ -8,10 +9,13 @@ import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
+import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -26,7 +30,10 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.na
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> implements SessionRepository {
+public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> implements SessionRepository, HasOldRows {
+
+    @Inject
+    HousekeepingProperties housekeeping;
 
     @Override
     public Page<SessionEntity> findAll(SessionFilterDTO filter) {
@@ -117,6 +124,11 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
 
     private Update revoke() {
         return update().set("is_revoked", true).where("is_revoked", false);
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(getTableName(), "expires_at", housekeeping.keepAccessRecordsFor());
     }
 
     @Override

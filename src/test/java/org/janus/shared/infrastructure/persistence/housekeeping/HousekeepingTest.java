@@ -1,0 +1,84 @@
+package org.janus.shared.infrastructure.persistence.housekeeping;
+
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+
+@QuarkusTest
+@DisplayName("Rows that are of no use anymore")
+class HousekeepingTest extends BaseTest {
+
+    private static final String USER = "(SELECT id FROM users LIMIT 1)";
+    private static final Duration HALF_A_YEAR = Duration.ofDays(185);
+
+    @Inject
+    HousekeepingJob job;
+
+    @Inject
+    JdbcExecutor jdbc;
+
+    static Stream<Arguments> tables() {
+        return Stream.of(
+                argumentSet("answers to repeated requests", "idempotency_keys", "idempotency_key", Duration.ZERO,
+                        "caller, idempotency_key, fingerprint, expires_at", "'test', CAST(mark AS uuid), 'print', at"),
+                argumentSet("wrong passwords", "throttles", "key", Duration.ZERO,
+                        "key, attempts, blocked_until, forget_at", "mark, 1, at, at"),
+                argumentSet("logins that wait for a code", "login_challenges", "token_hash", Duration.ZERO,
+                        "user_id, token_hash, expires_at, created_at", USER + ", mark, at, before"),
+                argumentSet("challenges for passkeys", "passkey_challenges", "challenge_hash", Duration.ZERO,
+                        "ceremony, challenge_hash, expires_at, created_at", "'AUTHENTICATION', mark, at, before"),
+                argumentSet("refresh tokens", "refresh_tokens", "token_hash", Duration.ZERO,
+                        "session_id, user_id, token_hash, expires_at, created_at",
+                        "(SELECT id FROM sessions LIMIT 1), " + USER + ", mark, at, before"),
+                argumentSet("sessions", "sessions", "user_agent", HALF_A_YEAR,
+                        "user_id, user_agent, expires_at, created_at, authenticated_at, authentication_methods",
+                        USER + ", mark, at, before, before, '{PASSWORD}'"),
+                argumentSet("login attempts", "login_attempts", "user_agent", HALF_A_YEAR,
+                        "email_attempted, user_agent, success, failure_reason, created_at",
+                        "'someone@example.org', mark, false, 'test', at"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tables")
+    @DisplayName("are deleted, and the others stay")
+    void deletes(String table, String markColumn, Duration keepFor, String columns, String values) {
+        loginMasterHTTP();
+        OffsetDateTime limit = OffsetDateTime.now().minus(keepFor);
+        String old = insert(table, columns, values, limit.minusMinutes(1));
+        String recent = insert(table, columns, values, limit.plusMinutes(1));
+        jdbc.execute(new SqlStatement("DELETE FROM shedlock", List.of()));
+
+        job.deleteOldRows();
+
+        assertThat(exists(table, markColumn, old)).isFalse();
+        assertThat(exists(table, markColumn, recent)).isTrue();
+    }
+
+    private String insert(String table, String columns, String values, OffsetDateTime at) {
+        String mark = UUID.randomUUID().toString();
+        jdbc.execute(new SqlStatement("""
+                INSERT INTO %s (%s) SELECT %s FROM (VALUES (?, CAST(? AS timestamptz), CAST(? AS timestamptz)))
+                AS new (mark, at, before)""".formatted(table, columns, values), List.of(mark, at, at.minusDays(1))));
+        return mark;
+    }
+
+    private boolean exists(String table, String column, String mark) {
+        return jdbc.exists(new Select(table).and(column + "::text = ?", mark).toExists());
+    }
+}

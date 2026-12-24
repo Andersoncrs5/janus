@@ -3,17 +3,20 @@ package org.janus.modules.authentication.adapter.out.persistence;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
+import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
+import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity> implements RefreshTokenRepository {
+public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity> implements RefreshTokenRepository, HasOldRows {
 
     @Override
     public Optional<RefreshTokenEntity> findByTokenHash(String tokenHash) {
@@ -55,5 +58,10 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
         token.setReplacedByTokenId(rs.getObject("replaced_by_token_id", UUID.class));
         token.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         return token;
+    }
+
+    @Override
+    public OldRows oldRows() {
+        return new OldRows(getTableName(), "expires_at", Duration.ZERO);
     }
 }

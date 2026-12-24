@@ -1,0 +1,77 @@
+package org.janus.shared.infrastructure.persistence.housekeeping;
+
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("HousekeepingJob")
+class HousekeepingJobTest {
+
+    private static final OldRows CODES = new OldRows("codes", "expires_at", Duration.ZERO);
+    private static final OldRows VISITS = new OldRows("visits", "created_at", Duration.ofDays(30));
+
+    @Mock
+    JdbcExecutor jdbc;
+
+    @Captor
+    ArgumentCaptor<SqlStatement> statements;
+
+    TestClock clock = new TestClock();
+    HousekeepingJob job;
+
+    @BeforeEach
+    void setUp() {
+        job = new HousekeepingJob(List.of(() -> CODES, () -> VISITS), jdbc, clock);
+    }
+
+    @Test
+    @DisplayName("deletes what is older than each table keeps, some rows at a time")
+    void deletesInBatches() {
+        when(jdbc.execute(any())).thenReturn(5_000, 5_000, 12, 0);
+
+        job.deleteOldRows();
+
+        verify(jdbc, times(4)).execute(statements.capture());
+        SqlStatement codes = new SqlStatement(
+                "DELETE FROM codes WHERE ctid = ANY (ARRAY(SELECT ctid FROM codes WHERE expires_at < ? LIMIT 5000))",
+                List.of(clock.now()));
+        SqlStatement visits = new SqlStatement(
+                "DELETE FROM visits WHERE ctid = ANY (ARRAY(SELECT ctid FROM visits WHERE created_at < ? LIMIT 5000))",
+                List.of(clock.now().minusDays(30)));
+        assertThat(statements.getAllValues()).containsExactly(codes, codes, codes, visits);
+    }
+
+    @Test
+    @DisplayName("goes on with the other tables when one fails")
+    void isolatesFailures() {
+        when(jdbc.execute(any())).thenThrow(new IllegalStateException("no such table")).thenReturn(1);
+
+        job.deleteOldRows();
+
+        InOrder order = inOrder(jdbc);
+        order.verify(jdbc).execute(argThat(statement -> statement.sql().contains("codes")));
+        order.verify(jdbc).execute(argThat(statement -> statement.sql().contains("visits")));
+        order.verifyNoMoreInteractions();
+    }
+}
