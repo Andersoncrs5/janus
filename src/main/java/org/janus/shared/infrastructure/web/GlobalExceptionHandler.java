@@ -16,6 +16,7 @@ import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -46,6 +47,11 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response forbidden(ForbiddenException ex) {
         return Responses.problem(403, "You do not have permission to do this");
+    }
+
+    @ServerExceptionMapper
+    public Response stepUpRequired(StepUpRequiredException ex) {
+        return Responses.stepUp(ex.getMaxAge());
     }
 
     @ServerExceptionMapper

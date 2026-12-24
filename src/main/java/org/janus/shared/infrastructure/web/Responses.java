@@ -5,6 +5,8 @@ import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -53,14 +55,31 @@ public final class Responses {
      * A 401 says how to authenticate, and when the problem is the token itself (RFC 6750).
      */
     public static Response problem(Problem problem) {
-        Response.ResponseBuilder response =
-                Response.status(problem.status()).type(Problem.MEDIA_TYPE).entity(problem);
+        Response.ResponseBuilder response = body(problem);
         if (problem.status() == 401) {
             response.header(HttpHeaders.WWW_AUTHENTICATE, Problem.INVALID_TOKEN.equals(problem.code())
                     ? CHALLENGE + ", error=\"" + Problem.INVALID_TOKEN + "\""
                     : CHALLENGE);
         }
         return response.build();
+    }
+
+    /**
+     * Asks a user who is logged in to prove again who they are (RFC 9470).
+     *
+     * @param maxAge how long ago they may have done it
+     */
+    public static Response stepUp(Duration maxAge) {
+        String detail = "Confirm who you are before you do this";
+        String challenge = "%s, error=\"%s\", error_description=\"%s\", max_age=\"%d\""
+                .formatted(CHALLENGE, Problem.STEP_UP_REQUIRED, detail, maxAge.toSeconds());
+        return body(Problem.of(401, detail, Problem.STEP_UP_REQUIRED, List.of()))
+                .header(HttpHeaders.WWW_AUTHENTICATE, challenge)
+                .build();
+    }
+
+    private static Response.ResponseBuilder body(Problem problem) {
+        return Response.status(problem.status()).type(Problem.MEDIA_TYPE).entity(problem);
     }
 
     private static Response failure(Result<?> result) {

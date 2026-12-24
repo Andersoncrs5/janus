@@ -72,7 +72,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 
 | Area                        | Base path             | Main operations                                                                                                             |
 |-----------------------------|-----------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| Authentication              | `/v1/auth`            | Register, log in, renew a session, change your password, log out here or everywhere                                         |
+| Authentication              | `/v1/auth`            | Register, log in, renew a session, change your password, confirm who you are, log out here or everywhere                    |
 | Sessions                    | `/v1/session`         | See and end your own sessions, or those of other users as an operator                                                       |
 | Users                       | `/v1/user`            | See, update and delete yourself; as an operator, create, see, update, (de)activate and delete users and set their passwords |
 | Permissions                 | `/v1/permission`      | Create, list, retrieve, update, delete, and check permissions                                                               |

@@ -1,5 +1,8 @@
 package org.janus.modules.authentication.application.service.token;
 
+import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
@@ -39,6 +42,7 @@ class AuthenticateAccessTokenUseCaseTest {
     private static final UUID USER = UUID.randomUUID();
     private static final UUID SESSION = UUID.randomUUID();
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
+    private static final OffsetDateTime LOGIN = NOW.minusHours(3);
 
     @Mock
     ITokenSigner tokenSigner;
@@ -65,22 +69,25 @@ class AuthenticateAccessTokenUseCaseTest {
     }
 
     @Test
-    @DisplayName("tells who the token is of and what they may do now, whatever the token says")
+    @DisplayName("tells who the token is of, when they logged in and what they may do now, whatever the token says")
     void authenticates() {
         tokenIsValid();
-        when(sessions.isActive(SESSION, USER, NOW)).thenReturn(true);
+        when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(SessionEntity.builder()
+                .id(SESSION)
+                .authentication(new Authentication(LOGIN, Set.of(AuthenticationMethod.PASSWORD)))
+                .build()));
         when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of("support"), List.of(
                 new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))));
 
         assertThat(useCase.execute("token"))
-                .contains(new Caller(Caller.Type.SESSION, SESSION, USER, Set.of("users:read")));
+                .contains(new Caller(Caller.Type.SESSION, SESSION, USER, Set.of("users:read"), LOGIN));
     }
 
     @Test
     @DisplayName("refuses a good token whose session ended")
     void endedSession() {
         tokenIsValid();
-        when(sessions.isActive(SESSION, USER, NOW)).thenReturn(false);
+        when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute("token")).isEmpty();
         verifyNoInteractions(resolveUserAccess);

@@ -1,0 +1,68 @@
+package org.janus.shared.infrastructure.security.access;
+
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.security.identity.SecurityIdentity;
+import io.quarkus.security.runtime.QuarkusPrincipal;
+import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.properties.SessionProperties;
+import org.janus.support.ConfigMappings;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@DisplayName("CurrentUser")
+class CurrentUserTest {
+
+    private final SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
+
+    private CurrentUser currentUser(Caller caller) {
+        SecurityIdentity identity = QuarkusSecurityIdentity.builder()
+                .setAnonymous(caller == null)
+                .setPrincipal(caller == null ? null : new QuarkusPrincipal("user"))
+                .addAttributes(caller == null ? Map.of() : Map.of(CurrentUser.CALLER, caller))
+                .build();
+        return new CurrentUser(identity, properties, new TestClock());
+    }
+
+    private static Caller loggedIn(Duration ago) {
+        return new Caller(Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(),
+                OffsetDateTime.ofInstant(TestClock.START.minus(ago), ZoneOffset.UTC));
+    }
+
+    @Test
+    @DisplayName("is who the identity of the request says")
+    void caller() {
+        Caller caller = loggedIn(Duration.ZERO);
+
+        assertThat(currentUser(caller).caller()).isSameAs(caller);
+        assertThat(currentUser(caller).id()).isEqualTo(caller.userId());
+    }
+
+    @Test
+    @DisplayName("is nobody when the request is anonymous")
+    void anonymous() {
+        assertThatThrownBy(() -> currentUser(null).caller()).isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    @DisplayName("has a recent login for ten minutes")
+    void recentLogin() {
+        assertThatCode(() -> currentUser(loggedIn(Duration.ofMinutes(10))).requireRecentLogin())
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> currentUser(loggedIn(Duration.ofMinutes(10).plusMillis(1))).requireRecentLogin())
+                .isInstanceOfSatisfying(StepUpRequiredException.class,
+                        e -> assertThat(e.getMaxAge()).isEqualTo(Duration.ofMinutes(10)));
+    }
+}

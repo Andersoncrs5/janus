@@ -2,6 +2,7 @@ package org.janus.modules.authentication.port.out;
 
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.page.Page;
@@ -13,9 +14,14 @@ import java.util.UUID;
 
 public interface SessionRepository extends GenericRepository<SessionEntity, UUID> {
     /**
-     * @return whether the session is of this user, was not ended and did not expire
+     * Finds the session of this user, if it was not ended and did not expire.
      */
-    boolean isActive(UUID id, UUID userId, OffsetDateTime now);
+    Optional<SessionEntity> findActive(UUID id, UUID userId, OffsetDateTime now);
+
+    /**
+     * Records that the user proved again who they are, if the session was not ended.
+     */
+    Optional<SessionEntity> authenticate(UUID id, Authentication authentication);
 
     /**
      * Records that the client used the session, if it was not ended and did not expire.

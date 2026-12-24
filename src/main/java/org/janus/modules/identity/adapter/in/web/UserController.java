@@ -75,7 +75,7 @@ public class UserController {
     @DELETE
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(recent = true)
     public Response delete() {
         var result = deleteUserById.execute(currentUser.id());
 

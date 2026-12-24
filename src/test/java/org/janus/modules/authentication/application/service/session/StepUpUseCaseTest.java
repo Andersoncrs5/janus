@@ -1,0 +1,112 @@
+package org.janus.modules.authentication.application.service.session;
+
+import org.janus.modules.authentication.application.dto.session.AccessTokenDTO;
+import org.janus.modules.authentication.application.dto.session.StepUpDTO;
+import org.janus.modules.authentication.application.service.auth.IdentityConfirmation;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
+import org.janus.modules.keys.domain.token.SignedToken;
+import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.result.Result;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("StepUpUseCase")
+class StepUpUseCaseTest {
+
+    private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+    private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
+    private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
+    private static final StepUpDTO DTO = new StepUpDTO("password");
+    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
+    private static final SessionEntity SESSION = SessionEntity.builder().id(UUID.randomUUID()).build();
+
+    @Mock
+    IFindUserByIdUseCase findUserById;
+
+    @Mock
+    IdentityConfirmation confirmation;
+
+    @Mock
+    SessionRepository sessions;
+
+    @Mock
+    SessionTokens tokens;
+
+    @Spy
+    Clock clock = new TestClock();
+
+    @InjectMocks
+    StepUpUseCase useCase;
+
+    @BeforeEach
+    void setUp() {
+        when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
+    }
+
+    private Result<AccessTokenDTO> stepUp() {
+        return useCase.execute(USER.getId(), SESSION.getId(), DTO, CLIENT);
+    }
+
+    @Test
+    @DisplayName("records in the session that the user proved again who they are, and gives a token that says so")
+    void confirms() {
+        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(sessions.authenticate(SESSION.getId(), new Authentication(NOW, METHODS))).thenReturn(Optional.of(SESSION));
+        when(tokens.accessToken(SESSION, USER)).thenReturn(new SignedToken("signed", "id", NOW.plusMinutes(15)));
+
+        assertThat(stepUp().getData()).isEqualTo(new AccessTokenDTO("signed", NOW.plusMinutes(15)));
+
+        InOrder order = inOrder(confirmation, sessions, tokens);
+        order.verify(confirmation).confirm(USER, "password", CLIENT);
+        order.verify(sessions).authenticate(any(), any());
+        order.verify(tokens).accessToken(SESSION, USER);
+    }
+
+    @Test
+    @DisplayName("does not touch the session of who does not confirm who they are")
+    void notConfirmed() {
+        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.forbidden("wrong"));
+
+        assertThat(stepUp().getError()).isEqualTo("wrong");
+
+        verifyNoInteractions(sessions, tokens);
+    }
+
+    @Test
+    @DisplayName("gives no token when the session ended in the meantime")
+    void endedSession() {
+        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(sessions.authenticate(any(), any())).thenReturn(Optional.empty());
+
+        assertThat(stepUp()).returns(401, Result::getStatus).returns("invalid_token", Result::getCode);
+
+        verifyNoInteractions(tokens);
+    }
+}

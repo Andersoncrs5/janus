@@ -44,12 +44,23 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
-    public boolean isActive(UUID id, UUID userId, OffsetDateTime now) {
-        return exists(select()
+    public Optional<SessionEntity> findActive(UUID id, UUID userId, OffsetDateTime now) {
+        return first(select()
                 .where("id", id)
                 .where("user_id", userId)
                 .where("is_revoked", false)
                 .and("expires_at > ?", now));
+    }
+
+    @Override
+    public Optional<SessionEntity> authenticate(UUID id, Authentication authentication) {
+        Update authenticate = update()
+                .set("authenticated_at", authentication.at())
+                .set("authentication_methods", namesOf(authentication.methods()))
+                .where("id", id)
+                .where("is_revoked", false)
+                .returning("*");
+        return jdbc.first(authenticate.toSql(), this::mapRow);
     }
 
     @Override

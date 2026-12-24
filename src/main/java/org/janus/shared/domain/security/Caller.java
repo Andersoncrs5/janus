@@ -1,5 +1,6 @@
 package org.janus.shared.domain.security;
 
+import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -10,8 +11,15 @@ import java.util.UUID;
  * @param credentialId what they proved it with: the session
  * @param userId       the user, or the user that a key or an application acts for
  * @param permissions  slugs of the permissions in force right now
+ * @param loggedInAt   when the user proved who they are for the last time
  */
-public record Caller(Type type, UUID credentialId, UUID userId, Set<String> permissions) {
+public record Caller(
+        Type type,
+        UUID credentialId,
+        UUID userId,
+        Set<String> permissions,
+        OffsetDateTime loggedInAt
+) {
 
     public enum Type {
         /** A person who logged in. */

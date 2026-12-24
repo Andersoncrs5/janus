@@ -34,10 +34,11 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
     private Optional<Caller> callerOf(Map<String, Object> claims) {
         UUID userId = UUID.fromString((String) claims.get("sub"));
         UUID sessionId = UUID.fromString((String) claims.get(AccessTokenIssuer.SESSION_ID));
-        if (!sessions.isActive(sessionId, userId, OffsetDateTime.now(clock))) {
-            return Optional.empty();
-        }
-        return Optional.of(new Caller(
-                Caller.Type.SESSION, sessionId, userId, resolveUserAccess.execute(userId).permissions()));
+        return sessions.findActive(sessionId, userId, OffsetDateTime.now(clock)).map(session -> new Caller(
+                Caller.Type.SESSION,
+                sessionId,
+                userId,
+                resolveUserAccess.execute(userId).permissions(),
+                session.getAuthentication().at()));
     }
 }

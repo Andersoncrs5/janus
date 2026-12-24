@@ -5,7 +5,11 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.properties.SessionProperties;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
@@ -21,6 +25,8 @@ public class CurrentUser {
     public static final String CALLER = "janus.caller";
 
     private final SecurityIdentity identity;
+    private final SessionProperties properties;
+    private final Clock clock;
 
     /**
      * @throws UnauthorizedException when nobody is authenticated
@@ -35,5 +41,15 @@ public class CurrentUser {
 
     public UUID id() {
         return caller().userId();
+    }
+
+    /**
+     * @throws StepUpRequiredException when the user logged in too long ago to make a sensitive change
+     */
+    public void requireRecentLogin() {
+        Duration maxAge = properties.recentLogin();
+        if (caller().loggedInAt().plus(maxAge).isBefore(OffsetDateTime.now(clock))) {
+            throw new StepUpRequiredException(maxAge);
+        }
     }
 }

@@ -15,11 +15,16 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -36,6 +41,9 @@ class AccessControlFilterTest {
 
         @RequiresSession
         void own();
+
+        @RequiresSession(recent = true)
+        void sensitive();
 
         @RequiresPermission("users:read")
         void admin();
@@ -61,9 +69,8 @@ class AccessControlFilterTest {
     }
 
     private void givenCaller(String... permissions) {
-        when(currentUser.caller())
-                .thenReturn(new Caller(
-                        Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(permissions)));
+        when(currentUser.caller()).thenReturn(new Caller(
+                Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(permissions), OffsetDateTime.now()));
     }
 
     @Test
@@ -96,6 +103,19 @@ class AccessControlFilterTest {
     }
 
     @Test
+    @DisplayName("asks for a recent login before a sensitive change, and only there")
+    void sensitiveEndpoint() throws Exception {
+        givenCaller();
+        doThrow(new StepUpRequiredException(Duration.ofMinutes(10))).when(currentUser).requireRecentLogin();
+
+        assertThatThrownBy(() -> visit("sensitive")).isInstanceOf(StepUpRequiredException.class);
+        verify(request, never()).setProperty(any(), any());
+
+        assertThatCode(() -> visit("own")).doesNotThrowAnyException();
+        verify(currentUser).requireRecentLogin();
+    }
+
+    @Test
     @DisplayName("lets nobody into an endpoint that does not say who may use it")
     void unmarkedEndpoint() {
         givenCaller("users:read");
@@ -104,7 +124,7 @@ class AccessControlFilterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"own", "admin", "forgotten"})
+    @ValueSource(strings = {"own", "sensitive", "admin", "forgotten"})
     @DisplayName("asks who is not authenticated to do so")
     void anonymous(String endpoint) {
         when(currentUser.caller()).thenThrow(new UnauthorizedException());

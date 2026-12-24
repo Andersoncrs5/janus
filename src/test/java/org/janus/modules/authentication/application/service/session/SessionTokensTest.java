@@ -41,7 +41,9 @@ import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -81,7 +83,7 @@ class SessionTokensTest {
         when(resolveUserAccess.execute(USER.getId())).thenReturn(ACCESS);
         when(accessTokens.issue(eq(USER), any(), eq(ACCESS)))
                 .thenReturn(new SignedToken("signed", "id", NOW.plusMinutes(15)));
-        when(refreshTokens.insert(any())).then(returnsFirstArg());
+        lenient().when(refreshTokens.insert(any())).then(returnsFirstArg());
     }
 
     private static SessionEntity session(Duration lifetime) {
@@ -134,5 +136,15 @@ class SessionTokensTest {
     @DisplayName("gives no refresh token that outlives its session")
     void sessionEnds() {
         assertThat(tokens.issue(session(Duration.ofDays(2)), USER).expRefreshToken()).isEqualTo(NOW.plusDays(2));
+    }
+
+    @Test
+    @DisplayName("gives an access token alone, without touching the refresh token")
+    void accessToken() {
+        SessionEntity session = session(Duration.ofDays(30));
+
+        assertThat(tokens.accessToken(session, USER).value()).isEqualTo("signed");
+
+        verifyNoInteractions(refreshTokens);
     }
 }

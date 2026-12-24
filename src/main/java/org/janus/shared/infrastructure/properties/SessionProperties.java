@@ -31,4 +31,10 @@ public interface SessionProperties {
      */
     @WithDefault("PT10S")
     Duration reuseLeeway();
+
+    /**
+     * For how long after a login the user may make sensitive changes without confirming who they are again.
+     */
+    @WithDefault("PT10M")
+    Duration recentLogin();
 }

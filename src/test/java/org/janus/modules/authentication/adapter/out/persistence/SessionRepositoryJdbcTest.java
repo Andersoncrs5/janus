@@ -128,24 +128,40 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
     }
 
-    @Nested
-    @DisplayName("isActive")
-    class IsActive {
+    @Test
+    @DisplayName("findActive finds the session of the user until it is ended or expires")
+    void findsActive() {
+        SessionEntity session = initSession(initUser().getId());
+        OffsetDateTime end = session.getExpiresAt();
 
-        @Test
-        @DisplayName("is true while the session of the user was not ended and did not expire")
-        void activeSession() {
-            SessionEntity session = initSession(initUser().getId());
-            OffsetDateTime end = session.getExpiresAt();
+        assertThat(sessionRepository.findActive(session.getId(), session.getUserId(), end.minusSeconds(1)))
+                .contains(session);
+        assertThat(sessionRepository.findActive(session.getId(), session.getUserId(), end)).isEmpty();
+        assertThat(sessionRepository.findActive(session.getId(), UUID.randomUUID(), end.minusSeconds(1))).isEmpty();
+        assertThat(sessionRepository.findActive(UUID.randomUUID(), session.getUserId(), end.minusSeconds(1))).isEmpty();
 
-            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isTrue();
-            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end)).isFalse();
-            assertThat(sessionRepository.isActive(session.getId(), UUID.randomUUID(), end.minusSeconds(1))).isFalse();
-            assertThat(sessionRepository.isActive(UUID.randomUUID(), session.getUserId(), end.minusSeconds(1))).isFalse();
+        sessionRepository.revokeById(session.getId());
 
-            sessionRepository.revokeById(session.getId());
-            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isFalse();
-        }
+        assertThat(sessionRepository.findActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("authenticate records that the user proved again who they are, unless the session ended")
+    void authenticates() {
+        SessionEntity session = initSession(initUser().getId());
+        Authentication again = new Authentication(session.getAuthentication().at().plusHours(1),
+                Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE));
+
+        SessionEntity changed = sessionRepository.authenticate(session.getId(), again).orElseThrow();
+
+        assertThat(changed).usingRecursiveComparison()
+                .isEqualTo(sessionRepository.findById(session.getId()).orElseThrow());
+        assertThat(changed.getAuthentication()).isEqualTo(again);
+        assertThat(changed.getLastUsedAt()).isEqualTo(session.getLastUsedAt());
+
+        sessionRepository.revokeById(session.getId());
+
+        assertThat(sessionRepository.authenticate(session.getId(), session.getAuthentication())).isEmpty();
     }
 
     @Nested
@@ -248,14 +264,14 @@ public class SessionRepositoryJdbcTest extends BaseTest {
 
             assertThat(sessionRepository.revokeLeastUsed(userId, 2, now)).isEqualTo(2);
 
-            assertThat(sessions).extracting(session -> sessionRepository.isActive(session.getId(), userId, now))
+            assertThat(sessions).extracting(session -> sessionRepository.findActive(session.getId(), userId, now).isPresent())
                     .containsExactly(false, true, false, true);
             assertThat(sessionRepository.findById(expired.getId()).orElseThrow().getIsRevoked()).isFalse();
-            assertThat(sessionRepository.isActive(ofAnotherUser.getId(), ofAnotherUser.getUserId(), now)).isTrue();
+            assertThat(sessionRepository.findActive(ofAnotherUser.getId(), ofAnotherUser.getUserId(), now)).isPresent();
         }
 
         private boolean isActive(SessionEntity session) {
-            return sessionRepository.isActive(session.getId(), session.getUserId(), OffsetDateTime.now());
+            return sessionRepository.findActive(session.getId(), session.getUserId(), OffsetDateTime.now()).isPresent();
         }
 
         @Test

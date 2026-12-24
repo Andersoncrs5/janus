@@ -54,6 +54,9 @@ a deployment:
   touch the sessions that are open.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
+- **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
+  login of the last 10 minutes. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
+  `POST /v1/auth/step-up` asks for the password and lets the user go on in the same session.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
   framed, run, guessed to be something else or, under `/v1`, kept in a cache.

@@ -14,4 +14,10 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface RequiresSession {
+
+    /**
+     * Whether the user must have proved a short while ago who they are, because nobody else may do this with a device
+     * that was left open or with a stolen token.
+     */
+    boolean recent() default false;
 }

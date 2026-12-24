@@ -50,6 +50,13 @@ public class SessionTokens {
     }
 
     /**
+     * Issues another access token, and leaves the refresh token as it is.
+     */
+    public SignedToken accessToken(SessionEntity session, UserEntity user) {
+        return accessTokens.issue(user, session, resolveUserAccess.execute(user.getId()));
+    }
+
+    /**
      * Only the hash of the refresh token is stored: it cannot be read again after this.
      */
     private TokenResponse issue(SessionEntity session, UserEntity user, Consumer<RefreshTokenEntity> onStored) {

@@ -38,6 +38,9 @@ public class AccessControlFilter implements ContainerRequestFilter {
             log.debug("The user {} may not use {}", caller.userId(), endpoint);
             throw new ForbiddenException();
         }
+        if (needsRecentLogin(endpoint)) {
+            currentUser.requireRecentLogin();
+        }
         request.setProperty(CurrentUser.CALLER, caller);
     }
 
@@ -47,5 +50,10 @@ public class AccessControlFilter implements ContainerRequestFilter {
             return caller.can(permission.value());
         }
         return endpoint.isAnnotationPresent(RequiresSession.class) && caller.type() == Caller.Type.SESSION;
+    }
+
+    private static boolean needsRecentLogin(Method endpoint) {
+        RequiresSession session = endpoint.getAnnotation(RequiresSession.class);
+        return session != null && session.recent();
     }
 }

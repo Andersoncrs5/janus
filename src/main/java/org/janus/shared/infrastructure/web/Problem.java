@@ -32,6 +32,7 @@ public record Problem(
 ) {
     public static final String MEDIA_TYPE = "application/problem+json";
     public static final String INVALID_TOKEN = "invalid_token";
+    public static final String STEP_UP_REQUIRED = "insufficient_user_authentication";
 
     public static Problem of(int status, String detail) {
         return of(status, detail, null, List.of());
