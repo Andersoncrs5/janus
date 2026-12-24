@@ -242,7 +242,7 @@ public class BaseTest {
                 .statusCode(201)
                 .extract()
                 .jsonPath()
-                .getObject("data", TokenResponse.class);
+                .getObject("data", LoginResponse.class).tokens();
 
         assertThat(result.user().getId()).isNotNull();
         assertThat(result.user().getUsername()).isEqualTo(dto.getUsername());

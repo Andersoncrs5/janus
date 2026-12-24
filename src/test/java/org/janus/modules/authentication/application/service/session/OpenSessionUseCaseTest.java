@@ -13,6 +13,7 @@ import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.properties.LoginProperties;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -37,6 +38,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -57,6 +60,9 @@ class OpenSessionUseCaseTest {
 
     @Spy
     SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
+
+    @Spy
+    LoginProperties loginProperties = ConfigMappings.of(LoginProperties.class, Map.of());
 
     @Spy
     Clock clock = new TestClock();
@@ -111,5 +117,31 @@ class OpenSessionUseCaseTest {
                 .returns("account_not_active", Result::getCode)
                 .returns("This account is not active", Result::getError);
         verifyNoInteractions(sessions, tokens, events);
+    }
+
+    @Test
+    @DisplayName("can be asked to open nothing until the user confirms the e-mail")
+    void unverifiedEmail() {
+        when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(true);
+        when(loginProperties.requireVerifiedEmail()).thenReturn(true);
+
+        assertThat(useCase.execute(USER, CLIENT, METHODS))
+                .returns(403, Result::getStatus)
+                .returns("email_not_verified", Result::getCode)
+                .returns("Confirm your e-mail to log in", Result::getError);
+        verifyNoInteractions(sessions, tokens, events);
+    }
+
+    @Test
+    @DisplayName("lets in who confirmed the e-mail")
+    void verifiedEmail() {
+        UserEntity user = UserEntity.builder().id(UUID.randomUUID()).isEmailVerified(true).build();
+        SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
+        lenient().when(loginProperties.requireVerifiedEmail()).thenReturn(true);
+        when(recordLogin.execute(any(), any())).thenReturn(true);
+        when(sessions.insert(any())).thenReturn(stored);
+
+        assertThat(useCase.execute(user, CLIENT, METHODS).isSuccess()).isTrue();
+        verify(tokens).issue(stored, user);
     }
 }

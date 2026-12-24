@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.dto.auth;
 import java.time.OffsetDateTime;
 
 /**
- * What comes after the right password.
+ * What comes after the right password, or after the registration.
  */
 public sealed interface LoginOutcome {
 
@@ -19,5 +19,11 @@ public sealed interface LoginOutcome {
      * @param mfaToken goes on with this login, once
      */
     record SecondFactorRequired(String mfaToken, OffsetDateTime expiresAt) implements LoginOutcome {
+    }
+
+    /**
+     * There is an account, but no session until the user confirms the e-mail and logs in.
+     */
+    record EmailNotVerified() implements LoginOutcome {
     }
 }

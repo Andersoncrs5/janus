@@ -17,6 +17,7 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
+import org.janus.shared.infrastructure.properties.LoginProperties;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
@@ -31,6 +32,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
     private final SessionTokens tokens;
     private final IRecordLoginUseCase recordLogin;
     private final SessionProperties properties;
+    private final LoginProperties loginProperties;
     private final Clock clock;
     private final Event<DomainEvent> events;
 
@@ -40,6 +42,9 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         OffsetDateTime now = OffsetDateTime.now(clock);
         if (!recordLogin.execute(user.getId(), now)) {
             return Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
+        }
+        if (loginProperties.requireVerifiedEmail() && !user.getIsEmailVerified()) {
+            return Result.<TokenResponse>forbidden("Confirm your e-mail to log in").withCode("email_not_verified");
         }
         SessionEntity session = sessions.insert(SessionEntity.builder()
                 .userId(user.getId())

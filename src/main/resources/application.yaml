@@ -585,6 +585,9 @@ janus:
       iterations: 2
       memory-kb: 65536
       parallelism: 1
+    login:
+      # Only who confirmed the e-mail may log in
+      require-verified-email: ${REQUIRE_VERIFIED_EMAIL:false}
     mfa:
       codes:
         # A code has six digits only: whoever knows the password must need years to guess one

@@ -26,4 +26,10 @@ public interface LoginProperties {
      */
     @WithDefault("PT5M")
     Duration secondFactorTimeout();
+
+    /**
+     * Whether only who confirmed the e-mail may log in.
+     */
+    @WithDefault("false")
+    boolean requireVerifiedEmail();
 }

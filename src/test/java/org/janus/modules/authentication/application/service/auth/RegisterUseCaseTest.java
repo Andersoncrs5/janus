@@ -1,5 +1,6 @@
 package org.janus.modules.authentication.application.service.auth;
 
+import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
@@ -8,6 +9,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.properties.LoginProperties;
 import org.janus.shared.infrastructure.properties.RegistrationProperties;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,6 +40,9 @@ class RegisterUseCaseTest {
     RegistrationProperties properties;
 
     @Mock
+    LoginProperties loginProperties;
+
+    @Mock
     ICreateUserUseCase createUser;
 
     @Mock
@@ -54,10 +59,10 @@ class RegisterUseCaseTest {
         when(createUser.execute(DTO)).thenReturn(Result.ok(USER));
         when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD))).thenReturn(Result.ok(tokens));
 
-        Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
+        Result<LoginOutcome> result = useCase.execute(DTO, CLIENT);
 
         assertThat(result.getStatus()).isEqualTo(201);
-        assertThat(result.getData()).isSameAs(tokens);
+        assertThat(result.getData()).isEqualTo(new LoginOutcome.Authenticated(tokens));
         InOrder order = inOrder(createUser, openSession);
         order.verify(createUser).execute(DTO);
         order.verify(openSession).execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD));
@@ -68,7 +73,7 @@ class RegisterUseCaseTest {
     void closed() {
         when(properties.enabled()).thenReturn(false);
 
-        Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
+        Result<LoginOutcome> result = useCase.execute(DTO, CLIENT);
 
         assertThat(result.getStatus()).isEqualTo(403);
         assertThat(result.getError()).isEqualTo("Registration is closed");
@@ -82,6 +87,19 @@ class RegisterUseCaseTest {
         when(createUser.execute(DTO)).thenReturn(Result.conflict("Email already exists"));
 
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(409);
+        verifyNoInteractions(openSession);
+    }
+
+    @Test
+    @DisplayName("opens no session while the user has to confirm the e-mail first")
+    void unverifiedEmail() {
+        when(properties.enabled()).thenReturn(true);
+        when(loginProperties.requireVerifiedEmail()).thenReturn(true);
+        when(createUser.execute(DTO)).thenReturn(Result.created(USER));
+
+        assertThat(useCase.execute(DTO, CLIENT))
+                .returns(201, Result::getStatus)
+                .returns(new LoginOutcome.EmailNotVerified(), Result::getData);
         verifyNoInteractions(openSession);
     }
 }

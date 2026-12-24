@@ -2,15 +2,17 @@ package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
+import org.janus.shared.infrastructure.properties.LoginProperties;
 import org.janus.shared.infrastructure.properties.RegistrationProperties;
 
 import java.util.Set;
@@ -20,15 +22,24 @@ import java.util.Set;
 public class RegisterUseCase implements IRegisterUseCase {
 
     private final RegistrationProperties properties;
+    private final LoginProperties loginProperties;
     private final ICreateUserUseCase createUser;
     private final IOpenSessionUseCase openSession;
 
     @Override
     @ResultTransaction
-    public Result<TokenResponse> execute(CreateUserDTO dto, ClientInfo client) {
+    public Result<LoginOutcome> execute(CreateUserDTO dto, ClientInfo client) {
         if (!properties.enabled()) {
             return Result.forbidden("Registration is closed");
         }
-        return createUser.execute(dto).flatMap(user -> openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD))).flatMap(Result::created);
+        return createUser.execute(dto).flatMap(user -> start(user, client)).flatMap(Result::created);
+    }
+
+    private Result<LoginOutcome> start(UserEntity user, ClientInfo client) {
+        if (loginProperties.requireVerifiedEmail()) {
+            return Result.ok(new LoginOutcome.EmailNotVerified());
+        }
+        return openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD))
+                .map(LoginOutcome.Authenticated::new);
     }
 }

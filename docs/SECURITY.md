@@ -57,7 +57,8 @@ a deployment:
   account, and a user gets five links an hour at most. The new password ends all the sessions and all the links, and does
   not log in by itself: who has a second factor still needs it.
 - **Confirmed e-mails:** a new user gets a link that works for a day, and `isEmailVerified` tells whether they used it.
-  The e-mails never repeat what somebody typed, such as a name: anybody can register the address of somebody else.
+  With `REQUIRE_VERIFIED_EMAIL=true` nobody logs in before that. The e-mails never repeat what somebody typed, such as a
+  name: anybody can register the address of somebody else.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use.
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the

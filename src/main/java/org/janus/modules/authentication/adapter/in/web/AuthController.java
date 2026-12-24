@@ -54,9 +54,8 @@ public class AuthController {
     @PermitAll
     public Response register(@NotNull @Valid CreateUserDTO dto) {
 
-        Result<TokenResponse> result = register.execute(dto, client.info());
-
-        return Responses.of(result, "User created!");
+        Result<LoginOutcome> result = register.execute(dto, client.info());
+        return Responses.of(result, LoginResponse::of, "User created!");
     }
 
     @POST

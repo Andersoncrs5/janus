@@ -8,7 +8,8 @@ import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import java.time.OffsetDateTime;
 
 /**
- * Either the tokens of the session or, for who has a second factor, the token that goes on with the login.
+ * Either the tokens of the session or what is missing. Who has a second factor gets the token that goes on with the
+ * login.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record LoginResponse(
@@ -20,7 +21,8 @@ public record LoginResponse(
 ) {
     public enum Status {
         AUTHENTICATED,
-        MFA_REQUIRED
+        MFA_REQUIRED,
+        EMAIL_NOT_VERIFIED
     }
 
     static LoginResponse authenticated(TokenResponse tokens) {
@@ -32,6 +34,7 @@ public record LoginResponse(
             case LoginOutcome.Authenticated(TokenResponse tokens) -> authenticated(tokens);
             case LoginOutcome.SecondFactorRequired(String token, OffsetDateTime expiresAt) ->
                     new LoginResponse(Status.MFA_REQUIRED, null, token, expiresAt);
+            case LoginOutcome.EmailNotVerified() -> new LoginResponse(Status.EMAIL_NOT_VERIFIED, null, null, null);
         };
     }
 }
