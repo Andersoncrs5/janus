@@ -1,0 +1,105 @@
+# Events for Other Systems
+
+Janus tells other systems what happens to users, roles, permissions, sessions and signing keys through a Kafka topic. An
+application can use them to welcome a new user, to delete the data of one who is gone, or to forget what it knows about
+the permissions of somebody.
+
+## Turn them on
+
+| Variable                  | Default          | What it is                                                       |
+|---------------------------|------------------|------------------------------------------------------------------|
+| `EVENTS_ENABLED`          | `false`          | Whether the events are written and published                     |
+| `EVENTS_TOPIC`            | `janus.events`   | The topic. Create it before, with as many partitions as you want |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The brokers, separated by commas                                 |
+
+The other settings of a Kafka client work the same way: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`,
+`KAFKA_SASL_JAAS_CONFIG` and so on. While the events are off, nothing is written: turning them on does not tell about the
+past.
+
+## What a message looks like
+
+Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, with the header
+`content-type: application/cloudevents+json`:
+
+```json
+{
+  "specversion": "1.0",
+  "id": "0c4dbb9c-6b0f-4a0c-9d52-3f6c2f0c6a7e",
+  "source": "https://id.example.com",
+  "type": "org.janus.user-role.created",
+  "subject": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
+  "time": "2026-12-24T14:32:05.123456Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "userId": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
+    "roleId": "9a1be0d2-2f0b-4a52-8a5e-7f3b1c1c9b3e",
+    "change": "CREATED"
+  }
+}
+```
+
+- `id` is the same if the event comes twice.
+- `source` is the address of the installation (`JANUS_ISSUER`).
+- `subject` is who or what the event is about, and the key of the message.
+- `data` only has ids. Who needs more reads it from the API, and gets what is true at that moment. The e-mail of a user
+  never goes to the topic.
+- The headers have the W3C trace context, so the trace of the request that caused the event goes on in the consumer.
+
+## The events
+
+The `data` of all of them has the id of the subject. The third column has what else is there.
+
+| Type                                     | Subject     | Data                     | What happened                                                               |
+|------------------------------------------|-------------|--------------------------|-----------------------------------------------------------------------------|
+| `org.janus.user.created`                 | user        |                          | There is a new user, who registered or was created                          |
+| `org.janus.user.updated`                 | user        |                          | The username or the name changed                                            |
+| `org.janus.user.activated`               | user        |                          | The user may log in again                                                   |
+| `org.janus.user.deactivated`             | user        |                          | The user cannot log in anymore, and all the sessions ended                  |
+| `org.janus.user.deleted`                 | user        |                          | The user is gone                                                            |
+| `org.janus.user.password-changed`        | user        |                          | The user has another password, and all the sessions ended                   |
+| `org.janus.user.email-verified`          | user        |                          | The user proved that the e-mail is theirs                                   |
+| `org.janus.user.email-changed`           | user        |                          | The user has another e-mail, which is verified                              |
+| `org.janus.user.mfa-enabled`             | user        |                          | The user needs a second factor to log in                                    |
+| `org.janus.user.mfa-disabled`            | user        |                          | The user does not need a second factor anymore                              |
+| `org.janus.user.recovery-codes-renewed`  | user        |                          | The recovery codes from before do not work anymore                          |
+| `org.janus.user.recovery-code-used`      | user        |                          | Somebody used a recovery code in place of the authenticator app             |
+| `org.janus.user.passkey-added`           | user        | `passkeyId`              | The user has a new passkey                                                  |
+| `org.janus.user.passkey-removed`         | user        | `passkeyId`              | A passkey does not work anymore                                             |
+| `org.janus.session.started`              | user        | `sessionId`              | The user logged in                                                          |
+| `org.janus.session.ended`                | user        | `sessionId`              | Somebody or something ended a session. Nothing tells about one that expires |
+| `org.janus.session.refresh-token-reused` | user        | `sessionId`              | The session seems to be copied, so it ended                                 |
+| `org.janus.role.created`                 | role        | `change`                 | There is a new role                                                         |
+| `org.janus.role.updated`                 | role        | `change`                 | The role changed, which includes to turn it on or off                       |
+| `org.janus.role.deleted`                 | role        | `change`                 | The role is gone, and nobody has it anymore                                 |
+| `org.janus.permission.created`           | permission  | `change`                 | There is a new permission                                                   |
+| `org.janus.permission.updated`           | permission  | `change`                 | The permission changed, which includes to turn it on or off                 |
+| `org.janus.permission.deleted`           | permission  | `change`                 | The permission is gone, and nobody has it anymore                           |
+| `org.janus.role-permission.created`      | role        | `permissionId`, `change` | The role has a permission more                                              |
+| `org.janus.role-permission.updated`      | role        | `permissionId`, `change` | The role has the permission in another way, for example until another date  |
+| `org.janus.role-permission.deleted`      | role        | `permissionId`, `change` | The role has a permission less                                              |
+| `org.janus.user-role.created`            | user        | `roleId`, `change`       | The user has a role more                                                    |
+| `org.janus.user-role.deleted`            | user        | `roleId`, `change`       | The user has a role less                                                    |
+| `org.janus.signing-key.created`          | key (`kid`) |                          | There is a new key, which does not sign yet: read the JWKS again            |
+| `org.janus.signing-key.revoked`          | key (`kid`) |                          | Do not accept the tokens of this key anymore: read the JWKS again           |
+
+Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
+permissions for a while should keep them for minutes, not for days.
+
+## What you can count on
+
+- **No event is lost.** An event is written in the same transaction as the change that it tells about. While Kafka is out
+  the events wait in the database, and everything else goes on.
+- **An event may come twice.** It is deleted after Kafka confirms it, and the application may stop between the two. Keep
+  the `id` of the events that you handled for a while, or do things that give the same result when they happen twice.
+- **The events about a subject come in order.** They have the same key, so they are in the same partition.
+- **New types will come.** Ignore the ones that you do not know. The names and the fields of the ones above only change in
+  a new major version.
+
+## See them
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic janus.events --from-beginning
+```
+
+In development mode Kafka starts by itself with Docker, the events are on, and the Dev UI
+(`http://localhost:8080/q/dev-ui`) shows the topic.

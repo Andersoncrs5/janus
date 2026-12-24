@@ -17,6 +17,8 @@ separating web adapters, application use cases, domain entities, and persistence
   login-attempt tracking.
 - **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
   database while the mail server is out.
+- **Events** — other systems hear about users, roles, permissions and sessions through Kafka
+  ([guide](docs/EVENTS.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
 - **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, audit logs, password history, API
