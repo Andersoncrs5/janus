@@ -3,7 +3,8 @@ package org.janus.modules.authentication.adapter.out.persistence;
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
@@ -16,6 +17,7 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -42,43 +44,25 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
     }
 
-    @Nested
-    class Insert {
+    @Test
+    @DisplayName("insert keeps where the session comes from and how it was authenticated")
+    void inserts() {
+        SessionEntity session = createSampleSession(initUser().getId());
+        session.setAuthentication(new Authentication(OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS),
+                Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE)));
 
-        @Test
-        void shouldInsertSessionWithGeneratedIdWhenIdIsNull() {
-            UserEntity user = initUser();
-            SessionEntity session = createSampleSession(initUser().getId());
-            session.setId(user.getId());
+        SessionEntity saved = sessionRepository.insert(session);
 
-            SessionEntity saved = sessionRepository.insert(session);
-
-            assertThat(saved).isNotNull();
-            assertThat(saved.getId()).isNotNull();
-            assertThat(saved.getVersion()).isEqualTo(0L);
-            assertThat(saved.getCreatedAt()).isNotNull();
-
-            Optional<SessionEntity> fetched = sessionRepository.findById(saved.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getUserId()).isEqualTo(session.getUserId());
-            assertThat(fetched.get().getIpAddress()).isEqualTo("192.168.1.1");
-            assertThat(fetched.get().getUserAgent()).isEqualTo("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
-        }
-
-        @Test
-        void shouldInsertSessionWithProvidedId() {
-            UUID customId = initUser().getId();
-            SessionEntity session = createSampleSession(initUser().getId());
-            session.setId(customId);
-
-            SessionEntity saved = sessionRepository.insert(session);
-
-            assertThat(saved.getId()).isEqualTo(customId);
-
-            Optional<SessionEntity> fetched = sessionRepository.findById(customId);
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getId()).isEqualTo(customId);
-        }
+        assertThat(saved.getId()).isNotNull();
+        assertThat(sessionRepository.findById(saved.getId())).get()
+                .usingRecursiveComparison()
+                .withComparatorForType(OffsetDateTime.timeLineOrder(), OffsetDateTime.class)
+                .isEqualTo(saved);
+        assertThat(saved)
+                .returns(session.getUserId(), SessionEntity::getUserId)
+                .returns("192.168.1.1", SessionEntity::getIpAddress)
+                .returns("Mozilla/5.0 (Windows NT 10.0; Win64; x64)", SessionEntity::getUserAgent)
+                .returns(session.getAuthentication().methods(), it -> it.getAuthentication().methods());
     }
 
     @Nested

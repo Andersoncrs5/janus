@@ -3,6 +3,7 @@ package org.janus.modules.authentication.application.service.auth;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -27,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -92,7 +94,7 @@ class LoginUseCaseTest {
     void logsIn() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
         when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD))).thenReturn(Result.ok(tokens));
 
         assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(tokens);
 
@@ -101,7 +103,7 @@ class LoginUseCaseTest {
         order.verify(limits).attempt(EMAIL, CLIENT);
         order.verify(verifyPassword).execute(any(), any());
         order.verify(limits).succeeded(EMAIL, CLIENT);
-        order.verify(openSession).execute(USER, CLIENT);
+        order.verify(openSession).execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD));
         order.verify(attempts).insert(any());
     }
 
@@ -146,7 +148,7 @@ class LoginUseCaseTest {
     @DisplayName("records why somebody with the right password did not get in")
     void refusedSession() {
         when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT))
+        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD)))
                 .thenReturn(Result.<TokenResponse>forbidden("not active").withCode("account_not_active"));
 
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(403);

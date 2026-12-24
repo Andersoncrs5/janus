@@ -95,7 +95,7 @@ class SessionTokensTest {
 
         TokenResponse response = tokens.issue(session, USER);
 
-        verify(accessTokens).issue(USER, session.getId(), ACCESS);
+        verify(accessTokens).issue(USER, session, ACCESS);
         verify(refreshTokens).insert(stored.capture());
         assertThat(stored.getValue())
                 .returns(session.getId(), RefreshTokenEntity::getSessionId)

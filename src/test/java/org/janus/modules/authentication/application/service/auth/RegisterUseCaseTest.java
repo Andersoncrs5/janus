@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -17,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +52,7 @@ class RegisterUseCaseTest {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
         when(properties.enabled()).thenReturn(true);
         when(createUser.execute(DTO)).thenReturn(Result.ok(USER));
-        when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD))).thenReturn(Result.ok(tokens));
 
         Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
 
@@ -58,7 +60,7 @@ class RegisterUseCaseTest {
         assertThat(result.getData()).isSameAs(tokens);
         InOrder order = inOrder(createUser, openSession);
         order.verify(createUser).execute(DTO);
-        order.verify(openSession).execute(USER, CLIENT);
+        order.verify(openSession).execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD));
     }
 
     @Test

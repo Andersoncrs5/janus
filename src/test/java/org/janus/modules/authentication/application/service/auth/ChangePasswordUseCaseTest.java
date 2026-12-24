@@ -2,6 +2,7 @@ package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
@@ -21,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,7 +73,7 @@ class ChangePasswordUseCaseTest {
     void changes() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
         when(setPassword.execute(USER.getId(), "next")).thenReturn(Result.ok());
-        when(openSession.execute(USER, CLIENT)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD))).thenReturn(Result.ok(tokens));
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getData()).isSameAs(tokens);
 
@@ -80,7 +82,7 @@ class ChangePasswordUseCaseTest {
         order.verify(verifyPassword).execute(USER.getId(), "current");
         order.verify(limits).succeeded("user@janus.org", CLIENT);
         order.verify(setPassword).execute(USER.getId(), "next");
-        order.verify(openSession).execute(USER, CLIENT);
+        order.verify(openSession).execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSWORD));
     }
 
     @Test

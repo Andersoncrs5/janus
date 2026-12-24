@@ -3,16 +3,21 @@ package org.janus.modules.authentication.application.dto.session;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * A session, as an operator sees it.
+ *
+ * @param authenticationMethods how the user logged in, with the names of RFC 8176
  */
 public record SessionDTO(
         UUID id,
         UUID userId,
         String ipAddress,
         String userAgent,
+        OffsetDateTime authenticatedAt,
+        List<String> authenticationMethods,
         Boolean isRevoked,
         OffsetDateTime createdAt,
         OffsetDateTime lastUsedAt,
@@ -24,6 +29,8 @@ public record SessionDTO(
                 session.getUserId(),
                 session.getIpAddress(),
                 session.getUserAgent(),
+                session.getAuthentication().at(),
+                session.getAuthentication().references(),
                 session.getIsRevoked(),
                 session.getCreatedAt(),
                 session.getLastUsedAt(),

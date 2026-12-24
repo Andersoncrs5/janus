@@ -2,6 +2,7 @@ package org.janus.modules.authentication.application.service.token;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
@@ -13,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Writes the access token of a session. The roles and permissions in it are for the services that verify the token on
@@ -28,11 +28,13 @@ public class AccessTokenIssuer {
     private final ITokenSigner tokenSigner;
     private final TokenProperties properties;
 
-    public SignedToken issue(UserEntity user, UUID sessionId, UserAccess access) {
+    public SignedToken issue(UserEntity user, SessionEntity session, UserAccess access) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("sub", user.getId().toString());
         claims.put("aud", properties.audience());
-        claims.put(SESSION_ID, sessionId.toString());
+        claims.put(SESSION_ID, session.getId().toString());
+        claims.put("auth_time", session.getAuthentication().at().toEpochSecond());
+        claims.put("amr", session.getAuthentication().references());
         claims.put("email", user.getEmail());
         claims.put("nickname", user.getUsername());
         claims.put("groups", sorted(access.roles()));

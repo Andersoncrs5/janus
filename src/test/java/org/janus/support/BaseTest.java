@@ -9,6 +9,8 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.authorization.adapter.out.persistence.RolePermissionRepositoryJdbc;
 import org.janus.modules.authorization.adapter.out.persistence.RoleRepositoryJdbc;
@@ -42,6 +44,8 @@ import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
 import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Set;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -332,13 +336,15 @@ public class BaseTest {
     }
 
     protected SessionEntity createSampleSession(UUID userId) {
+        OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
         SessionEntity entity = new SessionEntity();
         entity.setUserId(userId);
         entity.setIpAddress("192.168.1.1");
         entity.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
         entity.setIsRevoked(false);
-        entity.setExpiresAt(OffsetDateTime.now().plusHours(24));
-        entity.setLastUsedAt(OffsetDateTime.now());
+        entity.setExpiresAt(now.plusHours(24));
+        entity.setLastUsedAt(now);
+        entity.setAuthentication(new Authentication(now, Set.of(AuthenticationMethod.PASSWORD)));
         return entity;
     }
 

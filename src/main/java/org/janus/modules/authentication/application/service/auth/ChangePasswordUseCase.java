@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.IChangePasswordUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -15,6 +16,7 @@ import org.janus.shared.domain.result.Result;
 
 import java.time.Duration;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -45,6 +47,6 @@ public class ChangePasswordUseCase implements IChangePasswordUseCase {
         }
         limits.succeeded(user.getEmail(), client);
         return setPassword.execute(user.getId(), dto.password())
-                .flatMap(changed -> openSession.execute(user, client));
+                .flatMap(changed -> openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD)));
     }
 }

@@ -1,5 +1,8 @@
 package org.janus.modules.authentication.application.service.token;
 
+import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -53,9 +56,13 @@ class AccessTokenIssuerTest {
     AccessTokenIssuer issuer;
 
     @Test
-    @DisplayName("writes who the user is, in which session and what they may do")
+    @DisplayName("writes who the user is, how they proved it, in which session and what they may do")
     void issues() {
-        UUID session = UUID.randomUUID();
+        SessionEntity session = SessionEntity.builder()
+                .id(UUID.randomUUID())
+                .authentication(new Authentication(OffsetDateTime.parse("2030-01-01T00:00:00Z"),
+                        Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE)))
+                .build();
         SignedToken signed = new SignedToken("signed", "id", OffsetDateTime.now());
         when(tokenSigner.sign(any(), any(), any())).thenReturn(signed);
 
@@ -66,7 +73,9 @@ class AccessTokenIssuerTest {
                 Map.of(
                         "sub", USER.getId().toString(),
                         "aud", "janus",
-                        "sid", session.toString(),
+                        "sid", session.getId().toString(),
+                        "auth_time", 1893456000L,
+                        "amr", List.of("pwd", "otp", "mfa"),
                         "email", "user@janus.org",
                         "nickname", "user",
                         "groups", List.of("admin", "support"),

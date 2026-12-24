@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.shared.domain.base.BaseEntity;
 
 import java.time.OffsetDateTime;
@@ -21,6 +22,7 @@ public class SessionEntity extends BaseEntity {
     private UUID userId;
     private String ipAddress;
     private String userAgent;
+    private Authentication authentication;
 
     @Builder.Default
     private Boolean isRevoked = false;

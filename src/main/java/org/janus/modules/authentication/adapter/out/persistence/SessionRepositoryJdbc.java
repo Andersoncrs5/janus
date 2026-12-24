@@ -3,6 +3,8 @@ package org.janus.modules.authentication.adapter.out.persistence;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.page.Page;
@@ -17,8 +19,11 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static java.util.Objects.requireNonNullElse;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
 public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> implements SessionRepository {
@@ -113,6 +118,8 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
         columns.setOnInsert("user_id", session.getUserId())
                 .set("ip_address", session.getIpAddress())
                 .set("user_agent", session.getUserAgent())
+                .set("authenticated_at", session.getAuthentication().at())
+                .set("authentication_methods", namesOf(session.getAuthentication().methods()))
                 .set("is_revoked", requireNonNullElse(session.getIsRevoked(), false))
                 .set("expires_at", session.getExpiresAt())
                 .set("last_used_at", session.getLastUsedAt());
@@ -125,6 +132,11 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
         session.setUserId(rs.getObject("user_id", UUID.class));
         session.setIpAddress(rs.getString("ip_address"));
         session.setUserAgent(rs.getString("user_agent"));
+        session.setAuthentication(new Authentication(
+                rs.getObject("authenticated_at", OffsetDateTime.class),
+                textsOf(rs, "authentication_methods").stream()
+                        .map(AuthenticationMethod::valueOf)
+                        .collect(Collectors.toSet())));
         session.setIsRevoked(rs.getBoolean("is_revoked"));
         session.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         session.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));

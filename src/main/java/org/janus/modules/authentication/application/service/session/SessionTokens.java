@@ -54,7 +54,7 @@ public class SessionTokens {
      */
     private TokenResponse issue(SessionEntity session, UserEntity user, Consumer<RefreshTokenEntity> onStored) {
         UserAccess access = resolveUserAccess.execute(user.getId());
-        SignedToken accessToken = accessTokens.issue(user, session.getId(), access);
+        SignedToken accessToken = accessTokens.issue(user, session, access);
         String refreshToken = SecretTokens.generate();
         RefreshTokenEntity stored = refreshTokens.insert(RefreshTokenEntity.builder()
                 .sessionId(session.getId())

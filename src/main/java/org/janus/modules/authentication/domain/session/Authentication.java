@@ -1,0 +1,32 @@
+package org.janus.modules.authentication.domain.session;
+
+import java.time.OffsetDateTime;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * When somebody proved who they are, and how.
+ */
+public record Authentication(OffsetDateTime at, Set<AuthenticationMethod> methods) {
+
+    private static final String MULTI_FACTOR = "mfa";
+
+    public Authentication {
+        methods = Collections.unmodifiableSet(EnumSet.copyOf(methods));
+    }
+
+    public boolean isMultiFactor() {
+        return methods.size() > 1;
+    }
+
+    /**
+     * @return the methods as the {@code amr} claim names them (RFC 8176)
+     */
+    public List<String> references() {
+        Stream<String> names = methods.stream().map(AuthenticationMethod::getReference);
+        return (isMultiFactor() ? Stream.concat(names, Stream.of(MULTI_FACTOR)) : names).toList();
+    }
+}

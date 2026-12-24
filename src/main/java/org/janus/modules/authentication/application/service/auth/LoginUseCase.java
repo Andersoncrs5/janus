@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
@@ -17,6 +18,7 @@ import org.janus.shared.domain.result.Result;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -48,7 +50,7 @@ public class LoginUseCase implements ILoginUseCase {
         }
 
         limits.succeeded(email, client);
-        return record(email, userId, client, openSession.execute(user, client));
+        return record(email, userId, client, openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD)));
     }
 
     private Result<TokenResponse> record(

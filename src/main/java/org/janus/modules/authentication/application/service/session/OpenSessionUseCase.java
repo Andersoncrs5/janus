@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -15,6 +17,7 @@ import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Set;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -28,7 +31,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     @Override
     @ResultTransaction
-    public Result<TokenResponse> execute(UserEntity user, ClientInfo client) {
+    public Result<TokenResponse> execute(UserEntity user, ClientInfo client, Set<AuthenticationMethod> methods) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         if (!recordLogin.execute(user.getId(), now)) {
             return Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
@@ -37,6 +40,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
                 .userId(user.getId())
                 .ipAddress(client.ipAddress())
                 .userAgent(client.userAgent())
+                .authentication(new Authentication(now, methods))
                 .lastUsedAt(now)
                 .expiresAt(now.plus(properties.lifetime()))
                 .build());
