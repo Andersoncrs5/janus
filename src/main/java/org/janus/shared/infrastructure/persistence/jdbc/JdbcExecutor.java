@@ -1,0 +1,76 @@
+package org.janus.shared.infrastructure.persistence.jdbc;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The only place that opens JDBC connections. A connection opened inside a transaction joins it.
+ */
+@ApplicationScoped
+@RequiredArgsConstructor
+public class JdbcExecutor {
+
+    private final DataSource dataSource;
+
+    public <T> List<T> list(SqlStatement statement, RowMapper<T> mapper) {
+        return run(statement, prepared -> {
+            try (ResultSet rs = prepared.executeQuery()) {
+                List<T> rows = new ArrayList<>();
+                while (rs.next()) {
+                    rows.add(mapper.map(rs));
+                }
+                return rows;
+            }
+        });
+    }
+
+    public <T> Optional<T> first(SqlStatement statement, RowMapper<T> mapper) {
+        return run(statement, prepared -> {
+            try (ResultSet rs = prepared.executeQuery()) {
+                return rs.next() ? Optional.ofNullable(mapper.map(rs)) : Optional.empty();
+            }
+        });
+    }
+
+    public long count(SqlStatement statement) {
+        return first(statement, rs -> rs.getLong(1)).orElse(0L);
+    }
+
+    public boolean exists(SqlStatement statement) {
+        return first(statement, rs -> rs.getBoolean(1)).orElse(false);
+    }
+
+    /**
+     * @return number of affected rows
+     */
+    public int execute(SqlStatement statement) {
+        return run(statement, PreparedStatement::executeUpdate);
+    }
+
+    private <T> T run(SqlStatement statement, Work<T> work) {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement prepared = connection.prepareStatement(statement.sql())) {
+            int index = 1;
+            for (Object parameter : statement.parameters()) {
+                prepared.setObject(index++, parameter);
+            }
+            return work.on(prepared);
+        } catch (SQLException e) {
+            throw SqlExceptionTranslator.translate(e, statement);
+        }
+    }
+
+    private interface Work<T> {
+        T on(PreparedStatement statement) throws SQLException;
+    }
+}
