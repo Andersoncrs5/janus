@@ -24,6 +24,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
+import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
@@ -43,19 +44,22 @@ public class ConfirmIdentityPageController {
     private final IStepUpUseCase stepUp;
     private final IVerifySecondFactorUseCase secondFactor;
     private final IManagePasskeysUseCase passkeys;
+    private final INameDestinationUseCase nameDestination;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
 
     /**
-     * @param next       where the user goes after this
-     * @param another    where somebody else logs in
-     * @param needsCode  whether the user has a second factor
-     * @param hasPasskey whether the user may use a passkey and not the password
+     * @param next        where the user goes after this
+     * @param application who that is, if it is not Janus
+     * @param another     where somebody else logs in
+     * @param needsCode   whether the user has a second factor
+     * @param hasPasskey  whether the user may use a passkey and not the password
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record ConfirmIdentity(
             String next,
+            @Nullable String application,
             String another,
             String email,
             boolean needsCode,
@@ -136,6 +140,7 @@ public class ConfirmIdentityPageController {
         boolean hasPasskey = !passkeys.find(user.getId()).passkeys().isEmpty();
         ConfirmIdentity content = new ConfirmIdentity(
                 destination.path(),
+                nameDestination.execute(destination.path()).orElse(null),
                 destination.after("/login?switch=true"),
                 user.getEmail(),
                 secondFactor.isEnabled(user.getId()),

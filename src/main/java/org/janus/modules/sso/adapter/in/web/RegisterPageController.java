@@ -19,6 +19,7 @@ import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasswordProperties;
 import org.janus.shared.infrastructure.web.CurrentClient;
@@ -38,19 +39,22 @@ import org.jboss.resteasy.reactive.RestQuery;
 public class RegisterPageController {
 
     private final IRegisterUseCase register;
+    private final INameDestinationUseCase nameDestination;
     private final PasswordProperties passwords;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
 
     /**
-     * @param next      where the user goes after this
-     * @param login     where people go who already have an account
-     * @param minLength of the password
+     * @param next        where the user goes after this
+     * @param application who that is, if it is not Janus
+     * @param login       where people go who already have an account
+     * @param minLength   of the password
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record Register(
             String next,
+            @Nullable String application,
             String login,
             @Nullable String fullName,
             @Nullable String email,
@@ -95,6 +99,12 @@ public class RegisterPageController {
     private Response ask(int status, Destination destination,
                          @Nullable String fullName, @Nullable String email, @Nullable String problem) {
         return pages.show(status, "Create an account", new Register(
-                destination.path(), destination.after("/login"), fullName, email, passwords.minLength(), problem));
+                destination.path(),
+                nameDestination.execute(destination.path()).orElse(null),
+                destination.after("/login"),
+                fullName,
+                email,
+                passwords.minLength(),
+                problem));
     }
 }

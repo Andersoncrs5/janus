@@ -1,3 +1,6 @@
+{#if application}
+<p>You go on to <strong>{application}</strong> after this.</p>
+{/if}
 <p id="problem" class="problem" role="alert" {#if !problem}hidden{/if}>{problem}</p>
 <p>You are logged in as {email}. The next page is only for you.</p>
 <form method="post" action="/login/confirm">

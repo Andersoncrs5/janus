@@ -217,4 +217,18 @@ class AuthorizationControllerTest extends BaseTest {
                 "fullName", "Ana", "email", UUID.randomUUID() + "@example.org", "password", PASSWORD));
         assertGoesOn(browser.next());
     }
+
+    @Test
+    @DisplayName("appear by name on every page on the way to them")
+    void name() {
+        Application shop = shop(true);
+        String goesOn = "You go on to " + shop.client().getName() + " after this";
+
+        assertThat(openPage(authorize(shop, Map.of())).text()).contains(goesOn);
+        assertThat(browser.open(browser.link("Create an account")).text()).contains(goesOn);
+        loggedIn();
+        assertThat(browser.text()).doesNotContain("You go on to");
+        assertThat(openPage(authorize(shop, Map.of("prompt", "select_account"))).text()).contains(goesOn);
+        assertThat(openPage(authorize(shop, Map.of("prompt", "login"))).text()).contains(goesOn);
+    }
 }

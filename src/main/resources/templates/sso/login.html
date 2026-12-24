@@ -1,3 +1,6 @@
+{#if application}
+<p>You go on to <strong>{application}</strong> after this.</p>
+{/if}
 <p id="problem" class="problem" role="alert" {#if !problem}hidden{/if}>{problem}</p>
 <form method="post" action="/login">
   <input type="hidden" name="continue" value="{visit.next}">
