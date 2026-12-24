@@ -6,8 +6,10 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
+import org.janus.support.SoftwareAuthenticator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -84,6 +86,40 @@ class StepUpTest extends BaseTest {
         }
 
         stepUp(PASSWORD).statusCode(429).header("Retry-After", notNullValue());
+        as(user.token()).delete("/v1/user").then().statusCode(401);
+    }
+
+    private Map<String, Object> passkeyOptions() {
+        return as(user.token()).post("/v1/auth/step-up/passkey/options").then().statusCode(200).extract().path("data");
+    }
+
+    private ValidatableResponse stepUp(Map<String, Object> credential) {
+        return as(user.token()).body(credential).when().post("/v1/auth/step-up/passkey").then();
+    }
+
+    @Test
+    @DisplayName("accepts a passkey of the user instead of the password and the code")
+    void passkey() {
+        stepUp(PASSWORD).statusCode(200);
+        SoftwareAuthenticator phone = addPasskeyHTTP(user);
+        loggedInAnHourAgo(user);
+        Map<String, Object> options = passkeyOptions();
+        assertThat(options.get("allowCredentials")).asInstanceOf(InstanceOfAssertFactories.LIST).hasSize(1);
+
+        String token = stepUp(phone.get(options)).statusCode(200).extract().path("data.token");
+
+        as(token).get("/v1/session/me").then()
+                .body("data.authenticationMethods.flatten()", contains("pop", "mfa"));
+        as(token).delete("/v1/user").then().statusCode(200);
+    }
+
+    @Test
+    @DisplayName("does not accept the passkey of somebody else")
+    void passkeyOfSomebodyElse() {
+        SoftwareAuthenticator phone = addPasskeyHTTP(createUserHTTP());
+
+        stepUp(phone.get(passkeyOptions())).statusCode(403).body("code", equalTo("unknown_passkey"));
+
         as(user.token()).delete("/v1/user").then().statusCode(401);
     }
 

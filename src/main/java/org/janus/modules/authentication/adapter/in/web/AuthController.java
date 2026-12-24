@@ -18,15 +18,12 @@ import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.RefreshSessionDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.authentication.application.dto.session.AccessTokenDTO;
-import org.janus.modules.authentication.application.dto.session.StepUpDTO;
 import org.janus.modules.authentication.port.in.auth.IChangePasswordUseCase;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
-import org.janus.modules.authentication.port.in.session.IStepUpUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
@@ -49,7 +46,6 @@ public class AuthController {
     private final IRegisterUseCase register;
     private final IRefreshSessionUseCase refreshSession;
     private final IChangePasswordUseCase changePassword;
-    private final IStepUpUseCase stepUp;
 
     @POST
     @Idempotent
@@ -103,16 +99,6 @@ public class AuthController {
         Result<TokenResponse> result = changePassword.execute(currentUser.id(), dto, client.info());
 
         return Responses.of(result, "Password changed!");
-    }
-
-    @POST
-    @Path("/step-up")
-    @RunOnVirtualThread
-    @RequiresSession
-    public Response stepUp(@NotNull @Valid StepUpDTO dto) {
-        Result<AccessTokenDTO> result =
-                stepUp.execute(currentUser.id(), currentUser.caller().credentialId(), dto, client.info());
-        return Responses.of(result, "Identity confirmed!");
     }
 
     @POST

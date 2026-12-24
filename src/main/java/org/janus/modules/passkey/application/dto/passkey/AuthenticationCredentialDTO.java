@@ -31,7 +31,6 @@ public record AuthenticationCredentialDTO(
             @Size(max = 10_000)
             String signature,
 
-            @NotBlank
             @Size(max = 100)
             String userHandle
     ) {

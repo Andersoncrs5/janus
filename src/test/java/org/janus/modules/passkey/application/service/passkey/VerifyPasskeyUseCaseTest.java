@@ -164,6 +164,16 @@ class VerifyPasskeyUseCaseTest {
     }
 
     @Test
+    @DisplayName("lets the authenticator leave out whose the passkey is, but only when it was asked for one of a user")
+    void withoutUserHandle() {
+        AuthenticationCredentialDTO credential = credential(null);
+        when(verifier.verifyAuthentication("challenge", PASSKEY, credential.response())).thenReturn(Optional.of(USE));
+
+        assertThat(useCase.execute(USER, credential).getData()).isEqualTo(USER);
+        assertRefused("invalid_passkey", null, credential);
+    }
+
+    @Test
     @DisplayName("does not record the use of an answer that it cannot trust")
     void untrusted() {
         when(verifier.verifyAuthentication("challenge", PASSKEY, CREDENTIAL.response())).thenReturn(Optional.empty());

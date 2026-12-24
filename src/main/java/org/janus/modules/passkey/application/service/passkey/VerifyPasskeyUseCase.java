@@ -50,7 +50,7 @@ public class VerifyPasskeyUseCase implements IVerifyPasskeyUseCase {
         if (passkey == null) {
             return unknown();
         }
-        if (!UserHandle.of(passkey.getUserId()).equals(response.userHandle())) {
+        if (!isUserRight(userId, passkey, response.userHandle())) {
             return untrusted();
         }
         return verifier.verifyAuthentication(challenge, passkey, response)
@@ -58,6 +58,13 @@ public class VerifyPasskeyUseCase implements IVerifyPasskeyUseCase {
                         ? Result.ok(passkey.getUserId())
                         : unknown())
                 .orElseGet(VerifyPasskeyUseCase::untrusted);
+    }
+
+    /**
+     * An authenticator may only leave out who the user is when it was asked for the passkeys of one.
+     */
+    private static boolean isUserRight(@Nullable UUID expected, PasskeyEntity passkey, @Nullable String userHandle) {
+        return userHandle == null ? expected != null : userHandle.equals(UserHandle.of(passkey.getUserId()));
     }
 
     private static Result<UUID> unknown() {

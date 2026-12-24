@@ -125,7 +125,7 @@ class PasskeyLoginTest extends BaseTest {
     @DisplayName("says which fields are missing")
     void invalid() {
         login(Map.of("id", "", "response", Map.of("clientDataJSON", "x"))).statusCode(400)
-                .body("errors.field", containsInAnyOrder("id", "response.authenticatorData", "response.signature",
-                        "response.userHandle"));
+                .body("errors.field", containsInAnyOrder(
+                        "id", "response.authenticatorData", "response.signature"));
     }
 }
