@@ -10,6 +10,7 @@ import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.port.out.AuditChainRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
@@ -62,6 +63,11 @@ public class AuditChainRepositoryJdbc implements AuditChainRepository {
                 .orderBy("position")
                 .limit(limit)
                 .toSql(), AuditRows::chainedRecordOf);
+    }
+
+    @Override
+    public void deleteUpTo(long position) {
+        jdbc.execute(new Delete(AuditRows.TABLE).and("position <= ?", position).toSql());
     }
 
     @Override

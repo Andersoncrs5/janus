@@ -8,10 +8,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
+import org.janus.modules.audit.port.in.chain.IForgetAuditRecordsUseCase;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.function.BooleanSupplier;
 
 @Slf4j
 @ApplicationScoped
@@ -22,6 +24,7 @@ public class AuditJobs {
 
     private final IChainAuditRecordsUseCase chainRecords;
     private final ICheckAuditLogUseCase checkLog;
+    private final IForgetAuditRecordsUseCase forgetRecords;
     private final Clock clock;
 
     private volatile Instant pausedUntil = Instant.MIN;
@@ -36,14 +39,27 @@ public class AuditJobs {
             return;
         }
         try {
-            boolean othersWait;
-            do {
-                othersWait = chainRecords.execute();
-            } while (othersWait);
+            untilNothingIsLeft(chainRecords::execute);
         } catch (RuntimeException problem) {
             log.error("The records of the audit log do not get their places in the chain", problem);
             pausedUntil = clock.instant().plus(PAUSE);
         }
+    }
+
+    @JdbcSchedulerLock
+    @Scheduled(identity = "forget-audit-records", cron = "{janus.jobs.forget-audit-records}")
+    void forget() {
+        untilNothingIsLeft(forgetRecords::execute);
+    }
+
+    /**
+     * Each part of the work is a transaction, so that none of them takes long.
+     */
+    private static void untilNothingIsLeft(BooleanSupplier part) {
+        boolean isMoreLeft;
+        do {
+            isMoreLeft = part.getAsBoolean();
+        } while (isMoreLeft);
     }
 
     /**

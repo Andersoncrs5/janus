@@ -89,6 +89,7 @@ janus:
     send-emails-every: 2s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
+    forget-audit-records: 0 0 4 * * ?
     check-audit-log: 0 10 4 * * ?
 
   events:
@@ -98,6 +99,7 @@ janus:
   housekeeping:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
+    keep-audit-log-for: ${KEEP_AUDIT_LOG_FOR:P730D}
 
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
   links:

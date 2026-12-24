@@ -27,6 +27,8 @@ public interface AuditChainRepository {
      */
     List<ChainedRecord> findChained(long after, long upTo, int limit);
 
+    void deleteUpTo(long position);
+
     /**
      * @return whether any record has a place
      */

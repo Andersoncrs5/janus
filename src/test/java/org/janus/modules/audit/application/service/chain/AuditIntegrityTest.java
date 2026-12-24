@@ -3,11 +3,14 @@ package org.janus.modules.audit.application.service.chain;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.janus.modules.audit.AuditSamples;
 import org.janus.modules.audit.domain.chain.IntegrityProblem;
 import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
+import org.janus.modules.audit.port.in.chain.IForgetAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.record.IRecordAuditUseCase;
+import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.modules.identity.domain.event.UserCreated;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.client.Provenance;
@@ -19,6 +22,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -45,6 +50,15 @@ class AuditIntegrityTest {
     ICheckAuditLogUseCase checkLog;
 
     @Inject
+    IForgetAuditRecordsUseCase forgetRecords;
+
+    @Inject
+    AuditLogRepository auditLog;
+
+    @Inject
+    RecordSignatures signatures;
+
+    @Inject
     JdbcExecutor jdbc;
 
     private int run(String sql) {
@@ -52,11 +66,18 @@ class AuditIntegrityTest {
     }
 
     /**
-     * Only for the transaction of the test: a log with five records, which lets everything happen to it.
+     * Only for the transaction of the test.
      */
-    private void startWithFiveRecords() {
+    private void startEmpty() {
         run("DELETE FROM audit_logs");
         run("DELETE FROM audit_chain_ends");
+    }
+
+    /**
+     * A log that lets everything happen to it.
+     */
+    private void startWithFiveRecords() {
+        startEmpty();
         run("ALTER TABLE audit_logs DISABLE TRIGGER USER");
         for (int i = 0; i < RECORDS; i++) {
             recordAudit.execute(new UserCreated(UUID.randomUUID()), PROVENANCE);
@@ -113,5 +134,23 @@ class AuditIntegrityTest {
 
         assertThat(checkLog.execute().problems())
                 .containsExactly(new IntegrityProblem(IntegrityProblem.Kind.CHANGED, 6, 6));
+    }
+
+    @Test
+    @DisplayName("does not miss the records that went because they were too old")
+    void forgotten() {
+        startEmpty();
+        OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+        for (int days : new int[]{800, 731, 729, 0}) {
+            auditLog.insert(signatures.sign(AuditSamples.record().occurredAt(now.minusDays(days)).build()));
+        }
+        chainRecords.execute();
+
+        forgetRecords.execute();
+
+        assertThat(checkLog.execute())
+                .returns(true, IntegrityReport::isIntact)
+                .returns(2L, IntegrityReport::records)
+                .returns(4L, report -> report.last().position());
     }
 }

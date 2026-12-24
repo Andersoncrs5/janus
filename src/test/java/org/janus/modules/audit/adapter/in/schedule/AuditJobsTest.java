@@ -5,6 +5,7 @@ import org.janus.modules.audit.domain.chain.IntegrityProblem;
 import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
+import org.janus.modules.audit.port.in.chain.IForgetAuditRecordsUseCase;
 import org.janus.support.CapturedLog;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +38,9 @@ class AuditJobsTest {
 
     @Mock
     ICheckAuditLogUseCase checkLog;
+
+    @Mock
+    IForgetAuditRecordsUseCase forgetRecords;
 
     @Spy
     TestClock clock = new TestClock();
@@ -92,5 +96,15 @@ class AuditJobsTest {
 
             assertThat(log.lines()).containsExactly(line);
         }
+    }
+
+    @Test
+    @DisplayName("go on until no record is too old")
+    void untilNothingIsOld() {
+        when(forgetRecords.execute()).thenReturn(true, false);
+
+        jobs.forget();
+
+        verify(forgetRecords, times(2)).execute();
     }
 }

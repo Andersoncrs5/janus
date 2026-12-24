@@ -13,4 +13,10 @@ public interface HousekeepingProperties {
      */
     @WithDefault("P185D")
     Duration keepAccessRecordsFor();
+
+    /**
+     * How long to know what happened, and who did it: the records of the audit log.
+     */
+    @WithDefault("P730D")
+    Duration keepAuditLogFor();
 }
