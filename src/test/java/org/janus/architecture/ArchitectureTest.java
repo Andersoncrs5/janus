@@ -60,7 +60,7 @@ class ArchitectureTest {
                 "apikey         | identity authorization",
                 "authentication | identity authorization keys mfa passkey",
                 "oauth          | authorization keys",
-                "sso            | identity",
+                "sso            | identity authentication",
                 "alert          | identity mfa passkey apikey authentication notification",
                 "audit          | nothing",
         })

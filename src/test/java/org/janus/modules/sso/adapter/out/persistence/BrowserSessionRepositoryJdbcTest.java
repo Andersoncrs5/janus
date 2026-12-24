@@ -1,0 +1,56 @@
+package org.janus.modules.sso.adapter.out.persistence;
+
+import io.quarkus.test.TestTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.sso.domain.session.BrowserSession;
+import org.janus.modules.sso.port.out.BrowserSessionRepository;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@QuarkusTest
+@TestTransaction
+@DisplayName("BrowserSessionRepositoryJdbc")
+class BrowserSessionRepositoryJdbcTest extends BaseTest {
+
+    @Inject
+    BrowserSessionRepository repository;
+
+    private BrowserSession browser(boolean staysLoggedIn) {
+        SessionEntity session = initSession(initUser().getId());
+        return new BrowserSession(session.getUserId(), session.getId(), staysLoggedIn);
+    }
+
+    @Test
+    @DisplayName("finds the session of a browser until it is deleted")
+    void finds() {
+        BrowserSession one = browser(true);
+        BrowserSession another = browser(false);
+        repository.insert("one", one);
+        repository.insert("another", another);
+
+        assertThat(repository.find("one")).contains(one);
+        assertThat(repository.find("another")).contains(another);
+        assertThat(repository.find("unknown")).isEmpty();
+
+        assertThat(repository.delete("one")).contains(one);
+        assertThat(repository.delete("one")).isEmpty();
+        assertThat(repository.find("one")).isEmpty();
+        assertThat(repository.find("another")).contains(another);
+    }
+
+    @Test
+    @DisplayName("forgets the browsers of a session that is deleted")
+    void deletedSession() {
+        BrowserSession browser = browser(true);
+        repository.insert("hash", browser);
+
+        sessionRepository.deleteForceById(browser.sessionId());
+
+        assertThat(repository.find("hash")).isEmpty();
+    }
+}

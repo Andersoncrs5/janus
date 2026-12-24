@@ -82,6 +82,7 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 |------------------------------------------------|---------|----------------------------------------------------------------------------------------------------------|
 | `janus.security.session.lifetime`              | `P30D`  | How long a session lasts, however much it is used                                                        |
 | `janus.security.session.idle-timeout`          | `P7D`   | How long a session lasts without being used, which is how long a refresh token is valid                  |
+| `janus.security.session.browser-idle-timeout`  | `PT2H`  | The same for a browser whose user did not ask to stay logged in                                          |
 | `janus.security.session.max-per-user`          | `10`    | How many sessions a user may have. One more ends the least used                                          |
 | `janus.security.session.reuse-leeway`          | `PT10S` | For how long a refresh token that comes back is taken for an accident of the client, which sent it twice |
 | `janus.security.session.recent-login`          | `PT10M` | For how long after a login the user may make sensitive changes without confirming who they are again     |

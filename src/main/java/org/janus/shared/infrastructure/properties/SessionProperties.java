@@ -21,6 +21,12 @@ public interface SessionProperties {
     Duration idleTimeout();
 
     /**
+     * The same for a browser whose user did not ask to stay logged in.
+     */
+    @WithDefault("PT2H")
+    Duration browserIdleTimeout();
+
+    /**
      * How many sessions a user may have at the same time. One more ends the least used.
      */
     @WithDefault("10")
