@@ -7,9 +7,8 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
-import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
-import org.janus.shared.infrastructure.persistence.query.Update;
+import org.janus.shared.infrastructure.persistence.query.WaitingRows;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -23,6 +22,7 @@ import java.util.UUID;
 public class EmailRepositoryJdbc implements EmailRepository, HasOldRows {
 
     private static final String TABLE = "emails";
+    private static final WaitingRows ROWS = new WaitingRows(TABLE);
 
     private final JdbcExecutor jdbc;
 
@@ -39,27 +39,17 @@ public class EmailRepositoryJdbc implements EmailRepository, HasOldRows {
 
     @Override
     public Optional<QueuedEmail> claim(OffsetDateTime now, OffsetDateTime claimedUntil) {
-        return jdbc.first(new Update(TABLE)
-                .setExpression("attempts = attempts + 1")
-                .set("next_attempt_at", claimedUntil)
-                .and("""
-                        id = (SELECT id FROM emails
-                              WHERE next_attempt_at <= ? AND expires_at > ?
-                              ORDER BY next_attempt_at
-                              LIMIT 1
-                              FOR UPDATE SKIP LOCKED)""", now, now)
-                .returning("*")
-                .toSql(), EmailRepositoryJdbc::mapRow);
+        return jdbc.first(ROWS.claim(now, claimedUntil, 1), EmailRepositoryJdbc::mapRow);
     }
 
     @Override
     public void postpone(UUID id, OffsetDateTime nextAttemptAt) {
-        jdbc.execute(new Update(TABLE).set("next_attempt_at", nextAttemptAt).where("id", id).toSql());
+        jdbc.execute(ROWS.postpone(id, nextAttemptAt));
     }
 
     @Override
     public void delete(UUID id) {
-        jdbc.execute(new Delete(TABLE).where("id", id).toSql());
+        jdbc.execute(ROWS.delete(id));
     }
 
     @Override
