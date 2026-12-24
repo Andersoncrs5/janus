@@ -47,6 +47,9 @@ class SetPasswordUseCaseTest {
     PasswordPolicy policy;
 
     @Mock
+    PasswordHistory history;
+
+    @Mock
     PasswordEncoderPort passwordEncoder;
 
     @Mock
@@ -62,6 +65,7 @@ class SetPasswordUseCaseTest {
     void setUp() {
         lenient().when(users.findByIdForUpdate(USER.getId())).thenReturn(Optional.of(USER));
         lenient().when(policy.check("the password", USER)).thenReturn(Result.ok());
+        lenient().when(history.check(USER.getId(), "the password")).thenReturn(Result.ok());
         lenient().when(passwordEncoder.encode("the password")).thenReturn("hash");
     }
 
@@ -76,6 +80,7 @@ class SetPasswordUseCaseTest {
         assertThat(credentials.getValue())
                 .returns(USER.getId(), UserCredentialsEntity::getUserId)
                 .returns("hash", UserCredentialsEntity::getPasswordHash);
+        verify(history).add(USER.getId(), "hash");
         verifyNoInteractions(changed);
     }
 
@@ -89,8 +94,10 @@ class SetPasswordUseCaseTest {
         assertThat(useCase.execute(USER.getId(), "the password").isSuccess()).isTrue();
 
         assertThat(current.getPasswordHash()).isEqualTo("hash");
-        InOrder order = inOrder(users, repository, changed);
+        InOrder order = inOrder(users, repository, history, changed);
         order.verify(users).findByIdForUpdate(USER.getId());
+        order.verify(history).check(USER.getId(), "the password");
+        order.verify(history).add(USER.getId(), "hash");
         order.verify(repository).save(current);
         order.verify(changed).fire(new PasswordChanged(USER.getId()));
         verify(repository, never()).insert(any());
@@ -102,6 +109,16 @@ class SetPasswordUseCaseTest {
         when(policy.check("the password", USER)).thenReturn(Result.badRequest("weak"));
 
         assertThat(useCase.execute(USER.getId(), "the password").getError()).isEqualTo("weak");
+        verifyNoInteractions(repository, passwordEncoder, changed);
+    }
+
+    @Test
+    @DisplayName("stores nothing when the user had this password before")
+    void repeatedPassword() {
+        when(history.check(USER.getId(), "the password")).thenReturn(Result.badRequest("used before"));
+
+        assertThat(useCase.execute(USER.getId(), "the password").getError()).isEqualTo("used before");
+        verify(history, never()).add(any(), any());
         verifyNoInteractions(repository, passwordEncoder, changed);
     }
 

@@ -22,6 +22,7 @@ public class SetPasswordUseCase implements ISetPasswordUseCase {
     private final UserRepository users;
     private final UserCredentialsRepository repository;
     private final PasswordPolicy policy;
+    private final PasswordHistory history;
     private final PasswordEncoderPort passwordEncoder;
     private final Event<PasswordChanged> changed;
 
@@ -32,13 +33,16 @@ public class SetPasswordUseCase implements ISetPasswordUseCase {
         if (user == null) {
             return Result.notFound("User not found");
         }
-        return policy.check(password, user).flatMap(good -> {
-            store(userId, passwordEncoder.encode(password));
-            return Result.ok();
-        });
+        return policy.check(password, user)
+                .flatMap(good -> history.check(userId, password))
+                .flatMap(another -> {
+                    store(userId, passwordEncoder.encode(password));
+                    return Result.ok();
+                });
     }
 
     private void store(UUID userId, String hash) {
+        history.add(userId, hash);
         repository.findByUserId(userId).ifPresentOrElse(
                 credentials -> replace(credentials, hash),
                 () -> repository.insert(UserCredentialsEntity.builder().userId(userId).passwordHash(hash).build()));

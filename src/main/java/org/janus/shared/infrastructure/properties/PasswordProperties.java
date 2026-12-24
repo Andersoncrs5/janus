@@ -23,4 +23,10 @@ public interface PasswordProperties {
      */
     @WithDefault("3")
     int minStrength();
+
+    /**
+     * How many of the last passwords of a user cannot be used again, the current one included.
+     */
+    @WithDefault("5")
+    int history();
 }

@@ -39,8 +39,8 @@ a deployment:
   65,536 KiB of memory, and parallelism of 1. These values should be benchmarked and reviewed against the deployment's
   threat model and hardware.
 - **Weak passwords:** a password has at least 12 characters and is hard to guess, which is measured instead of asking for
-  some kinds of characters. The names and the e-mail of the user do not count. The numbers are in
-  `janus.security.password`.
+  some kinds of characters. The names and the e-mail of the user do not count, and the last 5 passwords cannot be used
+  again. The numbers are in `janus.security.password`.
 - **Access tokens:** they are signed with RS256 by keys that the application creates, stores encrypted and rotates. The
   verification checks the algorithm, the key, the kind of token, the issuer, the audience and the dates, and that the
   session is still open, so a logout or the end of an account works at once.

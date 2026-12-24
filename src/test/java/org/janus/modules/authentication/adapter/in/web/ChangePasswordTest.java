@@ -87,6 +87,16 @@ class ChangePasswordTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("refuses a password that the user had before")
+    void repeatedPassword() {
+        change(PASSWORD, PASSWORD).statusCode(400)
+                .body("code", equalTo("repeated_password"))
+                .body("errors.message", contains("must not be one of your last passwords"));
+
+        assertThat(login(PASSWORD).statusCode()).isEqualTo(200);
+    }
+
+    @Test
     @DisplayName("refuses a weak password")
     void weakPassword() {
         change(PASSWORD, "password1234").statusCode(400)
