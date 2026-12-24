@@ -1,5 +1,6 @@
 package org.janus.modules.identity.adapter.out.persistence;
 
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.dto.user.UserOrder;
@@ -7,6 +8,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -281,14 +283,19 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("deletes every user, and the rollback gives them back to the other tests")
         void shouldDeleteAll() {
-            initUser();
-            initUser();
+            UserEntity user = initUser();
 
-            int rowsDeleted = userRepository.deleteAll();
+            QuarkusTransaction.begin();
+            try {
+                assertThat(userRepository.deleteAll()).isPositive();
+                assertThat(userRepository.count()).isZero();
+            } finally {
+                QuarkusTransaction.rollback();
+            }
 
-            assertThat(rowsDeleted).isGreaterThanOrEqualTo(2);
-            assertThat(userRepository.existsById(UUID.randomUUID())).isFalse();
+            assertThat(userRepository.existsById(user.getId())).isTrue();
         }
     }
 }
