@@ -118,6 +118,14 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 | `janus.security.api-key.max-per-user`     | `25`    | How many API keys that work a user may have                          |
 | `janus.security.api-key.warn-ahead`       | `P7D`   | How long before an API key expires its owner gets an e-mail about it |
 
+### Applications
+
+| Property                                    | Default | What it is                                                                                                                            |
+|---------------------------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `janus.security.oauth.offline-lifetime`     | `P180D` | How long an application goes on without the user (`offline_access`), however much it is used. After that the user logs in again       |
+| `janus.security.oauth.offline-idle-timeout` | `P30D`  | How long it goes on when it does not ask for new tokens                                                                               |
+| `janus.security.oauth.reuse-leeway`         | `PT30S` | For how long an application may use a refresh token again, because the answer got lost. Later, that ends the login of the application |
+
 ### Limits for who guesses
 
 | Property                                     | Default | What it is                                                                                            |

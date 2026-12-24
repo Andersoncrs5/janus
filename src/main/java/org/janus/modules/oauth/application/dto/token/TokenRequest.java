@@ -13,6 +13,7 @@ import java.util.Set;
  * @param code         what the browser of the user brought from the login
  * @param redirectUri  where the browser took the code
  * @param codeVerifier what only the application that started the login knows (RFC 7636)
+ * @param refreshToken what the application got with the last tokens
  */
 @Builder
 public record TokenRequest(
@@ -21,7 +22,8 @@ public record TokenRequest(
         @Nullable String resource,
         @Nullable String code,
         @Nullable String redirectUri,
-        @Nullable String codeVerifier
+        @Nullable String codeVerifier,
+        @Nullable String refreshToken
 ) {
 
 

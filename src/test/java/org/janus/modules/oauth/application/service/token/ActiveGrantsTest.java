@@ -1,5 +1,6 @@
 package org.janus.modules.oauth.application.service.token;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
@@ -9,9 +10,11 @@ import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.modules.oauth.port.out.UserGrantRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -34,7 +38,11 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,6 +65,8 @@ class ActiveGrantsTest {
     IResumeSessionUseCase sessions;
     @Mock
     IFindUserByIdUseCase findUser;
+    @Mock
+    Event<DomainEvent> events;
     @Spy
     TestClock clock = new TestClock();
 
@@ -121,6 +131,40 @@ class ActiveGrantsTest {
 
         found(GRANT.toBuilder().sessionId(null).build(), SHOP);
         assertThat(grants.find(GRANT.id())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("keeps the session of the user alive while an application uses it")
+    void used() {
+        grants.use(GRANT);
+        grants.use(OFFLINE);
+
+        verify(repository, times(2)).use(GRANT.id(), NOW);
+        verify(sessions, times(1)).keepAlive(GRANT.sessionId());
+        verifyNoMoreInteractions(repository, sessions);
+    }
+
+    @Test
+    @DisplayName("ends what somebody stole, and tells it")
+    void stolen() {
+        when(repository.revoke(GRANT.id())).thenReturn(Optional.of(GRANT));
+        when(clients.findById(SHOP.getId())).thenReturn(Optional.of(SHOP));
+
+        grants.endStolen(GRANT.id());
+
+        InOrder order = inOrder(repository, events);
+        order.verify(repository).revoke(GRANT.id());
+        order.verify(events).fire(new ApplicationTokenReused(ANA.getId(), SHOP.getClientId(), GRANT.id()));
+    }
+
+    @Test
+    @DisplayName("has nothing to tell when it was over already")
+    void stolenTooLate() {
+        when(repository.revoke(GRANT.id())).thenReturn(Optional.empty());
+
+        grants.endStolen(GRANT.id());
+
+        verifyNoInteractions(events, clients);
     }
 
     static Stream<Arguments> goneUsers() {

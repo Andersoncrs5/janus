@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.application.service.token;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
@@ -8,9 +9,11 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.modules.oauth.port.out.UserGrantRepository;
+import org.janus.shared.domain.event.DomainEvent;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -29,10 +32,32 @@ public class ActiveGrants {
     private final OAuthClientRepository clients;
     private final IResumeSessionUseCase sessions;
     private final IFindUserByIdUseCase findUser;
+    private final Event<DomainEvent> events;
     private final Clock clock;
 
     public Optional<ActiveGrant> find(UUID grantId) {
         return repository.findActive(grantId, OffsetDateTime.now(clock)).flatMap(this::withOwners);
+    }
+
+    /**
+     * Records that the application is still there. While the user is there too, this keeps their session alive.
+     */
+    public void use(UserGrant grant) {
+        repository.use(grant.id(), OffsetDateTime.now(clock));
+        if (!grant.isOffline()) {
+            sessions.keepAlive(grant.sessionId());
+        }
+    }
+
+    /**
+     * Ends a grant because a code or a refresh token of it came back after the application used it, so somebody else
+     * has it too.
+     */
+    public void endStolen(UUID grantId) {
+        repository.revoke(grantId)
+                .flatMap(grant -> clients.findById(grant.clientId()).map(client ->
+                        new ApplicationTokenReused(grant.userId(), client.getClientId(), grant.id())))
+                .ifPresent(events::fire);
     }
 
     private Optional<ActiveGrant> withOwners(UserGrant grant) {

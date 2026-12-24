@@ -1,5 +1,6 @@
 package org.janus.modules.oauth.application.service.token;
 
+import jakarta.annotation.Nullable;
 import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.Grant;
@@ -10,7 +11,9 @@ import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
+import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
+import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
@@ -40,6 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,6 +61,8 @@ class UserTokenIssuerTest {
     ITokenSigner tokenSigner;
     @Mock
     IdTokenIssuer idTokens;
+    @Mock
+    RefreshTokenIssuer refreshTokens;
     @Mock
     IResolveSessionAccessUseCase resolveAccess;
     @Spy
@@ -79,8 +85,12 @@ class UserTokenIssuerTest {
                 .thenReturn(new SignedToken("signed", "id", OffsetDateTime.now()));
     }
 
+    private OAuthTokens issue(UserGrant grant, String audience, @Nullable String nonce) {
+        return issuer.issue(new ActiveGrant(grant, SHOP, ANA), audience, grant.scopes(), nonce);
+    }
+
     private Map<String, Object> claimsOf(UserGrant grant) {
-        issuer.issue(SHOP, grant, ANA, API, "n-0S6");
+        issue(grant, API, "n-0S6");
         verify(tokenSigner).sign(eq(TokenType.ACCESS), claims.capture(), eq(Duration.ofMinutes(5)));
         return claims.getValue();
     }
@@ -111,7 +121,7 @@ class UserTokenIssuerTest {
     @Test
     @DisplayName("says that Janus is who the token is for only once")
     void ownAudience() {
-        issuer.issue(SHOP, GRANT, ANA, ISSUER, null);
+        issue(GRANT, ISSUER, null);
 
         verify(tokenSigner).sign(any(), claims.capture(), any());
         assertThat(claims.getValue()).containsEntry("aud", List.of(ISSUER));
@@ -130,7 +140,7 @@ class UserTokenIssuerTest {
         UserGrant grant = GRANT.toBuilder()
                 .scopes(Set.of("openid", "orders:read", "orders:delete", "users:read")).build();
 
-        OAuthTokens tokens = issuer.issue(SHOP, grant, ANA, API, "n-0S6");
+        OAuthTokens tokens = issue(grant, API, "n-0S6");
 
         assertThat(tokens).isEqualTo(OAuthTokens.builder()
                 .accessToken("signed").tokenType("Bearer").expiresIn(300).scope("openid orders:read").build());
@@ -141,7 +151,7 @@ class UserTokenIssuerTest {
     void nothingLeft() {
         UserGrant grant = GRANT.toBuilder().scopes(Set.of("orders:delete")).build();
 
-        assertThat(issuer.issue(SHOP, grant, ANA, API, null).scope()).isNull();
+        assertThat(issue(grant, API, null).scope()).isNull();
 
         verify(tokenSigner).sign(any(), claims.capture(), any());
         assertThat(claims.getValue()).doesNotContainKey("scope");
@@ -153,12 +163,36 @@ class UserTokenIssuerTest {
         UserGrant grant = GRANT.toBuilder().scopes(Set.of("openid", "roles", "email")).build();
         when(idTokens.issue(any(), any(), any(), any(), any())).thenReturn("id token");
 
-        assertThat(issuer.issue(SHOP, grant, ANA, API, "n-0S6").idToken()).isEqualTo("id token");
-        assertThat(issuer.issue(SHOP, GRANT.toBuilder().scopes(Set.of("roles")).build(), ANA, API, null).idToken())
+        assertThat(issue(grant, API, "n-0S6").idToken()).isEqualTo("id token");
+        assertThat(issue(GRANT.toBuilder().scopes(Set.of("roles")).build(), API, null).idToken())
                 .isNull();
 
         verify(idTokens, times(1)).issue(SHOP, grant,
                 Map.of("sub", ANA.getId().toString(), "roles", List.of("admin", "support")), "signed", "n-0S6");
+    }
+
+    @Test
+    @DisplayName("gives no more than the application wants now")
+    void lessThanGranted() {
+        OAuthTokens tokens = issuer.issue(new ActiveGrant(GRANT.toBuilder()
+                .scopes(Set.of("openid", "roles", "orders:read")).build(), SHOP, ANA), API, Set.of("roles"), null);
+
+        assertThat(tokens.scope()).isEqualTo("roles");
+        verifyNoInteractions(idTokens);
+    }
+
+    @Test
+    @DisplayName("lets an application go on without the user only when it is registered for that")
+    void refreshToken() {
+        when(refreshTokens.issue(GRANT)).thenReturn("refresh token");
+        OAuthClientEntity simple =
+                OAuthClientSamples.webApp().grantTypes(Set.of(GrantType.AUTHORIZATION_CODE)).build();
+
+        assertThat(issue(GRANT, API, null).refreshToken()).isEqualTo("refresh token");
+        assertThat(issuer.issue(new ActiveGrant(GRANT, simple, ANA), API, Set.of("openid"), null).refreshToken())
+                .isNull();
+
+        verify(refreshTokens, times(1)).issue(any());
     }
 
     @Test

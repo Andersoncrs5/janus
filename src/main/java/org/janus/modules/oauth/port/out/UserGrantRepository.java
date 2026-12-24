@@ -15,6 +15,8 @@ public interface UserGrantRepository {
      */
     Optional<UserGrant> findActive(UUID id, OffsetDateTime now);
 
+    void use(UUID id, OffsetDateTime now);
+
     /**
      * @return what ended, if it was good until now
      */

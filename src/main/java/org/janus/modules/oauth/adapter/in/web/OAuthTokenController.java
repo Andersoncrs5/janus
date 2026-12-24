@@ -45,6 +45,7 @@ public class OAuthTokenController {
                 .code(parameters.get("code"))
                 .redirectUri(parameters.get("redirect_uri"))
                 .codeVerifier(parameters.get("code_verifier"))
+                .refreshToken(parameters.get("refresh_token"))
                 .build();
         return OAuthResponses.of(parameters.authentication(authorization)
                 .flatMap(authentication -> giveTokens.execute(request, authentication)));

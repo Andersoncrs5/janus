@@ -1,6 +1,5 @@
 package org.janus.modules.oauth.application.service.token;
 
-import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
@@ -10,22 +9,20 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.RelyingParty;
-import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
+import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
-import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.AuthorizationCode;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
 import org.janus.modules.oauth.domain.login.UsedCode;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
-import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.modules.oauth.port.out.UserGrantRepository;
-import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.properties.OAuthProperties;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -35,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
@@ -61,7 +59,6 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -89,16 +86,16 @@ class AuthorizationCodeGrantTest {
     @Mock
     UserGrantRepository grants;
     @Mock
-    OAuthClientRepository clients;
+    ActiveGrants activeGrants;
     @Mock
     IResumeSessionUseCase sessions;
     @Mock
     UserTokenIssuer tokens;
-    @Mock
-    Event<DomainEvent> events;
     @Spy
     AudiencePolicy audiences = new AudiencePolicy(ConfigMappings.of(
             TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.example.org")));
+    @Spy
+    OAuthProperties properties = ConfigMappings.of(OAuthProperties.class, Map.of());
     @Spy
     TestClock clock = new TestClock();
 
@@ -138,14 +135,15 @@ class AuthorizationCodeGrantTest {
         AuthorizationCode code = code().build();
         used(code, 1);
         when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
-        when(tokens.issue(any(), any(), any(), any(), any())).thenReturn(TOKENS);
+        when(tokens.issue(any(), any(), any(), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request().build()).getData()).isSameAs(TOKENS);
 
         InOrder order = inOrder(codes, grants, tokens);
         order.verify(codes).use(SecretTokens.hash("secret"));
         order.verify(grants).insert(stored.capture());
-        order.verify(tokens).issue(SHOP, stored.getValue(), ANA, API, "n-0S6");
+        order.verify(tokens).issue(
+                new ActiveGrant(stored.getValue(), SHOP, ANA), API, Set.of("openid", "orders:read"), "n-0S6");
         assertThat(stored.getValue()).isEqualTo(UserGrant.builder()
                 .id(code.id())
                 .clientId(SHOP.getId())
@@ -156,7 +154,22 @@ class AuthorizationCodeGrantTest {
                 .lastUsedAt(NOW)
                 .expiresAt(NOW.plusDays(20))
                 .build());
-        verifyNoInteractions(events);
+        verifyNoInteractions(activeGrants);
+    }
+
+    @Test
+    @DisplayName("lets an application go on for longer than the session, when the user let it")
+    void offline() {
+        used(code().scopes(Set.of("openid", "offline_access")).build(), 1);
+        when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
+        when(tokens.issue(any(), any(), any(), any())).thenReturn(TOKENS);
+
+        grant.give(CLIENT, request().build());
+
+        verify(grants).insert(stored.capture());
+        assertThat(stored.getValue())
+                .returns(SESSION.getId(), UserGrant::sessionId)
+                .returns(NOW.plusDays(180), UserGrant::expiresAt);
     }
 
     static Stream<Arguments> right() {
@@ -179,7 +192,7 @@ class AuthorizationCodeGrantTest {
     void right(AuthorizationCode.AuthorizationCodeBuilder code, TokenRequest.TokenRequestBuilder request, String api) {
         used(code.build(), 1);
         when(sessions.find(SESSION.getId())).thenReturn(Optional.of(new OpenedSession(SESSION, ANA)));
-        when(tokens.issue(any(), any(), any(), eq(api), any())).thenReturn(TOKENS);
+        when(tokens.issue(any(), eq(api), any(), any())).thenReturn(TOKENS);
 
         assertThat(grant.give(CLIENT, request.build()).getData()).isSameAs(TOKENS);
     }
@@ -214,7 +227,7 @@ class AuthorizationCodeGrantTest {
 
         assertThat(grant.give(CLIENT, request.build())).returns(error, Result::getCode).returns(400, Result::getStatus);
 
-        verifyNoInteractions(grants, tokens, events);
+        verifyNoInteractions(grants, tokens, activeGrants);
     }
 
     @Test
@@ -226,34 +239,19 @@ class AuthorizationCodeGrantTest {
         assertThat(grant.give(CLIENT, request().code(null).build()).getCode()).isEqualTo("invalid_request");
 
         verify(codes, times(1)).use(any());
-        verifyNoInteractions(grants, tokens, events);
+        verifyNoInteractions(grants, tokens, activeGrants);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(ints = {2, 3})
     @DisplayName("ends the tokens of a code that comes back, because somebody else has it too")
-    void again() {
+    void again(int uses) {
         AuthorizationCode code = code().build();
-        used(code, 2);
-        UserGrant given = UserGrantSamples.grant().id(code.id()).userId(ANA.getId()).clientId(SHOP.getId()).build();
-        when(grants.revoke(code.id())).thenReturn(Optional.of(given));
-        when(clients.findById(SHOP.getId())).thenReturn(Optional.of(SHOP));
+        used(code, uses);
 
         assertThat(grant.give(CLIENT, request().build()).getCode()).isEqualTo("invalid_grant");
 
-        InOrder order = inOrder(grants, events);
-        order.verify(grants).revoke(code.id());
-        order.verify(events).fire(new ApplicationTokenReused(ANA.getId(), SHOP.getClientId(), code.id()));
-        verifyNoMoreInteractions(grants, tokens);
-    }
-
-    @Test
-    @DisplayName("has nothing to end when the code never gave tokens")
-    void againForNothing() {
-        used(code().build(), 3);
-        when(grants.revoke(any())).thenReturn(Optional.empty());
-
-        assertThat(grant.give(CLIENT, request().build()).getCode()).isEqualTo("invalid_grant");
-
-        verifyNoInteractions(events, tokens);
+        verify(activeGrants).endStolen(code.id());
+        verifyNoInteractions(grants, tokens);
     }
 }

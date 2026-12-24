@@ -58,6 +58,11 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
     }
 
     @Override
+    public void use(UUID id, OffsetDateTime now) {
+        jdbc.execute(new Update(TABLE).set("last_used_at", now).where("id", id).toSql());
+    }
+
+    @Override
     public Optional<UserGrant> revoke(UUID id) {
         return jdbc.first(new Update(TABLE)
                 .set("is_revoked", true)

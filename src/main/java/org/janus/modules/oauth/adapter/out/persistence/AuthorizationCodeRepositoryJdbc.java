@@ -54,7 +54,7 @@ public class AuthorizationCodeRepositoryJdbc implements AuthorizationCodeReposit
     }
 
     /**
-     * Who shows a code much later than that finds nothing, and the tokens that it gave are over too.
+     * Nobody gets anything for an old code, but until this deletes it, who shows it again ends what it gave.
      */
     @Override
     public OldRows oldRows() {

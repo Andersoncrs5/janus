@@ -2,27 +2,26 @@ package org.janus.modules.oauth.application.service.token;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
+import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.error.OAuthError;
-import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.AuthorizationCode;
 import org.janus.modules.oauth.domain.login.UsedCode;
 import org.janus.modules.oauth.domain.login.UserGrant;
+import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
-import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.modules.oauth.port.out.UserGrantRepository;
-import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.properties.OAuthProperties;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -37,11 +36,11 @@ public class AuthorizationCodeGrant implements TokenGrant {
 
     private final AuthorizationCodeRepository codes;
     private final UserGrantRepository grants;
-    private final OAuthClientRepository clients;
+    private final ActiveGrants activeGrants;
     private final IResumeSessionUseCase sessions;
     private final AudiencePolicy audiences;
     private final UserTokenIssuer tokens;
-    private final Event<DomainEvent> events;
+    private final OAuthProperties properties;
     private final Clock clock;
 
     @Override
@@ -61,7 +60,7 @@ public class AuthorizationCodeGrant implements TokenGrant {
         }
         UsedCode used = codes.use(SecretTokens.hash(request.code())).orElse(null);
         if (used != null && used.uses() > 1) {
-            endTokensOf(used.code());
+            activeGrants.endStolen(used.code().id());
         }
         OAuthClientEntity client = authenticated.client();
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -85,6 +84,7 @@ public class AuthorizationCodeGrant implements TokenGrant {
             return refuse("The user logged out");
         }
         return audiences.audienceOf(client, code.resource(), request.resource()).map(audience -> {
+            boolean offline = code.scopes().contains(OidcScope.OFFLINE_ACCESS.getValue());
             UserGrant grant = UserGrant.builder()
                     .id(code.id())
                     .clientId(client.getId())
@@ -94,10 +94,11 @@ public class AuthorizationCodeGrant implements TokenGrant {
                     .resource(code.resource())
                     .authentication(opened.session().getAuthentication())
                     .lastUsedAt(now)
-                    .expiresAt(opened.session().getExpiresAt())
+                    .expiresAt(offline ? now.plus(properties.offlineLifetime()) : opened.session().getExpiresAt())
                     .build();
             grants.insert(grant);
-            return tokens.issue(client, grant, opened.user(), audience, code.nonce());
+            return tokens.issue(
+                    new ActiveGrant(grant, client, opened.user()), audience, code.scopes(), code.nonce());
         });
     }
 
@@ -114,13 +115,6 @@ public class AuthorizationCodeGrant implements TokenGrant {
      */
     private static boolean isRightVerifier(AuthorizationCode code, @Nullable String verifier) {
         return code.challenge() == null ? verifier == null : code.challenge().isAnsweredBy(verifier);
-    }
-
-    private void endTokensOf(AuthorizationCode code) {
-        grants.revoke(code.id()).ifPresent(grant -> {
-            String clientId = clients.findById(grant.clientId()).orElseThrow().getClientId();
-            events.fire(new ApplicationTokenReused(grant.userId(), clientId, grant.id()));
-        });
     }
 
     private static Result<OAuthTokens> refuse(String reason) {

@@ -85,4 +85,15 @@ class UserGrantRepositoryJdbcTest extends BaseTest {
 
         assertThat(repository.findActive(grant.id(), NOW)).get().returns(null, UserGrant::sessionId);
     }
+
+    @Test
+    @DisplayName("remembers when an application was last there")
+    void uses() {
+        UserGrant grant = grant().build();
+        repository.insert(grant);
+
+        repository.use(grant.id(), NOW.plusDays(1));
+
+        assertThat(repository.findActive(grant.id(), NOW)).get().returns(NOW.plusDays(1), UserGrant::lastUsedAt);
+    }
 }
