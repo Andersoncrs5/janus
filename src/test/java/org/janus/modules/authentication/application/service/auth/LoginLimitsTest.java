@@ -1,6 +1,10 @@
 package org.janus.modules.authentication.application.service.auth;
 
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.throttle.Backoff;
 import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.shared.domain.throttle.Throttle;
@@ -17,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,11 +44,14 @@ class LoginLimitsTest {
     @Mock
     Throttle throttle;
 
+    @Mock
+    IFindUserByIdUseCase findUserById;
+
     private LoginLimits limits;
 
     @BeforeEach
     void setUp() {
-        limits = new LoginLimits(throttle, ConfigMappings.of(LoginProperties.class, Map.of()));
+        limits = new LoginLimits(throttle, findUserById, ConfigMappings.of(LoginProperties.class, Map.of()));
     }
 
     @Test
@@ -87,6 +95,18 @@ class LoginLimitsTest {
 
         verify(throttle).clear("login-account", EMAIL);
         verify(throttle).refund("login-address", NETWORK);
+        verifyNoMoreInteractions(throttle);
+    }
+
+    @Test
+    @DisplayName("forgets the mistakes of the account when its password changes, because nobody guessed the new one yet")
+    void anotherPassword() {
+        UserEntity user = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
+        when(findUserById.execute(user.getId())).thenReturn(Result.ok(user));
+
+        limits.forget(new PasswordChanged(user.getId()));
+
+        verify(throttle).clear("login-account", EMAIL);
         verifyNoMoreInteractions(throttle);
     }
 }

@@ -1,7 +1,10 @@
 package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
+import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.throttle.Backoff;
 import org.janus.shared.domain.throttle.RateLimit;
@@ -23,12 +26,14 @@ public class LoginLimits {
     static final String ADDRESS = "login-address";
 
     private final Throttle throttle;
+    private final IFindUserByIdUseCase findUserById;
     private final Backoff accountPolicy;
     private final RateLimit addressPolicy;
 
     @Inject
-    public LoginLimits(Throttle throttle, LoginProperties properties) {
+    public LoginLimits(Throttle throttle, IFindUserByIdUseCase findUserById, LoginProperties properties) {
         this.throttle = throttle;
+        this.findUserById = findUserById;
         this.accountPolicy = BackoffProperties.policyOf(properties.account());
         this.addressPolicy = RateLimitProperties.policyOf(properties.address());
     }
@@ -51,5 +56,12 @@ public class LoginLimits {
     public void succeeded(String email, ClientInfo client) {
         throttle.clear(ACCOUNT, email);
         throttle.refund(ADDRESS, client.network());
+    }
+
+    /**
+     * Nobody guessed the new password yet.
+     */
+    void forget(@Observes PasswordChanged event) {
+        findUserById.execute(event.userId()).onSuccess(user -> throttle.clear(ACCOUNT, user.getEmail()));
     }
 }
