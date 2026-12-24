@@ -15,7 +15,7 @@ import org.janus.modules.mfa.domain.totp.TotpSecret;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.properties.MfaProperties;
+import org.janus.shared.infrastructure.properties.BrandProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -75,7 +75,7 @@ class ManageSecondFactorUseCaseTest {
     IFindUserByIdUseCase findUserById;
 
     @Spy
-    MfaProperties properties = ConfigMappings.of(MfaProperties.class, Map.of());
+    BrandProperties brand = ConfigMappings.of(BrandProperties.class, Map.of("janus.brand.name", "My company"));
 
     @Mock
     Event<DomainEvent> events;
@@ -128,7 +128,7 @@ class ManageSecondFactorUseCaseTest {
                     .returns(MfaFactorType.TOTP, MfaFactorEntity::getType)
                     .returns("phone", MfaFactorEntity::getFriendlyName)
                     .returns(false, MfaFactorEntity::isEnabled);
-            assertThat(enrollment.uri()).isEqualTo(secret.uri("Janus", "ana@janus.org"));
+            assertThat(enrollment.uri()).isEqualTo(secret.uri("My company", "ana@janus.org"));
         }
 
         @Test

@@ -17,12 +17,6 @@ public interface PasskeyProperties {
     Optional<String> relyingPartyId();
 
     /**
-     * The name that the browsers show.
-     */
-    @WithDefault("Janus")
-    String relyingPartyName();
-
-    /**
      * Where the pages and the applications that use passkeys are, besides the pages of the issuer.
      */
     Optional<Set<String>> origins();

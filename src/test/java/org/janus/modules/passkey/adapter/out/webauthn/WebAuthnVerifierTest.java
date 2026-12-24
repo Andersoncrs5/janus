@@ -2,15 +2,12 @@ package org.janus.modules.passkey.adapter.out.webauthn;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.janus.modules.passkey.PasskeySamples;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.application.dto.passkey.RegistrationCredentialDTO;
-import org.janus.modules.passkey.application.service.passkey.RelyingParty;
 import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.shared.domain.security.SecretTokens;
-import org.janus.shared.infrastructure.properties.PasskeyProperties;
-import org.janus.shared.infrastructure.properties.TokenProperties;
-import org.janus.support.ConfigMappings;
 import org.janus.support.SoftwareAuthenticator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,9 +32,7 @@ class WebAuthnVerifierTest {
     private static final ObjectMapper JSON =
             new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
-    private final WebAuthnVerifier verifier = new WebAuthnVerifier(new RelyingParty(
-            ConfigMappings.of(PasskeyProperties.class, Map.of()),
-            ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", ORIGIN))));
+    private final WebAuthnVerifier verifier = new WebAuthnVerifier(PasskeySamples.relyingParty(ORIGIN));
 
     private static Map<String, Object> options(String challenge, String relyingPartyId) {
         return Map.of(

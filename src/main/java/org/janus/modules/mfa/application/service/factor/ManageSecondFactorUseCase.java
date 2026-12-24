@@ -19,7 +19,7 @@ import org.janus.modules.mfa.port.out.MfaFactorRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
-import org.janus.shared.infrastructure.properties.MfaProperties;
+import org.janus.shared.infrastructure.properties.BrandProperties;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +40,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
     private final SecondFactorActivation activation;
     private final RecoveryCodes recoveryCodes;
     private final IFindUserByIdUseCase findUserById;
-    private final MfaProperties properties;
+    private final BrandProperties brand;
     private final Event<DomainEvent> events;
 
     @Override
@@ -68,7 +68,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
         TotpSecret secret = TotpSecret.generate();
         secrets.store(secret, factor);
         factors.save(factor);
-        return new EnrollmentDTO(secret.base32(), secret.uri(properties.issuerName(), user.getEmail()));
+        return new EnrollmentDTO(secret.base32(), secret.uri(brand.name(), user.getEmail()));
     }
 
     /**

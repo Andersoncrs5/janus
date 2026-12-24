@@ -1,6 +1,7 @@
 package org.janus.modules.passkey.application.service.passkey;
 
 import jakarta.enterprise.event.Event;
+import org.janus.modules.passkey.PasskeySamples;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
@@ -8,9 +9,6 @@ import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.properties.PasskeyProperties;
-import org.janus.shared.infrastructure.properties.TokenProperties;
-import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +21,6 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,9 +43,7 @@ class ManagePasskeysUseCaseTest {
     PasskeyRepository repository;
 
     @Spy
-    RelyingParty relyingParty = new RelyingParty(
-            ConfigMappings.of(PasskeyProperties.class, Map.of()),
-            ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.janus.org")));
+    RelyingParty relyingParty = PasskeySamples.relyingParty("https://id.janus.org");
 
     @Mock
     Event<DomainEvent> events;

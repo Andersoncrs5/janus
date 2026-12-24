@@ -3,6 +3,7 @@ package org.janus.modules.passkey.application.service.passkey;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import lombok.Getter;
+import org.janus.shared.infrastructure.properties.BrandProperties;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
@@ -26,10 +27,10 @@ public class RelyingParty {
     private final Set<String> origins;
 
     @Inject
-    public RelyingParty(PasskeyProperties properties, TokenProperties tokens) {
+    public RelyingParty(PasskeyProperties properties, TokenProperties tokens, BrandProperties brand) {
         URI issuer = URI.create(tokens.issuer());
         this.id = properties.relyingPartyId().orElse(issuer.getHost());
-        this.name = properties.relyingPartyName();
+        this.name = brand.name();
         Set<String> known = new HashSet<>(properties.origins().orElse(Set.of()));
         known.add(issuer.getScheme() + "://" + issuer.getAuthority());
         this.origins = Set.copyOf(known);

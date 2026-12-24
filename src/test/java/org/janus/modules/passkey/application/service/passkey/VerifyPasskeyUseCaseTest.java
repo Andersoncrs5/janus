@@ -1,5 +1,6 @@
 package org.janus.modules.passkey.application.service.passkey;
 
+import org.janus.modules.passkey.PasskeySamples;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.application.dto.passkey.CredentialDescriptorDTO;
 import org.janus.modules.passkey.application.dto.passkey.RequestOptionsDTO;
@@ -10,7 +11,6 @@ import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.modules.passkey.port.out.PasskeyVerifier;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
-import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,8 +69,7 @@ class VerifyPasskeyUseCaseTest {
 
     @Spy
     PasskeyOptions options = new PasskeyOptions(
-            new RelyingParty(ConfigMappings.of(PasskeyProperties.class, Map.of()), ConfigMappings.of(
-                    TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.janus.org"))),
+            PasskeySamples.relyingParty("https://id.janus.org"),
             ConfigMappings.of(PasskeyProperties.class, Map.of()));
 
     @Spy
