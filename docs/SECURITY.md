@@ -89,6 +89,12 @@ a deployment:
   it. An application may do what its scopes say, so operators only create or change the ones that can do no more than them.
   Its token lasts 15 minutes, is for one API only, and never counts as the login of a user. In the API of Janus the token
   does only what the application still may, and stops with the secret that the application got it with.
+- **Logins of applications (OpenID Connect):** users log in on the pages of Janus, so an application never sees their
+  password. The browser only returns to an address that the application registered, letter by letter. It brings a code
+  that works once, for a minute, and only for who started the login (PKCE) and has the secret of the application. When
+  somebody shows a code twice, everything that it gave ends. The user decides what an application of somebody else may
+  know and do, and never gives more than they may do themselves. The tokens say which application they are of, so the API
+  of Janus never takes one for the user, and Janus stops answering for them when the user logs out.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
   application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
