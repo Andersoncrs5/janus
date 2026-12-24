@@ -29,10 +29,10 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
     @Override
     @ResultTransaction
     public Result<TokenResponse> execute(UserEntity user, ClientInfo client) {
-        if (!user.getIsActive()) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        if (!recordLogin.execute(user.getId(), now)) {
             return Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
         }
-        OffsetDateTime now = OffsetDateTime.now(clock);
         SessionEntity session = sessions.insert(SessionEntity.builder()
                 .userId(user.getId())
                 .ipAddress(client.ipAddress())
@@ -41,7 +41,6 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
                 .expiresAt(now.plus(properties.lifetime()))
                 .build());
         sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now);
-        recordLogin.execute(user.getId(), now);
         return Result.ok(tokens.issue(session, user));
     }
 }

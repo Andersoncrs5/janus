@@ -40,8 +40,8 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
     }
 
     @Override
-    public void recordLogin(UUID id, OffsetDateTime at) {
-        execute(update().set("last_login_at", at).where("id", id));
+    public boolean recordLogin(UUID id, OffsetDateTime at) {
+        return execute(update().set("last_login_at", at).where("id", id).where("is_active", true)) > 0;
     }
 
     @Override

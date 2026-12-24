@@ -14,5 +14,8 @@ public interface UserRepository extends GenericRepository<UserEntity, UUID> {
 
     Optional<UserEntity> findByEmail(String email);
 
-    void recordLogin(UUID id, OffsetDateTime at);
+    /**
+     * @return whether the user is active, so the login is recorded
+     */
+    boolean recordLogin(UUID id, OffsetDateTime at);
 }

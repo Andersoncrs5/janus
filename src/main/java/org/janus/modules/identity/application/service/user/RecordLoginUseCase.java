@@ -17,7 +17,7 @@ public class RecordLoginUseCase implements IRecordLoginUseCase {
 
     @Override
     @Transactional
-    public void execute(UUID userId, OffsetDateTime at) {
-        repository.recordLogin(userId, at);
+    public boolean execute(UUID userId, OffsetDateTime at) {
+        return repository.recordLogin(userId, at);
     }
 }

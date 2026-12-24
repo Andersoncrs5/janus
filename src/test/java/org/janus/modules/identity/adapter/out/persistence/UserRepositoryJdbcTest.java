@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -140,13 +141,28 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("recordLogin refuses who is not active, was deleted or never existed")
+    void refusesLogin() {
+        OffsetDateTime at = OffsetDateTime.now();
+        UserEntity inactive = initUser();
+        inactive.setIsActive(false);
+        userRepository.save(inactive);
+        UserEntity deleted = initUser();
+        userRepository.deleteById(deleted.getId());
+
+        assertThat(Stream.of(inactive.getId(), deleted.getId(), UUID.randomUUID()))
+                .noneMatch(id -> userRepository.recordLogin(id, at));
+        assertThat(userRepository.findById(inactive.getId()).orElseThrow().getLastLoginAt()).isNull();
+    }
+
+    @Test
     @DisplayName("recordLogin keeps the time of the login and does not take it for a change of the user")
     void recordsLogin() {
         UserEntity user = initUser();
         UserEntity other = initUser();
         OffsetDateTime at = OffsetDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MICROS);
 
-        userRepository.recordLogin(user.getId(), at);
+        assertThat(userRepository.recordLogin(user.getId(), at)).isTrue();
 
         assertThat(userRepository.findById(user.getId()).orElseThrow())
                 .returns(at.toInstant(), found -> found.getLastLoginAt().toInstant())

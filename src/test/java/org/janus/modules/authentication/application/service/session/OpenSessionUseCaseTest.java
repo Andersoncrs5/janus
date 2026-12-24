@@ -67,13 +67,14 @@ class OpenSessionUseCaseTest {
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
         TokenResponse issued = new TokenResponse("access", null, "refresh", null, null, List.of());
+        when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(true);
         when(sessions.insert(any())).thenReturn(stored);
         when(tokens.issue(stored, USER)).thenReturn(issued);
 
         assertThat(useCase.execute(USER, CLIENT).getData()).isSameAs(issued);
 
-        verify(recordLogin).execute(USER.getId(), OffsetDateTime.now(clock));
-        InOrder order = inOrder(sessions, tokens);
+        InOrder order = inOrder(recordLogin, sessions, tokens);
+        order.verify(recordLogin).execute(USER.getId(), OffsetDateTime.now(clock));
         order.verify(sessions).insert(session.capture());
         order.verify(sessions).revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock));
         order.verify(tokens).issue(stored, USER);
@@ -88,12 +89,12 @@ class OpenSessionUseCaseTest {
     @Test
     @DisplayName("opens nothing for an account that is not active")
     void inactiveUser() {
-        UserEntity inactive = UserEntity.builder().id(UUID.randomUUID()).isActive(false).build();
+        when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(false);
 
-        assertThat(useCase.execute(inactive, CLIENT))
+        assertThat(useCase.execute(USER, CLIENT))
                 .returns(403, Result::getStatus)
                 .returns("account_not_active", Result::getCode)
                 .returns("This account is not active", Result::getError);
-        verifyNoInteractions(sessions, tokens, recordLogin);
+        verifyNoInteractions(sessions, tokens);
     }
 }

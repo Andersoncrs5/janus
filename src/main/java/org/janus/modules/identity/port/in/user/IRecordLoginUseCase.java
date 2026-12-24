@@ -6,7 +6,10 @@ import java.util.UUID;
 public interface IRecordLoginUseCase {
 
     /**
-     * Keeps when the user logged in for the last time.
+     * Keeps when the user logged in for the last time. Until the transaction ends nobody can deactivate or delete
+     * the user, so what a login creates in it is there to be ended.
+     *
+     * @return false when the user is not active, or not there, and must not log in
      */
-    void execute(UUID userId, OffsetDateTime at);
+    boolean execute(UUID userId, OffsetDateTime at);
 }
