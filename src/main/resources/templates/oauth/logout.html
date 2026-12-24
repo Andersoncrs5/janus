@@ -1,0 +1,12 @@
+<p>
+  {#if application}<strong>{application.name}</strong> asks to log you out.{/if}
+  You are logged in as {user.email}. The applications that you opened with this login end too.
+</p>
+<form method="post" action="/oauth2/logout/confirm">
+  <input type="hidden" name="request" value="{request}">
+  <button>Log out</button>
+</form>
+<p><a href="{another}">Stay logged in</a></p>
+{#if problem}
+<p class="soft">The application does not take you back after this: {problem}.</p>
+{/if}

@@ -6,6 +6,7 @@ import jakarta.ws.rs.core.AbstractMultivaluedMap;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
+import org.janus.modules.oauth.application.dto.logout.LogoutRequest;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.shared.domain.result.Result;
@@ -98,6 +99,19 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .repeated(repeated().orElse(null))
                 .request(get("request"))
                 .requestUri(get("request_uri"))
+                .build();
+    }
+
+    /**
+     * Reads what an application wants when it sends a user to log out.
+     */
+    LogoutRequest logoutRequest() {
+        return LogoutRequest.builder()
+                .idTokenHint(get("id_token_hint"))
+                .clientId(get(CLIENT_ID))
+                .redirectUri(get("post_logout_redirect_uri"))
+                .state(get("state"))
+                .repeated(repeated().orElse(null))
                 .build();
     }
 
