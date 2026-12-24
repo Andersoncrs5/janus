@@ -103,6 +103,14 @@ and Swagger UI are typically available at:
 - OpenAPI: `http://localhost:8080/q/openapi`
 - Swagger UI: `http://localhost:8080/q/swagger-ui`
 
+### Pages
+
+People use these in the browser. The links of the e-mails open them, so an application does not have to make its own.
+
+| Page             | What it is for                                              |
+|------------------|-------------------------------------------------------------|
+| `/confirm-email` | Confirm an e-mail address, or ask for another link to do it |
+
 ## Prerequisites
 
 - JDK 25

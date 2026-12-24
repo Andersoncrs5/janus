@@ -207,4 +207,22 @@ class EndpointAccessTest extends BaseTest {
                     assertThat(call(endpoint, token).statusCode()).isEqualTo(403);
                 }));
     }
+
+    /**
+     * @return the endpoints that change something for whoever the cookies of the browser say
+     */
+    private static Stream<Endpoint> usedByPages() {
+        return endpoints().stream()
+                .filter(endpoint -> endpoint.handler().getDeclaringClass().getSimpleName().endsWith("PageController"))
+                .filter(endpoint -> !endpoint.method().equals("GET"));
+    }
+
+    @TestFactory
+    @DisplayName("that the pages of this site use does not take anything from the pages of another")
+    Stream<DynamicTest> refusesOtherSites() {
+        return usedByPages().map(endpoint -> dynamicTest(endpoint.toString(), () ->
+                given().header("Sec-Fetch-Site", "cross-site").contentType(ContentType.URLENC)
+                        .when().request(endpoint.method(), endpoint.path())
+                        .then().statusCode(403).body("detail", equalTo("This did not come from a page of this site"))));
+    }
 }
