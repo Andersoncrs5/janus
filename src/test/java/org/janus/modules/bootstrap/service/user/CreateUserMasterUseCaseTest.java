@@ -1,14 +1,14 @@
 package org.janus.modules.bootstrap.service.user;
 
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
-import org.janus.modules.identity.application.user.dto.request.CreateUserDTO;
-import org.janus.modules.identity.application.user.service.CreateUserUseCase;
-import org.janus.modules.identity.application.user.service.ExistsUserByEmailUseCase;
-import org.janus.modules.identity.application.userCredentials.dto.CreateUserCredentialsDTO;
+import org.janus.modules.identity.application.dto.user.CreateUserDTO;
+import org.janus.modules.identity.application.service.user.CreateUserUseCase;
+import org.janus.modules.identity.application.service.user.ExistsUserByEmailUseCase;
+import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.gateway.user.UserOutboundGateway;
-import org.janus.modules.identity.ports.in.userCredentials.ICreateUserCredentialUseCase;
+import org.janus.modules.identity.gateway.UserOutboundGateway;
+import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;

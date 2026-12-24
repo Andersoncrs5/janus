@@ -10,7 +10,7 @@ import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.ports.in.user.IFindUserByEmailUseCase;
+import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
