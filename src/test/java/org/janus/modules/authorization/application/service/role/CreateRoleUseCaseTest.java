@@ -3,13 +3,10 @@ package org.janus.modules.authorization.application.service.role;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,15 +30,6 @@ class CreateRoleUseCaseTest {
 
     @Mock
     private RoleMapper mapper;
-
-    @Mock
-    private IFindUserByEmailUseCase findUserByEmail;
-
-    @Mock
-    private ICreateUserRoleUseCase createUserRole;
-
-    @Mock
-    private BootstrapProperties properties;
 
     @InjectMocks
     private CreateRoleUseCase useCase;
@@ -80,10 +68,7 @@ class CreateRoleUseCaseTest {
 
             verifyNoInteractions(
                     repository,
-                    mapper,
-                    findUserByEmail,
-                    createUserRole,
-                    properties
+                    mapper
             );
         }
     }
@@ -111,12 +96,6 @@ class CreateRoleUseCaseTest {
 
             verify(mapper).toEntity(createRoleDTO);
             verify(repository).insert(roleEntity);
-
-            verifyNoInteractions(
-                    findUserByEmail,
-                    createUserRole,
-                    properties
-            );
         }
 
         @Test
