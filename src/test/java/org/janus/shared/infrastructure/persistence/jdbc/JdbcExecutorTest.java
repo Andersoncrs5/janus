@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +63,12 @@ class JdbcExecutorTest {
                 .isEmpty();
     }
 
+    private static String stackTraceOf(Throwable problem) {
+        StringWriter text = new StringWriter();
+        problem.printStackTrace(new PrintWriter(text));
+        return text.toString();
+    }
+
     @Test
     @DisplayName("reports the constraint that was violated without leaking the row values")
     void reportsConstraint() {
@@ -72,7 +80,7 @@ class JdbcExecutorTest {
                     assertThat(e.getConstraint()).hasValueSatisfying(name ->
                             assertThat(name).isIn("uk_roles_slug_active", "uk_roles_name_active"));
                     assertThat(e.getKind()).isEqualTo(DataIntegrityViolationException.Kind.UNIQUE);
-                    assertThat(e.getMessage()).doesNotContain(PREFIX);
+                    assertThat(stackTraceOf(e)).doesNotContain(PREFIX);
                 });
     }
 

@@ -41,6 +41,10 @@ quarkus:
 
   datasource:
     db-kind: postgresql
+    jdbc:
+      additional-jdbc-properties:
+        # What the server says about an error repeats the values of the row, which would then go to the logs
+        logServerErrorDetail: false
 
   flyway:
     migrate-at-start: true
