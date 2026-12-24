@@ -467,3 +467,10 @@ janus:
         url: ~
     flyway:
       migrate-at-start: true
+  janus:
+    security:
+      # Cheap hashing cost: the suite creates hundreds of users
+      argon2:
+        iterations: 1
+        memory-kb: 1024
+        parallelism: 1
