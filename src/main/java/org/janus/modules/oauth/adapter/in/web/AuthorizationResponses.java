@@ -9,8 +9,8 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.Prompt;
 import org.janus.modules.oauth.domain.scope.OidcScope;
@@ -33,10 +33,11 @@ import java.util.stream.Collectors;
 public class AuthorizationResponses {
 
     private static final Map<Step, String> STEPS = Map.of(
-            Step.LOG_IN, "/login",
-            Step.CONFIRM_LOGIN, "/login/confirm",
-            Step.CHOOSE_ACCOUNT, "/login/account",
-            Step.REGISTER, "/register");
+            Step.LOG_IN, "/login?continue=",
+            Step.CONFIRM_LOGIN, "/login/confirm?continue=",
+            Step.USE_TWO_FACTORS, "/login/confirm?factors=2&continue=",
+            Step.CHOOSE_ACCOUNT, "/login/account?continue=",
+            Step.REGISTER, "/register?continue=");
     /**
      * What the user has already done when the browser comes back.
      */
@@ -86,7 +87,7 @@ public class AuthorizationResponses {
                 .collect(Collectors.joining(" "));
         String next = request.with("prompt", prompts.isEmpty() ? null : prompts).with("login_since", mark).toQuery();
         String hint = request.get("login_hint");
-        return STEPS.get(step) + "?continue=" + pathOf(next)
+        return STEPS.get(step) + pathOf(next)
                 + (step == Step.LOG_IN && hint != null ? "&login_hint=" + encode(hint) : "");
     }
 

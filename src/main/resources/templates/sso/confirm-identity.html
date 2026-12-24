@@ -5,6 +5,7 @@
 <p>You are logged in as {email}. The next page is only for you.</p>
 <form method="post" action="/login/confirm">
   <input type="hidden" name="continue" value="{next}">
+  {#if hasPassword}
   <label for="password">Password</label>
   <input id="password" name="password" type="password" maxlength="128" required autofocus
          autocomplete="current-password{#if hasPasskey} webauthn{/if}">
@@ -13,6 +14,9 @@
   <input id="code" name="code" maxlength="40" autocomplete="one-time-code" spellcheck="false" required>
   {/if}
   <button>Go on</button>
+  {#else}
+  <p>This needs more than your password. Use one of your passkeys.</p>
+  {/if}
   {#if hasPasskey}
   <button id="passkey" class="second" type="button" data-options="/login/confirm/passkey/options"
           data-login="/login/confirm/passkey" hidden>Use a passkey</button>

@@ -4,6 +4,9 @@ import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.session.Authentication;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.auth.IFindAuthenticationMethodsUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.Grant;
@@ -13,8 +16,8 @@ import org.janus.modules.authorization.port.in.permission.IFindActivePermissions
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.AuthorizationRequestSamples;
 import org.janus.modules.oauth.OAuthClientSamples;
-import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
 import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome.Step;
+import org.janus.modules.oauth.application.dto.login.AuthorizationOutcome;
 import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.application.dto.login.ShownConsent;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -28,6 +31,7 @@ import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.AssuranceLevel;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
@@ -46,6 +50,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,8 +80,7 @@ class AuthorizeUseCaseTest {
     private static final String ISSUER = "https://id.example.org";
     private static final OAuthClientEntity SHOP = OAuthClientSamples.webApp().id(UUID.randomUUID()).build();
     private static final UserEntity ANA = UserEntity.builder().id(UUID.randomUUID()).build();
-    private static final OpenedSession SESSION = new OpenedSession(
-            SessionEntity.builder().id(UUID.randomUUID()).userId(ANA.getId()).build(), ANA);
+    private static final OpenedSession SESSION = loggedInWith(AuthenticationMethod.PASSWORD);
 
     @Mock
     AuthorizationRequestPolicy policy;
@@ -90,6 +94,8 @@ class AuthorizeUseCaseTest {
     IResolveSessionAccessUseCase resolveAccess;
     @Mock
     IFindActivePermissionsUseCase findPermissions;
+    @Mock
+    IFindAuthenticationMethodsUseCase findMethods;
     @Mock
     IRegisterUseCase register;
     @Mock
@@ -108,6 +114,15 @@ class AuthorizeUseCaseTest {
     @Captor
     ArgumentCaptor<AuthorizationCode> code;
 
+    private static OpenedSession loggedInWith(AuthenticationMethod method) {
+        SessionEntity session = SessionEntity.builder()
+                .id(UUID.randomUUID())
+                .userId(ANA.getId())
+                .authentication(new Authentication(TestClock.START.atOffset(ZoneOffset.UTC), Set.of(method)))
+                .build();
+        return new OpenedSession(session, ANA);
+    }
+
     private static AuthorizationRequest.AuthorizationRequestBuilder request(String... prompts) {
         return AuthorizationRequestSamples.of(SHOP).scopes(Set.of("openid", "orders:read")).prompts(Set.of(prompts));
     }
@@ -115,7 +130,7 @@ class AuthorizeUseCaseTest {
     private void registered(OAuthClientEntity client) {
         when(policy.clientOf(any())).thenReturn(Result.ok(client));
         doReturn(Result.ok(true)).when(policy).check(eq(client), any());
-        lenient().when(freshLogin.isFresh(any(), eq(SESSION.session()))).thenReturn(true);
+        lenient().when(freshLogin.isFresh(any(), any())).thenReturn(true);
     }
 
     private void allowed(String... permissions) {
@@ -349,5 +364,46 @@ class AuthorizeUseCaseTest {
                 .containsEntry("error", "access_denied")
                 .containsEntry("state", "abc")
                 .containsEntry("iss", ISSUER);
+    }
+
+    private static AuthorizationRequest needingTwoFactors(String... prompts) {
+        return request(prompts).scopes(Set.of("openid"))
+                .acrValues(Set.of(AssuranceLevel.TWO_FACTORS.getReference())).build();
+    }
+
+    @Test
+    @DisplayName("takes a login with two factors for an application that wants them")
+    void twoFactors() {
+        registered(OAuthClientSamples.webApp().isTrusted(true).build());
+
+        assertThat(parametersOf(useCase.execute(needingTwoFactors(), loggedInWith(AuthenticationMethod.PASSKEY))))
+                .containsKey("code");
+        verifyNoInteractions(findMethods);
+    }
+
+    @Test
+    @DisplayName("asks for two factors who has them, even when any other login would be too old")
+    void missingFactor() {
+        registered(SHOP);
+        lenient().when(freshLogin.isFresh(any(), any())).thenReturn(false);
+        when(findMethods.execute(ANA.getId()))
+                .thenReturn(Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.PASSKEY));
+
+        assertThat(useCase.execute(needingTwoFactors(), SESSION))
+                .isEqualTo(new AuthorizationOutcome.UserNeeded(Step.USE_TWO_FACTORS, null));
+        assertThat(parametersOf(useCase.execute(needingTwoFactors("none"), SESSION)))
+                .containsEntry("error", "login_required");
+        verifyNoInteractions(codes, consents, events);
+    }
+
+    @Test
+    @DisplayName("tells an application that wants two factors when the user has only one")
+    void singleFactor() {
+        registered(SHOP);
+        when(findMethods.execute(ANA.getId())).thenReturn(Set.of(AuthenticationMethod.PASSWORD));
+
+        assertThat(parametersOf(useCase.execute(needingTwoFactors(), SESSION)))
+                .containsEntry("error", "unmet_authentication_requirements");
+        verifyNoInteractions(codes, consents, events);
     }
 }

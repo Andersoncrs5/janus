@@ -3,6 +3,8 @@ package org.janus.modules.authentication.domain.session;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.util.Set;
+
 /**
  * A way to prove who one is, with its name in RFC 8176.
  */
@@ -20,4 +22,11 @@ public enum AuthenticationMethod {
      * Whether it is worth two factors: the user has something, and it recognizes them before it is used.
      */
     private final boolean multiFactor;
+
+    /**
+     * @return whether these are worth two factors when somebody uses them together
+     */
+    public static boolean areMultiFactor(Set<AuthenticationMethod> methods) {
+        return methods.size() > 1 || methods.stream().anyMatch(AuthenticationMethod::isMultiFactor);
+    }
 }

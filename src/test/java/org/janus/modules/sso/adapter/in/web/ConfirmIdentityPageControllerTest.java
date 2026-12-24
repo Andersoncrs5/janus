@@ -148,6 +148,23 @@ class ConfirmIdentityPageControllerTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("does not offer the password when it is not enough")
+    void twoFactors() {
+        String page = PAGE + "&factors=2";
+        logIn(Map.of());
+        assertThat(browser.open(page).answer().asString()).contains("name=\"password\"");
+
+        addPasskeyHTTP(user);
+        assertThat(browser.open(page).answer().asString()).contains("id=\"passkey\"")
+                .doesNotContain("name=\"password\"");
+        assertThat(browser.typed("continue")).isEqualTo(DESTINATION);
+
+        addAuthenticatorHTTP(user);
+        assertThat(browser.open(page).answer().asString())
+                .contains("id=\"passkey\"", "name=\"password\"", "name=\"code\"");
+    }
+
+    @Test
     @DisplayName("sends who is not logged in to the login")
     void notLoggedIn() {
         String login = "http://localhost:8081/login?continue=%2Fconfirm-email%3Ftoken%3Dabc";

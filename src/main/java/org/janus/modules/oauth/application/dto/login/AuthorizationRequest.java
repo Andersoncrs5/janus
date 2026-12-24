@@ -3,8 +3,11 @@ package org.janus.modules.oauth.application.dto.login;
 import jakarta.annotation.Nullable;
 import lombok.Builder;
 import org.janus.modules.oauth.domain.login.Prompt;
+import org.janus.shared.domain.security.AssuranceLevel;
 
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What an application asks for when it sends a user to log in, as the browser brought it (OpenID Connect Core 1.0,
@@ -12,6 +15,7 @@ import java.util.Set;
  *
  * @param prompts    what the user should do
  * @param maxAge     how many seconds ago the user may have logged in
+ * @param acrValues  how the user should log in, any of them
  * @param loginSince the mark that Janus gave to the browser before a new login
  * @param repeated   a parameter that is there more than once
  * @param request    a token with all the parameters
@@ -30,6 +34,7 @@ public record AuthorizationRequest(
         @Nullable String resource,
         Set<String> prompts,
         @Nullable String maxAge,
+        Set<String> acrValues,
         @Nullable String loginSince,
         @Nullable String repeated,
         @Nullable String request,
@@ -38,5 +43,15 @@ public record AuthorizationRequest(
 
     public boolean asks(Prompt prompt) {
         return prompts.contains(prompt.getValue());
+    }
+
+    /**
+     * An application only wishes for a level, so one that nobody here knows does not count.
+     *
+     * @return whether two factors are the least that the application takes
+     */
+    public boolean needsTwoFactors() {
+        return acrValues.stream().map(AssuranceLevel::parse).flatMap(Optional::stream).collect(Collectors.toSet())
+                .equals(Set.of(AssuranceLevel.TWO_FACTORS));
     }
 }

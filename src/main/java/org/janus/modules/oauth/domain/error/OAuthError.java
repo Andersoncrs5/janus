@@ -23,7 +23,8 @@ public enum OAuthError {
     REQUEST_NOT_SUPPORTED(400),
     REQUEST_URI_NOT_SUPPORTED(400),
     LOGIN_REQUIRED(400),
-    CONSENT_REQUIRED(400);
+    CONSENT_REQUIRED(400),
+    UNMET_AUTHENTICATION_REQUIREMENTS(400);
 
     /**
      * What the standard lets a description have.

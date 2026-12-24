@@ -19,11 +19,11 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.application.dto.session.StepUpDTO;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.auth.IFindAuthenticationMethodsUseCase;
 import org.janus.modules.authentication.port.in.session.IStepUpUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
-import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.web.CurrentClient;
@@ -32,6 +32,8 @@ import org.janus.shared.infrastructure.web.page.FromOwnPages;
 import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestQuery;
+
+import java.util.Set;
 
 /**
  * Asks who is logged in to prove again who they are, when an application or a page wants a recent login.
@@ -42,8 +44,7 @@ import org.jboss.resteasy.reactive.RestQuery;
 public class ConfirmIdentityPageController {
 
     private final IStepUpUseCase stepUp;
-    private final IVerifySecondFactorUseCase secondFactor;
-    private final IManagePasskeysUseCase passkeys;
+    private final IFindAuthenticationMethodsUseCase findMethods;
     private final INameDestinationUseCase nameDestination;
     private final CurrentBrowser browser;
     private final CurrentClient client;
@@ -54,7 +55,8 @@ public class ConfirmIdentityPageController {
      * @param application who that is, if it is not Janus
      * @param another     where somebody else logs in
      * @param needsCode   whether the user has a second factor
-     * @param hasPasskey  whether the user may use a passkey and not the password
+     * @param hasPasskey  whether the user may use a passkey
+     * @param hasPassword whether the user may use the password
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record ConfirmIdentity(
@@ -64,17 +66,21 @@ public class ConfirmIdentityPageController {
             String email,
             boolean needsCode,
             boolean hasPasskey,
+            boolean hasPassword,
             @Nullable String problem
     ) implements TemplateInstance {
     }
 
+    /**
+     * @param factors how many of them who sent the user here wants
+     */
     @GET
     @RunOnVirtualThread
     @PermitAll
-    public Response open(@RestQuery("continue") String next) {
+    public Response open(@RestQuery("continue") String next, @RestQuery int factors) {
         Destination destination = Destination.of(next);
         return browser.session()
-                .map(opened -> ask(200, opened.user(), destination, null))
+                .map(opened -> ask(200, opened.user(), destination, factors > 1, null))
                 .orElseGet(() -> logIn(destination));
     }
 
@@ -97,7 +103,7 @@ public class ConfirmIdentityPageController {
         return result.isSuccess()
                 ? Response.fromResponse(pages.goOn("Thank you", destination.path()))
                         .cookie(browser.renew(opened)).build()
-                : ask(result.getStatus(), opened.user(), destination, result.getError());
+                : ask(result.getStatus(), opened.user(), destination, false, result.getError());
     }
 
     @POST
@@ -135,16 +141,23 @@ public class ConfirmIdentityPageController {
                 : Responses.of(result, null);
     }
 
-    private Response ask(int status, UserEntity user, Destination destination, @Nullable String problem) {
+    /**
+     * @param twoFactors whether the password alone is not enough
+     */
+    private Response ask(
+            int status, UserEntity user, Destination destination, boolean twoFactors, @Nullable String problem) {
         String title = "Confirm that it is you";
-        boolean hasPasskey = !passkeys.find(user.getId()).passkeys().isEmpty();
+        Set<AuthenticationMethod> methods = findMethods.execute(user.getId());
+        boolean hasPasskey = methods.contains(AuthenticationMethod.PASSKEY);
+        boolean needsCode = methods.contains(AuthenticationMethod.ONE_TIME_CODE);
         ConfirmIdentity content = new ConfirmIdentity(
                 destination.path(),
                 nameDestination.execute(destination.path()).orElse(null),
                 destination.after("/login?switch=true"),
                 user.getEmail(),
-                secondFactor.isEnabled(user.getId()),
+                needsCode,
                 hasPasskey,
+                needsCode || !hasPasskey || !twoFactors,
                 problem);
         return hasPasskey ? pages.showWithPasskeys(status, title, content) : pages.show(status, title, content);
     }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.net.Authenticator;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -230,5 +231,22 @@ class AuthorizationControllerTest extends BaseTest {
         assertThat(browser.text()).doesNotContain("You go on to");
         assertThat(openPage(authorize(shop, Map.of("prompt", "select_account"))).text()).contains(goesOn);
         assertThat(openPage(authorize(shop, Map.of("prompt", "login"))).text()).contains(goesOn);
+    }
+
+    @Test
+    @DisplayName("may want two factors, and hear when the user has only one")
+    void twoFactors() {
+        TokenResponse user = loggedIn();
+        Application shop = shop(true);
+        String request = authorize(shop, Map.of("acr_values", "urn:janus:acr:2fa"));
+        assertThat(answer(browser.open(request).goesTo()))
+                .containsEntry("error", "unmet_authentication_requirements");
+
+        Authenticator app = addAuthenticatorHTTP(user);
+        openPage(request);
+        assertThat(browser.title()).isEqualTo("Confirm that it is you");
+        browser.submit(Map.of("password", PASSWORD, "code", app.recoveryCodes().getFirst()));
+
+        assertGoesOn(browser.next());
     }
 }

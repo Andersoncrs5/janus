@@ -40,6 +40,10 @@ public sealed interface AuthorizationOutcome {
          * Prove again that they are who is logged in.
          */
         CONFIRM_LOGIN,
+        /**
+         * The same, but the password is not enough.
+         */
+        USE_TWO_FACTORS,
         CHOOSE_ACCOUNT,
         REGISTER
     }

@@ -21,7 +21,7 @@ public record Authentication(OffsetDateTime at, Set<AuthenticationMethod> method
     }
 
     public boolean isMultiFactor() {
-        return methods.size() > 1 || methods.stream().anyMatch(AuthenticationMethod::isMultiFactor);
+        return AuthenticationMethod.areMultiFactor(methods);
     }
 
     public AssuranceLevel level() {

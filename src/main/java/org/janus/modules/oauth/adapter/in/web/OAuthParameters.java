@@ -91,6 +91,7 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
                 .resource(get("resource"))
                 .prompts(words("prompt"))
                 .maxAge(get("max_age"))
+                .acrValues(words("acr_values"))
                 .loginSince(get("login_since"))
                 .repeated(repeated().orElse(null))
                 .request(get("request"))
