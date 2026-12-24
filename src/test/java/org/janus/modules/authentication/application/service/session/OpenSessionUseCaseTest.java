@@ -4,6 +4,7 @@ import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -29,6 +30,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -51,6 +53,9 @@ class OpenSessionUseCaseTest {
     @Spy
     Clock clock = new TestClock();
 
+    @Mock
+    IRecordLoginUseCase recordLogin;
+
     @InjectMocks
     OpenSessionUseCase useCase;
 
@@ -67,6 +72,7 @@ class OpenSessionUseCaseTest {
 
         assertThat(useCase.execute(USER, CLIENT).getData()).isSameAs(issued);
 
+        verify(recordLogin).execute(USER.getId(), OffsetDateTime.now(clock));
         InOrder order = inOrder(sessions, tokens);
         order.verify(sessions).insert(session.capture());
         order.verify(sessions).revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock));
@@ -88,6 +94,6 @@ class OpenSessionUseCaseTest {
                 .returns(403, Result::getStatus)
                 .returns("account_not_active", Result::getCode)
                 .returns("This account is not active", Result::getFirstError);
-        verifyNoInteractions(sessions, tokens);
+        verifyNoInteractions(sessions, tokens, recordLogin);
     }
 }

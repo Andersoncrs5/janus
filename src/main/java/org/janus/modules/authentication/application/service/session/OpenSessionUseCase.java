@@ -7,6 +7,7 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
@@ -21,6 +22,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     private final SessionRepository sessions;
     private final SessionTokens tokens;
+    private final IRecordLoginUseCase recordLogin;
     private final SessionProperties properties;
     private final Clock clock;
 
@@ -39,6 +41,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
                 .expiresAt(now.plus(properties.lifetime()))
                 .build());
         sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now);
+        recordLogin.execute(user.getId(), now);
         return Result.ok(tokens.issue(session, user));
     }
 }

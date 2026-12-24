@@ -1,11 +1,15 @@
 package org.janus.modules.identity.application.mapper;
 
-import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.mapstruct.*;
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 import java.util.List;
 
@@ -22,9 +26,7 @@ public interface UserMapper {
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "isActive", constant = "true")
     @Mapping(target = "isEmailVerified", constant = "false")
-    @Mapping(target = "failedLoginAttempts", constant = "0")
     @Mapping(target = "version", constant = "0L")
-    @Mapping(target = "lockedUntil", ignore = true)
     @Mapping(target = "lastLoginAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

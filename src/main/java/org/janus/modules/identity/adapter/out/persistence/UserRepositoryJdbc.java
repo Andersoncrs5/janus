@@ -12,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -39,6 +40,11 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
     }
 
     @Override
+    public void recordLogin(UUID id, OffsetDateTime at) {
+        execute(update().set("last_login_at", at).where("id", id));
+    }
+
+    @Override
     protected String getTableName() {
         return UserEntity.TABLE_NAME;
     }
@@ -50,8 +56,6 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
                 .set("full_name", user.getFullName())
                 .set("is_active", requireNonNullElse(user.getIsActive(), false))
                 .set("is_email_verified", requireNonNullElse(user.getIsEmailVerified(), false))
-                .set("failed_login_attempts", requireNonNullElse(user.getFailedLoginAttempts(), 0))
-                .set("locked_until", user.getLockedUntil())
                 .set("last_login_at", user.getLastLoginAt());
     }
 
@@ -64,8 +68,6 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
         user.setFullName(rs.getString("full_name"));
         user.setIsActive(rs.getBoolean("is_active"));
         user.setIsEmailVerified(rs.getBoolean("is_email_verified"));
-        user.setFailedLoginAttempts(rs.getInt("failed_login_attempts"));
-        user.setLockedUntil(rs.getObject("locked_until", OffsetDateTime.class));
         user.setLastLoginAt(rs.getObject("last_login_at", OffsetDateTime.class));
         return user;
     }

@@ -28,23 +28,5 @@ public class UserEntity extends BaseEntity {
     @Builder.Default
     private Boolean isEmailVerified = false;
 
-    @Builder.Default
-    private Integer failedLoginAttempts = 0;
-
-    private OffsetDateTime lockedUntil;
     private OffsetDateTime lastLoginAt;
-
-    public Boolean isLocked() {
-        return lockedUntil != null && lockedUntil.isAfter(OffsetDateTime.now());
-    }
-
-    public void incrementFailedLoginAttempts() {
-        this.failedLoginAttempts = (this.failedLoginAttempts == null ? 0 : this.failedLoginAttempts) + 1;
-    }
-
-    public void resetFailedLoginAttempts() {
-        this.failedLoginAttempts = 0;
-        this.lockedUntil = null;
-    }
-
 }

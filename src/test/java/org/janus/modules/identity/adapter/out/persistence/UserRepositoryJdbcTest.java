@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -111,7 +112,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
 
         @Test
         void shouldPersistAllFieldsCorrectly() {
-            OffsetDateTime lockedUntil = OffsetDateTime.now().plusHours(1);
             OffsetDateTime lastLoginAt = OffsetDateTime.now().minusDays(1);
 
             UserEntity user = UserEntity.builder()
@@ -121,8 +121,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
                     .fullName("Full Fields User")
                     .isActive(true)
                     .isEmailVerified(true)
-                    .failedLoginAttempts(3)
-                    .lockedUntil(lockedUntil)
                     .lastLoginAt(lastLoginAt)
                     .build();
 
@@ -137,10 +135,24 @@ public class UserRepositoryJdbcTest extends BaseTest {
             assertThat(found.getFullName()).isEqualTo("Full Fields User");
             assertThat(found.getIsActive()).isTrue();
             assertThat(found.getIsEmailVerified()).isTrue();
-            assertThat(found.getFailedLoginAttempts()).isEqualTo(3);
-            assertThat(found.getLockedUntil()).isNotNull();
             assertThat(found.getLastLoginAt()).isNotNull();
         }
+    }
+
+    @Test
+    @DisplayName("recordLogin keeps the time of the login and does not take it for a change of the user")
+    void recordsLogin() {
+        UserEntity user = initUser();
+        UserEntity other = initUser();
+        OffsetDateTime at = OffsetDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MICROS);
+
+        userRepository.recordLogin(user.getId(), at);
+
+        assertThat(userRepository.findById(user.getId()).orElseThrow())
+                .returns(at.toInstant(), found -> found.getLastLoginAt().toInstant())
+                .returns(user.getUpdatedAt(), UserEntity::getUpdatedAt)
+                .returns(user.getVersion(), UserEntity::getVersion);
+        assertThat(userRepository.findById(other.getId()).orElseThrow().getLastLoginAt()).isNull();
     }
 
     @Nested
@@ -161,7 +173,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
             UserEntity user = initUser();
 
             user.setFullName("Updated Full Name");
-            user.setFailedLoginAttempts(2);
 
             UserEntity updated = userRepository.save(user);
 
@@ -170,7 +181,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
             Optional<UserEntity> fetched = userRepository.findById(user.getId());
             assertThat(fetched).isPresent();
             assertThat(fetched.get().getFullName()).isEqualTo("Updated Full Name");
-            assertThat(fetched.get().getFailedLoginAttempts()).isEqualTo(2);
         }
 
         @Test

@@ -471,7 +471,6 @@ public class BaseTest {
                 .fullName("Test User")
                 .isActive(true)
                 .isEmailVerified(true)
-                .failedLoginAttempts(0)
                 .version(0L)
                 .createdAt(OffsetDateTime.now())
                 .updatedAt(OffsetDateTime.now())

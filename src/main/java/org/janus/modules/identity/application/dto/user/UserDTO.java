@@ -7,6 +7,8 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.BaseDTO;
 
+import java.time.OffsetDateTime;
+
 @Getter
 @Setter
 @SuperBuilder
@@ -18,4 +20,5 @@ public class UserDTO extends BaseDTO {
     private String fullName;
     private Boolean isActive;
     private Boolean isEmailVerified;
+    private OffsetDateTime lastLoginAt;
 }

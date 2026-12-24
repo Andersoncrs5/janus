@@ -5,11 +5,13 @@ import io.restassured.http.ContentType;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.access.SystemRoles;
+import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
@@ -62,6 +64,22 @@ public class AuthControllerTest extends BaseTest {
 
             assertThat(result.expToken()).isInTheFuture();
             assertThat(result.expRefreshToken()).isInTheFuture();
+        }
+
+        @Test
+        @DisplayName("shows when the user logged in for the last time")
+        void lastLogin() {
+            TokenResponse user = createUserHTTP();
+            OffsetDateTime before = OffsetDateTime.now();
+            given().contentType(ContentType.JSON).body(new LoginUserDTO(user.user().getEmail(), "12345678"))
+                    .post(url + "/login").then().statusCode(200);
+
+            UserDTO me = given().header("Authorization", "Bearer " + user.token()).get("/v1/user/me")
+                    .then().statusCode(200)
+                    .extract().jsonPath().getObject("data", UserDTO.class);
+
+            assertThat(me.getLastLoginAt()).isBetween(before.minusSeconds(1), OffsetDateTime.now().plusSeconds(1));
+            assertThat(me.getUpdatedAt()).isBefore(before);
         }
 
         @Test
