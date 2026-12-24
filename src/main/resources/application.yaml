@@ -71,9 +71,8 @@ janus:
   bootstrap:
     master:
       username: admin
-      email: admin@gmail.com
+      email: admin@janus.local
       full-name: System Administrator
-      password: MasterPassword123!
       roles:
         - admin
         - user
@@ -487,16 +486,17 @@ janus:
 "%prod":
   quarkus:
     datasource:
-      username: janus
-      password: janus
+      # QUARKUS_DATASOURCE_JDBC_URL, QUARKUS_DATASOURCE_USERNAME and QUARKUS_DATASOURCE_PASSWORD say where it is
       jdbc:
-        url: jdbc:postgresql://localhost:5432/janus
         max-size: 30
         min-size: 5
         telemetry: true
 
 "%dev":
   janus:
+    bootstrap:
+      master:
+        password: MasterPassword123!
     security:
       encryption:
         # base64 of "janus-development-key-not-secret"
@@ -510,6 +510,9 @@ janus:
     flyway:
       migrate-at-start: true
   janus:
+    bootstrap:
+      master:
+        password: MasterPassword123!
     security:
       encryption:
         key: amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=

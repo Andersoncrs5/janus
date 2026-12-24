@@ -176,7 +176,7 @@ public class BaseTest {
         final String url = "/v1/auth";
 
         LoginUserDTO dto = new LoginUserDTO(
-                "admin@gmail.com",
+                "admin@janus.local",
                 "MasterPassword123!"
         );
 

@@ -36,9 +36,11 @@ public class MasterUserBootstrap implements BootstrapStep {
     }
 
     private UserEntity create(BootstrapProperties.MasterConfig master) {
+        String password = master.password().orElseThrow(() -> new IllegalStateException(
+                "There is no master user: set JANUS_BOOTSTRAP_MASTER_PASSWORD to create " + master.email()));
         UserEntity user = orStop(createUser.execute(
-                new CreateUserDTO(master.email(), master.username(), master.fullName(), master.password())));
-        orStop(createUserCredentials.execute(CreateUserCredentialsDTO.init(master.password(), null), user.getId()));
+                new CreateUserDTO(master.email(), master.username(), master.fullName(), password)));
+        orStop(createUserCredentials.execute(CreateUserCredentialsDTO.init(password, null), user.getId()));
         log.info("Master user '{}' created", master.email());
         return user;
     }

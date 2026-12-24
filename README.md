@@ -151,23 +151,26 @@ openssl pkey \
 Both files are intentionally excluded from version control. **Never commit private keys or production credentials.**
 Generate separate keys for each environment and use a secret-management solution in deployed environments.
 
-### 4. Configure bootstrap credentials
+### 4. Configure the secrets
 
-On startup, Janus bootstraps configured roles, permissions, and a master user using the `janus.bootstrap` section in
-`src/main/resources/application.yaml`.
+In development mode nothing is needed: the application uses a public encryption key and creates the master user
+`admin@janus.local` with the password `MasterPassword123!`.
 
-Before running the application outside a disposable local environment, override the bootstrap master user's default
-credentials through Quarkus configuration/environment variables. For example:
+Everywhere else the application has no default for a secret and does not start without them:
 
-```bash
-export JANUS_BOOTSTRAP_MASTER_USERNAME=admin
-export JANUS_BOOTSTRAP_MASTER_EMAIL=admin@example.com
-export JANUS_BOOTSTRAP_MASTER_FULL_NAME='System Administrator'
-export JANUS_BOOTSTRAP_MASTER_PASSWORD='use-a-strong-unique-password'
-```
+| Variable                          | What it is                                                                      |
+|-----------------------------------|---------------------------------------------------------------------------------|
+| `JANUS_ENCRYPTION_KEY`            | Encrypts the secrets of the database. Generate it with `openssl rand -base64 32` |
+| `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the master user. Only the first start needs it                      |
+| `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                            |
+| `QUARKUS_DATASOURCE_USERNAME`     | User of the database                                                            |
+| `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                        |
 
-Do not reuse development credentials in staging or production. Review JWT issuer and expiration settings in
-`application.yaml` for the environment in which the API will run.
+`JANUS_BOOTSTRAP_MASTER_EMAIL`, `JANUS_BOOTSTRAP_MASTER_USERNAME` and `JANUS_BOOTSTRAP_MASTER_FULL_NAME` change who the
+master user is. Use an e-mail address that you control. An installation created with the old default needs
+`JANUS_BOOTSTRAP_MASTER_EMAIL=admin@gmail.com` to keep its master user.
+
+Roles and permissions are created from the `janus.bootstrap` section of `src/main/resources/application.yaml`.
 
 ### 5. Run the application
 
@@ -229,8 +232,6 @@ OpenAPI document before relying on a specific endpoint or integration in another
 - **JWT issuer configuration needs review:** `TokenService` issues tokens with the issuer `https://janus.api`; the
   supplied `application.yaml` also configures `quarkus.smallrye-jwt.verify.issuer` as `https://controllibrary.org`. Make
   the verification issuer consistent with the issuer used in generated tokens before relying on JWT authentication.
-- The supplied `application.yaml` defines a default bootstrap password. Override it before running the application in
-  any shared environment.
 
 ## License
 

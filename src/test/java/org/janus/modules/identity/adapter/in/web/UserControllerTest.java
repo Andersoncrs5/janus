@@ -273,13 +273,13 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .when()
                     .get(url)
                     .then()
                     .statusCode(200)
                     .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@gmail.com"));
+                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@janus.local"));
         }
 
         @Test
@@ -330,7 +330,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("isEmailVerified", false)
                     .when()
                     .get(url)
@@ -352,7 +352,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("isEmailVerified", true)
                     .when()
                     .get(url)
@@ -370,7 +370,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("isActive", true)
                     .when()
                     .get(url)
@@ -392,7 +392,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("isActive", false)
                     .when()
                     .get(url)
@@ -410,7 +410,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("username", "admin")
                     .queryParam("fullName", "System Administrator")
                     .queryParam("isActive", true)
@@ -420,7 +420,7 @@ public class UserControllerTest extends BaseTest {
                     .then()
                     .statusCode(200)
                     .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@gmail.com"))
+                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@janus.local"))
                     .body("content[0].username", org.hamcrest.Matchers.equalTo("admin"))
                     .body(
                             "content[0].fullName",
@@ -503,7 +503,7 @@ public class UserControllerTest extends BaseTest {
                     .body("content", org.hamcrest.Matchers.notNullValue())
                     .body(
                             "content[0].email",
-                            org.hamcrest.Matchers.equalTo("admin@gmail.com")
+                            org.hamcrest.Matchers.equalTo("admin@janus.local")
                     );
         }
 
@@ -541,7 +541,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("lastLoginAtFrom", futureDate)
                     .when()
                     .get(url)
@@ -563,7 +563,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@gmail.com")
+                    .queryParam("email", "admin@janus.local")
                     .queryParam("lastLoginAtTo", pastDate)
                     .when()
                     .get(url)

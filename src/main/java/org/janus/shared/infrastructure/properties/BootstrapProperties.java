@@ -26,7 +26,10 @@ public interface BootstrapProperties {
 
         String fullName();
 
-        String password();
+        /**
+         * Only used to create the user. Nobody but the operator knows it, so it has no default.
+         */
+        Optional<String> password();
 
         List<String> roles();
     }

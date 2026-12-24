@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -98,6 +99,32 @@ class MasterUserBootstrapTest {
         verify(assignRole).execute(USER.getId(), "master");
         verify(assignRole).execute(USER.getId(), "support");
         verifyNoInteractions(createUser, createUserCredentials);
+    }
+
+    @Test
+    @DisplayName("does not invent a password when none is configured")
+    void withoutPassword() {
+        MasterUserBootstrap unconfigured = new MasterUserBootstrap(
+                BootstrapConfig.sample(Map.of("janus.bootstrap.master.password", "")),
+                userRepository, createUser, createUserCredentials, assignRole);
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(unconfigured::execute)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("There is no master user: set JANUS_BOOTSTRAP_MASTER_PASSWORD to create root@janus.org");
+        verifyNoInteractions(createUser, createUserCredentials, assignRole);
+    }
+
+    @Test
+    @DisplayName("needs no password once the user exists")
+    void existingUserWithoutPassword() {
+        MasterUserBootstrap unconfigured = new MasterUserBootstrap(
+                BootstrapConfig.sample(Map.of("janus.bootstrap.master.password", "")),
+                userRepository, createUser, createUserCredentials, assignRole);
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.of(USER));
+        when(assignRole.execute(any(), any())).thenReturn(Result.ok());
+
+        assertThatCode(unconfigured::execute).doesNotThrowAnyException();
     }
 
     @Test
