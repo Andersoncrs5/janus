@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -25,6 +26,13 @@ public enum OidcScope {
 
     public static boolean contains(String scope) {
         return Arrays.stream(values()).anyMatch(known -> known.value.equals(scope));
+    }
+
+    /**
+     * @return the ones that are there, always in the same order
+     */
+    public static List<OidcScope> in(Collection<String> scopes) {
+        return Arrays.stream(values()).filter(known -> scopes.contains(known.value)).toList();
     }
 
     /**

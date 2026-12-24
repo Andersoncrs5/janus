@@ -1,0 +1,135 @@
+package org.janus.modules.oauth.adapter.in.web;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.Response;
+import jakarta.ws.rs.core.Application;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.oauth.OAuthClientSamples;
+import org.janus.shared.domain.security.SecretTokens;
+import org.janus.support.BaseTest;
+import org.janus.support.Browser;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.assertThat;
+
+@QuarkusTest
+@DisplayName("Where the applications send their users to log in")
+class AuthorizationControllerTest extends BaseTest {
+
+    private static final String CALLBACK = "https://app.example.com/callback?from=janus";
+
+    private final Browser browser = new Browser();
+
+    private static String authorize(Application application, Map<String, String> changes) {
+        Map<String, String> parameters = new LinkedHashMap<>(Map.of(
+                "client_id", application.client().getClientId(),
+                "redirect_uri", CALLBACK,
+                "response_type", "code",
+                "scope", "openid email",
+                "state", "a b&c=d/é",
+                "code_challenge", SecretTokens.hash("a".repeat(43)),
+                "code_challenge_method", "S256"));
+        parameters.putAll(changes);
+        return "/oauth2/authorize?" + parameters.entrySet().stream()
+                .map(parameter -> parameter.getKey() + "=" + URLEncoder.encode(
+                        parameter.getValue(), StandardCharsets.UTF_8))
+                .collect(Collectors.joining("&"));
+    }
+
+    private static Map<String, String> answer(String location) {
+        assertThat(location).startsWith(CALLBACK + "&");
+        return Stream.of(location.substring(CALLBACK.length() + 1).split("&"))
+                .map(parameter -> parameter.split("=", 2))
+                .collect(Collectors.toMap(parts -> parts[0], parts -> URLDecoder.decode(
+                        parts[1].replace("+", "%2B"), StandardCharsets.UTF_8)));
+    }
+
+    private Application shop(boolean trusted) {
+        return register(OAuthClientSamples.webApp().redirectUris(Set.of(CALLBACK)).isTrusted(trusted));
+    }
+
+    @Test
+    @DisplayName("ask for the login, and then get a code")
+    void logsIn() {
+        TokenResponse user = createUserHTTP();
+        String request = authorize(shop(true), Map.of());
+
+        browser.open(request);
+        assertThat(browser.status()).isEqualTo(303);
+        browser.follow();
+        assertThat(browser.title()).isEqualTo("Log in");
+        browser.submit(Map.of("email", user.user().getEmail(), "password", PASSWORD));
+        assertThat(browser.next()).isEqualTo(request);
+        browser.open(browser.next());
+
+        assertThat(browser.status()).isEqualTo(303);
+        assertThat(browser.answer().getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(answer(browser.goesTo()))
+                .containsOnlyKeys("code", "state", "iss")
+                .containsEntry("state", "a b&c=d/é")
+                .containsEntry("iss", "http://localhost:8081");
+    }
+
+    @Test
+    @DisplayName("learn what is wrong with their requests")
+    void wrongRequest() {
+        browser.open(authorize(shop(true), Map.of("response_type", "token")));
+
+        assertThat(browser.status()).isEqualTo(303);
+        assertThat(answer(browser.goesTo()))
+                .containsEntry("error", "unsupported_response_type")
+                .containsEntry("state", "a b&c=d/é");
+    }
+
+    @Test
+    @DisplayName("have to be registered, with the same address")
+    void unknown() {
+        browser.open(authorize(shop(true), Map.of("redirect_uri", "https://evil.example/callback")));
+
+        assertThat(browser.status()).isEqualTo(400);
+        assertThat(browser.title()).isEqualTo("That did not work");
+        assertThat(browser.goesTo()).isNull();
+        assertThat(browser.answer().asString()).doesNotContain("evil.example");
+    }
+
+    @Test
+    @DisplayName("may do it with a form of another site")
+    void form() {
+        Application shop = shop(true);
+
+        Response answer = given().redirects().follow(false)
+                .header("Origin", "https://app.example.com").header("Sec-Fetch-Site", "cross-site")
+                .formParam("client_id", shop.client().getClientId()).formParam("state", "a b&c")
+                .when().post("/oauth2/authorize");
+
+        assertThat(answer.statusCode()).isEqualTo(303);
+        assertThat(answer.getHeader("Location")).isIn(
+                "http://localhost:8081/oauth2/authorize?client_id=" + shop.client().getClientId() + "&state=a+b%26c",
+                "http://localhost:8081/oauth2/authorize?state=a+b%26c&client_id=" + shop.client().getClientId());
+    }
+
+    @Test
+    @DisplayName("on a device get the code through a page, because a browser may not open an app by itself")
+    void app() {
+        Application app = register(OAuthClientSamples.mobileApp().isTrusted(true));
+        TokenResponse user = createUserHTTP();
+        browser.open("/login").submit(Map.of("email", user.user().getEmail(), "password", PASSWORD));
+
+        browser.open(authorize(app, Map.of("redirect_uri", "com.example.app:/callback")));
+
+        assertThat(browser.status()).isEqualTo(200);
+        assertThat(browser.next()).startsWith("com.example.app:/callback?code=");
+        assertThat(browser.link("Go on")).isEqualTo(browser.next());
+    }
+}

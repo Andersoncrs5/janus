@@ -14,6 +14,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.config;
 import static io.restassured.RestAssured.given;
 import static io.restassured.config.EncoderConfig.encoderConfig;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Uses the pages as a person does in a browser without JavaScript: opens them, fills in their forms and keeps the
@@ -22,6 +23,11 @@ import static io.restassured.config.EncoderConfig.encoderConfig;
 public class Browser {
 
     private static final String NAVIGATION = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+
+    /**
+     * What Janus calls itself, whatever the port that the test uses.
+     */
+    private static final String JANUS = "http://localhost:8081";
 
     private final String address = BaseTest.anyAddress();
     private final Map<String, String> cookies = new HashMap<>();
@@ -33,9 +39,17 @@ public class Browser {
     }
 
     /**
+     * Goes where the answer sends the browser, which is another page of Janus.
+     */
+    public Browser follow() {
+        assertThat(goesTo()).startsWith(JANUS);
+        return open(goesTo().substring(JANUS.length()));
+    }
+
+    /**
      * Sends the form of the page.
      *
-     * @param typed what the person fills in. Any value checks a checkbox
+     * @param typed what the person fills in. Any value checks a checkbox, and the one of a button presses it
      */
     public Browser submit(Map<String, String> typed) {
         return submit("main form", typed);
@@ -50,12 +64,15 @@ public class Browser {
             Element field = form.expectFirst("[name=" + name + "]");
             if (field.is("[type=checkbox]")) {
                 field.attr("checked", true);
-            } else {
+            } else if (!field.is("button")) {
                 field.val(value);
             }
         });
         RequestSpecification request = request().header("Sec-Fetch-Site", "same-origin");
         form.formData().forEach(field -> request.formParam(field.key(), field.value()));
+        form.select("button[name]").stream().map(button -> button.attr("name")).distinct()
+                .filter(typed::containsKey)
+                .forEach(name -> request.formParam(name, typed.get(name)));
         return show(request.when().post(form.attr("action")));
     }
 
@@ -91,6 +108,13 @@ public class Browser {
 
     public int status() {
         return answer.statusCode();
+    }
+
+    /**
+     * @return the address where the answer sends the browser
+     */
+    public String goesTo() {
+        return answer.getHeader("Location");
     }
 
     public String title() {

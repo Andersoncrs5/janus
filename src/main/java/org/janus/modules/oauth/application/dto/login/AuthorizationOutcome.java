@@ -1,0 +1,49 @@
+package org.janus.modules.oauth.application.dto.login;
+
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * What happens to a user whom an application sent to log in.
+ */
+public sealed interface AuthorizationOutcome {
+
+    /**
+     * Nobody knows whether the application is who it says, so the browser stays here.
+     */
+    record Stopped(String problem) implements AuthorizationOutcome {
+    }
+
+    /**
+     * The browser goes back to the application, with a code or with what went wrong.
+     */
+    record Answered(String redirectUri, Map<String, String> parameters) implements AuthorizationOutcome {
+    }
+
+    /**
+     * The user has to log in before anything else.
+     */
+    record LoginNeeded() implements AuthorizationOutcome {
+    }
+
+    /**
+     * The user has to say whether the application may have what it asks for.
+     *
+     * @param redirectUri where the browser goes after that
+     * @param scopes      what the user can give
+     * @param permissions the ones among the scopes
+     */
+    record ConsentNeeded(
+            OAuthClientEntity client,
+            UserEntity user,
+            String redirectUri,
+            Set<String> scopes,
+            List<PermissionEntity> permissions
+    ) implements AuthorizationOutcome {
+    }
+}

@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.sso.application.dto.session.BrowserToken;
 import org.janus.modules.sso.port.in.session.IManageBrowserSessionsUseCase;
-import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.page.SessionCookie;
@@ -31,12 +30,7 @@ public class CurrentBrowser {
     Optional<OpenedSession> session() {
         Optional<OpenedSession> session = cookie.token()
                 .flatMap(token -> browserSessions.resume(token, client.info()));
-        session.ifPresent(opened -> requestCaller.setCaller(Caller.builder()
-                .type(Caller.Type.SESSION)
-                .credentialId(opened.session().getId())
-                .userId(opened.user().getId())
-                .loggedInAt(opened.session().getAuthentication().at())
-                .build()));
+        session.ifPresent(opened -> requestCaller.setCaller(opened.toCaller()));
         return session;
     }
 

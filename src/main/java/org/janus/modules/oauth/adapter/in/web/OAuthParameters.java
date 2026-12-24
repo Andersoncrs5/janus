@@ -1,12 +1,16 @@
 package org.janus.modules.oauth.adapter.in.web;
 
+import io.netty.handler.codec.http.QueryStringDecoder;
 import jakarta.annotation.Nullable;
+import jakarta.ws.rs.core.MultivaluedHashMap;
 import jakarta.ws.rs.core.MultivaluedMap;
 import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
+import org.janus.modules.oauth.application.dto.login.AuthorizationRequest;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.shared.domain.result.Result;
 
 import java.net.URLDecoder;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.LinkedHashSet;
@@ -14,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The parameters of a request of OAuth 2.0. An empty one counts as missing (RFC 6749, section 3.2).
@@ -23,6 +28,49 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
     private static final String BASIC = "Basic ";
     private static final String CLIENT_ID = "client_id";
     private static final String CLIENT_SECRET = "client_secret";
+
+    /**
+     * @param query what comes after the question mark in an address
+     */
+    static OAuthParameters parse(String query) {
+        MultivaluedMap<String, String> values = new MultivaluedHashMap<>();
+        new QueryStringDecoder(query, false).parameters().forEach(values::put);
+        return new OAuthParameters(values);
+    }
+
+    /**
+     * @return the same parameters, as they go in an address
+     */
+    String toQuery() {
+        return values.entrySet().stream()
+                .flatMap(parameter -> parameter.getValue().stream().map(value ->
+                        encode(parameter.getKey()) + "=" + encode(value)))
+                .collect(Collectors.joining("&"));
+    }
+
+    private static String encode(String text) {
+        return URLEncoder.encode(text, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * Reads what an application wants when it sends a user to log in.
+     */
+    AuthorizationRequest authorizationRequest() {
+        return AuthorizationRequest.builder()
+                .clientId(get(CLIENT_ID))
+                .redirectUri(get("redirect_uri"))
+                .responseType(get("response_type"))
+                .scopes(words("scope"))
+                .state(get("state"))
+                .nonce(get("nonce"))
+                .codeChallenge(get("code_challenge"))
+                .codeChallengeMethod(get("code_challenge_method"))
+                .resource(get("resource"))
+                .repeated(repeated().orElse(null))
+                .request(get("request"))
+                .requestUri(get("request_uri"))
+                .build();
+    }
 
     @Nullable
     String get(String name) {
@@ -35,7 +83,11 @@ record OAuthParameters(MultivaluedMap<String, String> values) {
      */
     Set<String> words(String name) {
         String value = get(name);
-        return value == null || value.isBlank() ? Set.of() : new LinkedHashSet<>(List.of(value.strip().split(" +")));
+        return value == null ? Set.of() : split(value);
+    }
+
+    static Set<String> split(String words) {
+        return words.isBlank() ? Set.of() : new LinkedHashSet<>(List.of(words.strip().split(" +")));
     }
 
     /**

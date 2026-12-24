@@ -1,0 +1,36 @@
+<p>If you allow it, it can:</p>
+<ul>
+  {#for scope in scopes}
+  <li>
+    {#when scope}
+    {#is OPENID}Know that it is you when you come back
+    {#is PROFILE}See your name and your username
+    {#is EMAIL}See your e-mail address
+    {#is ROLES}See your roles
+    {#is OFFLINE_ACCESS}Go on when you are not there, until you take it back
+    {/when}
+  </li>
+  {/for}
+  {#for permission in permissions}
+  <li>{permission.description ?: permission.name}</li>
+  {/for}
+</ul>
+<form method="post" action="/oauth2/consent">
+  <input type="hidden" name="request" value="{request}">
+  <input type="hidden" name="user" value="{user.id}">
+  <input type="hidden" name="scope" value="{scope}">
+  <button name="decision" value="allow">Allow</button>
+  <button class="second" name="decision" value="deny">Do not allow</button>
+</form>
+<p class="soft">You go back to {destination} after this.</p>
+<p class="soft">You are logged in as {user.email}. <a href="{another}">Use another account</a></p>
+{#if application.privacyPolicy || application.terms}
+<p class="soft">
+  {#if application.privacyPolicy}
+  <a href="{application.privacyPolicy}" target="_blank" rel="noopener">Privacy policy</a>
+  {/if}
+  {#if application.terms}
+  <a href="{application.terms}" target="_blank" rel="noopener">Terms of use</a>
+  {/if}
+</p>
+{/if}
