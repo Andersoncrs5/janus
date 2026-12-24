@@ -1,7 +1,11 @@
 package org.janus.modules.authorization.application.service.permission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.event.PermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,19 +34,23 @@ class DeletePermissionByIdUseCaseTest {
     @Mock
     PermissionRepository repository;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     DeletePermissionByIdUseCase useCase;
 
     @Test
-    @DisplayName("deletes a permission that was created by an operator")
+    @DisplayName("deletes a permission that was created by an operator, and tells the others")
     void deletes() {
         when(repository.findById(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(false).build()));
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(200);
 
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).findById(ID);
         order.verify(repository).deleteById(ID);
+        order.verify(events).fire(new PermissionChanged(ID, Change.DELETED));
     }
 
     @Test

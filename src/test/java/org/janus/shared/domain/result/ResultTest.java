@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -115,5 +116,17 @@ class ResultTest {
                 .returns(201, Result::getStatus);
         assertThat(Result.<Integer>conflict("why").flatMap(value -> Result.created(value * 2)).getStatus())
                 .isEqualTo(409);
+    }
+
+    @Test
+    @DisplayName("onSuccess does something else after a success, and the result stays the same")
+    void afterSuccess() {
+        List<Integer> seen = new ArrayList<>();
+        Result<Integer> success = Result.created(2);
+        Result<Integer> failure = Result.conflict("why");
+
+        assertThat(success.onSuccess(seen::add)).isSameAs(success);
+        assertThat(failure.onSuccess(seen::add)).isSameAs(failure);
+        assertThat(seen).containsExactly(2);
     }
 }

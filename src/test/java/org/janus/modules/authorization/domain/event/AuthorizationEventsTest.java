@@ -1,0 +1,39 @@
+package org.janus.modules.authorization.domain.event;
+
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+@DisplayName("Events of roles and permissions")
+class AuthorizationEventsTest {
+
+    private static final UUID USER = UUID.randomUUID();
+    private static final UUID ROLE = UUID.randomUUID();
+    private static final UUID PERMISSION = UUID.randomUUID();
+
+    static Stream<Arguments> events() {
+        return Stream.of(
+                arguments(new RoleChanged(ROLE, Change.CREATED), "role.created", ROLE),
+                arguments(new PermissionChanged(PERMISSION, Change.UPDATED), "permission.updated", PERMISSION),
+                arguments(new RolePermissionChanged(ROLE, PERMISSION, Change.DELETED), "role-permission.deleted", ROLE),
+                arguments(new UserRoleChanged(USER, ROLE, Change.CREATED), "user-role.created", USER));
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("events")
+    @DisplayName("have a name that other systems rely on, and say what they are about")
+    void names(DomainEvent event, String type, UUID subject) {
+        assertThat(event)
+                .returns(type, DomainEvent::type)
+                .returns(subject.toString(), DomainEvent::subject);
+    }
+}

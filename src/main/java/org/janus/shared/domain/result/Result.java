@@ -7,6 +7,7 @@ import lombok.With;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -117,5 +118,15 @@ public final class Result<T> {
 
     public <R> Result<R> flatMap(Function<? super T, Result<R>> next) {
         return isFailure() ? asFailure() : next.apply(data);
+    }
+
+    /**
+     * Does something else after a success. The result stays the same.
+     */
+    public Result<T> onSuccess(Consumer<? super T> action) {
+        if (isSuccess()) {
+            action.accept(data);
+        }
+        return this;
     }
 }

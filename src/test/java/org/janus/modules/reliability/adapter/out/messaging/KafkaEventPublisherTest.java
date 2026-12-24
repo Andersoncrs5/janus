@@ -115,7 +115,7 @@ class KafkaEventPublisherTest extends BaseTest {
             published = publishEvents.execute();
         } while (published == Published.SOME);
 
-        assertThat(recordsAbout(user, 1)).singleElement()
+        assertThat(recordsAbout(user, 1)).first()
                 .satisfies(it -> assertThat(it.value()).contains("org.janus.user.created", user));
     }
 }

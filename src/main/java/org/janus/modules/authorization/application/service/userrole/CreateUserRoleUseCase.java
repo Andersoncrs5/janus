@@ -1,15 +1,19 @@
 package org.janus.modules.authorization.application.service.userrole;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.domain.event.UserRoleChanged;
 import org.janus.modules.authorization.port.in.userrole.ICreateUserRoleUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -26,6 +30,7 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
     private final UserRoleMapper mapper;
     private final RoleRepository roleRepository;
     private final PrivilegeGuard privilegeGuard;
+    private final Event<DomainEvent> events;
 
     @Override
     @ResultTransaction
@@ -48,6 +53,8 @@ public class CreateUserRoleUseCase implements ICreateUserRoleUseCase {
         assignment.setAssignedById(operatorId);
         return guard(() -> Result.created(repository.insert(assignment)), Map.of(
                 "uk_user_roles_active", Result.conflict("The user already has this role assigned"),
-                "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.userId() + "'")));
+                "fk_user_roles_user", Result.notFound("User not found with ID: '" + dto.userId() + "'")))
+                .onSuccess(assigned -> events.fire(
+                        new UserRoleChanged(dto.userId(), dto.roleId(), Change.CREATED)));
     }
 }

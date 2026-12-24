@@ -1,6 +1,7 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
@@ -8,10 +9,13 @@ import org.janus.modules.authorization.application.service.access.PrivilegeGuard
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.event.RolePermissionChanged;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -29,6 +33,7 @@ public class CreateRolePermissionUseCase implements ICreateRolePermissionUseCase
     private final RoleRepository roleRepository;
     private final PermissionRepository permissionRepository;
     private final PrivilegeGuard privilegeGuard;
+    private final Event<DomainEvent> events;
 
     @Override
     @ResultTransaction
@@ -48,6 +53,8 @@ public class CreateRolePermissionUseCase implements ICreateRolePermissionUseCase
         RolePermissionEntity grant = mapper.toEntity(dto);
         grant.setAssignedBy(operatorId);
         return guard(() -> Result.created(repository.insert(grant)), Map.of(
-                "uk_role_permissions_active", Result.conflict("Permission is already assigned to this role")));
+                "uk_role_permissions_active", Result.conflict("Permission is already assigned to this role")))
+                .onSuccess(granted -> events.fire(
+                        new RolePermissionChanged(dto.roleId(), dto.permissionId(), Change.CREATED)));
     }
 }

@@ -1,7 +1,11 @@
 package org.janus.modules.authorization.application.service.role;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,19 +35,23 @@ class DeleteRoleByIdUseCaseTest {
     @Mock
     RoleRepository repository;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     DeleteRoleByIdUseCase useCase;
 
     @Test
-    @DisplayName("deletes a role that was created by an operator")
+    @DisplayName("deletes a role that was created by an operator, and tells the others")
     void deletes() {
         when(repository.findById(ID)).thenReturn(Optional.of(RoleEntity.builder().id(ID).build()));
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(200);
 
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).findById(ID);
         order.verify(repository).deleteById(ID);
+        order.verify(events).fire(new RoleChanged(ID, Change.DELETED));
     }
 
     @Test
@@ -55,6 +64,7 @@ class DeleteRoleByIdUseCaseTest {
         assertThat(result.getStatus()).isEqualTo(403);
         assertThat(result.getError()).isEqualTo("System roles cannot be deleted");
         verify(repository, never()).deleteById(any());
+        verifyNoInteractions(events);
     }
 
     @Test

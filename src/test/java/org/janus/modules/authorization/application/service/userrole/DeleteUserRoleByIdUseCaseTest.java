@@ -1,10 +1,14 @@
 package org.janus.modules.authorization.application.service.userrole;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.domain.event.UserRoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,6 +35,7 @@ class DeleteUserRoleByIdUseCaseTest {
 
     private static final UUID ID = UUID.randomUUID();
     private static final UUID OPERATOR = UUID.randomUUID();
+    private static final UUID USER = UUID.randomUUID();
     private static final RoleEntity ROLE = RoleEntity.builder().id(UUID.randomUUID()).slug("support").build();
 
     @Mock
@@ -42,25 +47,29 @@ class DeleteUserRoleByIdUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     DeleteUserRoleByIdUseCase useCase;
 
     private void givenAssignment() {
-        when(repository.findById(ID)).thenReturn(Optional.of(UserRoleEntity.builder().roleId(ROLE.getId()).build()));
+        when(repository.findById(ID)).thenReturn(Optional.of(UserRoleEntity.builder().userId(USER).roleId(ROLE.getId()).build()));
         when(roleRepository.findByIdWithDeleted(ROLE.getId())).thenReturn(Optional.of(ROLE));
     }
 
     @Test
-    @DisplayName("checks the operator and then revokes the role, even one that was deleted")
+    @DisplayName("checks the operator, revokes the role, even one that was deleted, and tells the others")
     void revokes() {
         givenAssignment();
         when(privilegeGuard.checkRevocation(ROLE, OPERATOR)).thenReturn(Result.ok());
 
         assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(200);
 
-        InOrder order = inOrder(privilegeGuard, repository);
+        InOrder order = inOrder(privilegeGuard, repository, events);
         order.verify(privilegeGuard).checkRevocation(ROLE, OPERATOR);
         order.verify(repository).deleteById(ID);
+        order.verify(events).fire(new UserRoleChanged(USER, ROLE.getId(), Change.DELETED));
     }
 
     @Test

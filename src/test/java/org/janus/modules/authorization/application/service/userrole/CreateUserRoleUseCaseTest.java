@@ -1,12 +1,16 @@
 package org.janus.modules.authorization.application.service.userrole;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.domain.event.UserRoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -52,6 +56,9 @@ class CreateUserRoleUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     CreateUserRoleUseCase useCase;
 
@@ -66,7 +73,7 @@ class CreateUserRoleUseCaseTest {
     }
 
     @Test
-    @DisplayName("checks the operator, assigns the role and records who did it")
+    @DisplayName("checks the operator, assigns the role, records who did it and tells the others")
     void assigns() {
         givenAllowedRole();
         when(repository.insert(any())).thenAnswer(call -> call.getArgument(0));
@@ -74,10 +81,11 @@ class CreateUserRoleUseCaseTest {
         Result<UserRoleEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(201);
-        InOrder order = inOrder(roleRepository, privilegeGuard, repository);
+        InOrder order = inOrder(roleRepository, privilegeGuard, repository, events);
         order.verify(roleRepository).findById(DTO.roleId());
         order.verify(privilegeGuard).checkAssignment(role, OPERATOR);
         order.verify(repository).insert(assignment.capture());
+        order.verify(events).fire(new UserRoleChanged(DTO.userId(), DTO.roleId(), Change.CREATED));
         assertThat(assignment.getValue())
                 .returns(DTO.userId(), UserRoleEntity::getUserId)
                 .returns(DTO.roleId(), UserRoleEntity::getRoleId)

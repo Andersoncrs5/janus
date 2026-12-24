@@ -41,13 +41,12 @@ class DomainEventsTest extends BaseTest {
 
     @Test
     @TestTransaction
-    @DisplayName("are written together with the change that they tell about")
+    @DisplayName("are written together with the change that they tell about, and before what follows from it")
     void written() {
         UUID user = createUser.execute(newUser()).getData().getId();
 
-        assertThat(about(user)).singleElement()
-                .returns("user.created", OutboxEvent::type)
-                .returns("{\"userId\": \"" + user + "\"}", OutboxEvent::data);
+        assertThat(about(user)).extracting(OutboxEvent::type).containsExactly("user.created", "user-role.created");
+        assertThat(about(user).getFirst().data()).isEqualTo("{\"userId\": \"" + user + "\"}");
     }
 
     @Test

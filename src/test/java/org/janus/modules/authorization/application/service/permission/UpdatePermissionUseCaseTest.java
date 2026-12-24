@@ -1,10 +1,14 @@
 package org.janus.modules.authorization.application.service.permission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.event.PermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -44,6 +48,9 @@ class UpdatePermissionUseCaseTest {
     @Spy
     PermissionMapper mapper = Mappers.getMapper(PermissionMapper.class);
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     UpdatePermissionUseCase useCase;
 
@@ -59,7 +66,7 @@ class UpdatePermissionUseCaseTest {
     }
 
     @Test
-    @DisplayName("locks the permission, changes only what was sent and saves it")
+    @DisplayName("locks the permission, changes only what was sent, saves it and tells the others")
     void changesOnlyWhatWasSent() {
         PermissionEntity permission = permission();
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(permission));
@@ -73,9 +80,10 @@ class UpdatePermissionUseCaseTest {
                 .returns(PermissionRiskLevel.HIGH, PermissionEntity::getRiskLevel)
                 .returns(false, PermissionEntity::getIsActive)
                 .returns("reports:read", PermissionEntity::getSlug);
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(permission);
+        order.verify(events).fire(new PermissionChanged(ID, Change.UPDATED));
     }
 
     @Test

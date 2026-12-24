@@ -1,9 +1,13 @@
 package org.janus.modules.authorization.application.service.userrole;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.domain.event.UserRoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -39,6 +43,9 @@ class AssignRoleBySlugUseCaseTest {
     @Mock
     UserRoleRepository repository;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     AssignRoleBySlugUseCase useCase;
 
@@ -46,17 +53,18 @@ class AssignRoleBySlugUseCaseTest {
     ArgumentCaptor<UserRoleEntity> assignment;
 
     @Test
-    @DisplayName("assigns the role, with nobody as the operator")
+    @DisplayName("assigns the role, with nobody as the operator, and tells the others")
     void assigns() {
         when(roleRepository.findBySlug("user")).thenReturn(Optional.of(ROLE));
         when(repository.existsByUserIdAndRoleId(USER, ROLE.getId())).thenReturn(false);
 
         assertThat(useCase.execute(USER, "user").isSuccess()).isTrue();
 
-        InOrder order = inOrder(roleRepository, repository);
+        InOrder order = inOrder(roleRepository, repository, events);
         order.verify(roleRepository).findBySlug("user");
         order.verify(repository).existsByUserIdAndRoleId(USER, ROLE.getId());
         order.verify(repository).insert(assignment.capture());
+        order.verify(events).fire(new UserRoleChanged(USER, ROLE.getId(), Change.CREATED));
         assertThat(assignment.getValue())
                 .returns(USER, UserRoleEntity::getUserId)
                 .returns(ROLE.getId(), UserRoleEntity::getRoleId)
@@ -72,6 +80,7 @@ class AssignRoleBySlugUseCaseTest {
 
         assertThat(useCase.execute(USER, "user").isSuccess()).isTrue();
         verify(repository, never()).insert(any());
+        verifyNoInteractions(events);
     }
 
     @Test

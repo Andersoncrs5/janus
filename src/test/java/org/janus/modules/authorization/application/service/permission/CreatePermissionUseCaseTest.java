@@ -1,10 +1,12 @@
 package org.janus.modules.authorization.application.service.permission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.event.PermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
@@ -12,6 +14,8 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -59,6 +63,9 @@ class CreatePermissionUseCaseTest {
     @Mock
     RolePermissionRepository rolePermissionRepository;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     CreatePermissionUseCase useCase;
 
@@ -79,7 +86,7 @@ class CreatePermissionUseCaseTest {
     }
 
     @Test
-    @DisplayName("creates the permission and then grants it to the master role")
+    @DisplayName("creates the permission, grants it to the master role and tells the others")
     void createsAndGrants() {
         UUID id = givenStored();
         UUID masterId = UUID.randomUUID();
@@ -89,9 +96,10 @@ class CreatePermissionUseCaseTest {
         Result<PermissionEntity> result = useCase.execute(DTO, OPERATOR);
 
         assertThat(result.getStatus()).isEqualTo(201);
-        InOrder order = inOrder(repository, rolePermissionRepository);
+        InOrder order = inOrder(repository, rolePermissionRepository, events);
         order.verify(repository).insert(permission.capture());
         order.verify(rolePermissionRepository).insert(grant.capture());
+        order.verify(events).fire(new PermissionChanged(id, Change.CREATED));
         assertThat(permission.getValue())
                 .returns("reports:read", PermissionEntity::getSlug)
                 .returns("Read reports", PermissionEntity::getName)

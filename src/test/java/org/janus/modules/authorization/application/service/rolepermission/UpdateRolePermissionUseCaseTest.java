@@ -1,15 +1,19 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.event.RolePermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -59,6 +63,9 @@ class UpdateRolePermissionUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     UpdateRolePermissionUseCase useCase;
 
@@ -73,7 +80,7 @@ class UpdateRolePermissionUseCaseTest {
     }
 
     @Test
-    @DisplayName("locks the grant, checks the operator, changes only what was sent and saves it")
+    @DisplayName("locks the grant, checks the operator, changes only what was sent, saves it and tells the others")
     void changesOnlyWhatWasSent() {
         OffsetDateTime expiresAt = grant.getExpiresAt();
         givenGrant();
@@ -86,10 +93,11 @@ class UpdateRolePermissionUseCaseTest {
         assertThat(result.getData())
                 .returns(PermissionEffectEnum.DENY, RolePermissionEntity::getEffect)
                 .returns(expiresAt, RolePermissionEntity::getExpiresAt);
-        InOrder order = inOrder(repository, privilegeGuard);
+        InOrder order = inOrder(repository, privilegeGuard, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
         order.verify(repository).save(grant);
+        order.verify(events).fire(new RolePermissionChanged(ROLE.getId(), PERMISSION.getId(), Change.UPDATED));
     }
 
     @Test

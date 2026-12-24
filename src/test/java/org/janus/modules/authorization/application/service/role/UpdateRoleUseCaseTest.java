@@ -1,9 +1,13 @@
 package org.janus.modules.authorization.application.service.role;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -40,6 +45,9 @@ class UpdateRoleUseCaseTest {
 
     @Spy
     RoleMapper mapper = Mappers.getMapper(RoleMapper.class);
+
+    @Mock
+    Event<DomainEvent> events;
 
     @InjectMocks
     UpdateRoleUseCase useCase;
@@ -56,7 +64,7 @@ class UpdateRoleUseCaseTest {
     }
 
     @Test
-    @DisplayName("locks the role, changes only what was sent and saves it")
+    @DisplayName("locks the role, changes only what was sent, saves it and tells the others")
     void changesOnlyWhatWasSent() {
         RoleEntity role = supportRole();
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(role));
@@ -69,9 +77,10 @@ class UpdateRoleUseCaseTest {
         assertThat(role.getIsActive()).isFalse();
         assertThat(role.getSlug()).isEqualTo("support");
         assertThat(role.getDescription()).isEqualTo("Answers tickets");
-        InOrder order = inOrder(repository);
+        InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(role);
+        order.verify(events).fire(new RoleChanged(ID, Change.UPDATED));
     }
 
     @Test
@@ -87,6 +96,7 @@ class UpdateRoleUseCaseTest {
         assertThat(result.getError()).isEqualTo("System roles cannot be changed");
         assertThat(role.getName()).isEqualTo("Support");
         verify(repository, never()).save(any());
+        verifyNoInteractions(events);
     }
 
     @Test

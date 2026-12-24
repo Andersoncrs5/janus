@@ -1,15 +1,19 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.event.RolePermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +66,9 @@ class CreateRolePermissionUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     CreateRolePermissionUseCase useCase;
 
@@ -76,7 +83,7 @@ class CreateRolePermissionUseCaseTest {
     }
 
     @Test
-    @DisplayName("checks the operator, grants the permission and records who did it")
+    @DisplayName("checks the operator, grants the permission, records who did it and tells the others")
     void grants() {
         RolePermissionEntity stored = new RolePermissionEntity();
         when(repository.insert(any())).thenReturn(stored);
@@ -85,9 +92,10 @@ class CreateRolePermissionUseCaseTest {
 
         assertThat(result.getStatus()).isEqualTo(201);
         assertThat(result.getData()).isSameAs(stored);
-        InOrder order = inOrder(privilegeGuard, repository);
+        InOrder order = inOrder(privilegeGuard, repository, events);
         order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
         order.verify(repository).insert(grant.capture());
+        order.verify(events).fire(new RolePermissionChanged(DTO.roleId(), DTO.permissionId(), Change.CREATED));
         assertThat(grant.getValue())
                 .returns(DTO.roleId(), RolePermissionEntity::getRoleId)
                 .returns(DTO.permissionId(), RolePermissionEntity::getPermissionId)
@@ -102,7 +110,7 @@ class CreateRolePermissionUseCaseTest {
         when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.forbidden("Not you"));
 
         assertThat(useCase.execute(DTO, OPERATOR).getStatus()).isEqualTo(403);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, events);
     }
 
     @Test

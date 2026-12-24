@@ -1,12 +1,16 @@
 package org.janus.modules.authorization.application.service.rolepermission;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authorization.application.service.access.PrivilegeGuard;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.event.RolePermissionChanged;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
+import org.janus.shared.domain.event.Change;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +52,9 @@ class DeleteRolePermissionByIdUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     DeleteRolePermissionByIdUseCase useCase;
 
@@ -59,16 +66,17 @@ class DeleteRolePermissionByIdUseCaseTest {
     }
 
     @Test
-    @DisplayName("checks the operator and then revokes the permission")
+    @DisplayName("checks the operator, revokes the permission and tells the others")
     void revokes() {
         givenGrant();
         when(privilegeGuard.checkGrant(ROLE, PERMISSION, OPERATOR)).thenReturn(Result.ok());
 
         assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(200);
 
-        InOrder order = inOrder(privilegeGuard, repository);
+        InOrder order = inOrder(privilegeGuard, repository, events);
         order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
         order.verify(repository).deleteById(ID);
+        order.verify(events).fire(new RolePermissionChanged(ROLE.getId(), PERMISSION.getId(), Change.DELETED));
     }
 
     @Test
