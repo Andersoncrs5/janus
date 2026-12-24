@@ -9,9 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.notification.domain.email.Delivery;
 import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.port.out.EmailSender;
-import org.janus.shared.infrastructure.properties.TokenProperties;
+import org.janus.shared.infrastructure.properties.PublicAddress;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletionException;
@@ -25,13 +24,13 @@ public class SmtpEmailSender implements EmailSender {
 
     private final ReactiveMailer mailer;
     private final EmailLayout layout;
-    private final TokenProperties tokens;
+    private final PublicAddress address;
 
     @Override
     public Delivery send(UUID id, EmailMessage email) {
         Mail mail = Mail.withText(email.recipient(), email.subject(), layout.text(email))
                 .setHtml(layout.html(email))
-                .addHeader("Message-ID", "<" + id + "@" + URI.create(tokens.issuer()).getHost() + ">")
+                .addHeader("Message-ID", "<" + id + "@" + address.host() + ">")
                 .addHeader("Auto-Submitted", "auto-generated");
         try {
             mailer.send(mail).await().atMost(TIMEOUT);

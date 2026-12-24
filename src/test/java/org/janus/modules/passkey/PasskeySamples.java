@@ -3,7 +3,7 @@ package org.janus.modules.passkey;
 import org.janus.modules.passkey.application.service.passkey.RelyingParty;
 import org.janus.shared.infrastructure.properties.BrandProperties;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
-import org.janus.shared.infrastructure.properties.TokenProperties;
+import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.janus.support.ConfigMappings;
 
 import java.util.Map;
@@ -19,7 +19,7 @@ public final class PasskeySamples {
     public static RelyingParty relyingParty(String issuer) {
         return new RelyingParty(
                 ConfigMappings.of(PasskeyProperties.class, Map.of()),
-                ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", issuer)),
+                PublicAddressSamples.address(issuer),
                 ConfigMappings.of(BrandProperties.class, Map.of()));
     }
 }

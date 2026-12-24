@@ -6,8 +6,8 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.ext.mail.SMTPException;
 import org.janus.modules.notification.domain.email.Delivery;
 import org.janus.modules.notification.domain.email.EmailMessage;
-import org.janus.shared.infrastructure.properties.TokenProperties;
-import org.janus.support.ConfigMappings;
+import org.janus.shared.infrastructure.properties.PublicAddress;
+import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +23,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.ConnectException;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
@@ -48,8 +47,7 @@ class SmtpEmailSenderTest {
     EmailLayout layout;
 
     @Spy
-    TokenProperties tokens = ConfigMappings.of(TokenProperties.class,
-            Map.of("janus.security.token.issuer", "https://id.janus.org/sso"));
+    PublicAddress address = PublicAddressSamples.address("https://id.janus.org");
 
     @InjectMocks
     SmtpEmailSender sender;

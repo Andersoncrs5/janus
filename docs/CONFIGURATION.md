@@ -7,14 +7,14 @@ that works on your machine.
 
 The application does not start without these.
 
-| Variable                          | What it is                                                                                                                                                                   |
-|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `JANUS_ISSUER`                    | Public address of the installation, for example `https://id.example.com`. It goes in the tokens, and other systems find the keys there                                       |
-| `JANUS_ENCRYPTION_KEY`            | Encrypts the secrets of the database. Generate it with `openssl rand -base64 32`, and keep a copy: without it nobody reads the signing keys and the authenticator apps again |
-| `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the first user. Only needed while nobody has the role `master`                                                                                                   |
-| `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                                                                                                                         |
-| `QUARKUS_DATASOURCE_USERNAME`     | User of the database, who owns the schema: the application creates and changes the tables by itself                                                                          |
-| `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                                                                                                                     |
+| Variable                          | What it is                                                                                                                                                                    |
+|-----------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `JANUS_ISSUER`                    | Public address of the installation, for example `https://id.example.com`, with a domain only for it and no path. It goes in the tokens, and other systems find the keys there |
+| `JANUS_ENCRYPTION_KEY`            | Encrypts the secrets of the database. Generate it with `openssl rand -base64 32`, and keep a copy: without it nobody reads the signing keys and the authenticator apps again  |
+| `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the first user. Only needed while nobody has the role `master`                                                                                                    |
+| `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                                                                                                                          |
+| `QUARKUS_DATASOURCE_USERNAME`     | User of the database, who owns the schema: the application creates and changes the tables by itself                                                                           |
+| `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                                                                                                                      |
 
 `JANUS_BOOTSTRAP_MASTER_EMAIL` (`admin@janus.local`), `JANUS_BOOTSTRAP_MASTER_USERNAME` (`admin`) and
 `JANUS_BOOTSTRAP_MASTER_FULL_NAME` say who the first user is.

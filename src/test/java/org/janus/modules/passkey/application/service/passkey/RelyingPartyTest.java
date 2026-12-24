@@ -2,7 +2,7 @@ package org.janus.modules.passkey.application.service.passkey;
 
 import org.janus.shared.infrastructure.properties.BrandProperties;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
-import org.janus.shared.infrastructure.properties.TokenProperties;
+import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,8 +18,7 @@ class RelyingPartyTest {
     private static RelyingParty relyingParty(Map<String, String> passkey) {
         return new RelyingParty(
                 ConfigMappings.of(PasskeyProperties.class, passkey),
-                ConfigMappings.of(TokenProperties.class,
-                        Map.of("janus.security.token.issuer", "https://id.janus.org:8443/iam")),
+                PublicAddressSamples.address("https://id.janus.org:8443"),
                 ConfigMappings.of(BrandProperties.class, Map.of("janus.brand.name", "My company")));
     }
 
