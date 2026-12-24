@@ -34,13 +34,20 @@ public class OAuthRefreshTokenRepositoryJdbc implements OAuthRefreshTokenReposit
     }
 
     @Override
+    public Optional<OAuthRefreshToken> find(String tokenHash) {
+        return first(new Select(TABLE).where("token_hash", tokenHash));
+    }
+
+    @Override
     public Optional<OAuthRefreshToken> findForUpdate(String tokenHash) {
-        return jdbc.first(
-                new Select(TABLE).where("token_hash", tokenHash).forUpdate().toSql(),
-                rs -> new OAuthRefreshToken(
-                        rs.getObject("oauth_grant_id", UUID.class),
-                        rs.getObject("used_at", OffsetDateTime.class),
-                        rs.getObject("expires_at", OffsetDateTime.class)));
+        return first(new Select(TABLE).where("token_hash", tokenHash).forUpdate());
+    }
+
+    private Optional<OAuthRefreshToken> first(Select select) {
+        return jdbc.first(select.toSql(), rs -> new OAuthRefreshToken(
+                rs.getObject("oauth_grant_id", UUID.class),
+                rs.getObject("used_at", OffsetDateTime.class),
+                rs.getObject("expires_at", OffsetDateTime.class)));
     }
 
     @Override

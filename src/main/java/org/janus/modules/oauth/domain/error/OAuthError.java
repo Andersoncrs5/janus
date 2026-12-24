@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * Why an application does not get what it asks for, with the codes of OAuth 2.0 (RFC 6749 and RFC 8707) and of OpenID
+ * Why an application does not get what it asks for, with the codes of OAuth 2.0 (RFC 6749, 7009 and 8707) and of OpenID
  * Connect. The status is for who asks without a browser.
  */
 @RequiredArgsConstructor
@@ -19,6 +19,7 @@ public enum OAuthError {
     INSUFFICIENT_SCOPE(403),
     UNAUTHORIZED_CLIENT(400),
     UNSUPPORTED_GRANT_TYPE(400),
+    UNSUPPORTED_TOKEN_TYPE(400),
     INVALID_SCOPE(400),
     INVALID_TARGET(400),
     ACCESS_DENIED(400),

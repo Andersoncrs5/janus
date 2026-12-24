@@ -36,6 +36,8 @@ import java.util.function.Function;
 public class DiscoveryController {
 
     private static final String CACHE_CONTROL = "public, max-age=600";
+    private static final List<String> CLIENT_AUTHENTICATION =
+            List.of("client_secret_basic", "client_secret_post", "none");
 
     private final IGiveTokensUseCase giveTokens;
     private final IRegisterUseCase register;
@@ -69,8 +71,9 @@ public class DiscoveryController {
         metadata.put("response_types_supported", List.of("code"));
         metadata.put("response_modes_supported", namesOf(ResponseMode.values(), ResponseMode::getValue));
         metadata.put("grant_types_supported", giveTokens.grantTypes().stream().map(GrantType::getValue).toList());
-        metadata.put("token_endpoint_auth_methods_supported",
-                List.of("client_secret_basic", "client_secret_post", "none"));
+        metadata.put("token_endpoint_auth_methods_supported", CLIENT_AUTHENTICATION);
+        metadata.put("revocation_endpoint", address.of("/oauth2/revoke"));
+        metadata.put("revocation_endpoint_auth_methods_supported", CLIENT_AUTHENTICATION);
         metadata.put("code_challenge_methods_supported", List.of(CodeChallenge.METHOD));
         metadata.put("prompt_values_supported", prompts());
         metadata.put("acr_values_supported", namesOf(AssuranceLevel.values(), AssuranceLevel::getReference));

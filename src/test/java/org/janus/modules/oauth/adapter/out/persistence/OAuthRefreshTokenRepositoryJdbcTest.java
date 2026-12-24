@@ -55,5 +55,7 @@ class OAuthRefreshTokenRepositoryJdbcTest extends BaseTest {
 
         assertThat(repository.findForUpdate("hash")).contains(new OAuthRefreshToken(grant.id(), now, EXPIRES));
         assertThat(repository.findForUpdate("another")).isEmpty();
+        assertThat(repository.find("hash")).contains(new OAuthRefreshToken(grant.id(), now, EXPIRES));
+        assertThat(repository.find("another")).isEmpty();
     }
 }

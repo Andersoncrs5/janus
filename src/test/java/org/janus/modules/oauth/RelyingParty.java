@@ -1,5 +1,6 @@
 package org.janus.modules.oauth;
 
+import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import lombok.Getter;
@@ -79,13 +80,39 @@ public class RelyingParty {
     }
 
     /**
+     * @return the tokens for the user who is logged in, when Janus trusts the application
+     */
+    public JsonPath tokens(String scopes) {
+        return exchange(code(scopes)).statusCode(200).extract().jsonPath();
+    }
+
+    /**
      * Asks for tokens as the server of the application does.
      */
     public ValidatableResponse token(Map<String, String> form) {
+        return post("/oauth2/token", form);
+    }
+
+    public ValidatableResponse refresh(String refreshToken) {
+        return token(Map.of("grant_type", "refresh_token", "refresh_token", refreshToken));
+    }
+
+    /**
+     * Sends a form, and says which application does it.
+     */
+    public ValidatableResponse post(String path, Map<String, String> form) {
         RequestSpecification request = application.secret() == null
                 ? given().formParam("client_id", clientId())
                 : given().auth().preemptive().basic(clientId(), application.secret());
-        return request.formParams(form).when().post("/oauth2/token").then();
+        return request.formParams(form).when().post(path).then();
+    }
+
+    /**
+     * Asks Janus who the user of these tokens is.
+     */
+    public static ValidatableResponse userInfo(JsonPath tokens) {
+        return given().header("Authorization", "Bearer " + tokens.getString("access_token"))
+                .when().get("/oauth2/userinfo").then();
     }
 
     public ValidatableResponse exchange(String code) {

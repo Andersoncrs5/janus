@@ -13,6 +13,8 @@ public interface OAuthRefreshTokenRepository {
 
     void insert(String tokenHash, UUID grantId, OffsetDateTime expiresAt);
 
+    Optional<OAuthRefreshToken> find(String tokenHash);
+
     /**
      * Finds a token, and makes who comes with the same one wait until this transaction ends.
      */
