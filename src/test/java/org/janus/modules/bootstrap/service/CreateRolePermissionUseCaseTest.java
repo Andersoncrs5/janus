@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.rolePermission;
+package org.janus.modules.bootstrap.service;
 
 
 import org.janus.modules.authorization.domain.entity.PermissionEntity;

@@ -5,11 +5,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.bootstrap.service.permission.CreatePermissionUseCaseBootstrap;
-import org.janus.modules.bootstrap.service.role.CreateRolesUseCase;
-import org.janus.modules.bootstrap.service.rolePermission.CreateRolePermissionUseCaseBootstrap;
-import org.janus.modules.bootstrap.service.user.CreateUserMasterUseCase;
-import org.janus.modules.bootstrap.service.userRole.LinkRoleMasterToUserMasterUseCase;
+import org.janus.modules.bootstrap.service.CreatePermissionUseCaseBootstrap;
+import org.janus.modules.bootstrap.service.CreateRolesUseCase;
+import org.janus.modules.bootstrap.service.CreateRolePermissionUseCaseBootstrap;
+import org.janus.modules.bootstrap.service.CreateUserMasterUseCase;
+import org.janus.modules.bootstrap.service.LinkRoleMasterToUserMasterUseCase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

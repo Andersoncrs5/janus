@@ -1,11 +1,10 @@
-package org.janus.modules.bootstrap.service.permission;
+package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;

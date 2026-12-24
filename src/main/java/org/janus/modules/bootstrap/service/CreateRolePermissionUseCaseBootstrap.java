@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.rolePermission;
+package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -10,7 +10,6 @@ import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.authorization.port.out.RoleRepository;
-import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;

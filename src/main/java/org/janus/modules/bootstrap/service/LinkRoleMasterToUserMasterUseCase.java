@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.userRole;
+package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -8,7 +8,6 @@ import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDT
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.exception.InternalServerErrorException;

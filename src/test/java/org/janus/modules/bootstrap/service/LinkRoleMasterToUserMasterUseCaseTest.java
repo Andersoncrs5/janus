@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.userRole;
+package org.janus.modules.bootstrap.service;
 
 import org.assertj.core.api.Assertions;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;

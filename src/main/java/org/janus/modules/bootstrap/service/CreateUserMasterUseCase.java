@@ -1,8 +1,7 @@
-package org.janus.modules.bootstrap.service.user;
+package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;

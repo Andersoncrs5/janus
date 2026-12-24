@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.role;
+package org.janus.modules.bootstrap.service;
 
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.service.role.CreateRoleUseCase;

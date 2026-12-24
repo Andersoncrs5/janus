@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service.user;
+package org.janus.modules.bootstrap.service;
 
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;

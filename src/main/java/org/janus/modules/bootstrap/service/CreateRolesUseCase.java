@@ -1,11 +1,10 @@
-package org.janus.modules.bootstrap.service.role;
+package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.modules.bootstrap.contract.IApplicationBootstrap;
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
