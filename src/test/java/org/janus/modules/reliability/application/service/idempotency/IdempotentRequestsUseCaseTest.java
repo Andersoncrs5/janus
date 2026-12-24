@@ -32,7 +32,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -67,13 +66,15 @@ class IdempotentRequestsUseCaseTest {
     }
 
     @Test
-    @DisplayName("lets the first request go on, for a minute")
+    @DisplayName("lets the first request go on, for a minute, and stores encrypted what recognizes it")
     void firstRequest() {
-        when(repository.reserve(REQUEST, clock.now().plusMinutes(1))).thenReturn(Optional.of(RESERVATION));
+        when(repository.reserve(new IdempotentRequest("user", KEY, "encrypted fingerprint"), clock.now().plusMinutes(1)))
+                .thenReturn(Optional.of(RESERVATION));
 
         Result<Idempotency> result = useCase.begin(REQUEST);
 
         assertThat(result.getData()).isEqualTo(new Idempotency.First(RESERVATION));
+        verify(cipher).encrypt("fingerprint", "idempotency:" + KEY);
         verify(repository, never()).find(any());
     }
 
@@ -87,21 +88,20 @@ class IdempotentRequestsUseCaseTest {
 
         when(repository.reserve(any(), any())).thenReturn(Optional.empty());
         when(repository.find(REQUEST)).thenReturn(Optional.of(
-                new IdempotencyRecord("fingerprint", "encrypted " + content.getValue())));
+                new IdempotencyRecord("encrypted fingerprint", "encrypted " + content.getValue())));
         assertThat(useCase.begin(REQUEST).getData()).isEqualTo(new Idempotency.Repeated(RESPONSE));
         verify(cipher).decrypt("encrypted " + content.getValue(), "idempotency:" + KEY);
     }
 
     @Test
-    @DisplayName("refuses the key of another request, before it says anything about that one")
+    @DisplayName("refuses the key of another request, even while that one is running")
     void otherRequest() {
         when(repository.reserve(any(), any())).thenReturn(Optional.empty());
-        when(repository.find(REQUEST)).thenReturn(Optional.of(new IdempotencyRecord("another", null)));
+        when(repository.find(REQUEST)).thenReturn(Optional.of(new IdempotencyRecord("encrypted another", null)));
 
         Result<Idempotency> result = useCase.begin(REQUEST);
 
         assertThat(result.getStatus()).isEqualTo(422);
-        verifyNoInteractions(cipher);
     }
 
     @ParameterizedTest
@@ -110,7 +110,7 @@ class IdempotentRequestsUseCaseTest {
     void stillRunning(boolean exists) {
         when(repository.reserve(any(), any())).thenReturn(Optional.empty());
         when(repository.find(REQUEST))
-                .thenReturn(exists ? Optional.of(new IdempotencyRecord("fingerprint", null)) : Optional.empty());
+                .thenReturn(exists ? Optional.of(new IdempotencyRecord("encrypted fingerprint", null)) : Optional.empty());
 
         Result<Idempotency> result = useCase.begin(REQUEST);
 

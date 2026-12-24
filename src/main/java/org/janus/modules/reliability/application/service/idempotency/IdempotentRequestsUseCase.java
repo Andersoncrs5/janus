@@ -31,15 +31,21 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
     private final IdempotencyProperties properties;
     private final Clock clock;
 
+    /**
+     * A body may have a password in it, and a digest would let who reads the table guess it fast. That is why the
+     * fingerprint is stored encrypted.
+     */
     @Override
     @ResultTransaction
     public Result<Idempotency> begin(IdempotentRequest request) {
-        Optional<UUID> reservation = repository.reserve(request, now().plus(properties.timeout()));
+        String fingerprint = cipher.encrypt(request.fingerprint(), purposeOf(request));
+        Optional<UUID> reservation =
+                repository.reserve(request.withFingerprint(fingerprint), now().plus(properties.timeout()));
         if (reservation.isPresent()) {
             return Result.ok(new Idempotency.First(reservation.get()));
         }
         IdempotencyRecord first = repository.find(request).orElse(null);
-        if (first != null && !first.fingerprint().equals(request.fingerprint())) {
+        if (first != null && !cipher.decrypt(first.fingerprint(), purposeOf(request)).equals(request.fingerprint())) {
             return Result.failure("This Idempotency-Key was already used for another request", 422);
         }
         if (first == null || first.response() == null) {
