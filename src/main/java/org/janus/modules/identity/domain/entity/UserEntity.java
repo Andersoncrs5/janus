@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.BaseEntity;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 
 @Getter
 @Setter
@@ -29,4 +30,11 @@ public class UserEntity extends BaseEntity {
     private Boolean isEmailVerified = false;
 
     private OffsetDateTime lastLoginAt;
+
+    /**
+     * @return the e-mail as the accounts keep it, so that a space or a capital letter does not make another one
+     */
+    public static String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
 }

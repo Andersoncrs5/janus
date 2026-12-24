@@ -13,7 +13,6 @@ import org.janus.shared.infrastructure.properties.LinkProperties;
 import org.janus.shared.infrastructure.properties.RateLimitProperties;
 
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -50,7 +49,7 @@ public class LinkRequests {
 
     private Optional<UserEntity> find(String email) {
         RateLimit limit = new RateLimit(properties.maxPerHour(), Duration.ofHours(1));
-        return users.findByEmail(email.strip().toLowerCase(Locale.ROOT))
+        return users.findByEmail(UserEntity.normalizeEmail(email))
                 .filter(UserEntity::getIsActive)
                 .filter(user -> throttle.attempt(USER, user.getId().toString(), limit).isEmpty());
     }

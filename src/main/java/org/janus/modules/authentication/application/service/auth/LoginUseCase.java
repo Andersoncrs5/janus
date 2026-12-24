@@ -17,7 +17,6 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.throttle.Throttle;
 
 import java.time.Duration;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -39,7 +38,7 @@ public class LoginUseCase implements ILoginUseCase {
      */
     @Override
     public Result<LoginOutcome> execute(LoginUserDTO dto, ClientInfo client) {
-        String email = dto.email().strip().toLowerCase(Locale.ROOT);
+        String email = UserEntity.normalizeEmail(dto.email());
         Optional<Duration> wait = limits.attempt(email, client);
         if (wait.isPresent()) {
             return refuse(email, null, client, Throttle.refusal(wait.get()));

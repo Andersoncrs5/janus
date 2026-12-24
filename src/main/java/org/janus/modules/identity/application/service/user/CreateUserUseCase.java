@@ -16,8 +16,6 @@ import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
-import java.util.Locale;
-
 import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
@@ -44,7 +42,7 @@ public class CreateUserUseCase implements ICreateUserUseCase {
 
     private Result<UserEntity> create(CreateUserDTO dto, boolean emailVerified) {
         UserEntity user = mapper.toEntity(dto);
-        user.setEmail(dto.getEmail().strip().toLowerCase(Locale.ROOT));
+        user.setEmail(UserEntity.normalizeEmail(dto.getEmail()));
         user.setIsEmailVerified(emailVerified);
         return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
                 .flatMap(stored -> setPassword(stored, dto.getPassword())
