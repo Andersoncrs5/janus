@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,6 +11,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import javax.sql.DataSource;
 
 /**
  * The only place that opens JDBC connections. A connection opened inside a transaction joins it.
@@ -57,16 +58,45 @@ public class JdbcExecutor {
         return run(statement, PreparedStatement::executeUpdate);
     }
 
+    /**
+     * Sends writes that only differ in their values together, which is much faster than one by one.
+     *
+     * @return number of affected rows
+     */
+    public int executeAll(List<SqlStatement> statements) {
+        if (statements.isEmpty()) {
+            return 0;
+        }
+        SqlStatement first = statements.getFirst();
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement prepared = connection.prepareStatement(first.sql())) {
+            for (SqlStatement statement : statements) {
+                if (!statement.sql().equals(first.sql())) {
+                    throw new IllegalArgumentException("Only one kind of statement can run many times");
+                }
+                bind(prepared, statement);
+                prepared.addBatch();
+            }
+            return IntStream.of(prepared.executeBatch()).sum();
+        } catch (SQLException e) {
+            throw SqlExceptionTranslator.translate(e, first);
+        }
+    }
+
     private <T> T run(SqlStatement statement, Work<T> work) {
         try (Connection connection = dataSource.getConnection();
              PreparedStatement prepared = connection.prepareStatement(statement.sql())) {
-            int index = 1;
-            for (Object parameter : statement.parameters()) {
-                prepared.setObject(index++, parameter);
-            }
+            bind(prepared, statement);
             return work.on(prepared);
         } catch (SQLException e) {
             throw SqlExceptionTranslator.translate(e, statement);
+        }
+    }
+
+    private static void bind(PreparedStatement prepared, SqlStatement statement) throws SQLException {
+        int index = 1;
+        for (Object parameter : statement.parameters()) {
+            prepared.setObject(index++, parameter);
         }
     }
 

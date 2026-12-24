@@ -1,12 +1,13 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import org.janus.shared.domain.exception.DataAccessException;
-import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 
+import java.sql.BatchUpdateException;
 import java.sql.SQLException;
 
 final class SqlExceptionTranslator {
@@ -15,6 +16,9 @@ final class SqlExceptionTranslator {
     }
 
     static RuntimeException translate(SQLException e, SqlStatement statement) {
+        if (e instanceof BatchUpdateException && e.getNextException() != null) {
+            return translate(e.getNextException(), statement);
+        }
         Kind kind = kindOf(e.getSQLState());
         if (kind == null) {
             return new DataAccessException("Error executing: " + statement.sql(), e);

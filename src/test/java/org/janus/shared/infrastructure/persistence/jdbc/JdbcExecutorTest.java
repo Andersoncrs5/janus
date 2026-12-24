@@ -63,6 +63,45 @@ class JdbcExecutorTest {
                 .isEmpty();
     }
 
+    private static SqlStatement describe(String suffix, String description) {
+        return new Update("roles").set("description", description).where("slug", PREFIX + suffix).toSql();
+    }
+
+    @Test
+    @DisplayName("sends many writes together, and says how many rows they changed")
+    void writesTogether() {
+        jdbc.execute(role("a").toSql());
+        jdbc.execute(role("b").toSql());
+
+        assertThat(jdbc.executeAll(List.of(describe("a", "first"), describe("none", "-"), describe("b", null))))
+                .isEqualTo(2);
+
+        Select mine = new Select("roles").and("slug LIKE ?", PREFIX + "%").orderBy("slug ASC");
+        assertThat(jdbc.list(mine.toSql(), rs -> rs.getString("description"))).containsExactly("first", null);
+        assertThat(jdbc.executeAll(List.of())).isZero();
+    }
+
+    @Test
+    @DisplayName("sends together only what differs in the values")
+    void differentStatements() {
+        List<SqlStatement> statements = List.of(describe("a", "first"), role("b").toSql());
+
+        assertThatThrownBy(() -> jdbc.executeAll(statements)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("reports what is wrong in one of many writes as in a single one")
+    void reportsProblemOfMany() {
+        List<SqlStatement> twice = List.of(role("dup").toSql(), role("dup").toSql());
+
+        assertThatThrownBy(() -> jdbc.executeAll(twice))
+                .asInstanceOf(type(DataIntegrityViolationException.class))
+                .returns(DataIntegrityViolationException.Kind.UNIQUE, DataIntegrityViolationException::getKind)
+                .satisfies(e -> assertThat(e.getConstraint()).isPresent())
+                .satisfies(e -> assertThat(e).hasStackTraceContaining("PSQLException"))
+                .satisfies(e -> assertThat(stackTraceOf(e)).doesNotContain(PREFIX));
+    }
+
     private static String stackTraceOf(Throwable problem) {
         StringWriter text = new StringWriter();
         problem.printStackTrace(new PrintWriter(text));
