@@ -25,7 +25,7 @@ class CurrentClientTest extends BaseTest {
                 .contentType(ContentType.JSON)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .headers(headers)
-                .body(Map.of("email", user.user().getEmail(), "password", "12345678"))
+                .body(Map.of("email", user.user().getEmail(), "password", PASSWORD))
                 .post("/v1/auth/login")
                 .then().statusCode(200);
         OffsetDateTime now = OffsetDateTime.now();

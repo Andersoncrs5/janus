@@ -3,7 +3,6 @@ package org.janus.modules.identity.adapter.out.persistence;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.out.UserCredentialsRepository;
-import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 
@@ -11,8 +10,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
-
-import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
 public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCredentialsEntity> implements UserCredentialsRepository {
@@ -30,9 +27,7 @@ public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCre
     @Override
     protected void writeColumns(UserCredentialsEntity credentials, Columns columns) {
         columns.set("user_id", credentials.getUserId())
-                .set("password_hash", credentials.getPasswordHash())
-                .set("algorithm", requireNonNullElse(
-                        credentials.getAlgorithm(), PasswordAlgorithmEnum.ARGON2ID.getValue()));
+                .set("password_hash", credentials.getPasswordHash());
     }
 
     @Override
@@ -41,7 +36,6 @@ public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCre
         mapBaseFields(credentials, rs);
         credentials.setUserId(rs.getObject("user_id", UUID.class));
         credentials.setPasswordHash(rs.getString("password_hash"));
-        credentials.setAlgorithm(rs.getString("algorithm"));
         return credentials;
     }
 }

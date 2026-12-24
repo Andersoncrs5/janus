@@ -41,7 +41,7 @@ public class AuthControllerTest extends BaseTest {
 
             LoginUserDTO dto = new LoginUserDTO(
                     tokenResponse.user().getEmail(),
-                    "12345678"
+                    PASSWORD
             );
 
             TokenResponse result = given()
@@ -71,7 +71,7 @@ public class AuthControllerTest extends BaseTest {
         void lastLogin() {
             TokenResponse user = createUserHTTP();
             OffsetDateTime before = OffsetDateTime.now();
-            given().contentType(ContentType.JSON).body(new LoginUserDTO(user.user().getEmail(), "12345678"))
+            given().contentType(ContentType.JSON).body(new LoginUserDTO(user.user().getEmail(), PASSWORD))
                     .post(url + "/login").then().statusCode(200);
 
             UserDTO me = given().header("Authorization", "Bearer " + user.token()).get("/v1/user/me")
@@ -87,7 +87,7 @@ public class AuthControllerTest extends BaseTest {
         void shouldFailUserNotFound() {
             LoginUserDTO dto = new LoginUserDTO(
                     "nonexistent.user." + UUID.randomUUID() + "@example.com",
-                    "12345678"
+                    PASSWORD
             );
 
             given()

@@ -23,7 +23,7 @@ class SessionLimitTest extends BaseTest {
     private static String login(TokenResponse user) {
         return given()
                 .contentType(ContentType.JSON)
-                .body(new LoginUserDTO(user.user().getEmail(), "12345678"))
+                .body(new LoginUserDTO(user.user().getEmail(), PASSWORD))
                 .when().post("/v1/auth/login")
                 .then().statusCode(200)
                 .extract().path("data.token");

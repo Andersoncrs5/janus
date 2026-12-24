@@ -37,7 +37,7 @@ class DeniedPermissionTest extends BaseTest {
         String token = given()
                 .contentType(ContentType.JSON)
                 .header("Idempotency-Key", UUID.randomUUID().toString())
-                .body(Map.of("email", email, "password", "12345678"))
+                .body(Map.of("email", email, "password", PASSWORD))
                 .post("/v1/auth/login")
                 .then().statusCode(200)
                 .extract().path("data.token");

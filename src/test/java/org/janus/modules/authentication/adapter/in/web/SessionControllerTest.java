@@ -36,7 +36,7 @@ class SessionControllerTest extends BaseTest {
         return given()
                 .contentType(ContentType.JSON)
                 .header("User-Agent", device)
-                .body(new LoginUserDTO(user.user().getEmail(), "12345678"))
+                .body(new LoginUserDTO(user.user().getEmail(), PASSWORD))
                 .when().post("/v1/auth/login")
                 .then().statusCode(200)
                 .extract().path("data.token");

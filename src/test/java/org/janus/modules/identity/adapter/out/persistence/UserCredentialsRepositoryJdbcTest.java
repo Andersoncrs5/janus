@@ -2,154 +2,68 @@ package org.janus.modules.identity.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.support.BaseTest;
-import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
-public class UserCredentialsRepositoryJdbcTest extends BaseTest {
+@DisplayName("UserCredentialsRepositoryJdbc")
+class UserCredentialsRepositoryJdbcTest extends BaseTest {
 
-    @Nested
-    class Insert {
-
-        @Test
-        void shouldInsertCredentialsWithGeneratedIdWhenIdIsNull() {
-            UserEntity user = initUser();
-            UserCredentialsEntity credentials = createSampleCredentials(user.getId());
-            credentials.setId(null);
-
-            UserCredentialsEntity saved = userCredentialRepository.insert(credentials);
-
-            assertThat(saved).isNotNull();
-            assertThat(saved.getId()).isNotNull();
-            assertThat(saved.getVersion()).isEqualTo(0L);
-
-            Optional<UserCredentialsEntity> fetched = userCredentialRepository.findByUserId(user.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getPasswordHash()).isEqualTo(credentials.getPasswordHash());
-            assertThat(fetched.get().getAlgorithm()).isEqualTo(credentials.getAlgorithm());
-        }
-
-        @Test
-        void shouldInsertCredentialsWithProvidedId() {
-            UserEntity user = initUser();
-            UserCredentialsEntity credentials = createSampleCredentials(user.getId());
-            UUID customId = credentials.getId();
-
-            UserCredentialsEntity saved = userCredentialRepository.insert(credentials);
-
-            assertThat(saved.getId()).isEqualTo(customId);
-
-            Optional<UserCredentialsEntity> fetched = userCredentialRepository.findByUserId(user.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getId()).isEqualTo(customId);
-        }
-
-        @Test
-        void shouldFallbackToDefaultAlgorithmWhenNull() {
-            UserEntity user = initUser();
-            UserCredentialsEntity credentials = createSampleCredentials(user.getId());
-            credentials.setAlgorithm(null);
-
-            UserCredentialsEntity saved = userCredentialRepository.insert(credentials);
-
-            Optional<UserCredentialsEntity> fetched = userCredentialRepository.findByUserId(user.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getAlgorithm()).isEqualTo("argon2id");
-        }
+    private String storedHash(UserCredentialsEntity credentials) {
+        return userCredentialRepository.findByUserId(credentials.getUserId()).orElseThrow().getPasswordHash();
     }
 
-    @Nested
-    class Save {
+    @Test
+    @DisplayName("stores the hash of the password of a user")
+    void inserts() {
+        UserCredentialsEntity credentials = createSampleCredentials(initUser().getId());
 
-        @Test
-        void shouldInsertWhenCredentialsDoNotExist() {
-            UserEntity user = initUser();
-            UserCredentialsEntity credentials = createSampleCredentials(user.getId());
+        UserCredentialsEntity saved = userCredentialRepository.insert(credentials);
 
-            UserCredentialsEntity result = userCredentialRepository.save(credentials);
-
-            assertThat(result.getId()).isNotNull();
-            assertThat(userCredentialRepository.findByUserId(user.getId())).isPresent();
-        }
-
-        @Test
-        void shouldUpdateWhenCredentialsAlreadyExist() {
-            UserCredentialsEntity credentials = initCredentials();
-
-            credentials.setPasswordHash("$argon2id$v=19$m=65536,t=3,p=4$newhashvalue");
-            credentials.setAlgorithm("bcrypt");
-
-            UserCredentialsEntity updated = userCredentialRepository.save(credentials);
-
-            assertThat(updated.getPasswordHash()).isEqualTo("$argon2id$v=19$m=65536,t=3,p=4$newhashvalue");
-
-            Optional<UserCredentialsEntity> fetched = userCredentialRepository.findByUserId(credentials.getUserId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getPasswordHash()).isEqualTo("$argon2id$v=19$m=65536,t=3,p=4$newhashvalue");
-            assertThat(fetched.get().getAlgorithm()).isEqualTo("bcrypt");
-        }
-
-        @Test
-        void shouldThrowExceptionWhenOptimisticLockFails() {
-            UserCredentialsEntity credentials = initCredentials();
-
-            credentials.setVersion(99L);
-
-            assertThatThrownBy(() -> userCredentialRepository.save(credentials))
-                    .isInstanceOf(OptimisticLockException.class);
-        }
+        assertThat(saved.getId()).isEqualTo(credentials.getId());
+        assertThat(storedHash(credentials)).isEqualTo(credentials.getPasswordHash());
+        assertThat(userCredentialRepository.findByUserId(UUID.randomUUID())).isEmpty();
     }
 
-    @Nested
-    class FindByUserId {
+    @Test
+    @DisplayName("replaces the hash, unless somebody else did it first")
+    void updates() {
+        UserCredentialsEntity credentials = initCredentials();
+        credentials.setPasswordHash("$argon2id$another");
 
-        @Test
-        void shouldReturnCredentialsWhenUserIdExists() {
-            UserCredentialsEntity credentials = initCredentials();
+        userCredentialRepository.save(credentials);
+        assertThat(storedHash(credentials)).isEqualTo("$argon2id$another");
 
-            Optional<UserCredentialsEntity> result = userCredentialRepository.findByUserId(credentials.getUserId());
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getId()).isEqualTo(credentials.getId());
-            assertThat(result.get().getUserId()).isEqualTo(credentials.getUserId());
-        }
-
-        @Test
-        void shouldReturnEmptyWhenUserIdDoesNotExist() {
-            Optional<UserCredentialsEntity> result = userCredentialRepository.findByUserId(UUID.randomUUID());
-
-            assertThat(result).isEmpty();
-        }
+        credentials.setVersion(99L);
+        assertThatThrownBy(() -> userCredentialRepository.save(credentials))
+                .isInstanceOf(OptimisticLockException.class);
     }
 
-    @Nested
-    class Delete {
+    @Test
+    @DisplayName("keeps one password for each user")
+    void onlyOne() {
+        UserCredentialsEntity another = createSampleCredentials(initCredentials().getUserId());
 
-        @Test
-        void shouldDeleteByIdWhenCredentialsExist() {
-            UserCredentialsEntity credentials = initCredentials();
-
-            int deleted = userCredentialRepository.deleteById(credentials.getId());
-
-            assertThat(deleted > 0).isTrue();
-            assertThat(userCredentialRepository.findByUserId(credentials.getUserId())).isEmpty();
-        }
-
-        @Test
-        void shouldReturnFalseWhenDeletingByNonExistentId() {
-            int deleted = userCredentialRepository.deleteById(UUID.randomUUID());
-
-            assertThat(deleted > 0).isFalse();
-        }
+        assertThatThrownBy(() -> userCredentialRepository.insert(another))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uk_user_credentials_active");
     }
 
+    @Test
+    @DisplayName("does not find a deleted password")
+    void deletes() {
+        UserCredentialsEntity credentials = initCredentials();
+
+        assertThat(userCredentialRepository.deleteById(credentials.getId())).isEqualTo(1);
+        assertThat(userCredentialRepository.deleteById(credentials.getId())).isZero();
+        assertThat(userCredentialRepository.findByUserId(credentials.getUserId())).isEmpty();
+    }
 }

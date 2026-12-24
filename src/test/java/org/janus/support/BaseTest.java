@@ -50,6 +50,11 @@ import static org.hamcrest.Matchers.equalTo;
 
 public class BaseTest {
 
+    /**
+     * The password of the users that {@link #createUserHTTP()} creates.
+     */
+    protected static final String PASSWORD = "correct horse battery staple";
+
     @Inject
     protected RoleMapper roleMapper;
 
@@ -198,7 +203,7 @@ public class BaseTest {
                 "user" + chars + "@gmail.com",
                 "username" + chars,
                 "fullname" + chars,
-                "12345678"
+                PASSWORD
         );
 
         TokenResponse result = given()
@@ -447,7 +452,6 @@ public class BaseTest {
         credentials.setId(UUID.randomUUID());
         credentials.setUserId(userId);
         credentials.setPasswordHash("$argon2id$v=19$m=65536,t=3,p=4$somehashvalue");
-        credentials.setAlgorithm("argon2id");
         return credentials;
     }
 

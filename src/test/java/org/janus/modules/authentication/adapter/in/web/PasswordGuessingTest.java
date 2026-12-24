@@ -20,8 +20,6 @@ import static org.hamcrest.Matchers.equalTo;
 @DisplayName("Guessing passwords")
 class PasswordGuessingTest extends BaseTest {
 
-    private static final String PASSWORD = "12345678";
-
     private static String anyAddress() {
         ThreadLocalRandom random = ThreadLocalRandom.current();
         return "10.%d.%d.%d".formatted(random.nextInt(256), random.nextInt(256), random.nextInt(256));
