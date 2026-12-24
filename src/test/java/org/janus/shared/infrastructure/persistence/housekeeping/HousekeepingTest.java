@@ -2,6 +2,7 @@ package org.janus.shared.infrastructure.persistence.housekeeping;
 
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
@@ -57,6 +58,10 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("sessions of browsers", "browser_sessions", "token_hash", Duration.ofDays(30),
                         "session_id, user_id, token_hash, stays_logged_in, created_at",
                         "(SELECT id FROM sessions LIMIT 1), " + USER + ", mark, true, at"),
+                argumentSet("codes of OAuth 2.0", "oauth_codes", "code_hash", Duration.ofDays(1),
+                        "id, code_hash, oauth_client_id, session_id, redirect_uri, scopes, expires_at",
+                        "gen_random_uuid(), mark, (SELECT id FROM oauth_clients LIMIT 1),"
+                                + " (SELECT id FROM sessions LIMIT 1), 'https://shop.example.org', '{openid}', at"),
                 argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
                         "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
                         USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
@@ -70,6 +75,7 @@ class HousekeepingTest extends BaseTest {
     @DisplayName("are deleted, and the others stay")
     void deletes(String table, String markColumn, Duration keepFor, String columns, String values) {
         loginMasterHTTP();
+        register(OAuthClientSamples.webApp());
         OffsetDateTime limit = OffsetDateTime.now().minus(keepFor);
         String old = insert(table, columns, values, limit.minusMinutes(1));
         String recent = insert(table, columns, values, limit.plusMinutes(1));
