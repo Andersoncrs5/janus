@@ -3,7 +3,7 @@ package org.janus.modules.identity.application.service.credential;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
@@ -24,10 +24,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreateUserCredentialUseCaseTest {
+class CreateUserCredentialsUseCaseTest {
 
     @Mock
-    private UserCredentialRepository repository;
+    private UserCredentialsRepository repository;
 
     @Mock
     private UserCredentialsMapper mapper;
@@ -36,7 +36,7 @@ class CreateUserCredentialUseCaseTest {
     private PasswordEncoderPort passwordEncoder;
 
     @InjectMocks
-    private CreateUserCredentialUseCase useCase;
+    private CreateUserCredentialsUseCase useCase;
 
     private UUID userId;
     private CreateUserCredentialsDTO dto;

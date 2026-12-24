@@ -30,7 +30,7 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
@@ -67,7 +67,7 @@ public class BaseTest {
     protected RoleRepositoryJdbc roleRepository;
 
     @Inject
-    protected UserCredentialRepository userCredentialRepository;
+    protected UserCredentialsRepository userCredentialRepository;
 
     @Inject
     protected InboxRepository inboxRepository;

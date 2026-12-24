@@ -5,6 +5,6 @@ import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
 
-public interface IDeleteUserCredentialsByUserIdService {
+public interface IDeleteUserCredentialsByUserIdUseCase {
     Result<UserCredentialsEntity> execute(UUID userId);
 }

@@ -2,7 +2,7 @@ package org.janus.modules.identity.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 
@@ -14,9 +14,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class UserCredentialRepositoryJdbc
+public class UserCredentialsRepositoryJdbc
         extends GenericJdbcRepository<UserCredentialsEntity>
-        implements UserCredentialRepository {
+        implements UserCredentialsRepository {
 
     @Override
     protected String getTableName() {

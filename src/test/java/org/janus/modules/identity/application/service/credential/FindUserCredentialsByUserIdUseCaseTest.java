@@ -1,7 +1,7 @@
 package org.janus.modules.identity.application.service.credential;
 
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -18,13 +18,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class GetUserCredentialsByUserIdServiceTest {
+class FindUserCredentialsByUserIdUseCaseTest {
 
     @Mock
-    private UserCredentialRepository repository;
+    private UserCredentialsRepository repository;
 
     @InjectMocks
-    private GetUserCredentialsByUserIdService service;
+    private FindUserCredentialsByUserIdUseCase service;
 
     private UUID userId;
     private UserCredentialsEntity entity;

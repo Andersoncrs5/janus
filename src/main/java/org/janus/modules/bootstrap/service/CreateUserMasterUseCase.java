@@ -6,7 +6,7 @@ import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
+import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.identity.port.in.user.IExistsUserByEmailUseCase;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
@@ -25,7 +25,7 @@ public class CreateUserMasterUseCase implements IApplicationBootstrap {
 
     private final IExistsUserByEmailUseCase existsUserByEmail;
     private final ICreateUserUseCase createUser;
-    private final ICreateUserCredentialUseCase createUserCredential;
+    private final ICreateUserCredentialsUseCase createUserCredential;
     private final BootstrapProperties properties;
 
     @Override

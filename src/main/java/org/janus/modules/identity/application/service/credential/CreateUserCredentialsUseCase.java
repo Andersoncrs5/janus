@@ -5,8 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -19,9 +19,9 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateUserCredentialUseCase implements ICreateUserCredentialUseCase {
+public class CreateUserCredentialsUseCase implements ICreateUserCredentialsUseCase {
 
-    private final UserCredentialRepository repository;
+    private final UserCredentialsRepository repository;
     private final UserCredentialsMapper mapper;
     private final PasswordEncoderPort passwordEncoder;
 

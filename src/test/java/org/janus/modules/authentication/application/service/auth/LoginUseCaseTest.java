@@ -22,7 +22,7 @@ import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
-import org.janus.modules.identity.port.in.credential.IGetUserCredentialsByUserIdService;
+import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -54,7 +54,7 @@ class LoginUseCaseTest {
     private IFindUserByEmailUseCase findUserByEmail;
 
     @Mock
-    private IGetUserCredentialsByUserIdService getUserCredentialsByUserId;
+    private IFindUserCredentialsByUserIdUseCase getUserCredentialsByUserId;
 
     @Mock
     private PasswordEncoderPort passwordEncoder;

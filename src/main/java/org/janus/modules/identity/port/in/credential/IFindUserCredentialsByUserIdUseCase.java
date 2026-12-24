@@ -5,6 +5,6 @@ import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
 
-public interface IGetUserCredentialsByUserIdService {
+public interface IFindUserCredentialsByUserIdUseCase {
     Result<UserCredentialsEntity> execute(UUID userId);
 }

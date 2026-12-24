@@ -24,7 +24,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
-import org.janus.modules.identity.port.in.credential.IGetUserCredentialsByUserIdService;
+import org.janus.modules.identity.port.in.credential.IFindUserCredentialsByUserIdUseCase;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -43,7 +43,7 @@ public class LoginUseCase implements ILoginUseCase {
     private static final int LOCKOUT_MINUTES = 15;
 
     private final IFindUserByEmailUseCase findUserByEmail;
-    private final IGetUserCredentialsByUserIdService getUserCredentialsByUserId;
+    private final IFindUserCredentialsByUserIdUseCase getUserCredentialsByUserId;
     private final PasswordEncoderPort passwordEncoder;
     private final ICreateLoginAttemptUseCase createLoginAttempts;
     private final ICountFailedLoginAttemptsByUserIdUseCase countFailedAttemptsByUserId;

@@ -3,7 +3,7 @@ package org.janus.modules.identity.application.service.credential;
 import org.janus.modules.identity.application.dto.credential.UpdateUserCredentialsDTO;
 import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -30,7 +30,7 @@ import static org.mockito.Mockito.*;
 class UpdateUserCredentialsUseCaseTest {
 
     @Mock
-    private UserCredentialRepository repository;
+    private UserCredentialsRepository repository;
 
     @Mock
     private UserCredentialsMapper mapper;

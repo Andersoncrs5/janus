@@ -6,7 +6,7 @@ import org.janus.shared.domain.base.GenericRepository;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface UserCredentialRepository extends GenericRepository<UserCredentialsEntity, UUID> {
+public interface UserCredentialsRepository extends GenericRepository<UserCredentialsEntity, UUID> {
     Optional<UserCredentialsEntity> findByUserId(UUID userId);
     boolean existsByUserId(UUID userId);
     boolean deleteByUserId(UUID userId);

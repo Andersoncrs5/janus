@@ -6,6 +6,6 @@ import org.janus.shared.domain.result.Result;
 
 import java.util.UUID;
 
-public interface ICreateUserCredentialUseCase {
+public interface ICreateUserCredentialsUseCase {
     Result<UserCredentialsEntity> execute(CreateUserCredentialsDTO dto, UUID userId);
 }

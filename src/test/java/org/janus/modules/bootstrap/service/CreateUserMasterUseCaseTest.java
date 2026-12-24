@@ -6,7 +6,7 @@ import org.janus.modules.identity.application.service.user.ExistsUserByEmailUseC
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
+import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -45,7 +45,7 @@ class CreateUserMasterUseCaseTest {
     private CreateUserUseCase createUserUseCase;
 
     @Mock
-    private ICreateUserCredentialUseCase createUserCredential;
+    private ICreateUserCredentialsUseCase createUserCredential;
 
     @InjectMocks
     private CreateUserMasterUseCase useCase;

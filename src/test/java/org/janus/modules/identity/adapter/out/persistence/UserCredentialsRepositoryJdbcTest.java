@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
-public class UserCredentialRepositoryJdbcTest extends BaseTest {
+public class UserCredentialsRepositoryJdbcTest extends BaseTest {
 
     @Nested
     class Insert {

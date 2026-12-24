@@ -6,7 +6,7 @@ import org.janus.modules.identity.application.dto.credential.UpdateUserCredentia
 import org.janus.modules.identity.application.mapper.UserCredentialsMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.port.in.credential.IUpdateUserCredentialsUseCase;
-import org.janus.modules.identity.port.out.UserCredentialRepository;
+import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.shared.domain.database.DatabaseConstraintHandler;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
@@ -22,7 +22,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UpdateUserCredentialsUseCase implements IUpdateUserCredentialsUseCase {
 
-    private final UserCredentialRepository repository;
+    private final UserCredentialsRepository repository;
     private final UserCredentialsMapper mapper;
     private final PasswordEncoderPort passwordEncoder;
 

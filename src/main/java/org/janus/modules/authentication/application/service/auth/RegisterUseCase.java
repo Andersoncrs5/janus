@@ -18,7 +18,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
-import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
+import org.janus.modules.identity.port.in.credential.ICreateUserCredentialsUseCase;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -39,7 +39,7 @@ public class RegisterUseCase implements IRegisterUseCase {
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
     private final ITokenService tokenService;
-    private final ICreateUserCredentialUseCase createUserCredential;
+    private final ICreateUserCredentialsUseCase createUserCredential;
     private final IFindPermissionSlugsByRoleNameUseCase findPermissionSlugsByRoleName;
 
     @Override
