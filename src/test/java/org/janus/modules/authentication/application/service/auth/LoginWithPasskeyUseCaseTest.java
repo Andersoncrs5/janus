@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.application.service.auth;
 
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -65,7 +66,7 @@ class LoginWithPasskeyUseCaseTest {
     @Test
     @DisplayName("opens a session for the user of the passkey")
     void logsIn() {
-        Result<TokenResponse> session = Result.ok(new TokenResponse("token", null, "refresh", null, null, List.of()));
+        Result<OpenedSession> session = Result.ok(new OpenedSession(SessionEntity.builder().build(), USER));
         when(passkeys.execute(null, CREDENTIAL)).thenReturn(Result.ok(USER.getId()));
         when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
         when(openSession.execute(USER, CLIENT, Set.of(AuthenticationMethod.PASSKEY))).thenReturn(session);
@@ -81,8 +82,8 @@ class LoginWithPasskeyUseCaseTest {
     @Test
     @DisplayName("records that somebody tried to enter an account that is not active")
     void inactive() {
-        Result<TokenResponse> refusal =
-                Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
+        Result<OpenedSession> refusal =
+                Result.<OpenedSession>forbidden("This account is not active").withCode("account_not_active");
         when(passkeys.execute(null, CREDENTIAL)).thenReturn(Result.ok(USER.getId()));
         when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
         when(openSession.execute(any(), any(), any())).thenReturn(refusal);

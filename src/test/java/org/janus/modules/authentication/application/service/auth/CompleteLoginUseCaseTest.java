@@ -1,7 +1,8 @@
 package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -18,7 +19,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -44,6 +44,7 @@ class CompleteLoginUseCaseTest {
     private static final Set<AuthenticationMethod> METHODS =
             Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
+    private static final OpenedSession OPENED = new OpenedSession(SessionEntity.builder().build(), USER);
 
     @Mock
     LoginChallenges challenges;
@@ -72,12 +73,11 @@ class CompleteLoginUseCaseTest {
     @Test
     @DisplayName("opens a session with both factors, after the token of the login is spent")
     void logsIn() {
-        Result<TokenResponse> session = Result.ok(new TokenResponse("token", null, "refresh", null, null, List.of()));
         when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
         when(challenges.finish("mfa")).thenReturn(true);
-        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(session);
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(OPENED));
 
-        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(session.getData());
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isSameAs(OPENED);
 
         InOrder order = inOrder(secondFactor, challenges, openSession, journal);
         order.verify(secondFactor).execute(USER.getId(), "123456");
@@ -92,7 +92,7 @@ class CompleteLoginUseCaseTest {
         when(secondFactor.execute(USER.getId(), "123456"))
                 .thenReturn(Result.<Void>forbidden("wrong").withCode("invalid_code"));
 
-        Result<TokenResponse> result = useCase.execute(DTO, CLIENT);
+        Result<OpenedSession> result = useCase.execute(DTO, CLIENT);
 
         assertThat(result).returns(403, Result::getStatus).returns("invalid_code", Result::getCode);
         verify(journal).record(USER, CLIENT, result);

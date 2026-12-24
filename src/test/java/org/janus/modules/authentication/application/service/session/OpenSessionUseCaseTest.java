@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.event.Event;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.authentication.domain.event.SessionStarted;
@@ -39,7 +39,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -55,8 +54,6 @@ class OpenSessionUseCaseTest {
     @Mock
     SessionRepository sessions;
 
-    @Mock
-    SessionTokens tokens;
 
     @Spy
     SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
@@ -80,24 +77,21 @@ class OpenSessionUseCaseTest {
     ArgumentCaptor<SessionEntity> session;
 
     @Test
-    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit, tells the others and issues the tokens")
+    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit, and tells the others")
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
-        TokenResponse issued = new TokenResponse("access", null, "refresh", null, null, List.of());
         when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(true);
         when(sessions.insert(any())).thenReturn(stored);
         when(sessions.revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock))).thenReturn(List.of(OLDEST));
-        when(tokens.issue(stored, USER)).thenReturn(issued);
 
-        assertThat(useCase.execute(USER, CLIENT, METHODS).getData()).isSameAs(issued);
+        assertThat(useCase.execute(USER, CLIENT, METHODS).getData()).isEqualTo(new OpenedSession(stored, USER));
 
-        InOrder order = inOrder(recordLogin, sessions, events, tokens);
+        InOrder order = inOrder(recordLogin, sessions, events);
         order.verify(recordLogin).execute(USER.getId(), OffsetDateTime.now(clock));
         order.verify(sessions).insert(session.capture());
         order.verify(events).fire(new SessionStarted(USER.getId(), stored.getId()));
         order.verify(sessions).revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock));
         order.verify(events).fire(new SessionEnded(USER.getId(), OLDEST));
-        order.verify(tokens).issue(stored, USER);
         assertThat(session.getValue())
                 .returns(USER.getId(), SessionEntity::getUserId)
                 .returns("10.0.0.7", SessionEntity::getIpAddress)
@@ -116,7 +110,7 @@ class OpenSessionUseCaseTest {
                 .returns(403, Result::getStatus)
                 .returns("account_not_active", Result::getCode)
                 .returns("This account is not active", Result::getError);
-        verifyNoInteractions(sessions, tokens, events);
+        verifyNoInteractions(sessions, events);
     }
 
     @Test
@@ -129,7 +123,7 @@ class OpenSessionUseCaseTest {
                 .returns(403, Result::getStatus)
                 .returns("email_not_verified", Result::getCode)
                 .returns("Confirm your e-mail to log in", Result::getError);
-        verifyNoInteractions(sessions, tokens, events);
+        verifyNoInteractions(sessions, events);
     }
 
     @Test
@@ -141,7 +135,6 @@ class OpenSessionUseCaseTest {
         when(recordLogin.execute(any(), any())).thenReturn(true);
         when(sessions.insert(any())).thenReturn(stored);
 
-        assertThat(useCase.execute(user, CLIENT, METHODS).isSuccess()).isTrue();
-        verify(tokens).issue(stored, user);
+        assertThat(useCase.execute(user, CLIENT, METHODS).getData()).isEqualTo(new OpenedSession(stored, user));
     }
 }

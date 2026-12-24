@@ -10,7 +10,7 @@ public sealed interface LoginOutcome {
     /**
      * There is a session.
      */
-    record Authenticated(TokenResponse tokens) implements LoginOutcome {
+    record Authenticated(OpenedSession opened) implements LoginOutcome {
     }
 
     /**

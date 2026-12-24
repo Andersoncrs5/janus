@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.service.auth;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
@@ -32,25 +32,25 @@ public class CompleteLoginUseCase implements ICompleteLoginUseCase {
      * It is not one transaction, because a failure must not undo the record of the attempt.
      */
     @Override
-    public Result<TokenResponse> execute(CompleteLoginDTO dto, ClientInfo client) {
+    public Result<OpenedSession> execute(CompleteLoginDTO dto, ClientInfo client) {
         return challenges.userOf(dto.mfaToken())
                 .map(userId -> findUserById.execute(userId).getData())
                 .map(user -> complete(user, dto, client))
                 .orElseGet(CompleteLoginUseCase::startAgain);
     }
 
-    private Result<TokenResponse> complete(UserEntity user, CompleteLoginDTO dto, ClientInfo client) {
+    private Result<OpenedSession> complete(UserEntity user, CompleteLoginDTO dto, ClientInfo client) {
         Result<Void> code = secondFactor.execute(user.getId(), dto.code());
         if (code.isSuccess() && !challenges.finish(dto.mfaToken())) {
             return startAgain();
         }
-        Result<TokenResponse> session = code.flatMap(right -> openSession.execute(user, client, METHODS));
+        Result<OpenedSession> session = code.flatMap(right -> openSession.execute(user, client, METHODS));
         journal.record(user, client, session);
         return session;
     }
 
-    private static Result<TokenResponse> startAgain() {
-        return Result.<TokenResponse>unauthorized("The login took too long or was already completed. Start again")
+    private static Result<OpenedSession> startAgain() {
+        return Result.<OpenedSession>unauthorized("The login took too long or was already completed. Start again")
                 .withCode("invalid_mfa_token");
     }
 }

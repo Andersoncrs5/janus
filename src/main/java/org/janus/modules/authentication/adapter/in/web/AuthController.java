@@ -22,6 +22,7 @@ import org.janus.modules.authentication.port.in.auth.IChangePasswordUseCase;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
+import org.janus.modules.authentication.port.in.session.IIssueTokensUseCase;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
@@ -43,6 +44,7 @@ public class AuthController {
     private final CurrentUser currentUser;
     private final CurrentClient client;
     private final IManageSessionsUseCase sessions;
+    private final IIssueTokensUseCase issueTokens;
     private final IRegisterUseCase register;
     private final IRefreshSessionUseCase refreshSession;
     private final IChangePasswordUseCase changePassword;
@@ -55,7 +57,7 @@ public class AuthController {
     public Response register(@NotNull @Valid CreateUserDTO dto) {
 
         Result<LoginOutcome> result = register.execute(dto, client.info());
-        return Responses.of(result, LoginResponse::of, "User created!");
+        return Responses.of(result, outcome -> LoginResponse.of(outcome, issueTokens), "User created!");
     }
 
     @POST
@@ -66,7 +68,8 @@ public class AuthController {
 
         Result<LoginOutcome> result = login.execute(dto, client.info());
         boolean waits = result.getData() instanceof LoginOutcome.SecondFactorRequired;
-        return Responses.of(result, LoginResponse::of, waits ? "Second factor required!" : "User logged!");
+        return Responses.of(result, outcome -> LoginResponse.of(outcome, issueTokens),
+                waits ? "Second factor required!" : "User logged!");
     }
 
     @POST
@@ -74,8 +77,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     public Response completeLogin(@NotNull @Valid CompleteLoginDTO dto) {
-        Result<TokenResponse> result = completeLogin.execute(dto, client.info());
-        return Responses.of(result, "User logged!");
+        return Responses.of(completeLogin.execute(dto, client.info()), issueTokens::execute, "User logged!");
     }
 
     @POST

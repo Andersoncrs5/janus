@@ -1,8 +1,11 @@
 package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.session.IIssueTokensUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
@@ -47,6 +50,8 @@ class ChangePasswordUseCaseTest {
 
     @Mock
     IOpenSessionUseCase openSession;
+    @Mock
+    IIssueTokensUseCase issueTokens;
 
     @InjectMocks
     ChangePasswordUseCase useCase;
@@ -59,17 +64,20 @@ class ChangePasswordUseCaseTest {
     @Test
     @DisplayName("sets the password and opens a session after the user confirms who they are")
     void changes() {
+        OpenedSession opened = new OpenedSession(SessionEntity.builder().build(), USER);
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
         when(confirmation.confirm(USER, "current", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(setPassword.execute(USER.getId(), "next")).thenReturn(Result.ok());
-        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(opened));
+        when(issueTokens.execute(opened)).thenReturn(tokens);
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getData()).isSameAs(tokens);
 
-        InOrder order = inOrder(confirmation, setPassword, openSession);
+        InOrder order = inOrder(confirmation, setPassword, openSession, issueTokens);
         order.verify(confirmation).confirm(USER, "current", "123456", CLIENT);
         order.verify(setPassword).execute(USER.getId(), "next");
         order.verify(openSession).execute(USER, CLIENT, METHODS);
+        order.verify(issueTokens).execute(opened);
     }
 
     @Test
@@ -79,7 +87,7 @@ class ChangePasswordUseCaseTest {
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getError()).isEqualTo("wrong");
 
-        verifyNoInteractions(setPassword, openSession);
+        verifyNoInteractions(setPassword, openSession, issueTokens);
     }
 
     @Test
@@ -90,6 +98,6 @@ class ChangePasswordUseCaseTest {
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getError()).isEqualTo("weak");
 
-        verifyNoInteractions(openSession);
+        verifyNoInteractions(openSession, issueTokens);
     }
 }

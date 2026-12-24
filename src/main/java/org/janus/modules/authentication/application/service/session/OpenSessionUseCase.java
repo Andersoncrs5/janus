@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.service.session;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.authentication.domain.event.SessionStarted;
@@ -29,7 +29,6 @@ import java.util.Set;
 public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     private final SessionRepository sessions;
-    private final SessionTokens tokens;
     private final IRecordLoginUseCase recordLogin;
     private final SessionProperties properties;
     private final LoginProperties loginProperties;
@@ -38,13 +37,13 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     @Override
     @ResultTransaction
-    public Result<TokenResponse> execute(UserEntity user, ClientInfo client, Set<AuthenticationMethod> methods) {
+    public Result<OpenedSession> execute(UserEntity user, ClientInfo client, Set<AuthenticationMethod> methods) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         if (!recordLogin.execute(user.getId(), now)) {
-            return Result.<TokenResponse>forbidden("This account is not active").withCode("account_not_active");
+            return Result.<OpenedSession>forbidden("This account is not active").withCode("account_not_active");
         }
         if (loginProperties.requireVerifiedEmail() && !user.getIsEmailVerified()) {
-            return Result.<TokenResponse>forbidden("Confirm your e-mail to log in").withCode("email_not_verified");
+            return Result.<OpenedSession>forbidden("Confirm your e-mail to log in").withCode("email_not_verified");
         }
         SessionEntity session = sessions.insert(SessionEntity.builder()
                 .userId(user.getId())
@@ -57,6 +56,6 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         events.fire(new SessionStarted(user.getId(), session.getId()));
         sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now)
                 .forEach(ended -> events.fire(new SessionEnded(user.getId(), ended)));
-        return Result.ok(tokens.issue(session, user));
+        return Result.ok(new OpenedSession(session, user));
     }
 }

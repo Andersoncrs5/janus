@@ -2,7 +2,8 @@ package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -25,7 +26,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -53,6 +53,7 @@ class LoginUseCaseTest {
     private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
     private static final UserEntity USER =
             UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).isActive(true).build();
+    private static final OpenedSession OPENED = new OpenedSession(SessionEntity.builder().build(), USER);
 
     @Mock
     LoginLimits limits;
@@ -88,10 +89,9 @@ class LoginUseCaseTest {
     @Test
     @DisplayName("opens a session for who knows the password")
     void logsIn() {
-        TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
-        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(OPENED));
 
-        assertThat(useCase.execute(DTO, CLIENT).getData()).isEqualTo(new LoginOutcome.Authenticated(tokens));
+        assertThat(useCase.execute(DTO, CLIENT).getData()).isEqualTo(new LoginOutcome.Authenticated(OPENED));
 
         InOrder order = inOrder(limits, verifyPassword, openSession, journal);
         order.verify(limits).attempt(EMAIL, CLIENT);
@@ -159,8 +159,8 @@ class LoginUseCaseTest {
     void inactiveAccount() {
         UserEntity inactive = UserEntity.builder().id(USER.getId()).email(EMAIL).isActive(false).build();
         when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(inactive));
-        Result<TokenResponse> refusal =
-                Result.<TokenResponse>forbidden("not active").withCode("account_not_active");
+        Result<OpenedSession> refusal =
+                Result.<OpenedSession>forbidden("not active").withCode("account_not_active");
         when(openSession.execute(inactive, CLIENT, METHODS)).thenReturn(refusal);
 
         assertThat(useCase.execute(DTO, CLIENT).getStatus()).isEqualTo(403);

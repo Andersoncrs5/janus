@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
@@ -54,9 +54,9 @@ public class LoginUseCase implements ILoginUseCase {
             journal.needsSecondFactor(user, client);
             return Result.ok(challenges.create(userId));
         }
-        Result<TokenResponse> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD));
+        Result<OpenedSession> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD));
         journal.record(user, client, session);
-        return session.flatMap(tokens -> Result.ok(new LoginOutcome.Authenticated(tokens)));
+        return session.flatMap(opened -> Result.ok(new LoginOutcome.Authenticated(opened)));
     }
 
     private Result<LoginOutcome> refuse(String email, UUID userId, ClientInfo client, Result<?> refusal) {

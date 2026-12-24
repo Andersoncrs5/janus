@@ -11,8 +11,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.port.in.auth.ILoginWithPasskeyUseCase;
+import org.janus.modules.authentication.port.in.session.IIssueTokensUseCase;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.web.CurrentClient;
@@ -25,6 +25,7 @@ import org.janus.shared.infrastructure.web.Responses;
 public class PasskeyLoginController {
 
     private final ILoginWithPasskeyUseCase login;
+    private final IIssueTokensUseCase issueTokens;
     private final CurrentClient client;
 
     @POST
@@ -39,7 +40,7 @@ public class PasskeyLoginController {
     @RunOnVirtualThread
     @PermitAll
     public Response login(@NotNull @Valid AuthenticationCredentialDTO credential) {
-        Result<TokenResponse> result = login.execute(credential, client.info());
-        return Responses.of(result, LoginResponse::authenticated, "User logged!");
+        return Responses.of(login.execute(credential, client.info()),
+                opened -> LoginResponse.authenticated(issueTokens.execute(opened)), "User logged!");
     }
 }

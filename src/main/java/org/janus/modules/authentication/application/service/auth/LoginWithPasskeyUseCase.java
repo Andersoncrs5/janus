@@ -2,7 +2,7 @@ package org.janus.modules.authentication.application.service.auth;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.ILoginWithPasskeyUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
@@ -38,7 +38,7 @@ public class LoginWithPasskeyUseCase implements ILoginWithPasskeyUseCase {
      * It is not one transaction, because a failure must not undo the record of the attempt.
      */
     @Override
-    public Result<TokenResponse> execute(AuthenticationCredentialDTO credential, ClientInfo client) {
+    public Result<OpenedSession> execute(AuthenticationCredentialDTO credential, ClientInfo client) {
         Result<UUID> owner = passkeys.execute(null, credential);
         if (owner.isFailure()) {
             return refuse(owner.getCode(), owner.getError());
@@ -47,13 +47,13 @@ public class LoginWithPasskeyUseCase implements ILoginWithPasskeyUseCase {
         if (user == null) {
             return refuse("unknown_passkey", "The account of this passkey was deleted");
         }
-        Result<TokenResponse> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSKEY));
+        Result<OpenedSession> session = openSession.execute(user, client, Set.of(AuthenticationMethod.PASSKEY));
         journal.record(user, client, session);
         return session;
     }
 
-    private Result<TokenResponse> refuse(String code, String reason) {
+    private Result<OpenedSession> refuse(String code, String reason) {
         journal.refusedPasskey(code);
-        return Result.<TokenResponse>unauthorized(reason).withCode(code);
+        return Result.<OpenedSession>unauthorized(reason).withCode(code);
     }
 }

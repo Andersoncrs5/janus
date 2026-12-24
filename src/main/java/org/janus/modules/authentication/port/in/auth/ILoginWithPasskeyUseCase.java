@@ -1,6 +1,6 @@
 package org.janus.modules.authentication.port.in.auth;
 
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.application.dto.passkey.RequestOptionsDTO;
 import org.janus.shared.domain.client.ClientInfo;
@@ -13,5 +13,5 @@ public interface ILoginWithPasskeyUseCase {
      */
     RequestOptionsDTO options();
 
-    Result<TokenResponse> execute(AuthenticationCredentialDTO credential, ClientInfo client);
+    Result<OpenedSession> execute(AuthenticationCredentialDTO credential, ClientInfo client);
 }
