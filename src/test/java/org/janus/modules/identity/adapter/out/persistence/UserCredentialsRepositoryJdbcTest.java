@@ -48,6 +48,20 @@ class UserCredentialsRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("replaces the hash of the same password, unless the password changed")
+    void replacesHash() {
+        UserCredentialsEntity credentials = initCredentials();
+        String hash = credentials.getPasswordHash();
+
+        userCredentialRepository.replaceHash(credentials.getUserId(), "another hash", "wrong");
+        userCredentialRepository.replaceHash(UUID.randomUUID(), hash, "wrong");
+        assertThat(storedHash(credentials)).isEqualTo(hash);
+
+        userCredentialRepository.replaceHash(credentials.getUserId(), hash, "new hash");
+        assertThat(storedHash(credentials)).isEqualTo("new hash");
+    }
+
+    @Test
     @DisplayName("keeps one password for each user")
     void onlyOne() {
         UserCredentialsEntity another = createSampleCredentials(initCredentials().getUserId());

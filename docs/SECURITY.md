@@ -37,7 +37,7 @@ a deployment:
 
 - **Password hashing:** password credentials are processed with Argon2id. The current configuration uses 2 iterations,
   65,536 KiB of memory, and parallelism of 1. These values should be benchmarked and reviewed against the deployment's
-  threat model and hardware.
+  threat model and hardware. When they go up, the password of each user gets a new hash the next time they log in.
 - **Weak passwords:** a password has at least 12 characters and is hard to guess, which is measured instead of asking for
   some kinds of characters. The names and the e-mail of the user do not count, and the last 5 passwords cannot be used
   again. The numbers are in `janus.security.password`.

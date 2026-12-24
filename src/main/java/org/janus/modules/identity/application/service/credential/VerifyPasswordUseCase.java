@@ -35,6 +35,12 @@ public class VerifyPasswordUseCase implements IVerifyPasswordUseCase {
                 .flatMap(repository::findByUserId)
                 .map(UserCredentialsEntity::getPasswordHash);
         boolean matches = passwordEncoder.matches(password, hash.orElse(decoy));
-        return matches && hash.isPresent();
+        if (!matches || hash.isEmpty()) {
+            return false;
+        }
+        if (passwordEncoder.isOutdated(hash.get())) {
+            repository.replaceHash(userId, hash.get(), passwordEncoder.encode(password));
+        }
+        return true;
     }
 }

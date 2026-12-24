@@ -19,7 +19,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -58,6 +60,21 @@ class VerifyPasswordUseCaseTest {
         when(passwordEncoder.matches("password", "hash")).thenReturn(right);
 
         assertThat(useCase.execute(USER, "password")).isEqualTo(right);
+        verify(repository, never()).replaceHash(any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("hashes the password again when the costs went up, but only if it is the right one")
+    void outdated(boolean right) {
+        when(repository.findByUserId(USER))
+                .thenReturn(Optional.of(UserCredentialsEntity.builder().passwordHash("hash").build()));
+        when(passwordEncoder.matches("password", "hash")).thenReturn(right);
+        lenient().when(passwordEncoder.isOutdated("hash")).thenReturn(true);
+        lenient().when(passwordEncoder.encode("password")).thenReturn("new hash");
+
+        assertThat(useCase.execute(USER, "password")).isEqualTo(right);
+        verify(repository, times(right ? 1 : 0)).replaceHash(USER, "hash", "new hash");
     }
 
     @Test

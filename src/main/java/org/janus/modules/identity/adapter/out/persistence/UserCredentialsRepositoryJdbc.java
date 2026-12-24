@@ -20,6 +20,11 @@ public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCre
     }
 
     @Override
+    public void replaceHash(UUID userId, String hash, String newHash) {
+        execute(update().set("password_hash", newHash).where("user_id", userId).where("password_hash", hash));
+    }
+
+    @Override
     protected String getTableName() {
         return UserCredentialsEntity.TABLE_NAME;
     }
