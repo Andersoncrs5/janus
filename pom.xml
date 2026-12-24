@@ -25,6 +25,7 @@
         <!-- Test libraries -->
         <assertj.version>3.27.7</assertj.version>
         <archunit.version>1.5.1</archunit.version>
+        <jsoup.version>1.24.1</jsoup.version>
         <jacoco.version>0.8.16</jacoco.version>
 
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
@@ -76,6 +77,10 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-mailer</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-qute</artifactId>
         </dependency>
 
         <!-- Observability & Metrics -->
@@ -168,6 +173,12 @@
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

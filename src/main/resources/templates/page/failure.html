@@ -1,0 +1,11 @@
+<p>{text}.</p>
+{#if errors}
+<ul>
+  {#for error in errors}
+  <li>{error.field}: {error.message}</li>
+  {/for}
+</ul>
+{/if}
+{#if reference}
+<p class="soft">Reference: {reference}</p>
+{/if}
