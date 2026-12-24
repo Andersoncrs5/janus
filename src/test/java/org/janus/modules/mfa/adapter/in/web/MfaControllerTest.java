@@ -43,9 +43,13 @@ class MfaControllerTest extends BaseTest {
     }
 
     private RequestSpecification asUser() {
+        return as(user);
+    }
+
+    private static RequestSpecification as(TokenResponse caller) {
         return given()
                 .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + user.token())
+                .header("Authorization", "Bearer " + caller.token())
                 .header("Idempotency-Key", UUID.randomUUID());
     }
 
@@ -149,5 +153,21 @@ class MfaControllerTest extends BaseTest {
         asUser().get(PATH).then().body("data.enabled", equalTo(false));
         asUser().delete(PATH + "/authenticator").then().statusCode(404);
         confirm(enroll().codeAt(Instant.now())).statusCode(200);
+    }
+
+    @Test
+    @DisplayName("lets an operator help who lost the phone")
+    void reset() {
+        String path = PATH + "/user/" + user.user().getId();
+        TokenResponse operator = createOperatorHTTP("mfa:reset");
+        as(operator).delete(path).then().statusCode(404);
+        addAuthenticatorHTTP(user);
+
+        asUser().delete(path).then().statusCode(403);
+        as(operator).delete(path).then().statusCode(200);
+
+        asUser().get(PATH).then()
+                .body("data.enabled", equalTo(false))
+                .body("data.recoveryCodesLeft", equalTo(0));
     }
 }

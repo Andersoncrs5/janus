@@ -57,7 +57,7 @@ a deployment:
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the
   right password only gives a token that waits five minutes for a code. Each code works once, and five wrong ones make the
   next wait 30 seconds, and longer each time, up to an hour. Ten recovery codes, stored as hashes, replace the app when it
-  is lost.
+  is lost, and an operator with `mfa:reset` can remove it.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on

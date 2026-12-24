@@ -8,18 +8,23 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.mfa.application.dto.factor.ConfirmEnrollmentDTO;
 import org.janus.modules.mfa.application.dto.factor.EnrollDTO;
+import org.janus.modules.mfa.port.in.factor.IAdministerSecondFactorsUseCase;
 import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+
+import java.util.UUID;
 
 @Path("/v1/mfa")
 @Produces(MediaType.APPLICATION_JSON)
@@ -28,6 +33,7 @@ import org.janus.shared.infrastructure.web.Responses;
 public class MfaController {
 
     private final IManageSecondFactorUseCase secondFactor;
+    private final IAdministerSecondFactorsUseCase administration;
     private final CurrentUser currentUser;
 
     @GET
@@ -71,5 +77,14 @@ public class MfaController {
     @RequiresSession(recent = true)
     public Response disable() {
         return Responses.of(secondFactor.disable(currentUser.id()), "Authenticator app removed!");
+    }
+
+    @DELETE
+    @Path("/user/{userId}")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("mfa:reset")
+    public Response reset(@PathParam("userId") UUID userId) {
+        return Responses.of(administration.reset(userId, currentUser.id()), "Second factor removed!");
     }
 }

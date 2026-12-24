@@ -86,6 +86,7 @@ janus:
           - "role-permissions:*"
           - "user-roles:*"
           - "sessions:*"
+          - "mfa:reset"
           - "signing-keys:read"
           - "api-keys:*"
           - "audit:*"
@@ -118,6 +119,17 @@ janus:
         resource: "session"
         action: "revoke"
         risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Second factor ---
+      - name: "Reset Second Factor"
+        slug: "mfa:reset"
+        description: "Remove the second factor of a user who lost it"
+        module: "mfa"
+        resource: "user"
+        action: "reset"
+        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 
