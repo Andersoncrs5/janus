@@ -25,4 +25,12 @@ public record ChainedRecord(SignedRecord signed, ChainPlace previous, String has
     private static String hashOf(SignedRecord signed, ChainPlace previous) {
         return SecretTokens.hash(AuditText.of(signed.record(), previous));
     }
+
+    /**
+     * @return one line of JSON that everybody can check: the hash comes from the text without the field of the hash
+     */
+    public String toJson() {
+        String text = AuditText.of(signed.record(), previous);
+        return text.substring(0, text.length() - 1) + ",\"hash\":\"" + hash + "\"}";
+    }
 }

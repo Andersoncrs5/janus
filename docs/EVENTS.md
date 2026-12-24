@@ -81,6 +81,7 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.user-role.deleted`            | user        | `roleId`, `change`       | The user has a role less                                                    |
 | `org.janus.signing-key.created`          | key (`kid`) |                          | There is a new key, which does not sign yet: read the JWKS again            |
 | `org.janus.signing-key.revoked`          | key (`kid`) |                          | Do not accept the tokens of this key anymore: read the JWKS again           |
+| `org.janus.audit-log.exported`           | user        |                          | The user took records of the audit log away                                 |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.

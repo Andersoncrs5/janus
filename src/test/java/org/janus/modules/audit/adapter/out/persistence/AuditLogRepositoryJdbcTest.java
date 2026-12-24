@@ -4,17 +4,21 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.audit.AuditSamples;
+import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
+import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
+import static java.util.Comparator.comparing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
@@ -24,6 +28,9 @@ class AuditLogRepositoryJdbcTest extends BaseTest {
 
     @Inject
     AuditLogRepository repository;
+
+    @Inject
+    IChainAuditRecordsUseCase chainRecords;
 
     private AuditRecord only(AuditFilter filter) {
         assertThat(repository.find(filter, null, 10)).hasSize(1);
@@ -62,5 +69,27 @@ class AuditLogRepositoryJdbcTest extends BaseTest {
                 .returns(null, AuditRecord::subject)
                 .returns(null, AuditRecord::traceId)
                 .returns(new Actor(Actor.Type.SYSTEM, null, null), AuditRecord::actor);
+    }
+
+    @Test
+    @DisplayName("gives the records that have a place in the order of their places")
+    void findsInOrder() {
+        String event = "door." + UUID.randomUUID();
+        for (int i = 0; i < 3; i++) {
+            repository.insert(AuditSamples.signed(event));
+        }
+        repository.insert(AuditSamples.signed("another event"));
+        AuditFilter filter = AuditFilter.builder().event(event).build();
+        assertThat(repository.findInOrder(filter, 0, 10)).as("none has a place yet").isEmpty();
+
+        while (chainRecords.execute()) {
+            // Until each one has a place
+        }
+
+        List<ChainedRecord> found = repository.findInOrder(filter, 0, 10);
+        assertThat(found).hasSize(3).allMatch(ChainedRecord::hasRightHash)
+                .isSortedAccordingTo(comparing(record -> record.place().position()));
+        assertThat(repository.findInOrder(filter, found.getFirst().place().position(), 1))
+                .isEqualTo(found.subList(1, 2));
     }
 }

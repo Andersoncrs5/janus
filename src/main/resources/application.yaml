@@ -440,7 +440,7 @@ janus:
       # --- Export and Reports ---
       - name: "Export Audit Log"
         slug: "audit:export"
-        description: "Export audit data in CSV, JSON, or PDF format"
+        description: "Export the records of the audit log as JSON or CSV"
         module: "audit"
         resource: "audit-log"
         action: "export"

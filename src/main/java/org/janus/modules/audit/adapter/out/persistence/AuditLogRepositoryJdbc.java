@@ -3,6 +3,7 @@ package org.janus.modules.audit.adapter.out.persistence;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
@@ -45,17 +46,27 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
 
     @Override
     public List<AuditRecord> find(AuditFilter filter, @Nullable Long before, int limit) {
-        Select select = withEvent(new Select(AuditRows.TABLE), filter.event())
+        Select select = select(filter);
+        if (before != null) {
+            select.and("id < ?", before);
+        }
+        return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), AuditRows::recordOf);
+    }
+
+    @Override
+    public List<ChainedRecord> findInOrder(AuditFilter filter, long after, int limit) {
+        return jdbc.list(select(filter).and("position > ?", after).orderBy("position").limit(limit).toSql(),
+                AuditRows::chainedRecordOf);
+    }
+
+    private static Select select(AuditFilter filter) {
+        return withEvent(new Select(AuditRows.TABLE), filter.event())
                 .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("subject", filter.subject())
                 .filterEqual("ip_address", filter.ipAddress())
                 .filterFrom("occurred_at", filter.from())
                 .filterTo("occurred_at", filter.to());
-        if (before != null) {
-            select.and("id < ?", before);
-        }
-        return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), AuditRows::recordOf);
     }
 
     private static Select withEvent(Select select, @Nullable String event) {

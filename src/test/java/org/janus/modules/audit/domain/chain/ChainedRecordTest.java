@@ -40,4 +40,13 @@ class ChainedRecordTest {
                 .hasRightHash()).isFalse();
         assertThat(new ChainedRecord(last.signed(), new ChainPlace(1, "other"), last.hash()).hasRightHash()).isFalse();
     }
+
+    @Test
+    @DisplayName("becomes a line of JSON that ends with its hash, which comes from what is before it")
+    void toJson() {
+        assertThat(chain.getLast().toJson()).isEqualTo("""
+                {"position":2,"previousHash":"%s","occurredAt":"2030-01-01T10:00:00.123456Z","event":"door.closed",\
+                "outcome":"SUCCESS","actorType":"SYSTEM","data":{},"hash":"%s"}"""
+                .formatted(chain.getFirst().hash(), chain.getLast().hash()));
+    }
 }

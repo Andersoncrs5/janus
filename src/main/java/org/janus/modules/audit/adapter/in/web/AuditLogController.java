@@ -9,17 +9,28 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
 import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditPageDTO;
+import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.record.AuditPage;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
+import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
 import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.stream.Stream;
 
 @Path("/v1/audit-log")
 @Produces(MediaType.APPLICATION_JSON)
@@ -28,6 +39,8 @@ public class AuditLogController {
 
     private final IFindAuditRecordsUseCase findRecords;
     private final ICheckAuditLogUseCase checkLog;
+    private final IExportAuditRecordsUseCase exportRecords;
+    private final CurrentUser currentUser;
 
     @GET
     @RunOnVirtualThread
@@ -50,5 +63,31 @@ public class AuditLogController {
     @RequiresPermission("audit:read")
     public Response check() {
         return Response.ok(AuditIntegrityDTO.of(checkLog.execute())).build();
+    }
+
+    /**
+     * Leaves out the records of the last moments, which have no place in the chain yet.
+     */
+    @GET
+    @Path("/export")
+    @Produces({"application/x-ndjson", "text/csv"})
+    @RunOnVirtualThread
+    @RequiresPermission("audit:export")
+    public Response export(
+            @BeanParam AuditFilterDTO filter,
+            @QueryParam("format") @DefaultValue("ndjson") AuditExportFormat format
+    ) {
+        Stream<ChainedRecord> records = exportRecords.execute(filter.toFilter(), currentUser.id());
+        StreamingOutput content = output -> {
+            Writer writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
+            writer.write(format.getHeader());
+            for (ChainedRecord record : (Iterable<ChainedRecord>) records::iterator) {
+                writer.write(format.line(record));
+            }
+            writer.flush();
+        };
+        return Response.ok(content, format.getMediaType())
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + format.fileName() + "\"")
+                .build();
     }
 }

@@ -11,7 +11,7 @@ import java.util.UUID;
  *
  * @param event the whole name, or how it starts and then a {@code *}, such as {@code user.*}
  */
-@Builder
+@Builder(toBuilder = true)
 public record AuditFilter(
         @Nullable String event,
         @Nullable Outcome outcome,
