@@ -46,6 +46,12 @@ quarkus:
     migrate-at-start: true
     locations: db/migrations
 
+  # Where the mail server is comes from QUARKUS_MAILER_HOST, QUARKUS_MAILER_USERNAME and QUARKUS_MAILER_PASSWORD
+  mailer:
+    from: ${janus.brand.name} <no-reply@localhost>
+    port: 587
+    start-tls: REQUIRED
+
   # The daily jobs run in one instance only
   shedlock:
     defaults-lock-at-most-for: PT30M
@@ -70,8 +76,12 @@ mp:
         delivery.timeout.ms: 20000
 
 janus:
+  brand:
+    name: ${BRAND_NAME:Janus}
+
   jobs:
     publish-events-every: 1s
+    send-emails-every: 2s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
 

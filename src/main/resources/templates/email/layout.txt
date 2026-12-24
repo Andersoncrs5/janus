@@ -1,0 +1,15 @@
+{#for text in email.intro}
+{text}
+
+{/for}
+{#if email.action}
+{email.action.label}:
+{email.action.link}
+
+{/if}
+{#for text in email.outro}
+{text}
+
+{/for}
+-- 
+{brand}

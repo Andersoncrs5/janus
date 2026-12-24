@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{email.subject}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f3f4f6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f4f6">
+  <tr>
+    <td align="center" style="padding: 32px 16px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+             style="max-width: 560px; background-color: #ffffff; border-radius: 12px">
+        <tr>
+          <td align="left" style="padding: 32px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 24px; color: #1f2937">
+            <p style="margin: 0 0 24px; font-size: 14px; font-weight: 600; color: #6b7280">{brand}</p>
+            <h1 style="margin: 0 0 16px; font-size: 22px; line-height: 28px; color: #111827">{email.subject}</h1>
+            {#for text in email.intro}
+            <p style="margin: 0 0 16px">{text}</p>
+            {/for}
+            {#if email.action}
+            <p style="margin: 24px 0">
+              <a href="{email.action.link}"
+                 style="display: inline-block; padding: 12px 24px; border-radius: 8px; background-color: #1d4ed8; color: #ffffff; font-weight: 600; text-decoration: none">{email.action.label}</a>
+            </p>
+            <p style="margin: 0 0 24px; font-size: 13px; line-height: 20px; color: #6b7280">
+              If the button does not work, open this address:<br><span style="word-break: break-all">{email.action.link}</span>
+            </p>
+            {/if}
+            {#for text in email.outro}
+            <p style="margin: 0 0 16px">{text}</p>
+            {/for}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,142 @@
+package org.janus.modules.notification.application.service.email;
+
+import org.janus.modules.notification.domain.email.Delivery;
+import org.janus.modules.notification.domain.email.EmailMessage;
+import org.janus.modules.notification.domain.email.QueuedEmail;
+import org.janus.modules.notification.port.out.EmailRepository;
+import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("SendEmailsUseCase")
+class SendEmailsUseCaseTest {
+
+    private static final EmailMessage EMAIL = new EmailMessage("ana@example.org", "Hello", List.of("Hi."), null, List.of());
+
+    @Mock
+    EmailRepository repository;
+
+    @Mock
+    EmailContents contents;
+
+    @Mock
+    EmailSender sender;
+
+    @Spy
+    TestClock clock = new TestClock();
+
+    @InjectMocks
+    SendEmailsUseCase useCase;
+
+    private QueuedEmail queued(int attempts) {
+        return new QueuedEmail(UUID.randomUUID(), "sealed", attempts, clock.now(), clock.now().plusDays(1));
+    }
+
+    private void givenQueue(QueuedEmail first, QueuedEmail... others) {
+        when(contents.open(any())).thenReturn(EMAIL);
+        when(repository.claim(any(), any())).thenReturn(Optional.of(first),
+                Stream.concat(Arrays.stream(others).map(Optional::of), Stream.of(Optional.empty()))
+                        .toArray(Optional[]::new));
+    }
+
+    @Test
+    @DisplayName("sends one e-mail at a time, which nobody else can take meanwhile, and then forgets it")
+    void sends() {
+        QueuedEmail first = queued(1);
+        QueuedEmail second = queued(1);
+        givenQueue(first, second);
+        when(sender.send(any(), eq(EMAIL))).thenReturn(Delivery.SENT);
+
+        useCase.execute();
+
+        InOrder order = inOrder(repository, sender);
+        for (QueuedEmail email : List.of(first, second)) {
+            order.verify(repository).claim(clock.now(), clock.now().plusMinutes(2));
+            order.verify(sender).send(email.id(), EMAIL);
+            order.verify(repository).delete(email.id());
+        }
+        order.verify(repository).claim(any(), any());
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    @DisplayName("does nothing when no e-mail waits")
+    void nothing() {
+        when(repository.claim(any(), any())).thenReturn(Optional.empty());
+
+        useCase.execute();
+
+        verifyNoInteractions(sender);
+    }
+
+    @ParameterizedTest(name = "after attempt {0} waits {1}")
+    @CsvSource({"1, PT30S", "2, PT1M", "3, PT2M", "7, PT32M", "8, PT1H", "30, PT1H", "2000, PT1H"})
+    @DisplayName("tries again later when something is wrong, each time after a longer wait, and leaves the others for then")
+    void triesAgain(int attempts, Duration wait) {
+        QueuedEmail email = queued(attempts);
+        givenQueue(email, queued(1));
+        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.FAILED);
+
+        useCase.execute();
+
+        verify(repository).postpone(email.id(), clock.now().plus(wait));
+        verify(repository, never()).delete(any());
+        verify(repository, times(1)).claim(any(), any());
+    }
+
+    @Test
+    @DisplayName("gives up when the next attempt would come too late")
+    void tooLate() {
+        QueuedEmail email = new QueuedEmail(
+                UUID.randomUUID(), "sealed", 1, clock.now(), clock.now().plusSeconds(30));
+        givenQueue(email);
+        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.FAILED);
+
+        useCase.execute();
+
+        verify(repository).delete(email.id());
+        verify(repository, never()).postpone(any(), any());
+    }
+
+    @Test
+    @DisplayName("does not insist when the mail server does not want the e-mail, and goes on with the others")
+    void refused() {
+        QueuedEmail refused = queued(1);
+        QueuedEmail other = queued(1);
+        givenQueue(refused, other);
+        when(sender.send(refused.id(), EMAIL)).thenReturn(Delivery.REFUSED);
+        when(sender.send(other.id(), EMAIL)).thenReturn(Delivery.SENT);
+
+        useCase.execute();
+
+        verify(repository).delete(refused.id());
+        verify(repository).delete(other.id());
+        verify(repository, never()).postpone(any(), any());
+    }
+}
