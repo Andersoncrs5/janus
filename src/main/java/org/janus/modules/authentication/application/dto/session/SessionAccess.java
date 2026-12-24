@@ -1,4 +1,4 @@
-package org.janus.modules.authentication.application.service.token;
+package org.janus.modules.authentication.application.dto.session;
 
 import org.janus.modules.authorization.domain.access.UserAccess;
 

@@ -1,8 +1,10 @@
 package org.janus.modules.authentication.application.service.token;
 
+import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
@@ -30,8 +32,8 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SessionAccessPolicy")
-class SessionAccessPolicyTest {
+@DisplayName("ResolveSessionAccessUseCase")
+class ResolveSessionAccessUseCaseTest {
 
     private static final UUID USER = UUID.randomUUID();
     private static final Set<AuthenticationMethod> PASSWORD = Set.of(AuthenticationMethod.PASSWORD);
@@ -42,11 +44,11 @@ class SessionAccessPolicyTest {
     IResolveUserAccessUseCase resolveUserAccess;
 
     private SessionAccess access(Set<AuthenticationMethod> methods, String... rolesOfTheUser) {
-        SessionAccessPolicy policy = new SessionAccessPolicy(resolveUserAccess, ConfigMappings.of(
+        IResolveSessionAccessUseCase useCase = new ResolveSessionAccessUseCase(resolveUserAccess, ConfigMappings.of(
                 MfaProperties.class, Map.of("janus.security.mfa.required-roles", "admin,master")));
         when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of(rolesOfTheUser), List.of(
                 new Grant(rolesOfTheUser[0], "users:read", PermissionEffectEnum.ALLOW, null))));
-        return policy.accessOf(SessionEntity.builder()
+        return useCase.execute(SessionEntity.builder()
                 .userId(USER)
                 .authentication(new Authentication(OffsetDateTime.now(), methods))
                 .build());
@@ -79,10 +81,10 @@ class SessionAccessPolicyTest {
     void notConfigured() {
         when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of("master"), List.of()));
 
-        SessionAccess access = new SessionAccessPolicy(
+        SessionAccess access = new ResolveSessionAccessUseCase(
                 resolveUserAccess, ConfigMappings.of(
                         MfaProperties.class, Map.of("janus.security.mfa.required-roles", "")))
-                .accessOf(SessionEntity.builder()
+                .execute(SessionEntity.builder()
                         .userId(USER)
                         .authentication(new Authentication(OffsetDateTime.now(), PASSWORD))
                         .build());

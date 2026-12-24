@@ -1,8 +1,10 @@
 package org.janus.modules.authentication.application.service.token;
 
+import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
@@ -50,7 +52,7 @@ class AuthenticateAccessTokenUseCaseTest {
     SessionRepository sessions;
 
     @Mock
-    SessionAccessPolicy accessPolicy;
+    IResolveSessionAccessUseCase resolveAccess;
 
     @Spy
     TokenProperties properties =
@@ -76,7 +78,7 @@ class AuthenticateAccessTokenUseCaseTest {
                 .authentication(new Authentication(LOGIN, Set.of(AuthenticationMethod.PASSWORD)))
                 .build();
         when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(session));
-        when(accessPolicy.accessOf(session)).thenReturn(new SessionAccess(new UserAccess(Set.of("support"), List.of(
+        when(resolveAccess.execute(session)).thenReturn(new SessionAccess(new UserAccess(Set.of("support"), List.of(
                 new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))), true));
 
         assertThat(useCase.execute("token")).contains(Caller.builder()
@@ -97,7 +99,7 @@ class AuthenticateAccessTokenUseCaseTest {
         when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute("token")).isEmpty();
-        verifyNoInteractions(accessPolicy);
+        verifyNoInteractions(resolveAccess);
     }
 
     @Test
@@ -106,7 +108,7 @@ class AuthenticateAccessTokenUseCaseTest {
         when(tokenSigner.verify(TokenType.ACCESS, "janus", "token")).thenReturn(Optional.empty());
 
         assertThat(useCase.execute("token")).isEmpty();
-        verifyNoInteractions(sessions, accessPolicy);
+        verifyNoInteractions(sessions, resolveAccess);
     }
 
     @Test
@@ -117,6 +119,6 @@ class AuthenticateAccessTokenUseCaseTest {
 
         assertThat(useCase.execute("token")).isEmpty();
 
-        verifyNoInteractions(sessions, accessPolicy);
+        verifyNoInteractions(sessions, resolveAccess);
     }
 }

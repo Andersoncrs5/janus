@@ -2,7 +2,9 @@ package org.janus.modules.authentication.application.service.token;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.session.SessionAccess;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
+import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
@@ -22,7 +24,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
 
     private final ITokenSigner tokenSigner;
     private final SessionRepository sessions;
-    private final SessionAccessPolicy accessPolicy;
+    private final IResolveSessionAccessUseCase resolveAccess;
     private final TokenProperties properties;
     private final Clock clock;
 
@@ -37,7 +39,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
         UUID userId = UUID.fromString((String) claims.get("sub"));
         UUID sessionId = UUID.fromString((String) claims.get(AccessTokenIssuer.SESSION_ID));
         return sessions.findActive(sessionId, userId, OffsetDateTime.now(clock)).map(session -> {
-            SessionAccess access = accessPolicy.accessOf(session);
+            SessionAccess access = resolveAccess.execute(session);
             return Caller.builder()
                     .type(Caller.Type.SESSION)
                     .credentialId(sessionId)
