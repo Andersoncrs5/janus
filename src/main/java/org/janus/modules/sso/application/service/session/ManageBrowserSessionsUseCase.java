@@ -33,8 +33,20 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
         if (replaced != null) {
             repository.delete(SecretTokens.hash(replaced));
         }
+        return create(opened.session(), staysLoggedIn);
+    }
+
+    @Override
+    @Transactional
+    public BrowserToken renew(String token, OpenedSession opened) {
+        boolean staysLoggedIn = repository.delete(SecretTokens.hash(token))
+                .map(BrowserSession::staysLoggedIn)
+                .orElse(false);
+        return create(opened.session(), staysLoggedIn);
+    }
+
+    private BrowserToken create(SessionEntity session, boolean staysLoggedIn) {
         String token = SecretTokens.generate();
-        SessionEntity session = opened.session();
         repository.insert(SecretTokens.hash(token),
                 new BrowserSession(session.getUserId(), session.getId(), staysLoggedIn));
         return new BrowserToken(token, staysLoggedIn ? session.getExpiresAt() : null);

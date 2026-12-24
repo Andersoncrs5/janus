@@ -1,0 +1,18 @@
+<p id="problem" class="problem" role="alert" {#if !problem}hidden{/if}>{problem}</p>
+<p>You are logged in as {email}. The next page is only for you.</p>
+<form method="post" action="/login/confirm">
+  <input type="hidden" name="continue" value="{next}">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" maxlength="128" required autofocus
+         autocomplete="current-password{#if hasPasskey} webauthn{/if}">
+  {#if needsCode}
+  <label for="code">Code of your authenticator app, or a recovery code</label>
+  <input id="code" name="code" maxlength="40" autocomplete="one-time-code" spellcheck="false" required>
+  {/if}
+  <button>Go on</button>
+  {#if hasPasskey}
+  <button id="passkey" class="second" type="button" data-options="/login/confirm/passkey/options"
+          data-login="/login/confirm/passkey" hidden>Use a passkey</button>
+  {/if}
+</form>
+<p><a href="{another}">Use another account</a></p>

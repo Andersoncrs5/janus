@@ -95,6 +95,21 @@ class ManageBrowserSessionsUseCaseTest {
     }
 
     @ParameterizedTest
+    @CsvSource(value = {"true, 2030-01-31T00:00:00Z", "false, null"}, nullValues = "null")
+    @DisplayName("renew gives the browser another token, for as long as the user wanted at the login")
+    void renews(boolean staysLoggedIn, OffsetDateTime expiresAt) {
+        when(repository.delete(SecretTokens.hash("old"))).thenReturn(Optional.of(browser(staysLoggedIn)));
+
+        BrowserToken token = useCase.renew("old", OPENED);
+
+        InOrder order = inOrder(repository);
+        order.verify(repository).delete(SecretTokens.hash("old"));
+        order.verify(repository).insert(SecretTokens.hash(token.value()), browser(staysLoggedIn));
+        assertThat(token.expiresAt()).isEqualTo(expiresAt);
+        verifyNoInteractions(sessions);
+    }
+
+    @ParameterizedTest
     @CsvSource({"true, P7D", "false, PT2H"})
     @DisplayName("resume goes on with the session after a longer time for who asked to stay logged in")
     void resumes(boolean staysLoggedIn, Duration idleTimeout) {

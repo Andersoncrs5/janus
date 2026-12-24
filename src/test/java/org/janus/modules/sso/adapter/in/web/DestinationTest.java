@@ -36,9 +36,9 @@ class DestinationTest {
     }
 
     @Test
-    @DisplayName("comes back in the link to the login")
-    void loginLink() {
-        String link = Destination.of("/oauth2/authorize?client_id=shop&state=a%26b").loginLink();
+    @DisplayName("comes back in the link to the page that goes first")
+    void after() {
+        String link = Destination.of("/oauth2/authorize?client_id=shop&state=a%26b").after("/login");
 
         assertThat(link).isEqualTo("/login?continue=%2Foauth2%2Fauthorize%3Fclient_id%3Dshop%26state%3Da%2526b");
     }

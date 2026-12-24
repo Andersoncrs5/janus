@@ -18,6 +18,11 @@ public interface IManageBrowserSessionsUseCase {
     BrowserToken open(OpenedSession opened, boolean staysLoggedIn, @Nullable String replaced);
 
     /**
+     * Puts another token in the place of this one.
+     */
+    BrowserToken renew(String token, OpenedSession opened);
+
+    /**
      * @return who is logged in with this token, unless the session is over
      */
     Optional<OpenedSession> resume(String token, ClientInfo client);

@@ -35,6 +35,6 @@ public class AccountPageController {
         return browser.session()
                 .map(OpenedSession::user)
                 .map(user -> pages.show(200, "Your account", new Account(user.getFullName(), user.getEmail())))
-                .orElseGet(() -> pages.redirect(Destination.ACCOUNT.loginLink()));
+                .orElseGet(() -> pages.redirect(Destination.ACCOUNT.after("/login")));
     }
 }

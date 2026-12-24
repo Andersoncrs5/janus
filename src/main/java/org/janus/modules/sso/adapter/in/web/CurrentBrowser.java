@@ -49,6 +49,14 @@ public class CurrentBrowser {
     }
 
     /**
+     * @return the cookie that takes the place of the one that the browser has, because the session is worth more now
+     */
+    NewCookie renew(OpenedSession opened) {
+        BrowserToken token = browserSessions.renew(cookie.token().orElseThrow(), opened);
+        return cookie.with(token.value(), token.expiresAt());
+    }
+
+    /**
      * Ends the session.
      *
      * @return what makes the browser forget it

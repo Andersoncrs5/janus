@@ -74,12 +74,17 @@ public class LoginPageController {
     record LoginCode(Visit visit, String mfaToken, @Nullable String problem) implements TemplateInstance {
     }
 
+    /**
+     * @param another whether somebody else wants to log in, and not who is logged in already
+     */
     @GET
     @RunOnVirtualThread
     @PermitAll
-    public Response open(@RestQuery("continue") String next) {
+    public Response open(@RestQuery("continue") String next, @RestQuery("switch") boolean another) {
         Visit visit = Visit.of(next, null);
-        return browser.session().isPresent() ? pages.redirect(visit.next()) : askToLogIn(200, visit, null, null);
+        return !another && browser.session().isPresent()
+                ? pages.redirect(visit.next())
+                : askToLogIn(200, visit, null, null);
     }
 
     @POST

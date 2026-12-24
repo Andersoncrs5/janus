@@ -37,9 +37,9 @@ record Destination(String path) {
     }
 
     /**
-     * @return the page that asks for the login and then goes on here
+     * @return the link to a page that goes on here when it is done
      */
-    String loginLink() {
-        return "/login?continue=" + URLEncoder.encode(path, StandardCharsets.UTF_8);
+    String after(String page) {
+        return page + (page.contains("?") ? "&" : "?") + "continue=" + URLEncoder.encode(path, StandardCharsets.UTF_8);
     }
 }
