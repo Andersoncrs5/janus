@@ -1,0 +1,111 @@
+package org.janus.modules.authorization.adapter.out.persistence;
+
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
+import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.port.out.AccessRepository;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+
+import java.time.OffsetDateTime;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
+
+@QuarkusTest
+@DisplayName("AccessRepositoryJdbc")
+class AccessRepositoryJdbcTest extends BaseTest {
+
+    @Inject
+    AccessRepository repository;
+
+    private record Change(String name, Runnable action) {
+    }
+
+    private UserEntity user;
+    private RoleEntity role;
+    private PermissionEntity permission;
+    private UserRoleEntity assignment;
+    private RolePermissionEntity grant;
+
+    @BeforeEach
+    void setUp() {
+        user = initUser();
+        role = initRole();
+        permission = initPermission(null);
+        assignment = initUserRole(user.getId(), role.getId(), OffsetDateTime.now().plusDays(1));
+        grant = rolePermissionRepository.insert(RolePermissionEntity.builder()
+                .roleId(role.getId())
+                .permissionId(permission.getId())
+                .effect(PermissionEffectEnum.DENY)
+                .conditions("{\"scope\": \"all\"}")
+                .expiresAt(OffsetDateTime.now().plusDays(1))
+                .build());
+    }
+
+    @Test
+    @DisplayName("finds the roles and what they grant, with effect and conditions")
+    void findsRolesAndGrants() {
+        assertThat(repository.findRoles(user.getId())).containsExactly(role.getSlug());
+        assertThat(repository.findGrants(user.getId())).singleElement()
+                .returns(role.getSlug(), Grant::role)
+                .returns(permission.getSlug(), Grant::permission)
+                .returns(PermissionEffectEnum.DENY, Grant::effect)
+                .returns("{\"scope\": \"all\"}", Grant::conditions);
+        assertThat(repository.findRoles(initUser().getId())).isEmpty();
+    }
+
+    @TestFactory
+    @DisplayName("ignores what is no longer in force")
+    Stream<DynamicTest> ignoresWhatIsNotInForce() {
+        OffsetDateTime past = OffsetDateTime.now().minusMinutes(1);
+        return Stream.of(
+                new Change("expired assignment", () -> {
+                    assignment.setExpiresAt(past);
+                    userRoleRepository.save(assignment);
+                }),
+                new Change("revoked assignment", () -> userRoleRepository.deleteById(assignment.getId())),
+                new Change("inactive role", () -> {
+                    role.setIsActive(false);
+                    roleRepository.save(role);
+                }),
+                new Change("deleted role", () -> roleRepository.deleteById(role.getId()))
+        ).map(each -> dynamicTest(each.name(), () -> {
+            setUp();
+            each.action().run();
+
+            assertThat(repository.findRoles(user.getId())).isEmpty();
+            assertThat(repository.findGrants(user.getId())).isEmpty();
+        }));
+    }
+
+    @TestFactory
+    @DisplayName("keeps the role but ignores a grant that is no longer in force")
+    Stream<DynamicTest> ignoresGrantsNotInForce() {
+        return Stream.of(
+                new Change("revoked grant", () -> rolePermissionRepository.deleteById(grant.getId())),
+                new Change("inactive permission", () -> {
+                    permission.setIsActive(false);
+                    permissionRepository.save(permission);
+                }),
+                new Change("deleted permission", () -> permissionRepository.deleteById(permission.getId()))
+        ).map(each -> dynamicTest(each.name(), () -> {
+            setUp();
+            each.action().run();
+
+            assertThat(repository.findRoles(user.getId())).containsExactly(role.getSlug());
+            assertThat(repository.findGrants(user.getId())).isEmpty();
+        }));
+    }
+}

@@ -1,0 +1,48 @@
+package org.janus.modules.authorization.adapter.out.persistence;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.port.out.AccessRepository;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Select;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AccessRepositoryJdbc implements AccessRepository {
+
+    private final JdbcExecutor jdbc;
+
+    @Override
+    public Set<String> findRoles(UUID userId) {
+        return Set.copyOf(jdbc.list(rolesOf(userId).columns("DISTINCT r.slug").toSql(), rs -> rs.getString("slug")));
+    }
+
+    @Override
+    public List<Grant> findGrants(UUID userId) {
+        Select grants = rolesOf(userId)
+                .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions")
+                .join("role_permissions rp ON rp.role_id = r.id")
+                .join("permissions p ON p.id = rp.permission_id")
+                .and("rp.deleted_at IS NULL AND p.deleted_at IS NULL AND p.is_active")
+                .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
+        return jdbc.list(grants.toSql(), rs -> new Grant(
+                rs.getString("role"),
+                rs.getString("permission"),
+                PermissionEffectEnum.valueOf(rs.getString("effect")),
+                rs.getString("conditions")));
+    }
+
+    private static Select rolesOf(UUID userId) {
+        return new Select("user_roles ur")
+                .join("roles r ON r.id = ur.role_id")
+                .where("ur.user_id", userId)
+                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
+                .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
+    }
+}

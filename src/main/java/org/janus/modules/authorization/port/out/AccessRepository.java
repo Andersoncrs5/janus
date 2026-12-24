@@ -1,0 +1,20 @@
+package org.janus.modules.authorization.port.out;
+
+import org.janus.modules.authorization.domain.access.Grant;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Reads what is in force for a user: nothing expired, inactive or deleted.
+ */
+public interface AccessRepository {
+
+    /**
+     * @return the slugs of the roles of the user
+     */
+    Set<String> findRoles(UUID userId);
+
+    List<Grant> findGrants(UUID userId);
+}
