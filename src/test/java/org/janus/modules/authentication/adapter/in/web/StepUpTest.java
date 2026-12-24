@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.net.Authenticator;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.Map;
@@ -20,6 +21,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -83,5 +85,20 @@ class StepUpTest extends BaseTest {
 
         stepUp(PASSWORD).statusCode(429).header("Retry-After", notNullValue());
         as(user.token()).delete("/v1/user").then().statusCode(401);
+    }
+
+    @Test
+    @DisplayName("asks for the code too, from who has a second factor")
+    void secondFactor() {
+        stepUp(PASSWORD).statusCode(200);
+        Authenticator app = addAuthenticatorHTTP(user);
+
+        stepUp(PASSWORD).statusCode(403).body("code", equalTo("mfa_required"));
+
+        String token = as(user.token())
+                .body(Map.of("password", PASSWORD, "code", app.recoveryCodes().getFirst()))
+                .when().post("/v1/auth/step-up").then().statusCode(200).extract().path("data.token");
+        as(token).get("/v1/session/me").then()
+                .body("data.authenticationMethods.flatten()", contains("pwd", "otp", "mfa"));
     }
 }

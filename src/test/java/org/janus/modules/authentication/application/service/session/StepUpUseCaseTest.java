@@ -43,7 +43,7 @@ class StepUpUseCaseTest {
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
     private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
-    private static final StepUpDTO DTO = new StepUpDTO("password");
+    private static final StepUpDTO DTO = new StepUpDTO("password", "123456");
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
     private static final SessionEntity SESSION = SessionEntity.builder().id(UUID.randomUUID()).build();
 
@@ -77,14 +77,14 @@ class StepUpUseCaseTest {
     @Test
     @DisplayName("records in the session that the user proved again who they are, and gives a token that says so")
     void confirms() {
-        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(confirmation.confirm(USER, "password", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(sessions.authenticate(SESSION.getId(), new Authentication(NOW, METHODS))).thenReturn(Optional.of(SESSION));
         when(tokens.accessToken(SESSION, USER)).thenReturn(new SignedToken("signed", "id", NOW.plusMinutes(15)));
 
         assertThat(stepUp().getData()).isEqualTo(new AccessTokenDTO("signed", NOW.plusMinutes(15)));
 
         InOrder order = inOrder(confirmation, sessions, tokens);
-        order.verify(confirmation).confirm(USER, "password", CLIENT);
+        order.verify(confirmation).confirm(USER, "password", "123456", CLIENT);
         order.verify(sessions).authenticate(any(), any());
         order.verify(tokens).accessToken(SESSION, USER);
     }
@@ -92,7 +92,7 @@ class StepUpUseCaseTest {
     @Test
     @DisplayName("does not touch the session of who does not confirm who they are")
     void notConfirmed() {
-        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.forbidden("wrong"));
+        when(confirmation.confirm(USER, "password", "123456", CLIENT)).thenReturn(Result.forbidden("wrong"));
 
         assertThat(stepUp().getError()).isEqualTo("wrong");
 
@@ -102,7 +102,7 @@ class StepUpUseCaseTest {
     @Test
     @DisplayName("gives no token when the session ended in the meantime")
     void endedSession() {
-        when(confirmation.confirm(USER, "password", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(confirmation.confirm(USER, "password", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(sessions.authenticate(any(), any())).thenReturn(Optional.empty());
 
         assertThat(stepUp()).returns(401, Result::getStatus).returns("invalid_token", Result::getCode);

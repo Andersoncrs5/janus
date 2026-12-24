@@ -29,7 +29,7 @@ public class StepUpUseCase implements IStepUpUseCase {
     @Override
     public Result<AccessTokenDTO> execute(UUID userId, UUID sessionId, StepUpDTO dto, ClientInfo client) {
         return findUserById.execute(userId).flatMap(user ->
-                confirmation.confirm(user, dto.password(), client).flatMap(methods ->
+                confirmation.confirm(user, dto.password(), dto.code(), client).flatMap(methods ->
                         sessions.authenticate(sessionId, new Authentication(OffsetDateTime.now(clock), methods))
                                 .map(session -> Result.ok(AccessTokenDTO.of(tokens.accessToken(session, user))))
                                 .orElseGet(() -> Result.<AccessTokenDTO>unauthorized("The session has ended")

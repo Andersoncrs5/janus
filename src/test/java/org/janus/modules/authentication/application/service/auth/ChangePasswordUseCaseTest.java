@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class ChangePasswordUseCaseTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
-    private static final ChangePasswordDTO DTO = new ChangePasswordDTO("current", "next");
+    private static final ChangePasswordDTO DTO = new ChangePasswordDTO("current", "next", "123456");
     private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
 
@@ -60,14 +60,14 @@ class ChangePasswordUseCaseTest {
     @DisplayName("sets the password and opens a session after the user confirms who they are")
     void changes() {
         TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
-        when(confirmation.confirm(USER, "current", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(confirmation.confirm(USER, "current", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(setPassword.execute(USER.getId(), "next")).thenReturn(Result.ok());
         when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(tokens));
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getData()).isSameAs(tokens);
 
         InOrder order = inOrder(confirmation, setPassword, openSession);
-        order.verify(confirmation).confirm(USER, "current", CLIENT);
+        order.verify(confirmation).confirm(USER, "current", "123456", CLIENT);
         order.verify(setPassword).execute(USER.getId(), "next");
         order.verify(openSession).execute(USER, CLIENT, METHODS);
     }
@@ -75,7 +75,7 @@ class ChangePasswordUseCaseTest {
     @Test
     @DisplayName("changes nothing when the user does not confirm who they are")
     void notConfirmed() {
-        when(confirmation.confirm(USER, "current", CLIENT)).thenReturn(Result.forbidden("wrong"));
+        when(confirmation.confirm(USER, "current", "123456", CLIENT)).thenReturn(Result.forbidden("wrong"));
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getError()).isEqualTo("wrong");
 
@@ -85,7 +85,7 @@ class ChangePasswordUseCaseTest {
     @Test
     @DisplayName("opens no session when the new password is refused")
     void refusedPassword() {
-        when(confirmation.confirm(USER, "current", CLIENT)).thenReturn(Result.ok(METHODS));
+        when(confirmation.confirm(USER, "current", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(setPassword.execute(USER.getId(), "next")).thenReturn(Result.badRequest("weak"));
 
         assertThat(useCase.execute(USER.getId(), DTO, CLIENT).getError()).isEqualTo("weak");

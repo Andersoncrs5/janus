@@ -28,7 +28,7 @@ public class ChangePasswordUseCase implements IChangePasswordUseCase {
     @Override
     public Result<TokenResponse> execute(UUID userId, ChangePasswordDTO dto, ClientInfo client) {
         return findUserById.execute(userId).flatMap(user ->
-                confirmation.confirm(user, dto.currentPassword(), client).flatMap(methods ->
+                confirmation.confirm(user, dto.currentPassword(), dto.code(), client).flatMap(methods ->
                         setPassword.execute(userId, dto.password()).flatMap(changed ->
                                 openSession.execute(user, client, methods))));
     }
