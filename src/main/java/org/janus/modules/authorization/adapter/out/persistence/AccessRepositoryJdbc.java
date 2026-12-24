@@ -24,6 +24,12 @@ public class AccessRepositoryJdbc implements AccessRepository {
     }
 
     @Override
+    public List<UUID> findUsersWith(String role) {
+        return jdbc.list(rolesInForce().columns("ur.user_id").where("r.slug", role).toSql(),
+                rs -> rs.getObject("user_id", UUID.class));
+    }
+
+    @Override
     public List<Grant> findGrants(UUID userId) {
         Select grants = grantsOf(rolesOf(userId))
                 .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions");
@@ -43,9 +49,12 @@ public class AccessRepositoryJdbc implements AccessRepository {
     }
 
     private static Select rolesOf(UUID userId) {
+        return rolesInForce().where("ur.user_id", userId);
+    }
+
+    private static Select rolesInForce() {
         return new Select("user_roles ur")
                 .join("roles r ON r.id = ur.role_id")
-                .where("ur.user_id", userId)
                 .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
                 .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
     }

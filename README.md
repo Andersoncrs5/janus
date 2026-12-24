@@ -151,8 +151,8 @@ Everywhere else the application has no default for these and does not start with
 | `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                        |
 
 `JANUS_BOOTSTRAP_MASTER_EMAIL`, `JANUS_BOOTSTRAP_MASTER_USERNAME` and `JANUS_BOOTSTRAP_MASTER_FULL_NAME` change who the
-master user is. Use an e-mail address that you control. An installation created with the old default needs
-`JANUS_BOOTSTRAP_MASTER_EMAIL=admin@gmail.com` to keep its master user.
+master user is. Use an e-mail address that you control. The master user is there to let the others in: once somebody else
+has the role `master`, you may delete it. If nobody has the role anymore, the next start creates the user again.
 
 The RSA keys that sign the tokens are created by the application, which stores them encrypted and publishes the public
 halves at `/.well-known/jwks.json`.

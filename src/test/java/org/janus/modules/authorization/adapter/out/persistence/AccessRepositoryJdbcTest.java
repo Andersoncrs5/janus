@@ -64,6 +64,8 @@ class AccessRepositoryJdbcTest extends BaseTest {
                 .returns(PermissionEffectEnum.DENY, Grant::effect)
                 .returns("{\"scope\": \"all\"}", Grant::conditions);
         assertThat(repository.findRoles(initUser().getId())).isEmpty();
+        assertThat(repository.findUsersWith(role.getSlug())).containsExactly(user.getId());
+        assertThat(repository.findUsersWith(initRole().getSlug())).isEmpty();
     }
 
     @Test
@@ -104,6 +106,7 @@ class AccessRepositoryJdbcTest extends BaseTest {
 
             assertThat(repository.findRoles(user.getId())).isEmpty();
             assertThat(repository.findGrants(user.getId())).isEmpty();
+            assertThat(repository.findUsersWith(role.getSlug())).isEmpty();
         }));
     }
 

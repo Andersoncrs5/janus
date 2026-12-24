@@ -16,6 +16,11 @@ public interface AccessRepository {
      */
     Set<String> findRoles(UUID userId);
 
+    /**
+     * @return who has the role now, which includes users who are not active or were deleted
+     */
+    List<UUID> findUsersWith(String role);
+
     List<Grant> findGrants(UUID userId);
 
     /**

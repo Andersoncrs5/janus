@@ -103,6 +103,7 @@ janus:
     default-role: user
 
   bootstrap:
+    # The first user, who is only created while nobody has the role master
     master:
       username: admin
       email: admin@janus.local

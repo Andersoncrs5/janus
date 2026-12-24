@@ -1,6 +1,7 @@
 package org.janus.modules.bootstrap.service;
 
 import org.janus.modules.authorization.port.in.userrole.IAssignRoleBySlugUseCase;
+import org.janus.modules.authorization.port.out.AccessRepository;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
@@ -18,12 +19,12 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -36,10 +37,14 @@ import static org.mockito.Mockito.when;
 @DisplayName("MasterUserBootstrap")
 class MasterUserBootstrapTest {
 
-    private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
+    private static final UserEntity USER =
+            UserEntity.builder().id(UUID.randomUUID()).email("root@janus.org").isEmailVerified(true).build();
 
     @Spy
     BootstrapProperties properties = BootstrapConfig.sample(Map.of());
+
+    @Mock
+    AccessRepository accessRepository;
 
     @Mock
     UserRepository userRepository;
@@ -57,7 +62,19 @@ class MasterUserBootstrapTest {
     ArgumentCaptor<CreateUserDTO> user;
 
     @Test
-    @DisplayName("creates the user, with an e-mail that needs no confirmation, and then assigns every configured role")
+    @DisplayName("leaves the users alone once somebody is a master, even if the first one is not anymore")
+    void somebodyIsMaster() {
+        UserEntity somebody = UserEntity.builder().id(UUID.randomUUID()).build();
+        when(accessRepository.findUsersWith("master")).thenReturn(List.of(somebody.getId()));
+        when(userRepository.findById(somebody.getId())).thenReturn(Optional.of(somebody));
+
+        step.execute();
+
+        verifyNoInteractions(createUser, assignRole);
+    }
+
+    @Test
+    @DisplayName("creates the first user, whose e-mail needs no confirmation, and then assigns every configured role")
     void createsMaster() {
         when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
         when(createUser.withVerifiedEmail(any())).thenReturn(Result.created(USER));
@@ -77,8 +94,13 @@ class MasterUserBootstrapTest {
     }
 
     @Test
-    @DisplayName("only assigns the roles when the user exists")
-    void existingUser() {
+    @DisplayName("does not count on a master who is not active or was deleted, and lets the configured user in again")
+    void nobodyIsMasterAnymore() {
+        UserEntity inactive = UserEntity.builder().id(UUID.randomUUID()).isActive(false).build();
+        UUID deleted = UUID.randomUUID();
+        when(accessRepository.findUsersWith("master")).thenReturn(List.of(inactive.getId(), deleted));
+        when(userRepository.findById(inactive.getId())).thenReturn(Optional.of(inactive));
+        when(userRepository.findById(deleted)).thenReturn(Optional.empty());
         when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.of(USER));
         when(assignRole.execute(any(), any())).thenReturn(Result.ok());
 
@@ -90,29 +112,29 @@ class MasterUserBootstrapTest {
     }
 
     @Test
-    @DisplayName("does not invent a password when none is configured")
-    void withoutPassword() {
-        MasterUserBootstrap unconfigured = new MasterUserBootstrap(
-                BootstrapConfig.sample(Map.of("janus.bootstrap.master.password", "")),
-                userRepository, createUser, assignRole);
-        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
+    @DisplayName("gives nothing to somebody who registered with the e-mail of the first user and did not confirm it")
+    void impostor() {
+        UserEntity impostor = UserEntity.builder().id(UUID.randomUUID()).email("root@janus.org").build();
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.of(impostor));
 
-        assertThatThrownBy(unconfigured::execute)
+        assertThatThrownBy(step::execute)
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("There is no master user: set JANUS_BOOTSTRAP_MASTER_PASSWORD to create root@janus.org");
+                .hasMessage("There is no master user, and root@janus.org did not confirm the e-mail: "
+                        + "set JANUS_BOOTSTRAP_MASTER_EMAIL to somebody else");
         verifyNoInteractions(createUser, assignRole);
     }
 
     @Test
-    @DisplayName("needs no password once the user exists")
-    void existingUserWithoutPassword() {
-        MasterUserBootstrap unconfigured = new MasterUserBootstrap(
-                BootstrapConfig.sample(Map.of("janus.bootstrap.master.password", "")),
-                userRepository, createUser, assignRole);
-        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.of(USER));
-        when(assignRole.execute(any(), any())).thenReturn(Result.ok());
+    @DisplayName("does not invent a password when none is configured")
+    void withoutPassword() {
+        when(properties.master()).thenReturn(
+                BootstrapConfig.sample(Map.of("janus.bootstrap.master.password", "")).master());
+        when(userRepository.findByEmail("root@janus.org")).thenReturn(Optional.empty());
 
-        assertThatCode(unconfigured::execute).doesNotThrowAnyException();
+        assertThatThrownBy(step::execute)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("There is no master user: set JANUS_BOOTSTRAP_MASTER_PASSWORD to create root@janus.org");
+        verifyNoInteractions(createUser, assignRole);
     }
 
     @Test
@@ -121,7 +143,7 @@ class MasterUserBootstrapTest {
         when(userRepository.findByEmail(any())).thenReturn(Optional.empty());
         when(createUser.withVerifiedEmail(any())).thenReturn(Result.conflict("Username already exists"));
 
-        assertThatThrownBy(() -> step.execute())
+        assertThatThrownBy(step::execute)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Username already exists");
         verifyNoInteractions(assignRole);
@@ -131,9 +153,10 @@ class MasterUserBootstrapTest {
     @DisplayName("stops the start when a configured role does not exist")
     void unknownRole() {
         when(userRepository.findByEmail(any())).thenReturn(Optional.of(USER));
-        when(assignRole.execute(USER.getId(), "master")).thenReturn(Result.notFound("The role 'master' does not exist"));
+        when(assignRole.execute(USER.getId(), "master"))
+                .thenReturn(Result.notFound("The role 'master' does not exist"));
 
-        assertThatThrownBy(() -> step.execute()).hasMessageContaining("The role 'master' does not exist");
+        assertThatThrownBy(step::execute).hasMessageContaining("The role 'master' does not exist");
         verifyNoMoreInteractions(assignRole);
     }
 }
