@@ -1,6 +1,5 @@
 package org.janus.modules.oauth.application.service.token;
 
-import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
@@ -32,12 +31,11 @@ public class ReadUserInfoUseCase implements IReadUserInfoUseCase {
                 tokenSigner.verify(TokenType.ACCESS, properties.issuer(), accessToken).orElse(Map.of());
         return Optional.ofNullable((String) claims.get(UserTokenIssuer.GRANT_ID))
                 .flatMap(grantId -> grants.find(UUID.fromString(grantId)))
-                .map(active -> claimsFor(active, (String) claims.get(TokenClaims.SCOPE)))
+                .map(active -> claimsFor(active, active.allowedOf(TokenClaims.scopesOf(claims))))
                 .orElseGet(() -> OAuthError.INVALID_TOKEN.because("The access token is wrong, or it ended"));
     }
 
-    private Result<Map<String, Object>> claimsFor(ActiveGrant active, @Nullable String scope) {
-        Set<String> scopes = active.allowedOf(scope == null ? Set.of() : Set.of(scope.split(" ")));
+    private Result<Map<String, Object>> claimsFor(ActiveGrant active, Set<String> scopes) {
         if (!scopes.contains(OidcScope.OPENID.getValue())) {
             return OAuthError.INSUFFICIENT_SCOPE.because("The access token needs the scope openid");
         }

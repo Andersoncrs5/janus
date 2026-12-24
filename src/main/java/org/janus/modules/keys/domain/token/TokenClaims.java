@@ -1,5 +1,10 @@
 package org.janus.modules.keys.domain.token;
 
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * What the tokens say with the names of the standards.
  */
@@ -33,5 +38,22 @@ public final class TokenClaims {
     public static final String ROLES = "roles";
 
     private TokenClaims() {
+    }
+
+    /**
+     * @return who a token is for
+     */
+    public static Set<String> audiencesOf(Map<String, Object> claims) {
+        return claims.get(AUDIENCE) instanceof Collection<?> several
+                ? several.stream().map(String::valueOf).collect(Collectors.toSet())
+                : Set.of((String) claims.get(AUDIENCE));
+    }
+
+    /**
+     * @return what a token is for
+     */
+    public static Set<String> scopesOf(Map<String, Object> claims) {
+        String scope = (String) claims.get(SCOPE);
+        return scope == null ? Set.of() : Set.of(scope.split(" "));
     }
 }

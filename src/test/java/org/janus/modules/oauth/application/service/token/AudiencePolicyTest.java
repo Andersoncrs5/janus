@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
@@ -46,5 +47,13 @@ class AudiencePolicyTest {
         assertThat(policy.audienceOf(CLIENT, "https://crm.org", "https://crm.org").getData())
                 .isEqualTo("https://crm.org");
         assertThat(policy.audienceOf(CLIENT, "https://crm.org", "billing").getCode()).isEqualTo("invalid_target");
+    }
+
+    @Test
+    @DisplayName("knows whether an application may still talk to who a token is for")
+    void stillAllowed() {
+        assertThat(policy.allows(CLIENT, Set.of("billing"))).isTrue();
+        assertThat(policy.allows(CLIENT, Set.of("https://crm.org", "https://id.janus.org"))).isTrue();
+        assertThat(policy.allows(CLIENT, Set.of("billing", "bank"))).isFalse();
     }
 }
