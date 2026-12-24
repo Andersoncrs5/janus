@@ -37,6 +37,25 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    class FindBySessionIdAndUserId {
+
+        @Test
+        void shouldFindSessionOfItsOwner() {
+            SessionEntity session = sessionRepository.insert(createSampleSession(initUser().getId()));
+
+            assertThat(sessionRepository.findBySessionIdAndUserId(session.getId(), session.getUserId()))
+                    .hasValueSatisfying(found -> assertThat(found.getId()).isEqualTo(session.getId()));
+        }
+
+        @Test
+        void shouldNotFindSessionOfAnotherUser() {
+            SessionEntity session = sessionRepository.insert(createSampleSession(initUser().getId()));
+
+            assertThat(sessionRepository.findBySessionIdAndUserId(session.getId(), UUID.randomUUID())).isEmpty();
+        }
+    }
+
+    @Nested
     class Insert {
 
         @Test

@@ -77,11 +77,9 @@ public class SessionRepositoryJdbc
     @Override
     public Optional<SessionEntity> findBySessionIdAndUserId(UUID sessionId, UUID userId) {
         return new Query.Select(getTableName())
-                .where("session_id", sessionId)
+                .where("id", sessionId)
                 .where("user_id", userId)
                 .andSoftDelete()
-                .orderByDesc("created_at")
-                .limit(1)
                 .findFirst(dataSource, this::mapRow);
     }
 
