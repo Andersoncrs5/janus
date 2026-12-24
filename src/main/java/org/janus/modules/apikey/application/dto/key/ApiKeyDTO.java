@@ -9,6 +9,7 @@ import java.util.UUID;
 
 /**
  * @param start        how the key starts. Nobody can show the rest again
+ * @param networks     addresses and networks from which it works. Everywhere, when there are none
  * @param lastUsedFrom the address of the last request
  * @param revokedAt    {@code null} while nobody revoked it
  */
@@ -18,6 +19,7 @@ public record ApiKeyDTO(
         String name,
         String start,
         Set<String> permissions,
+        Set<String> networks,
         OffsetDateTime createdAt,
         OffsetDateTime expiresAt,
         OffsetDateTime lastUsedAt,
@@ -32,6 +34,7 @@ public record ApiKeyDTO(
                 key.getName(),
                 key.getStart(),
                 new TreeSet<>(key.getPermissions()),
+                new TreeSet<>(key.getNetworks()),
                 key.getCreatedAt(),
                 key.getExpiresAt(),
                 key.getLastUsedAt(),

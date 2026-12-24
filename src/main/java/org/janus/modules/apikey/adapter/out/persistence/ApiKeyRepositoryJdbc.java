@@ -85,6 +85,7 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> im
                 .setOnInsert("key_start", key.getStart())
                 .setOnInsert("key_hash", key.getHash())
                 .setOnInsert("permissions", key.getPermissions().toArray(String[]::new))
+                .setOnInsert("networks", key.getNetworks().toArray(String[]::new))
                 .setOnInsert("expires_at", key.getExpiresAt())
                 .set("name", key.getName())
                 .set("last_used_at", key.getLastUsedAt())
@@ -100,6 +101,7 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> im
         key.setStart(rs.getString("key_start"));
         key.setHash(rs.getString("key_hash"));
         key.setPermissions(textsOf(rs, "permissions"));
+        key.setNetworks(textsOf(rs, "networks"));
         key.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         key.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));
         key.setLastUsedFrom(rs.getString("last_used_from"));

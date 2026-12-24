@@ -1,7 +1,9 @@
 package org.janus.modules.apikey.application.service.key;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.apikey.ApiKeySamples;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
+import org.janus.modules.apikey.domain.event.ApiKeyRefused;
 import org.janus.modules.apikey.domain.key.ApiKeySecret;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.modules.authorization.domain.access.Grant;
@@ -11,6 +13,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.event.Refusal;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.support.TestClock;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
@@ -37,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -56,6 +61,8 @@ class AuthenticateApiKeyUseCaseTest {
     IFindUserByIdUseCase findUser;
     @Mock
     IResolveUserAccessUseCase resolveAccess;
+    @Mock
+    Event<Refusal> refusals;
 
     private final TestClock clock = new TestClock();
     private final ApiKeySecret secret = ApiKeySecret.generate();
@@ -66,7 +73,7 @@ class AuthenticateApiKeyUseCaseTest {
     @BeforeEach
     void setUp() {
         key.setId(UUID.randomUUID());
-        useCase = new AuthenticateApiKeyUseCase(repository, findUser, resolveAccess, clock);
+        useCase = new AuthenticateApiKeyUseCase(repository, findUser, resolveAccess, refusals, clock);
     }
 
     private void thereIsAKeyOf(Result<UserEntity> owner) {
@@ -89,7 +96,7 @@ class AuthenticateApiKeyUseCaseTest {
         thereIsAKeyOf(user(true));
         when(resolveAccess.execute(OWNER)).thenReturn(accessTo("users:read", "users:delete"));
 
-        assertThat(useCase.execute(secret.text(), CLIENT)).contains(Caller.builder()
+        assertThat(useCase.execute(secret.text(), CLIENT).getData()).isEqualTo(Caller.builder()
                 .type(Caller.Type.API_KEY)
                 .credentialId(key.getId())
                 .userId(OWNER)
@@ -101,13 +108,21 @@ class AuthenticateApiKeyUseCaseTest {
         order.verify(findUser).execute(OWNER);
         order.verify(resolveAccess).execute(OWNER);
         order.verify(repository).recordUse(key.getId(), clock.now(), "203.0.113.9");
+        verifyNoInteractions(refusals);
+    }
+
+    private void isRefused(String text) {
+        assertThat(useCase.execute(text, CLIENT))
+                .returns(401, Result::getStatus)
+                .returns("invalid_api_key", Result::getCode);
+        verifyNoInteractions(refusals);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "janus_", "janus_000000000000000000000000000000000000000000", "eyJhbGciOiJSUzI1NiJ9.e30.c2ln"})
     @DisplayName("does not look for what cannot be a key")
     void notAKey(String text) {
-        assertThat(useCase.execute(text, CLIENT)).isEmpty();
+        isRefused(text);
 
         verifyNoInteractions(repository, findUser, resolveAccess);
     }
@@ -117,7 +132,7 @@ class AuthenticateApiKeyUseCaseTest {
     void unknown() {
         when(repository.findActive(secret.hash(), clock.now())).thenReturn(Optional.empty());
 
-        assertThat(useCase.execute(secret.text(), CLIENT)).isEmpty();
+        isRefused(secret.text());
 
         verifyNoInteractions(findUser, resolveAccess);
     }
@@ -134,7 +149,7 @@ class AuthenticateApiKeyUseCaseTest {
     void owner(Result<UserEntity> owner) {
         thereIsAKeyOf(owner);
 
-        assertThat(useCase.execute(secret.text(), CLIENT)).isEmpty();
+        isRefused(secret.text());
 
         verify(repository, never()).recordUse(any(), any(), any());
     }
@@ -153,8 +168,23 @@ class AuthenticateApiKeyUseCaseTest {
         when(resolveAccess.execute(OWNER)).thenReturn(accessTo("users:read"));
         key.setLastUsedAt(clock.now().minus(ago));
 
-        assertThat(useCase.execute(secret.text(), CLIENT)).isPresent();
+        assertThat(useCase.execute(secret.text(), CLIENT).isSuccess()).isTrue();
 
         verify(repository, times(writes)).recordUse(key.getId(), clock.now(), "203.0.113.9");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"203.0.113.0/24, 200", "198.51.100.0/24, 403"})
+    @DisplayName("works from the networks of the key, and tells the audit log when it comes from somewhere else")
+    void networks(String network, int status) {
+        key.setNetworks(Set.of("192.0.2.1", network));
+        thereIsAKeyOf(user(true));
+        lenient().when(resolveAccess.execute(OWNER)).thenReturn(accessTo("users:read"));
+
+        assertThat(useCase.execute(secret.text(), CLIENT).getStatus()).isEqualTo(status);
+
+        boolean refused = status == 403;
+        verify(refusals, times(refused ? 1 : 0)).fire(new ApiKeyRefused(OWNER, key.getId(), "address_not_allowed"));
+        verify(repository, times(refused ? 0 : 1)).recordUse(key.getId(), clock.now(), "203.0.113.9");
     }
 }

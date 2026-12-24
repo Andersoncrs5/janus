@@ -69,7 +69,7 @@ class CreateApiKeyUseCaseTest {
     ArgumentCaptor<ApiKeyEntity> stored;
 
     private static CreateApiKeyDTO dto(OffsetDateTime expiresAt, String... permissions) {
-        return new CreateApiKeyDTO(" Payroll ", Set.of(permissions), expiresAt);
+        return new CreateApiKeyDTO(" Payroll ", Set.of(permissions), Set.of("203.0.113.0/24"), expiresAt);
     }
 
     private void storing() {
@@ -100,6 +100,7 @@ class CreateApiKeyUseCaseTest {
                 .returns(secret.start(), ApiKeyEntity::getStart)
                 .returns(secret.hash(), ApiKeyEntity::getHash)
                 .returns(Set.of("users:read"), ApiKeyEntity::getPermissions)
+                .returns(Set.of("203.0.113.0/24"), ApiKeyEntity::getNetworks)
                 .returns(clock.now().plusDays(90), ApiKeyEntity::getExpiresAt);
     }
 
@@ -114,6 +115,17 @@ class CreateApiKeyUseCaseTest {
         assertThat(useCase.execute(dto(inAYear.plusSeconds(1), "users:read"), CREATOR))
                 .returns(400, Result::getStatus)
                 .returns(List.of(new FieldError("expiresAt", "must be in the next 365 days")), Result::getFieldErrors);
+    }
+
+    @Test
+    @DisplayName("lets the key work from anywhere when nobody says from where")
+    void everywhere() {
+        storing();
+
+        useCase.execute(new CreateApiKeyDTO("Payroll", Set.of("users:read"), null, null), CREATOR);
+
+        verify(repository).insert(stored.capture());
+        assertThat(stored.getValue().getNetworks()).isEmpty();
     }
 
     @Test

@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.apikey.port.in.key.IAuthenticateApiKeyUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.CallerIdentity;
 import org.janus.shared.infrastructure.security.access.RefusedCredential;
 
@@ -18,9 +19,6 @@ import org.janus.shared.infrastructure.security.access.RefusedCredential;
 @RequiredArgsConstructor
 public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthenticationRequest> {
 
-    private static final Result<?> INVALID_KEY =
-            Result.unauthorized("The API key is invalid, has expired or was revoked").withCode("invalid_api_key");
-
     private final IAuthenticateApiKeyUseCase authenticateApiKey;
 
     @Override
@@ -30,8 +28,12 @@ public class ApiKeyIdentityProvider implements IdentityProvider<ApiKeyAuthentica
 
     @Override
     public Uni<SecurityIdentity> authenticate(ApiKeyAuthenticationRequest request, AuthenticationRequestContext context) {
-        return context.runBlocking(() -> authenticateApiKey.execute(request.getKey(), request.getClient())
-                .map(CallerIdentity::of)
-                .orElseThrow(() -> RefusedCredential.because(INVALID_KEY)));
+        return context.runBlocking(() -> {
+            Result<Caller> result = authenticateApiKey.execute(request.getKey(), request.getClient());
+            if (result.isFailure()) {
+                throw RefusedCredential.because(result);
+            }
+            return CallerIdentity.of(result.getData());
+        });
     }
 }

@@ -2,6 +2,7 @@ package org.janus.modules.apikey.domain.entity;
 
 import jakarta.annotation.Nullable;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -44,6 +45,12 @@ public class ApiKeyEntity extends BaseEntity {
      * Slugs of the permissions.
      */
     private Set<String> permissions;
+
+    /**
+     * Addresses and networks from which the key works. Everywhere when there are none.
+     */
+    @Builder.Default
+    private Set<String> networks = Set.of();
 
     private OffsetDateTime expiresAt;
 

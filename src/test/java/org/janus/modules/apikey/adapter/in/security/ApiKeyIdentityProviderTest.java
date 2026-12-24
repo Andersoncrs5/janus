@@ -17,7 +17,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,7 +40,7 @@ class ApiKeyIdentityProviderTest {
     @DisplayName("puts who the key acts for in the identity")
     void identity() {
         Caller caller = Caller.builder().type(Caller.Type.API_KEY).userId(UUID.randomUUID()).build();
-        when(authenticateApiKey.execute("janus_abc", CLIENT)).thenReturn(Optional.of(caller));
+        when(authenticateApiKey.execute("janus_abc", CLIENT)).thenReturn(Result.ok(caller));
 
         SecurityIdentity identity = provider.authenticate(REQUEST, CONTEXT).await().indefinitely();
 
@@ -52,13 +51,14 @@ class ApiKeyIdentityProviderTest {
     @Test
     @DisplayName("fails the authentication when the key does not work")
     void invalidKey() {
-        when(authenticateApiKey.execute("janus_abc", CLIENT)).thenReturn(Optional.empty());
+        Result<Caller> refused = Result.<Caller>unauthorized("no").withCode("invalid_api_key");
+        when(authenticateApiKey.execute("janus_abc", CLIENT)).thenReturn(refused);
 
         Uni<SecurityIdentity> result = provider.authenticate(REQUEST, CONTEXT);
 
         assertThatThrownBy(() -> result.await().indefinitely()).isInstanceOfSatisfying(
                 AuthenticationFailedException.class,
-                e -> assertThat(RefusedCredential.reasonOf(e)).get().returns("invalid_api_key", Result::getCode));
+                e -> assertThat(RefusedCredential.reasonOf(e)).containsSame(refused));
     }
 
     @Test

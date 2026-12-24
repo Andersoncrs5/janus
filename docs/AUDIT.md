@@ -7,7 +7,7 @@ wrote without leaving a trace, not even who administers the database.
 
 | Field                     | What it is                                                                                                                                   |
 |---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| `event`                   | What happened: one of the [events for other systems](EVENTS.md), without `org.janus.`, or one of the two below                               |
+| `event`                   | What happened: one of the [events for other systems](EVENTS.md), without `org.janus.`, or one of the three below                             |
 | `outcome`                 | `SUCCESS`, or `REFUSED` when Janus did not do it                                                                                             |
 | `actorType`               | `USER`, `API_KEY` (a program with a key of the user), `ANONYMOUS` (nobody had logged in, as in a login) or `SYSTEM` (the application itself) |
 | `actorId`, `credentialId` | The user who did it, and the session or the key                                                                                              |
@@ -16,12 +16,13 @@ wrote without leaving a trace, not even who administers the database.
 | `traceId`                 | The request in the traces and in the log of the application                                                                                  |
 | `data`                    | The other ids of the event                                                                                                                   |
 
-Two things are only here, because no other system needs them:
+Three things are only here, because no other system needs them:
 
 | Event             | `data`                                   | What happened                                                           |
 |-------------------|------------------------------------------|-------------------------------------------------------------------------|
 | `login.refused`   | `userId`, `reason`                       | Somebody did not get in. There is no `userId` when no account was found |
 | `request.refused` | `method`, `path`, `permission`, `reason` | A user who had logged in may not do it, or tried too often              |
+| `api-key.refused` | `userId`, `keyId`, `reason`              | A program came with a key from an address where the key does not work   |
 
 A record never has a password, a code, a token, a name or an e-mail, and it does not say what a value was before. Who reads
 data is not recorded, except who exports this log.

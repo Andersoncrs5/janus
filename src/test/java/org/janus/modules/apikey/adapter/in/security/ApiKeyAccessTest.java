@@ -11,6 +11,7 @@ import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
+import org.janus.modules.audit.domain.record.Outcome;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -159,5 +160,27 @@ class ApiKeyAccessTest extends BaseTest {
                 new Actor(Actor.Type.API_KEY, owner.user().getId(), UUID.fromString(key.id())));
         as(owner).queryParam("event", "role.created").when().get("/v1/audit-log/me").then().statusCode(200)
                 .body("content.by", contains("YOUR_KEY"));
+    }
+
+    @Test
+    @DisplayName("gets in only from the networks of its key, and leaves a record when it comes from somewhere else")
+    void networks() {
+        TokenResponse owner = createOperatorHTTP("api-keys:create", "users:read");
+        String key = as(owner)
+                .body(Map.of("name", "Payroll", "permissions", List.of("users:read"), "networks", List.of("203.0.113.0/24")))
+                .when().post("/v1/api-key").then().statusCode(201)
+                .body("data.networks", contains("203.0.113.0/24"))
+                .extract().path("data.key");
+
+        with(key).header("X-Forwarded-For", "203.0.113.7").when().get("/v1/user").then().statusCode(200);
+        with(key).header("X-Forwarded-For", "198.51.100.7").when().get("/v1/user").then().statusCode(403)
+                .body("code", equalTo("address_not_allowed"))
+                .body("detail", equalTo("The API key does not work from 198.51.100.7"));
+
+        AuditFilter filter = AuditFilter.builder()
+                .subject(owner.user().getId().toString()).event("api-key.refused").build();
+        assertThat(auditLog.find(filter, null, 10)).singleElement()
+                .returns(Outcome.REFUSED, AuditRecord::outcome)
+                .returns("198.51.100.7", record -> record.client().ipAddress());
     }
 }

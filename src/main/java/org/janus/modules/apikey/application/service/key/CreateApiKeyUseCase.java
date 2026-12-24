@@ -62,6 +62,7 @@ public class CreateApiKeyUseCase implements ICreateApiKeyUseCase {
                 .start(secret.start())
                 .hash(secret.hash())
                 .permissions(Set.copyOf(dto.permissions()))
+                .networks(dto.networks() == null ? Set.of() : Set.copyOf(dto.networks()))
                 .expiresAt(expiresAt)
                 .build());
         events.fire(new ApiKeyCreated(key.getUserId(), key.getId()));

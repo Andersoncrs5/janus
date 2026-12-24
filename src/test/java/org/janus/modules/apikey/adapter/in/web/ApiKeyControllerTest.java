@@ -91,6 +91,8 @@ class ApiKeyControllerTest extends BaseTest {
                 argumentSet("no name", Map.of("permissions", List.of("users:read")), "name"),
                 argumentSet("no permissions", Map.of("name", "x", "permissions", List.of()), "permissions"),
                 argumentSet("a blank permission", Map.of("name", "x", "permissions", List.of(" ")), "permissions"),
+                argumentSet("not a network", Map.of("name", "x", "permissions", List.of("users:read"),
+                        "networks", List.of("example.org")), "networks"),
                 argumentSet("in the past", Map.of("name", "x", "permissions", List.of("users:read"),
                         "expiresAt", "2020-01-01T00:00:00Z"), "expiresAt"),
                 argumentSet("too late", Map.of("name", "x", "permissions", List.of("api-keys:create"),

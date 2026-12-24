@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -43,7 +44,9 @@ class ApiKeyRepositoryJdbcTest extends BaseTest {
     @DisplayName("finds the keys of a user, the newest first, also the ones that expired, but not the revoked ones")
     void finds() {
         UUID user = initUser().getId();
-        ApiKeyEntity first = repository.insert(sample(user));
+        ApiKeyEntity first = sample(user);
+        first.setNetworks(Set.of("203.0.113.0/24", "2001:db8::/32"));
+        repository.insert(first);
         ApiKeyEntity second = sample(user);
         second.setCreatedAt(OffsetDateTime.now().plusDays(1).truncatedTo(ChronoUnit.MICROS));
         second.setExpiresAt(second.getCreatedAt().plusDays(1));
