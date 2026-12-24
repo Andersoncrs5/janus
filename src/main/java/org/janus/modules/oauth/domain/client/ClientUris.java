@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.domain.client;
 
 import jakarta.annotation.Nullable;
+import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -41,6 +42,29 @@ public final class ClientUris {
      */
     public static Optional<String> problemOfServer(String uri) {
         return problemOf(uri, parsed -> isPage(parsed) ? Optional.empty() : notPage());
+    }
+
+    /**
+     * An app on the device of the user listens to a port that nobody knows before, so any port will do there (RFC 8252,
+     * section 7.3). Everything else has to be the same, letter by letter.
+     *
+     * @return whether a browser may take a code of this application there
+     */
+    public static boolean isRegistered(OAuthClientEntity client, String uri) {
+        Optional<String> address = client.isPublic() ? addressOnDevice(uri) : Optional.empty();
+        return client.getRedirectUris().stream().anyMatch(registered ->
+                registered.equals(uri) || address.isPresent() && address.equals(addressOnDevice(registered)));
+    }
+
+    /**
+     * @return the address without the port, or nothing when it is not on the device of the user
+     */
+    private static Optional<String> addressOnDevice(String text) {
+        return problemOfRedirect(text).isPresent()
+                ? Optional.empty()
+                : Optional.of(URI.create(text))
+                        .filter(uri -> "http".equals(uri.getScheme()) && SAME_DEVICE.contains(uri.getHost()))
+                        .map(uri -> uri.getHost() + uri.getRawPath() + "?" + uri.getRawQuery());
     }
 
     private static Optional<String> problemOf(String text, Function<URI, Optional<String>> next) {

@@ -1,5 +1,7 @@
 package org.janus.modules.oauth.domain.client;
 
+import org.janus.modules.oauth.OAuthClientSamples;
+import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -8,6 +10,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,5 +78,33 @@ class ClientUrisTest {
     @DisplayName("tells servers, even the ones of an internal network, about a logout")
     void server(String uri, String problem) {
         assertThat(ClientUris.problemOfServer(uri)).isEqualTo(Optional.ofNullable(problem));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "CONFIDENTIAL, https://app.example.com/callback, true",
+            "CONFIDENTIAL, https://app.example.com/callback/, false",
+            "CONFIDENTIAL, https://app.example.com/callback?next=x, false",
+            "CONFIDENTIAL, https://app.example.com:8443/callback, false",
+            "CONFIDENTIAL, https://APP.example.com/callback, false",
+            "CONFIDENTIAL, http://127.0.0.1/callback, true",
+            "CONFIDENTIAL, http://127.0.0.1:51004/callback, false",
+            "PUBLIC, http://127.0.0.1:51004/callback, true",
+            "PUBLIC, http://localhost:51004/callback, true",
+            "PUBLIC, http://localhost:51004/another, false",
+            "PUBLIC, http://localhost:51004/callback?next=x, false",
+            "PUBLIC, http://localhost:51004/callback#x, false",
+            "PUBLIC, http://localhost:51004@evil.example/callback, false",
+            "PUBLIC, http://evil.example:51004/callback, false",
+            "PUBLIC, https://app.example.com:8443/callback, false",
+            "PUBLIC, not a uri, false"})
+    @DisplayName("takes a code only to a registered address, but to any port of the device of the user")
+    void registered(ClientType type, String uri, boolean registered) {
+        OAuthClientEntity client = OAuthClientSamples.webApp().type(type).redirectUris(Set.of(
+                "https://app.example.com/callback",
+                "http://127.0.0.1/callback",
+                "http://localhost:3000/callback")).build();
+
+        assertThat(ClientUris.isRegistered(client, uri)).isEqualTo(registered);
     }
 }
