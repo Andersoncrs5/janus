@@ -15,8 +15,8 @@ import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshToken
 import org.janus.modules.authentication.port.in.refreshtoken.IRevokeAllTokenByUserIdUseCase;
 import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authentication.port.in.session.IRevokeAllUserSessionsUseCase;
-import org.janus.modules.authorization.infrastructure.in.permission.IFindPermissionSlugsByRoleNameUseCase;
-import org.janus.modules.authorization.infrastructure.in.userRole.IFindRolesOnlyNameByUserIdUseCase;
+import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
 import org.janus.modules.identity.application.auth.dto.LoginUserDTO;
 import org.janus.modules.identity.application.user.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;

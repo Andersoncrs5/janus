@@ -6,8 +6,8 @@ import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefre
 import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.authorization.gateway.userRole.UserRoleOutBoundGateway;
-import org.janus.modules.authorization.infrastructure.in.permission.IFindPermissionSlugsByRoleNameUseCase;
+import org.janus.modules.authorization.gateway.UserRoleOutBoundGateway;
+import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
 import org.janus.modules.identity.application.user.dto.request.CreateUserDTO;
 import org.janus.modules.identity.application.user.mapper.UserMapper;
 import org.janus.modules.identity.application.userCredentials.dto.CreateUserCredentialsDTO;

@@ -1,14 +1,14 @@
 package org.janus.modules.bootstrap.service.userRole;
 
 import org.assertj.core.api.Assertions;
-import org.janus.modules.authorization.application.dto.userRole.request.CreateUserRoleDTO;
+import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.service.role.FindRoleByNameUseCase;
-import org.janus.modules.authorization.application.service.userRole.CreateUserRoleUseCase;
-import org.janus.modules.authorization.application.service.userRole.ExistsByUserIdAndRoleIdUseCase;
+import org.janus.modules.authorization.application.service.userrole.CreateUserRoleUseCase;
+import org.janus.modules.authorization.application.service.userrole.ExistsByUserIdAndRoleIdUseCase;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
-import org.janus.modules.authorization.gateway.role.RoleOutboundGateway;
-import org.janus.modules.authorization.gateway.userRole.UserRoleOutBoundGateway;
+import org.janus.modules.authorization.gateway.RoleOutboundGateway;
+import org.janus.modules.authorization.gateway.UserRoleOutBoundGateway;
 import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.application.user.service.FindUserByEmailUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;

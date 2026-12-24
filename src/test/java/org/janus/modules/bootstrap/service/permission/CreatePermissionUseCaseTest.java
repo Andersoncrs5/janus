@@ -1,7 +1,7 @@
 package org.janus.modules.bootstrap.service.permission;
 
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
-import org.janus.modules.authorization.infrastructure.out.PermissionRepository;
+import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;

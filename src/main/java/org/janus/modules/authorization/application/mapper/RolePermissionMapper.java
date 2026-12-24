@@ -1,8 +1,8 @@
 package org.janus.modules.authorization.application.mapper;
 
-import org.janus.modules.authorization.application.dto.rolePermission.request.CreateRolePermissionDTO;
-import org.janus.modules.authorization.application.dto.rolePermission.request.UpdateRolePermissionDTO;
-import org.janus.modules.authorization.application.dto.rolePermission.response.RolePermissionDTO;
+import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
+import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
+import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.mapstruct.*;
 

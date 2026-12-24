@@ -2,8 +2,8 @@ package org.janus.modules.authorization.application.service.permission;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authorization.infrastructure.in.permission.IRestorePermissionByIdUseCase;
-import org.janus.modules.authorization.infrastructure.out.PermissionRepository;
+import org.janus.modules.authorization.port.in.permission.IRestorePermissionByIdUseCase;
+import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 

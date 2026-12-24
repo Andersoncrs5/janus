@@ -1,8 +1,8 @@
 package org.janus.modules.authorization.application.mapper;
 
-import org.janus.modules.authorization.application.dto.role.response.RoleDTO;
-import org.janus.modules.authorization.application.dto.userRole.request.CreateUserRoleDTO;
-import org.janus.modules.authorization.application.dto.userRole.response.UserRoleDTO;
+import org.janus.modules.authorization.application.dto.role.RoleDTO;
+import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.mapstruct.Mapper;
