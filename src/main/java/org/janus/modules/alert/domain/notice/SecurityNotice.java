@@ -33,6 +33,10 @@ public enum SecurityNotice {
     PASSKEY_REMOVED(
             "Your account has a passkey less",
             "One of your passkeys does not work anymore."),
+    API_KEY_CREATED(
+            "Your account has a new API key",
+            "Whoever has the new key can act for you, without your password, until somebody revokes it or it expires.",
+            "If it was not you, revoke the key and choose another password now, and tell the people who run this service."),
     SESSION_COPIED(
             "One of your devices has to log in again",
             "The same login was used in two places, so it does not work in either of them anymore. Somebody may have "

@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.apikey.domain.event.ApiKeyCreated;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserEvent;
@@ -42,6 +43,7 @@ public class SecurityEvents {
             case RecoveryCodeUsed _ -> SecurityNotice.RECOVERY_CODE_USED;
             case PasskeyAdded _ -> SecurityNotice.PASSKEY_ADDED;
             case PasskeyRemoved _ -> SecurityNotice.PASSKEY_REMOVED;
+            case ApiKeyCreated _ -> SecurityNotice.API_KEY_CREATED;
             case RefreshTokenReused _ -> SecurityNotice.SESSION_COPIED;
             default -> null;
         };

@@ -59,7 +59,7 @@ class ArchitectureTest {
                 "passkey        | identity",
                 "apikey         | identity authorization",
                 "authentication | identity authorization keys mfa passkey",
-                "alert          | identity mfa passkey authentication notification",
+                "alert          | identity mfa passkey apikey authentication notification",
                 "audit          | nothing",
         })
         void onlyDependOnAllowedModules(String module, String allowed) {

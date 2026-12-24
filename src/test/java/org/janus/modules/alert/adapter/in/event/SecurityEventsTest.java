@@ -7,6 +7,7 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.apikey.domain.event.ApiKeyCreated;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.SessionStarted;
 import org.janus.modules.authorization.domain.event.RoleChanged;
@@ -57,6 +58,7 @@ class SecurityEventsTest {
                 arguments(new RecoveryCodeUsed(USER), SecurityNotice.RECOVERY_CODE_USED),
                 arguments(new PasskeyAdded(USER, OTHER), SecurityNotice.PASSKEY_ADDED),
                 arguments(new PasskeyRemoved(USER, OTHER), SecurityNotice.PASSKEY_REMOVED),
+                arguments(new ApiKeyCreated(USER, OTHER), SecurityNotice.API_KEY_CREATED),
                 arguments(new RefreshTokenReused(USER, OTHER), SecurityNotice.SESSION_COPIED));
     }
 
