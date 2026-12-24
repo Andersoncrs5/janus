@@ -1,13 +1,17 @@
 package org.janus.modules.authentication.application.service.session;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.event.SessionEnded;
+import org.janus.modules.authentication.domain.event.SessionStarted;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.support.ConfigMappings;
@@ -43,6 +47,7 @@ class OpenSessionUseCaseTest {
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
     private static final Set<AuthenticationMethod> METHODS = Set.of(AuthenticationMethod.PASSWORD);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
+    private static final UUID OLDEST = UUID.randomUUID();
 
     @Mock
     SessionRepository sessions;
@@ -59,6 +64,9 @@ class OpenSessionUseCaseTest {
     @Mock
     IRecordLoginUseCase recordLogin;
 
+    @Mock
+    Event<DomainEvent> events;
+
     @InjectMocks
     OpenSessionUseCase useCase;
 
@@ -66,20 +74,23 @@ class OpenSessionUseCaseTest {
     ArgumentCaptor<SessionEntity> session;
 
     @Test
-    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit and issues the tokens")
+    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit, tells the others and issues the tokens")
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
         TokenResponse issued = new TokenResponse("access", null, "refresh", null, null, List.of());
         when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(true);
         when(sessions.insert(any())).thenReturn(stored);
+        when(sessions.revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock))).thenReturn(List.of(OLDEST));
         when(tokens.issue(stored, USER)).thenReturn(issued);
 
         assertThat(useCase.execute(USER, CLIENT, METHODS).getData()).isSameAs(issued);
 
-        InOrder order = inOrder(recordLogin, sessions, tokens);
+        InOrder order = inOrder(recordLogin, sessions, events, tokens);
         order.verify(recordLogin).execute(USER.getId(), OffsetDateTime.now(clock));
         order.verify(sessions).insert(session.capture());
+        order.verify(events).fire(new SessionStarted(USER.getId(), stored.getId()));
         order.verify(sessions).revokeLeastUsed(USER.getId(), 10, OffsetDateTime.now(clock));
+        order.verify(events).fire(new SessionEnded(USER.getId(), OLDEST));
         order.verify(tokens).issue(stored, USER);
         assertThat(session.getValue())
                 .returns(USER.getId(), SessionEntity::getUserId)
@@ -99,6 +110,6 @@ class OpenSessionUseCaseTest {
                 .returns(403, Result::getStatus)
                 .returns("account_not_active", Result::getCode)
                 .returns("This account is not active", Result::getError);
-        verifyNoInteractions(sessions, tokens);
+        verifyNoInteractions(sessions, tokens, events);
     }
 }

@@ -20,10 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -54,11 +51,13 @@ class AdministerSessionsUseCaseTest {
         when(repository.findById(SESSION.getId())).thenReturn(Optional.of(SESSION));
         when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.ok());
 
+        when(sessions.end(USER, SESSION.getId())).thenReturn(Result.ok());
+
         assertThat(useCase.end(SESSION.getId(), OPERATOR).isSuccess()).isTrue();
 
-        InOrder order = inOrder(limits, repository);
+        InOrder order = inOrder(limits, sessions);
         order.verify(limits).checkUser(USER, OPERATOR);
-        order.verify(repository).revokeById(SESSION.getId());
+        order.verify(sessions).end(USER, SESSION.getId());
     }
 
     @Test
@@ -70,7 +69,6 @@ class AdministerSessionsUseCaseTest {
         assertThat(useCase.end(SESSION.getId(), OPERATOR).getStatus()).isEqualTo(403);
         assertThat(useCase.endAll(USER, OPERATOR).getStatus()).isEqualTo(403);
 
-        verify(repository, never()).revokeById(any());
         verifyNoInteractions(sessions);
     }
 

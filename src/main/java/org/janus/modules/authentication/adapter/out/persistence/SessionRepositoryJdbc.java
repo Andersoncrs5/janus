@@ -94,28 +94,23 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
-    public int revokeById(UUID id) {
-        return execute(revoke().where("id", id));
+    public List<UUID> revoke(UUID id, UUID userId) {
+        return idsOf(revoke().where("id", id).where("user_id", userId));
     }
 
     @Override
-    public int revoke(UUID id, UUID userId) {
-        return execute(revoke().where("id", id).where("user_id", userId));
+    public List<UUID> revokeOthers(UUID userId, UUID keptId) {
+        return idsOf(revoke().where("user_id", userId).and("id <> ?", keptId));
     }
 
     @Override
-    public int revokeOthers(UUID userId, UUID keptId) {
-        return execute(revoke().where("user_id", userId).and("id <> ?", keptId));
+    public List<UUID> revokeAllByUserId(UUID userId) {
+        return idsOf(revoke().where("user_id", userId));
     }
 
     @Override
-    public int revokeAllByUserId(UUID userId) {
-        return execute(revoke().where("user_id", userId));
-    }
-
-    @Override
-    public int revokeLeastUsed(UUID userId, int kept, OffsetDateTime now) {
-        return execute(revoke().and("""
+    public List<UUID> revokeLeastUsed(UUID userId, int kept, OffsetDateTime now) {
+        return idsOf(revoke().and("""
                 id IN (SELECT id FROM sessions
                        WHERE user_id = ? AND NOT is_revoked AND expires_at > ?
                        ORDER BY last_used_at DESC, id
@@ -124,6 +119,10 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
 
     private Update revoke() {
         return update().set("is_revoked", true).where("is_revoked", false);
+    }
+
+    private List<UUID> idsOf(Update update) {
+        return jdbc.list(update.returning("id").toSql(), rs -> rs.getObject("id", UUID.class));
     }
 
     @Override

@@ -140,7 +140,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         assertThat(sessionRepository.findActive(session.getId(), UUID.randomUUID(), end.minusSeconds(1))).isEmpty();
         assertThat(sessionRepository.findActive(UUID.randomUUID(), session.getUserId(), end.minusSeconds(1))).isEmpty();
 
-        sessionRepository.revokeById(session.getId());
+        sessionRepository.revoke(session.getId(), session.getUserId());
 
         assertThat(sessionRepository.findActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isEmpty();
     }
@@ -159,7 +159,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         assertThat(changed.getAuthentication()).isEqualTo(again);
         assertThat(changed.getLastUsedAt()).isEqualTo(session.getLastUsedAt());
 
-        sessionRepository.revokeById(session.getId());
+        sessionRepository.revoke(session.getId(), session.getUserId());
 
         assertThat(sessionRepository.authenticate(session.getId(), session.getAuthentication())).isEmpty();
     }
@@ -192,7 +192,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
 
             assertThat(sessionRepository.renew(session.getId(), CLIENT, session.getExpiresAt())).isEmpty();
 
-            sessionRepository.revokeById(session.getId());
+            sessionRepository.revoke(session.getId(), session.getUserId());
             assertThat(sessionRepository.renew(session.getId(), CLIENT, OffsetDateTime.now())).isEmpty();
             assertThat(sessionRepository.findById(session.getId()).orElseThrow().getIpAddress())
                     .isEqualTo(session.getIpAddress());
@@ -234,20 +234,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     class RevokeOperations {
 
         @Test
-        void shouldRevokeById() {
-            SessionEntity session = initSession(initUser().getId());
-
-            int affectedRows = sessionRepository.revokeById(session.getId());
-
-            assertThat(affectedRows).isEqualTo(1);
-
-            Optional<SessionEntity> fetched = sessionRepository.findById(session.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getIsRevoked()).isTrue();
-        }
-
-        @Test
-        @DisplayName("revokeLeastUsed keeps the sessions used most recently")
+        @DisplayName("revokeLeastUsed keeps the sessions used most recently and says which ones it ended")
         void revokesLeastUsed() {
             UUID userId = initUser().getId();
             OffsetDateTime now = OffsetDateTime.now();
@@ -262,7 +249,8 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             sessionRepository.insert(expired);
             SessionEntity ofAnotherUser = initSession(initUser().getId());
 
-            assertThat(sessionRepository.revokeLeastUsed(userId, 2, now)).isEqualTo(2);
+            assertThat(sessionRepository.revokeLeastUsed(userId, 2, now))
+                    .containsExactlyInAnyOrder(sessions.get(0).getId(), sessions.get(2).getId());
 
             assertThat(sessions).extracting(session -> sessionRepository.findActive(session.getId(), userId, now).isPresent())
                     .containsExactly(false, true, false, true);
@@ -279,12 +267,12 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         void revokesOne() {
             SessionEntity session = initSession(initUser().getId());
 
-            assertThat(sessionRepository.revoke(session.getId(), UUID.randomUUID())).isZero();
+            assertThat(sessionRepository.revoke(session.getId(), UUID.randomUUID())).isEmpty();
             assertThat(isActive(session)).isTrue();
 
-            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).isEqualTo(1);
+            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).containsExactly(session.getId());
             assertThat(isActive(session)).isFalse();
-            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).isZero();
+            assertThat(sessionRepository.revoke(session.getId(), session.getUserId())).isEmpty();
         }
 
         @Test
@@ -296,11 +284,12 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             SessionEntity second = initSession(userId);
             SessionEntity ofAnotherUser = initSession(initUser().getId());
 
-            assertThat(sessionRepository.revokeOthers(userId, kept.getId())).isEqualTo(2);
+            assertThat(sessionRepository.revokeOthers(userId, kept.getId()))
+                    .containsExactlyInAnyOrder(first.getId(), second.getId());
             assertThat(List.of(kept, ofAnotherUser)).allMatch(this::isActive);
             assertThat(List.of(first, second)).noneMatch(this::isActive);
 
-            assertThat(sessionRepository.revokeAllByUserId(userId)).isEqualTo(1);
+            assertThat(sessionRepository.revokeAllByUserId(userId)).containsExactly(kept.getId());
             assertThat(isActive(kept)).isFalse();
             assertThat(isActive(ofAnotherUser)).isTrue();
         }

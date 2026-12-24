@@ -1,0 +1,36 @@
+package org.janus.modules.authentication.domain.event;
+
+import org.janus.shared.domain.event.DomainEvent;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+@DisplayName("Events of the sessions")
+class SessionEventsTest {
+
+    private static final UUID USER = UUID.randomUUID();
+    private static final UUID SESSION = UUID.randomUUID();
+
+    static Stream<Arguments> events() {
+        return Stream.of(
+                arguments(new SessionStarted(USER, SESSION), "session.started"),
+                arguments(new SessionEnded(USER, SESSION), "session.ended"),
+                arguments(new RefreshTokenReused(USER, SESSION), "session.refresh-token-reused"));
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @MethodSource("events")
+    @DisplayName("have a name that other systems rely on, and say whose session it is")
+    void names(DomainEvent event, String type) {
+        assertThat(event)
+                .returns(type, DomainEvent::type)
+                .returns(USER.toString(), DomainEvent::subject);
+    }
+}

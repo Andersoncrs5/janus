@@ -34,10 +34,8 @@ public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
         if (session == null) {
             return Result.notFound("Session not found");
         }
-        return limits.checkUser(session.getUserId(), operatorId).flatMap(allowed -> {
-            repository.revokeById(sessionId);
-            return Result.ok();
-        });
+        return limits.checkUser(session.getUserId(), operatorId)
+                .flatMap(allowed -> sessions.end(session.getUserId(), sessionId));
     }
 
     @Override

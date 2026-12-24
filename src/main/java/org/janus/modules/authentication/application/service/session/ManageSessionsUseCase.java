@@ -1,12 +1,15 @@
 package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
+import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -24,6 +27,7 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
     private final LoginChallengeRepository logins;
     private final SessionProperties properties;
     private final Clock clock;
+    private final Event<DomainEvent> events;
 
     @Override
     public List<SessionEntity> findActive(UUID userId) {
@@ -34,19 +38,29 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
     @Override
     @ResultTransaction
     public Result<Void> end(UUID userId, UUID sessionId) {
-        return repository.revoke(sessionId, userId) == 0 ? Result.notFound("Session not found") : Result.ok();
+        return announce(userId, repository.revoke(sessionId, userId)) == 0
+                ? Result.notFound("Session not found")
+                : Result.ok();
     }
 
     @Override
     @Transactional
     public int endOthers(UUID userId, UUID keptSessionId) {
-        return repository.revokeOthers(userId, keptSessionId);
+        return announce(userId, repository.revokeOthers(userId, keptSessionId));
     }
 
     @Override
     @Transactional
     public int endAll(UUID userId) {
         logins.deleteByUserId(userId);
-        return repository.revokeAllByUserId(userId);
+        return announce(userId, repository.revokeAllByUserId(userId));
+    }
+
+    /**
+     * @return how many ended
+     */
+    private int announce(UUID userId, List<UUID> ended) {
+        ended.forEach(session -> events.fire(new SessionEnded(userId, session)));
+        return ended.size();
     }
 }
