@@ -19,6 +19,13 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
     Optional<SessionEntity> findActive(UUID id, UUID userId, OffsetDateTime now);
 
     /**
+     * Finds a session that was not ended and did not expire, whoever the user is.
+     *
+     * @param usedSince leaves out a session that nobody used after this
+     */
+    Optional<SessionEntity> findActiveById(UUID id, OffsetDateTime now, OffsetDateTime usedSince);
+
+    /**
      * Records that the user proved again who they are, if the session was not ended.
      */
     Optional<SessionEntity> authenticate(UUID id, Authentication authentication);

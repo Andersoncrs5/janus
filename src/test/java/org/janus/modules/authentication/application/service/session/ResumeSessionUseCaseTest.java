@@ -7,6 +7,8 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.properties.SessionProperties;
+import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,12 +25,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -47,6 +53,8 @@ class ResumeSessionUseCaseTest {
     SessionRepository sessions;
     @Mock
     IFindUserByIdUseCase findUser;
+    @Spy
+    SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
     @Spy
     Clock clock = new TestClock();
     @InjectMocks
@@ -89,5 +97,24 @@ class ResumeSessionUseCaseTest {
         when(findUser.execute(USER.getId())).thenReturn(user);
 
         assertThat(useCase.execute(SESSION.getId(), IDLE_TIMEOUT, CLIENT)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("looks at a session without using it")
+    void finds() {
+        when(sessions.findActiveById(SESSION.getId(), NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
+        when(findUser.execute(USER.getId())).thenReturn(Result.ok(USER));
+
+        assertThat(useCase.find(SESSION.getId())).contains(new OpenedSession(SESSION, USER));
+
+        verify(sessions, never()).renew(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("finds nothing when the session is over")
+    void findsNothing() {
+        when(sessions.findActiveById(SESSION.getId(), NOW, NOW.minusDays(7))).thenReturn(Optional.empty());
+
+        assertThat(useCase.find(SESSION.getId())).isEmpty();
     }
 }

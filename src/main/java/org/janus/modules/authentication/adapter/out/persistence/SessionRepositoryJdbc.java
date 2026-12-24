@@ -61,6 +61,11 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     }
 
     @Override
+    public Optional<SessionEntity> findActiveById(UUID id, OffsetDateTime now, OffsetDateTime usedSince) {
+        return first(active(now, usedSince).where("id", id));
+    }
+
+    @Override
     public Optional<SessionEntity> authenticate(UUID id, Authentication authentication) {
         Update authenticate = update()
                 .set("authenticated_at", authentication.at())
@@ -87,12 +92,14 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
 
     @Override
     public List<SessionEntity> findActiveByUserId(UUID userId, OffsetDateTime now, OffsetDateTime usedSince) {
-        return list(select()
-                .where("user_id", userId)
+        return list(active(now, usedSince).where("user_id", userId).orderBy("last_used_at DESC"));
+    }
+
+    private Select active(OffsetDateTime now, OffsetDateTime usedSince) {
+        return select()
                 .where("is_revoked", false)
                 .and("expires_at > ?", now)
-                .and("last_used_at > ?", usedSince)
-                .orderBy("last_used_at DESC"));
+                .and("last_used_at > ?", usedSince);
     }
 
     @Override

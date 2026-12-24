@@ -211,6 +211,23 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
     }
 
+    @Test
+    @DisplayName("finds a session by its id while it is not over")
+    void findActiveById() {
+        SessionEntity session = initSession(initUser().getId());
+        OffsetDateTime now = OffsetDateTime.now();
+        OffsetDateTime lastUse = session.getLastUsedAt();
+
+        assertThat(sessionRepository.findActiveById(session.getId(), now, lastUse.minusSeconds(1)))
+                .get().extracting(SessionEntity::getId).isEqualTo(session.getId());
+        assertThat(sessionRepository.findActiveById(session.getId(), now, lastUse)).isEmpty();
+        assertThat(sessionRepository.findActiveById(session.getId(), session.getExpiresAt(), lastUse.minusSeconds(1)))
+                .isEmpty();
+
+        sessionRepository.revoke(session.getId(), session.getUserId());
+        assertThat(sessionRepository.findActiveById(session.getId(), now, lastUse.minusSeconds(1))).isEmpty();
+    }
+
     @Nested
     @DisplayName("findActiveByUserId")
     class FindActiveByUserId {

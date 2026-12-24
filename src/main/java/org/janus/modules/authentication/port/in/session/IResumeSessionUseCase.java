@@ -16,4 +16,11 @@ public interface IResumeSessionUseCase {
      * @return nothing when the session is over
      */
     Optional<OpenedSession> execute(UUID sessionId, Duration idleTimeout, ClientInfo client);
+
+    /**
+     * Looks at a session without using it.
+     *
+     * @return nothing when the session is over
+     */
+    Optional<OpenedSession> find(UUID sessionId);
 }
