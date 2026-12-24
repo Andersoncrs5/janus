@@ -33,6 +33,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -136,5 +137,33 @@ class CreateUserUseCaseTest {
         assertThat(user.getValue().getIsEmailVerified()).isTrue();
         verifyNoInteractions(links);
         verify(events).fire(new UserCreated(stored.getId()));
+    }
+
+    @Test
+    @DisplayName("lets a user who was created without a password choose it")
+    void withoutPassword() {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).build();
+        when(repository.insert(any())).thenReturn(stored);
+
+        Result<UserEntity> result = useCase.execute(new CreateUserDTO("ana@janus.org", null, null, null));
+
+        assertThat(result).returns(201, Result::getStatus).returns(stored, Result::getData);
+        InOrder order = inOrder(repository, links, events);
+        order.verify(repository).insert(any());
+        order.verify(links).sendInvitation(stored);
+        order.verify(events).fire(new UserCreated(stored.getId()));
+        verifyNoMoreInteractions(links);
+        verifyNoInteractions(setPassword);
+    }
+
+    @Test
+    @DisplayName("sends nothing to who needs no password and no confirmation")
+    void verifiedWithoutPassword() {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).isEmailVerified(true).build();
+        when(repository.insert(any())).thenReturn(stored);
+
+        assertThat(useCase.withVerifiedEmail(new CreateUserDTO("ana@janus.org", null, null, null)).isSuccess()).isTrue();
+
+        verifyNoInteractions(links, setPassword);
     }
 }

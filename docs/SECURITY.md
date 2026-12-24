@@ -56,6 +56,8 @@ a deployment:
   minutes, and only the hash of its token is stored. Whoever asks hears the same, and as fast, whether or not there is an
   account, and a user gets five links an hour at most. The new password ends all the sessions and all the links, and does
   not log in by itself: who has a second factor still needs it.
+- **Invitations:** an operator creates a user without a password, which nobody but the user has to know: the user chooses it
+  with a link that works once, for 7 days.
 - **Confirmed e-mails:** a new user gets a link that works for a day, and `isEmailVerified` tells whether they used it.
   With `REQUIRE_VERIFIED_EMAIL=true` nobody logs in before that. The e-mails never repeat what somebody typed, such as a
   name: anybody can register the address of somebody else.

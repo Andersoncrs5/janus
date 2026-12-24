@@ -137,4 +137,20 @@ class EmailLinksTest {
         order.verify(mail).confirmEmail(eq("ana@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
+
+    @Test
+    @DisplayName("sends the link that lets a new user choose the password, which works for a week")
+    void sendsInvitation() {
+        OffsetDateTime expiresAt = clock.now().plusDays(7);
+
+        links.sendInvitation(USER);
+
+        InOrder order = inOrder(repository, mail);
+        order.verify(repository).insert(
+                eq(new EmailLink(USER.getId(), LinkPurpose.CHOOSE_PASSWORD, "ana@janus.org")),
+                hash.capture(),
+                eq(expiresAt));
+        order.verify(mail).invite(eq("ana@janus.org"), token.capture());
+        assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
+    }
 }

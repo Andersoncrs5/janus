@@ -53,6 +53,7 @@ class InputValidationTest {
         return Stream.of(
                 new CreateUserDTO("ana@janus.org", "ana", "Ana Souza", "secret"),
                 new CreateUserDTO("ana@janus.org", null, null, "secret"),
+                new CreateUserDTO("ana@janus.org", null, null, null),
                 new LoginUserDTO("ana@janus.org", "secret"),
                 new UpdateUserDTO(),
                 new CreateRoleDTO("Support", null, "support-level-2"),

@@ -1,5 +1,6 @@
 package org.janus.modules.identity.application.service.user;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
@@ -46,13 +47,24 @@ public class CreateUserUseCase implements ICreateUserUseCase {
         user.setEmail(dto.getEmail().strip().toLowerCase(Locale.ROOT));
         user.setIsEmailVerified(emailVerified);
         return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
-                .flatMap(stored -> setPassword.execute(stored.getId(), dto.getPassword())
-                        .flatMap(done -> welcome(stored)));
+                .flatMap(stored -> setPassword(stored, dto.getPassword())
+                        .flatMap(done -> welcome(stored, dto.getPassword())));
     }
 
-    private Result<UserEntity> welcome(UserEntity user) {
+    private Result<Void> setPassword(UserEntity user, @Nullable String password) {
+        return password == null ? Result.ok() : setPassword.execute(user.getId(), password);
+    }
+
+    /**
+     * One link is enough: who uses the one that chooses the password reads the mailbox too.
+     */
+    private Result<UserEntity> welcome(UserEntity user, @Nullable String password) {
         if (!user.getIsEmailVerified()) {
-            links.sendConfirmation(user);
+            if (password == null) {
+                links.sendInvitation(user);
+            } else {
+                links.sendConfirmation(user);
+            }
         }
         events.fire(new UserCreated(user.getId()));
         return Result.created(user);

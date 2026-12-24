@@ -37,6 +37,15 @@ public class EmailLinks {
         mail.resetPassword(user.getEmail(), create(link, properties.resetPasswordLifetime()));
     }
 
+    /**
+     * Lets a new user choose the first password.
+     */
+    @Transactional
+    public void sendInvitation(UserEntity user) {
+        EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
+        mail.invite(user.getEmail(), create(link, properties.invitationLifetime()));
+    }
+
     @Transactional
     public void sendConfirmation(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, user.getEmail());

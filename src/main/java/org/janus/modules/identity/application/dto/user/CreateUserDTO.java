@@ -1,13 +1,13 @@
 package org.janus.modules.identity.application.dto.user;
 
-import org.janus.shared.domain.validations.NullOrNotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
+import org.janus.shared.domain.validations.NullOrNotBlank;
 
 @Getter
 @Setter
@@ -27,7 +27,10 @@ public class CreateUserDTO {
     private String fullName;
 
 
-    @NotBlank
+    /**
+     * Without it, the user gets a link by e-mail to choose one.
+     */
+    @NullOrNotBlank
     @Size(max = 128)
     private String password;
 

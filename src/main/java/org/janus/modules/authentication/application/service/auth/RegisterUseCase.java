@@ -32,11 +32,11 @@ public class RegisterUseCase implements IRegisterUseCase {
         if (!properties.enabled()) {
             return Result.forbidden("Registration is closed");
         }
-        return createUser.execute(dto).flatMap(user -> start(user, client)).flatMap(Result::created);
+        return createUser.execute(dto).flatMap(user -> start(user, dto, client)).flatMap(Result::created);
     }
 
-    private Result<LoginOutcome> start(UserEntity user, ClientInfo client) {
-        if (loginProperties.requireVerifiedEmail()) {
+    private Result<LoginOutcome> start(UserEntity user, CreateUserDTO dto, ClientInfo client) {
+        if (dto.getPassword() == null || loginProperties.requireVerifiedEmail()) {
             return Result.ok(new LoginOutcome.EmailNotVerified());
         }
         return openSession.execute(user, client, Set.of(AuthenticationMethod.PASSWORD))

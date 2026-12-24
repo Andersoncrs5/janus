@@ -174,4 +174,19 @@ class UserAdministrationTest extends BaseTest {
         asOperator().body(new CreateUserDTO(user.user().getEmail(), null, null, PASSWORD)).when().post("/v1/user")
                 .then().statusCode(409);
     }
+
+    @Test
+    @DisplayName("creates a user without a password, who chooses it with a link and has nothing more to confirm")
+    void invites() {
+        String email = "invited." + UUID.randomUUID() + "@example.com";
+        asOperator().body(Map.of("email", email)).when().post("/v1/user").then().statusCode(201);
+        login(email, PASSWORD).statusCode(401);
+
+        given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID())
+                .body(Map.of("token", tokenIn(lastMailTo(email, "Choose your password")), "password", PASSWORD))
+                .when().post("/v1/auth/password-reset/complete").then().statusCode(200);
+
+        login(email, PASSWORD).statusCode(200).body("data.user.isEmailVerified", equalTo(true));
+        assertThat(mailbox.getMailsSentTo(email)).hasSize(1);
+    }
 }

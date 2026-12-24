@@ -22,7 +22,7 @@ public sealed interface LoginOutcome {
     }
 
     /**
-     * There is an account, but no session until the user confirms the e-mail and logs in.
+     * There is an account, but no session until the user opens the link that went by e-mail and logs in.
      */
     record EmailNotVerified() implements LoginOutcome {
     }

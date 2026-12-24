@@ -13,12 +13,18 @@ import java.time.Duration;
 public interface LinkProperties {
 
     /**
-     * The page where the user chooses another password. The link adds a token to it.
+     * The page where the user chooses a password. The link adds a token to it.
      */
     URI resetPasswordPage();
 
     @WithDefault("PT30M")
     Duration resetPasswordLifetime();
+
+    /**
+     * How long a new user has to choose the first password.
+     */
+    @WithDefault("P7D")
+    Duration invitationLifetime();
 
     /**
      * The page that confirms the e-mail of the user, after a click: some mail servers open the links to check them.

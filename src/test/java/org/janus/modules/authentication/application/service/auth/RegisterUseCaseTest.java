@@ -102,4 +102,17 @@ class RegisterUseCaseTest {
                 .returns(new LoginOutcome.EmailNotVerified(), Result::getData);
         verifyNoInteractions(openSession);
     }
+
+    @Test
+    @DisplayName("opens no session for who still has to choose a password")
+    void withoutPassword() {
+        CreateUserDTO dto = new CreateUserDTO("new@janus.org", null, null, null);
+        when(properties.enabled()).thenReturn(true);
+        when(createUser.execute(dto)).thenReturn(Result.created(USER));
+
+        assertThat(useCase.execute(dto, CLIENT))
+                .returns(201, Result::getStatus)
+                .returns(new LoginOutcome.EmailNotVerified(), Result::getData);
+        verifyNoInteractions(openSession);
+    }
 }

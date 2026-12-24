@@ -7,5 +7,7 @@ public interface AccountMail {
 
     void resetPassword(String email, String token);
 
+    void invite(String email, String token);
+
     void confirmEmail(String email, String token);
 }

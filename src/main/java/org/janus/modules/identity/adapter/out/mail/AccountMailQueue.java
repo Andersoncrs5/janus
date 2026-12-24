@@ -36,6 +36,18 @@ public class AccountMailQueue implements AccountMail {
     }
 
     @Override
+    public void invite(String email, String token) {
+        Duration lifetime = properties.invitationLifetime();
+        queueEmail.execute(new EmailMessage(
+                email,
+                "Choose your password",
+                List.of("There is a new account with this address. Choose a password to start using it:"),
+                new EmailMessage.Action("Choose a password", link(properties.resetPasswordPage(), token)),
+                List.of("The link works once, for " + Words.of(lifetime) + ".",
+                        "If you do not know what this is about, ignore this message.")), lifetime);
+    }
+
+    @Override
     public void confirmEmail(String email, String token) {
         Duration lifetime = properties.confirmEmailLifetime();
         queueEmail.execute(new EmailMessage(

@@ -67,4 +67,18 @@ class AccountMailQueueTest {
                         EmailMessage::action);
         assertThat(message.getValue().outro()).anySatisfy(text -> assertThat(text).contains("for 1 day"));
     }
+
+    @Test
+    @DisplayName("tells a new user where to choose the password")
+    void invite() {
+        mail.invite("ana@janus.org", "a-token");
+
+        verify(queueEmail).execute(message.capture(), eq(Duration.ofDays(7)));
+        assertThat(message.getValue())
+                .returns("ana@janus.org", EmailMessage::recipient)
+                .returns("Choose your password", EmailMessage::subject)
+                .returns(new EmailMessage.Action("Choose a password",
+                        "https://app.janus.org/reset?lang=en&token=a-token"), EmailMessage::action);
+        assertThat(message.getValue().outro()).anySatisfy(text -> assertThat(text).contains("once", "for 7 days"));
+    }
 }
