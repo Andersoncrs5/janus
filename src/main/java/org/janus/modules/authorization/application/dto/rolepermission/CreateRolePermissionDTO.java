@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.application.dto.rolepermission;
 
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotNull;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 
@@ -17,6 +18,7 @@ public record CreateRolePermissionDTO(
 
         String conditions,
 
+        @Future
         OffsetDateTime expiresAt
 ) {
 }

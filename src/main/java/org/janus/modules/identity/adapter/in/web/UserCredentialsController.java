@@ -3,6 +3,7 @@ package org.janus.modules.identity.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.Path;
@@ -37,7 +38,7 @@ public class UserCredentialsController {
     @RunOnVirtualThread
     public Response update(
             @PathParam("userId") UUID userId,
-            @Valid UpdateUserCredentialsDTO dto) {
+            @NotNull @Valid UpdateUserCredentialsDTO dto) {
         Result<UserCredentialsEntity> result =
                 updateUserCredentials.execute(userId, dto);
 

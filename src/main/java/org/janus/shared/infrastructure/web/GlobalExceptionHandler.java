@@ -1,5 +1,9 @@
 package org.janus.shared.infrastructure.web;
 
+import java.util.stream.StreamSupport;
+import java.util.Comparator;
+import jakarta.validation.Path;
+import jakarta.validation.ElementKind;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.security.AuthenticationFailedException;
@@ -60,7 +64,8 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response invalidInput(ConstraintViolationException ex) {
         List<FieldError> errors = ex.getConstraintViolations().stream()
-                .map(violation -> new FieldError(violation.getPropertyPath().toString(), violation.getMessage()))
+                .map(violation -> new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
+                .sorted(Comparator.comparing(FieldError::field))
                 .toList();
         return Responses.problem(Problem.of(400, "The request has invalid fields", errors));
     }
@@ -91,6 +96,17 @@ public class GlobalExceptionHandler {
     public Response unexpected(Throwable ex) {
         LOG.error("Unexpected error", ex);
         return Responses.problem(500, "An unexpected error occurred");
+    }
+
+    /**
+     * The path starts with the method and the parameter of the controller, which mean nothing to the client.
+     */
+    private static String fieldOf(Path path) {
+        String field = StreamSupport.stream(path.spliterator(), false)
+                .filter(node -> node.getKind() != ElementKind.METHOD && node.getKind() != ElementKind.PARAMETER)
+                .map(Path.Node::toString)
+                .collect(Collectors.joining("."));
+        return field.isEmpty() ? "body" : field;
     }
 
     private static String describe(int status, WebApplicationException ex) {

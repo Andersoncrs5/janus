@@ -3,6 +3,8 @@ package org.janus.modules.authorization.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -41,7 +43,7 @@ public class PermissionController {
     @Idempotent
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:create")
-    public Response create(CreatePermissionDTO dto) {
+    public Response create(@NotNull @Valid CreatePermissionDTO dto) {
         var userId = UUID.fromString(jwt.getSubject());
 
         Result<PermissionEntity> result = createPermission.execute(dto, userId);
@@ -77,7 +79,7 @@ public class PermissionController {
     @PermissionsAllowed("permissions:update")
     public Response update(
             @PathParam("id") UUID id,
-            UpdatePermissionDTO dto) {
+            @NotNull @Valid UpdatePermissionDTO dto) {
         Result<PermissionEntity> result = updatePermission.execute(dto, id);
 
         return Responses.of(result, permissionMapper::toDTO, "OK!");
@@ -88,7 +90,7 @@ public class PermissionController {
     @RunOnVirtualThread
     @PermissionsAllowed("permissions:read")
     public Response findAll(
-            @BeanParam PermissionFilterDTO dto
+            @Valid @BeanParam PermissionFilterDTO dto
     ) {
         return Response.ok(findAllPermission.execute(dto).map(permissionMapper::toDTO)).build();
     }

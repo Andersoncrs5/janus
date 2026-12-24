@@ -3,6 +3,8 @@ package org.janus.modules.authorization.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -72,7 +74,7 @@ public class UserRoleController {
     @POST
     @Idempotent
     @RunOnVirtualThread
-    public Response create(CreateUserRoleDTO dto) {
+    public Response create(@NotNull @Valid CreateUserRoleDTO dto) {
         UUID userId = UUID.fromString(jwt.getSubject());
 
         Result<UserRoleEntity> result = createUserRole.execute(dto, userId);

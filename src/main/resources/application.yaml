@@ -12,6 +12,10 @@ smallrye:
         location: privateKey.pem
 
 quarkus:
+  # Validation messages do not follow the Accept-Language header
+  default-locale: en
+  locales: en
+
   security:
     jwt:
       group: "USER"

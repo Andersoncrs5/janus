@@ -14,11 +14,14 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
@@ -78,6 +81,23 @@ class GlobalExceptionHandlerTest {
         assertProblem(request().body("{\"email\": {\"nested\": 1}}").post(LOGIN).then(), 400, "bad_request")
                 .body("errors[0].field", equalTo("email"))
                 .body("errors[0].message", equalTo("Invalid value"));
+    }
+
+    @Test
+    @DisplayName("invalid fields are 400, all listed by name")
+    void invalidFields() {
+        assertProblem(request().body("{\"email\": \"\"}").post(LOGIN).then(), 400, "bad_request")
+                .body("detail", equalTo("The request has invalid fields"))
+                .body("errors.field", contains("email", "password"))
+                .body("errors.message", everyItem(equalTo("must not be blank")));
+        verifyNoInteractions(login);
+    }
+
+    @Test
+    @DisplayName("a missing body is 400")
+    void missingBody() {
+        assertProblem(request().post(LOGIN).then(), 400, "bad_request")
+                .body("errors.field", contains("body"));
     }
 
     @Test

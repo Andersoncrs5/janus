@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
@@ -304,8 +305,8 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(400)
                     .body(
-                            "detail",
-                            equalTo("User, role, and operator IDs are required")
+                            "errors.field",
+                            contains("userId")
                     );
         }
 
@@ -339,8 +340,8 @@ public class UserRoleControllerTest extends BaseTest {
                     .then()
                     .statusCode(400)
                     .body(
-                            "detail",
-                            equalTo("User, role, and operator IDs are required")
+                            "errors.field",
+                            contains("roleId")
                     );
         }
     }

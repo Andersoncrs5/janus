@@ -3,6 +3,8 @@ package org.janus.modules.authentication.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -35,7 +37,7 @@ public class AuthController {
     @Path("/register")
     @RunOnVirtualThread
     public Response register(
-            CreateUserDTO dto,
+            @NotNull @Valid CreateUserDTO dto,
             @HeaderParam("X-Forwarded-For") String ipAddress,
             @HeaderParam("User-Agent") String userAgent) {
 
@@ -54,7 +56,7 @@ public class AuthController {
     @Path("/login")
     @RunOnVirtualThread
     public Response login(
-            LoginUserDTO dto,
+            @NotNull @Valid LoginUserDTO dto,
             @HeaderParam("X-Forwarded-For") String ipAddress,
             @HeaderParam("User-Agent") String userAgent) {
 

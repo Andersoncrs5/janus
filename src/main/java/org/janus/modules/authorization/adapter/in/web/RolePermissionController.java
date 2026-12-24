@@ -3,6 +3,8 @@ package org.janus.modules.authorization.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -40,7 +42,7 @@ public class RolePermissionController {
     @Idempotent
     @RunOnVirtualThread
     public Response findAll(
-            @BeanParam RolePermissionFilterDTO dto
+            @Valid @BeanParam RolePermissionFilterDTO dto
     ) {
         Result<Page<RolePermissionEntity>> result = findAllRolePermissionsByRoleIdUseCase.execute(dto);
 
@@ -62,7 +64,7 @@ public class RolePermissionController {
     @POST
     @Idempotent
     @RunOnVirtualThread
-    public Response create(CreateRolePermissionDTO dto) {
+    public Response create(@NotNull @Valid CreateRolePermissionDTO dto) {
         UUID userId = UUID.fromString(jwt.getSubject());
 
         Result<RolePermissionEntity> result = createRolePermissionUse.execute(dto, userId);
@@ -76,7 +78,7 @@ public class RolePermissionController {
     @RunOnVirtualThread
     public Response update(
             UUID id,
-            UpdateRolePermissionDTO dto) {
+            @NotNull @Valid UpdateRolePermissionDTO dto) {
         Result<RolePermissionEntity> result = this.updateRolePermission.execute(dto, id);
 
         return Responses.of(result, mapper::toDTO, "OK");

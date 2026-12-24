@@ -3,6 +3,8 @@ package org.janus.modules.identity.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -39,7 +41,7 @@ public class UserController {
     @GET
     @Idempotent
     @RunOnVirtualThread
-    public Response findAll(@BeanParam UserFilterDTO dto) {
+    public Response findAll(@Valid @BeanParam UserFilterDTO dto) {
         Result<Page<UserEntity>> result = findAllUsers.execute(dto);
 
         return Responses.page(result, userMapper::toDTO);
@@ -71,7 +73,7 @@ public class UserController {
     @PATCH
     @Idempotent
     @RunOnVirtualThread
-    public Response update(UpdateUserDTO dto) {
+    public Response update(@NotNull @Valid UpdateUserDTO dto) {
         var userId = UUID.fromString(jwt.getSubject());
 
         Result<UserEntity> result = updateUser.execute(userId, dto);

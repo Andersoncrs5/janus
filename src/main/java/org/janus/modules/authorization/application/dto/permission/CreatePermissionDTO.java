@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.application.dto.permission;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -14,8 +15,10 @@ public record CreatePermissionDTO(
 
         @NotBlank
         @Size(max = 150)
+        @Pattern(regexp = "[a-z0-9_:-]+", message = "must have only lowercase letters, numbers, hyphens, underscores and colons")
         String slug,
 
+        @Size(max = 500)
         String description,
 
         @NotNull
@@ -26,6 +29,7 @@ public record CreatePermissionDTO(
 
         @NotBlank
         @Size(max = 50)
+        @Pattern(regexp = "[a-z0-9_-]+", message = "must have only lowercase letters, numbers, hyphens and underscores")
         String action,
 
         PermissionRiskLevel riskLevel,

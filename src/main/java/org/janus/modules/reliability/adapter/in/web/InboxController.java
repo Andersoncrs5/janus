@@ -3,6 +3,8 @@ package org.janus.modules.reliability.adapter.in.web;
 import io.quarkus.security.Authenticated;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -37,7 +39,7 @@ public class InboxController {
     @Idempotent
     @RunOnVirtualThread
     public Response findAll(
-            @BeanParam InboxFilterDTO dto
+            @Valid @BeanParam InboxFilterDTO dto
     ) {
         Page<InboxEntity> result = findAllInbox.execute(dto);
 
@@ -110,7 +112,7 @@ public class InboxController {
     @RunOnVirtualThread
     public Response update(
             @PathParam("id") UUID id,
-            UpdateInboxDTO dto) {
+            @NotNull @Valid UpdateInboxDTO dto) {
         Result<InboxEntity> result = updateInbox.execute(id, dto);
 
         return Responses.of(result, "Inbox record updated!");

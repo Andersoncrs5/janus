@@ -1,5 +1,7 @@
 package org.janus.shared.domain.base;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.QueryParam;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -13,6 +15,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FilterBaseDTO {
+
+    public static final int MAX_SIZE = 100;
+
     @QueryParam("id")
     private UUID id;
 
@@ -43,16 +48,19 @@ public class FilterBaseDTO {
     @QueryParam("seeDeleted")
     private Boolean seeDeleted;
 
+    @Min(0)
     @QueryParam("page")
     @Builder.Default
     private int page = 0;
 
+    @Min(1)
+    @Max(MAX_SIZE)
     @QueryParam("size")
     @Builder.Default
     private int size = 20;
 
-    public int getOffset() {
-        return page * size;
+    public long getOffset() {
+        return (long) page * size;
     }
 
 }
