@@ -1,5 +1,7 @@
 package org.janus.modules.audit.adapter.out.persistence;
 
+import org.janus.modules.audit.domain.chain.ChainPlace;
+import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditRecord;
@@ -42,5 +44,12 @@ final class AuditRows {
 
     static SignedRecord signedRecordOf(ResultSet rs) throws SQLException {
         return new SignedRecord(recordOf(rs), rs.getString("signature"));
+    }
+
+    static ChainedRecord chainedRecordOf(ResultSet rs) throws SQLException {
+        return new ChainedRecord(
+                signedRecordOf(rs),
+                new ChainPlace(rs.getLong("position") - 1, rs.getString("previous_hash")),
+                rs.getString("hash"));
     }
 }

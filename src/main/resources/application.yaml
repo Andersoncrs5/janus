@@ -89,6 +89,7 @@ janus:
     send-emails-every: 2s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
+    check-audit-log: 0 10 4 * * ?
 
   events:
     # Whether other systems are told, through Kafka, about what happens here

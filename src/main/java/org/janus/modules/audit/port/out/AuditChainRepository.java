@@ -16,7 +16,16 @@ public interface AuditChainRepository {
      */
     List<SignedRecord> findWaiting(int limit);
 
+    long countWaiting();
+
     void saveAll(List<ChainedRecord> records);
+
+    /**
+     * @param after the place before the first one that matters
+     * @param upTo  the last place that matters
+     * @return the records in the order of their places
+     */
+    List<ChainedRecord> findChained(long after, long upTo, int limit);
 
     /**
      * @return whether any record has a place

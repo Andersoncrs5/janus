@@ -1,10 +1,13 @@
 package org.janus.modules.audit.adapter.in.schedule;
 
+import io.quarkiverse.shedlock.providers.jdbc.runtime.JdbcSchedulerLock;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
+import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -18,6 +21,7 @@ public class AuditJobs {
     private static final Duration PAUSE = Duration.ofMinutes(1);
 
     private final IChainAuditRecordsUseCase chainRecords;
+    private final ICheckAuditLogUseCase checkLog;
     private final Clock clock;
 
     private volatile Instant pausedUntil = Instant.MIN;
@@ -39,6 +43,22 @@ public class AuditJobs {
         } catch (RuntimeException problem) {
             log.error("The records of the audit log do not get their places in the chain", problem);
             pausedUntil = clock.instant().plus(PAUSE);
+        }
+    }
+
+    /**
+     * The line about the last record is of use when it is kept somewhere else, as logs usually are: who can change the
+     * whole database cannot change what the log said yesterday.
+     */
+    @JdbcSchedulerLock
+    @Scheduled(identity = "check-audit-log", cron = "{janus.jobs.check-audit-log}")
+    void check() {
+        IntegrityReport report = checkLog.execute();
+        if (report.isIntact()) {
+            log.info("The audit log is intact: it has {} records, and the hash of the last one, {}, is {}",
+                    report.records(), report.last().position(), report.last().hash());
+        } else {
+            log.error("Somebody changed the audit log: {}", report.problems());
         }
     }
 }

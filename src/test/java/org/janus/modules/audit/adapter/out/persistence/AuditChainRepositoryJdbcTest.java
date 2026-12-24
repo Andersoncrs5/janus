@@ -16,6 +16,7 @@ import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -93,5 +94,24 @@ class AuditChainRepositoryJdbcTest {
 
         assertThat(repository.findEnd(ChainEnd.NEWEST)).contains(new SignedPlace(place, "signature"));
         assertThat(repository.findEnd(ChainEnd.FORGOTTEN)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("reads the records in the order of their places, and counts the ones that wait")
+    void chained() {
+        startEmpty();
+        List.of("a", "b", "c", "d").forEach(event -> auditLog.insert(AuditSamples.signed(event)));
+        List<ChainedRecord> chain = new ArrayList<>();
+        ChainPlace last = ChainPlace.START;
+        for (SignedRecord record : repository.findWaiting(3).reversed()) {
+            chain.add(ChainedRecord.after(last, record));
+            last = chain.getLast().place();
+        }
+        repository.saveAll(chain);
+
+        assertThat(repository.findChained(0, 3, 10)).isEqualTo(chain).allMatch(ChainedRecord::hasRightHash);
+        assertThat(repository.findChained(0, 2, 10)).isEqualTo(chain.subList(0, 2));
+        assertThat(repository.findChained(1, 3, 1)).isEqualTo(chain.subList(1, 2));
+        assertThat(repository.countWaiting()).isOne();
     }
 }

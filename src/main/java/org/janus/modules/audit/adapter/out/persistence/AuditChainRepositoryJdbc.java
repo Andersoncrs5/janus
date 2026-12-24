@@ -28,8 +28,16 @@ public class AuditChainRepositoryJdbc implements AuditChainRepository {
 
     @Override
     public List<SignedRecord> findWaiting(int limit) {
-        return jdbc.list(new Select(AuditRows.TABLE).and("position IS NULL").orderBy("id").limit(limit).toSql(),
-                AuditRows::signedRecordOf);
+        return jdbc.list(waiting().orderBy("id").limit(limit).toSql(), AuditRows::signedRecordOf);
+    }
+
+    @Override
+    public long countWaiting() {
+        return jdbc.count(waiting().toCount());
+    }
+
+    private static Select waiting() {
+        return new Select(AuditRows.TABLE).and("position IS NULL");
     }
 
     @Override
@@ -44,6 +52,16 @@ public class AuditChainRepositoryJdbc implements AuditChainRepository {
                 .set("hash", chained.hash())
                 .where("id", chained.signed().record().id())
                 .toSql();
+    }
+
+    @Override
+    public List<ChainedRecord> findChained(long after, long upTo, int limit) {
+        return jdbc.list(new Select(AuditRows.TABLE)
+                .and("position > ?", after)
+                .and("position <= ?", upTo)
+                .orderBy("position")
+                .limit(limit)
+                .toSql(), AuditRows::chainedRecordOf);
     }
 
     @Override

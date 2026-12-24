@@ -15,6 +15,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
@@ -25,10 +26,14 @@ import static org.hamcrest.Matchers.nullValue;
 class AuditLogControllerTest extends BaseTest {
 
     private static ValidatableResponse get(TokenResponse user, Map<String, ?> query) {
+        return get(user, "", query);
+    }
+
+    private static ValidatableResponse get(TokenResponse user, String path, Map<String, ?> query) {
         return given()
                 .header("Authorization", "Bearer " + user.token())
                 .queryParams(query)
-                .when().get("/v1/audit-log").then();
+                .when().get("/v1/audit-log" + path).then();
     }
 
     @Test
@@ -75,5 +80,17 @@ class AuditLogControllerTest extends BaseTest {
     void permission() {
         get(createUserHTTP(), Map.of()).statusCode(403);
         get(createOperatorHTTP("audit:read"), Map.of("size", 101)).statusCode(400);
+    }
+
+    @Test
+    @DisplayName("tells an operator whether somebody changed it")
+    void integrity() {
+        get(createOperatorHTTP("audit:read"), "/integrity", Map.of()).statusCode(200)
+                .body("isIntact", equalTo(true))
+                .body("records", notNullValue())
+                .body("waiting", greaterThan(0))
+                .body("lastPosition", notNullValue())
+                .body("problems", empty());
+        get(createUserHTTP(), "/integrity", Map.of()).statusCode(403);
     }
 }

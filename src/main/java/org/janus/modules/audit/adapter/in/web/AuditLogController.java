@@ -13,8 +13,10 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
+import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditPageDTO;
 import org.janus.modules.audit.domain.record.AuditPage;
+import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
 import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
@@ -25,6 +27,7 @@ import org.janus.shared.infrastructure.security.access.RequiresPermission;
 public class AuditLogController {
 
     private final IFindAuditRecordsUseCase findRecords;
+    private final ICheckAuditLogUseCase checkLog;
 
     @GET
     @RunOnVirtualThread
@@ -36,5 +39,16 @@ public class AuditLogController {
     ) {
         AuditPage page = findRecords.execute(filter.toFilter(), before, size);
         return Response.ok(AuditPageDTO.of(page)).build();
+    }
+
+    /**
+     * Reads the whole log, so it may take a while.
+     */
+    @GET
+    @Path("/integrity")
+    @RunOnVirtualThread
+    @RequiresPermission("audit:read")
+    public Response check() {
+        return Response.ok(AuditIntegrityDTO.of(checkLog.execute())).build();
     }
 }
