@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.web;
 
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
@@ -10,6 +11,8 @@ import java.util.function.Function;
  * Turns the result of a use case into the HTTP response.
  */
 public final class Responses {
+
+    private static final String CHALLENGE = "Bearer realm=\"janus\"";
 
     private Responses() {
     }
@@ -23,7 +26,7 @@ public final class Responses {
      */
     public static <T, R> Response of(Result<T> result, Function<? super T, ? extends R> toBody, String message) {
         if (result.isFailure()) {
-            return problem(result.getStatus(), result.getFirstError());
+            return failure(result);
         }
         if (result.getStatus() == 204) {
             return Response.noContent().build();
@@ -37,7 +40,7 @@ public final class Responses {
      */
     public static <T, R> Response page(Result<Page<T>> result, Function<T, R> toBody) {
         if (result.isFailure()) {
-            return problem(result.getStatus(), result.getFirstError());
+            return failure(result);
         }
         return Response.status(result.getStatus()).entity(result.getData().map(toBody)).build();
     }
@@ -46,7 +49,26 @@ public final class Responses {
         return problem(Problem.of(status, detail));
     }
 
+    /**
+     * A 401 says how to authenticate, and when the problem is the token itself (RFC 6750).
+     */
     public static Response problem(Problem problem) {
-        return Response.status(problem.status()).type(Problem.MEDIA_TYPE).entity(problem).build();
+        Response.ResponseBuilder response =
+                Response.status(problem.status()).type(Problem.MEDIA_TYPE).entity(problem);
+        if (problem.status() == 401) {
+            response.header(HttpHeaders.WWW_AUTHENTICATE, Problem.INVALID_TOKEN.equals(problem.code())
+                    ? CHALLENGE + ", error=\"" + Problem.INVALID_TOKEN + "\""
+                    : CHALLENGE);
+        }
+        return response.build();
+    }
+
+    private static Response failure(Result<?> result) {
+        Response response = problem(Problem.of(result.getStatus(), result.getFirstError(), result.getCode()));
+        if (result.getRetryAfter() == null) {
+            return response;
+        }
+        long seconds = result.getRetryAfter().plusSeconds(1).minusNanos(1).toSeconds();
+        return Response.fromResponse(response).header(HttpHeaders.RETRY_AFTER, seconds).build();
     }
 }

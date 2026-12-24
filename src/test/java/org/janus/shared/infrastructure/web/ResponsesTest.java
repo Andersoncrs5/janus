@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,6 +85,39 @@ class ResponsesTest {
                 assertThat(problem.detail()).isEqualTo("what went wrong");
                 assertThat(problem.errors()).isNull();
             });
+        }
+    }
+
+    @Test
+    @DisplayName("gives a failure the name it has")
+    void namedFailure() {
+        Result<Integer> failure = Result.<Integer>forbidden("why").withCode("account_not_active");
+
+        try (Response response = Responses.of(failure, "never used");
+             Response page = Responses.page(failure.asFailure(), item -> item)) {
+            assertThat(List.of(response, page)).extracting(Response::getEntity).allSatisfy(problem ->
+                    assertThat(problem).isInstanceOfSatisfying(Problem.class,
+                            named -> assertThat(named.code()).isEqualTo("account_not_active")));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PT30S, 30", "PT29.001S, 30", "PT0.000001S, 1", "PT2M, 120"})
+    @DisplayName("tells how many seconds to wait, never less than needed")
+    void retryAfter(Duration wait, String header) {
+        try (Response response = Responses.of(Result.tooManyRequests("why", wait), "never used")) {
+            assertThat(response.getStatus()).isEqualTo(429);
+            assertThat(response.getHeaderString("Retry-After")).isEqualTo(header);
+        }
+    }
+
+    @Test
+    @DisplayName("tells how to authenticate with every 401, and only with them")
+    void challenge() {
+        try (Response unauthorized = Responses.of(Result.unauthorized("why"), "never used");
+             Response forbidden = Responses.of(Result.forbidden("why"), "never used")) {
+            assertThat(unauthorized.getHeaderString("WWW-Authenticate")).isEqualTo("Bearer realm=\"janus\"");
+            assertThat(forbidden.getHeaderString("WWW-Authenticate")).isNull();
         }
     }
 }

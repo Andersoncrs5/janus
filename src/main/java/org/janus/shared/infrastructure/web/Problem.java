@@ -29,18 +29,30 @@ public record Problem(
         OffsetDateTime timestamp
 ) {
     public static final String MEDIA_TYPE = "application/problem+json";
+    public static final String INVALID_TOKEN = "invalid_token";
 
     public record FieldError(String field, String message) {
     }
 
     public static Problem of(int status, String detail) {
-        return of(status, detail, null);
+        return of(status, detail, null, null);
+    }
+
+    /**
+     * @param code {@code null} when the status says enough
+     */
+    public static Problem of(int status, String detail, String code) {
+        return of(status, detail, code, null);
     }
 
     public static Problem of(int status, String detail, List<FieldError> errors) {
+        return of(status, detail, null, errors);
+    }
+
+    private static Problem of(int status, String detail, String code, List<FieldError> errors) {
         String title = reason(status);
-        String code = title.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "_");
-        return new Problem(title, status, code, detail, errors, currentTraceId(), OffsetDateTime.now());
+        String name = code == null ? title.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "_") : code;
+        return new Problem(title, status, name, detail, errors, currentTraceId(), OffsetDateTime.now());
     }
 
     private static String reason(int status) {

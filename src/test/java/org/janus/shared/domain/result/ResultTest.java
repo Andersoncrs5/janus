@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -65,6 +66,24 @@ class ResultTest {
 
         assertThat(other.getStatus()).isEqualTo(409);
         assertThat(other.getErrors()).containsExactly("first", "second");
+    }
+
+    @Test
+    @DisplayName("a failure keeps its name and how long to wait wherever it goes")
+    void namedFailure() {
+        Result<String> failure =
+                Result.<String>tooManyRequests("why", Duration.ofSeconds(30)).withCode("too_many_attempts");
+
+        assertThat(List.of(failure, failure.asFailure(), failure.map(String::length),
+                failure.flatMap(value -> Result.ok(1)))).allSatisfy(result -> {
+            assertThat(result.getStatus()).isEqualTo(429);
+            assertThat(result.getFirstError()).isEqualTo("why");
+            assertThat(result.getCode()).isEqualTo("too_many_attempts");
+            assertThat(result.getRetryAfter()).isEqualTo(Duration.ofSeconds(30));
+        });
+        assertThat(Result.notFound("why"))
+                .returns(null, Result::getCode)
+                .returns(null, Result::getRetryAfter);
     }
 
     @Test

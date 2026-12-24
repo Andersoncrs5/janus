@@ -111,8 +111,8 @@ class GlobalExceptionHandlerTest {
     @DisplayName("an invalid token is 401 and the challenge says so")
     void invalidToken() {
         assertProblem(request().header("Authorization", "Bearer abc.def.ghi").get("/v1/role").then(),
-                401, "unauthorized")
-                .header("WWW-Authenticate", containsString("error=\"invalid_token\""));
+                401, "invalid_token")
+                .header("WWW-Authenticate", equalTo("Bearer realm=\"janus\", error=\"invalid_token\""));
     }
 
     @Test

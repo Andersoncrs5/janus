@@ -1,15 +1,13 @@
 package org.janus.shared.infrastructure.web;
 
-import java.util.stream.StreamSupport;
-import java.util.Comparator;
-import jakarta.validation.Path;
-import jakarta.validation.ElementKind;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ElementKind;
+import jakarta.validation.Path;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
@@ -20,8 +18,10 @@ import org.janus.shared.infrastructure.web.Problem.FieldError;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.stream.StreamSupport;
 
 /**
  * Answers every exception as problem+json. Details of unexpected errors go to the log only.
@@ -30,17 +30,16 @@ public class GlobalExceptionHandler {
 
     private static final Logger LOG = Logger.getLogger(GlobalExceptionHandler.class);
 
-    private static final String CHALLENGE = "Bearer realm=\"janus\"";
-
     @ServerExceptionMapper
     public Response unauthorized(UnauthorizedException ex) {
-        return challenge("Authentication is required", CHALLENGE);
+        return Responses.problem(401, "Authentication is required");
     }
 
     @ServerExceptionMapper
     public Response authenticationFailed(AuthenticationFailedException ex) {
         LOG.debug("Rejected credentials", ex);
-        return challenge("The access token is invalid or has expired", CHALLENGE + ", error=\"invalid_token\"");
+        return Responses.problem(
+                Problem.of(401, "The access token is invalid or has expired", Problem.INVALID_TOKEN));
     }
 
     @ServerExceptionMapper
@@ -121,11 +120,5 @@ public class GlobalExceptionHandler {
             case 415 -> "The media type of the body is not supported";
             default -> "The request could not be processed";
         };
-    }
-
-    private static Response challenge(String detail, String challenge) {
-        return Response.fromResponse(Responses.problem(401, detail))
-                .header(HttpHeaders.WWW_AUTHENTICATE, challenge)
-                .build();
     }
 }
