@@ -52,8 +52,20 @@ class AdvisoryLockTest {
     }
 
     @Test
+    @DisplayName("lets a transaction that is in no hurry leave the work to the one that has the lock")
+    void doesNotWait() {
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertThat(lock.tryAcquire("AdvisoryLockTest")).isTrue();
+            assertThat(QuarkusTransaction.requiringNew().call(() -> lock.tryAcquire("AdvisoryLockTest"))).isFalse();
+        });
+
+        assertThat(QuarkusTransaction.requiringNew().call(() -> lock.tryAcquire("AdvisoryLockTest"))).isTrue();
+    }
+
+    @Test
     @DisplayName("refuses to run without a transaction, which would release the lock at once")
     void needsTransaction() {
         assertThatThrownBy(() -> lock.acquire("AdvisoryLockTest")).isInstanceOf(TransactionalException.class);
+        assertThatThrownBy(() -> lock.tryAcquire("AdvisoryLockTest")).isInstanceOf(TransactionalException.class);
     }
 }

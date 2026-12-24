@@ -55,8 +55,23 @@ quarkus:
       enable-table-creation: false
       table-name: shedlock
 
+mp:
+  messaging:
+    outgoing:
+      # What other systems are told. The events wait in the database while Kafka is out, which does not stop anything else
+      events:
+        connector: smallrye-kafka
+        topic: ${EVENTS_TOPIC:janus.events}
+        lazy-client: true
+        health-enabled: false
+        acks: all
+        max.block.ms: 5000
+        request.timeout.ms: 10000
+        delivery.timeout.ms: 20000
+
 janus:
   jobs:
+    publish-events-every: 1s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
 

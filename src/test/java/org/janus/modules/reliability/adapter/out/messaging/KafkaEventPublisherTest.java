@@ -1,0 +1,121 @@
+package org.janus.modules.reliability.adapter.out.messaging;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.janus.modules.reliability.domain.outbox.OutboxEvent;
+import org.janus.modules.reliability.domain.outbox.Published;
+import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
+import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+@QuarkusTest
+@DisplayName("KafkaEventPublisher")
+class KafkaEventPublisherTest extends BaseTest {
+
+    @Inject
+    EventPublisher publisher;
+
+    @Inject
+    IPublishEventsUseCase publishEvents;
+
+    @Inject
+    ObjectMapper objectMapper;
+
+    @ConfigProperty(name = "kafka.bootstrap.servers")
+    String servers;
+
+    @ConfigProperty(name = "mp.messaging.outgoing.events.topic")
+    String topic;
+
+    private List<ConsumerRecord<String, String>> recordsAbout(String subject, int count) {
+        Map<String, Object> settings = Map.of(
+                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, servers,
+                ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
+                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        List<ConsumerRecord<String, String>> found = new ArrayList<>();
+        try (KafkaConsumer<String, String> consumer =
+                     new KafkaConsumer<>(settings, new StringDeserializer(), new StringDeserializer())) {
+            consumer.subscribe(List.of(topic));
+            await().atMost(Duration.ofSeconds(20)).until(() -> {
+                consumer.poll(Duration.ofMillis(200)).forEach(it -> {
+                    if (subject.equals(it.key())) {
+                        found.add(it);
+                    }
+                });
+                return found.size() >= count;
+            });
+        }
+        return found;
+    }
+
+    private static OutboxEvent event(String subject, int times) {
+        return new OutboxEvent(UUID.randomUUID(), "door.opened", subject, "{\"times\": " + times + "}",
+                OffsetDateTime.parse("2030-01-01T10:00:00.123456Z"),
+                "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
+    }
+
+    @Test
+    @DisplayName("sends each event as a CloudEvent, in order and under the key of what it is about")
+    void sends() throws Exception {
+        String door = UUID.randomUUID().toString();
+        List<OutboxEvent> events = IntStream.range(0, 20).mapToObj(n -> event(door, n)).toList();
+
+        assertThat(publisher.publish(events)).isEqualTo(20);
+
+        List<ConsumerRecord<String, String>> records = recordsAbout(door, 20);
+        assertThat(records).extracting(it -> objectMapper.readTree(it.value()).at("/data/times").asInt())
+                .containsExactlyElementsOf(IntStream.range(0, 20).boxed().toList());
+        assertThat(objectMapper.readTree(records.getFirst().value())).isEqualTo(objectMapper.readTree("""
+                {
+                  "specversion": "1.0",
+                  "id": "%s",
+                  "source": "http://localhost:8081",
+                  "type": "org.janus.door.opened",
+                  "subject": "%s",
+                  "time": "2030-01-01T10:00:00.123456Z",
+                  "datacontenttype": "application/json",
+                  "data": {"times": 0}
+                }""".formatted(events.getFirst().id(), door)));
+        assertThat(header(records.getFirst(), "content-type")).isEqualTo("application/cloudevents+json; charset=UTF-8");
+        assertThat(header(records.getFirst(), "traceparent")).as("the trace of the request goes on")
+                .startsWith("00-0af7651916cd43dd8448eb211c80319c-");
+    }
+
+    private static String header(ConsumerRecord<String, String> it, String name) {
+        return new String(it.headers().lastHeader(name).value(), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("tells other systems about a new user")
+    void fromTheOutbox() {
+        String user = createUserHTTP().user().getId().toString();
+
+        Published published;
+        do {
+            published = publishEvents.execute();
+        } while (published == Published.SOME);
+
+        assertThat(recordsAbout(user, 1)).singleElement()
+                .satisfies(it -> assertThat(it.value()).contains("org.janus.user.created", user));
+    }
+}

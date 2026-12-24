@@ -15,7 +15,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdvisoryLock {
 
-    private static final String SQL = "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))";
+    private static final String ACQUIRE = "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))";
+    private static final String TRY = "SELECT pg_try_advisory_xact_lock(hashtextextended(?, 0))";
 
     private final JdbcExecutor jdbc;
 
@@ -24,6 +25,14 @@ public class AdvisoryLock {
      */
     @Transactional(Transactional.TxType.MANDATORY)
     public void acquire(String name) {
-        jdbc.list(new SqlStatement(SQL, List.of(name)), rs -> name);
+        jdbc.list(new SqlStatement(ACQUIRE, List.of(name)), rs -> name);
+    }
+
+    /**
+     * Takes the lock until the current transaction ends, unless another one has it.
+     */
+    @Transactional(Transactional.TxType.MANDATORY)
+    public boolean tryAcquire(String name) {
+        return jdbc.exists(new SqlStatement(TRY, List.of(name)));
     }
 }
