@@ -20,6 +20,8 @@ quarkus:
       access-control-max-age: PT1H
       # The API takes tokens, never cookies
       access-control-allow-credentials: false
+    limits:
+      max-body-size: 1M
     filter:
       # What a browser may do with an answer. A page that needs more says so itself, and the tools under /q are pages
       browser:

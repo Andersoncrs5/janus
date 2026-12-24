@@ -1,12 +1,15 @@
 package org.janus.shared.infrastructure.web;
 
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.allOf;
@@ -51,6 +54,15 @@ class HttpHardeningTest extends BaseTest {
                 .then().statusCode(401).header("Cache-Control", "no-store");
         given().when().get("/.well-known/jwks.json")
                 .then().statusCode(200).header("Cache-Control", "public, max-age=600");
+    }
+
+    @Test
+    @DisplayName("refuses a body that is larger than any request of the API")
+    void largeBody() {
+        given().contentType(ContentType.JSON)
+                .body(Map.of("email", "a".repeat(1_100_000), "password", "irrelevant"))
+                .when().post("/v1/auth/login")
+                .then().statusCode(413);
     }
 
     @ParameterizedTest
