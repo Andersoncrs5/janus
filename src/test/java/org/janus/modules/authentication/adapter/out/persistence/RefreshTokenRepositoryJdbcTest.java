@@ -6,6 +6,7 @@ import org.janus.support.BaseTest;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -88,7 +89,7 @@ public class RefreshTokenRepositoryJdbcTest extends BaseTest {
             SessionEntity session = initSession(user.getId());
             RefreshTokenEntity token = initRefreshToken(session.getId(), user.getId(), "hash-lock");
             token.setVersion(99L);
-            assertThatThrownBy(() -> refreshTokenRepository.save(token)).isInstanceOf(IllegalStateException.class).hasMessageContaining("Failed to update RefreshToken entity " + "(optimistic lock or deleted)");
+            assertThatThrownBy(() -> refreshTokenRepository.save(token)).isInstanceOf(OptimisticLockException.class);
         }
     }
 

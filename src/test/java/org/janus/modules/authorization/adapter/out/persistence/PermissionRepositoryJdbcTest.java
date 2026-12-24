@@ -8,6 +8,7 @@ import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -108,7 +109,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         void shouldThrowExceptionWhenOptimisticLockFails() {
             PermissionEntity permission = initPermission("AUDIT_READ", "audit:read");
             permission.setVersion(99L);
-            assertThatThrownBy(() -> permissionRepository.save(permission)).isInstanceOf(IllegalStateException.class).hasMessageContaining("Failed to update Permission entity");
+            assertThatThrownBy(() -> permissionRepository.save(permission)).isInstanceOf(OptimisticLockException.class);
         }
     }
 

@@ -1,8 +1,13 @@
 package org.janus.modules.identity.application.dto.user;
 
-import java.util.Arrays;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.page.SortField;
 
-public enum UserOrder {
+@Getter
+@RequiredArgsConstructor
+public enum UserOrder implements SortField {
+
     ID("id", "ASC"),
     USERNAME("username", "ASC"),
     EMAIL("email", "ASC"),
@@ -14,49 +19,4 @@ public enum UserOrder {
 
     private final String column;
     private final String direction;
-
-    UserOrder(String column, String direction) {
-        this.column = column;
-        this.direction = direction;
-    }
-
-    public static UserOrder fromColumn(String column) {
-        if (column == null || column.isBlank()) {
-            return CREATED_AT;
-        }
-
-        return Arrays.stream(values())
-                .filter(order ->
-                        order.column.equalsIgnoreCase(column)
-                                || order.name().equalsIgnoreCase(column)
-                )
-                .findFirst()
-                .orElse(CREATED_AT);
-    }
-
-    public static UserOrder fromColumnStrict(String column) {
-        if (column == null || column.isBlank()) {
-            return CREATED_AT;
-        }
-
-        return Arrays.stream(values())
-                .filter(order ->
-                        order.column.equalsIgnoreCase(column)
-                                || order.name().equalsIgnoreCase(column)
-                )
-                .findFirst()
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Unknown user order: " + column
-                        )
-                );
-    }
-
-    public String getColumn() {
-        return column;
-    }
-
-    public String getDirection() {
-        return direction;
-    }
 }

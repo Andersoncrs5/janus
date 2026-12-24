@@ -1,9 +1,13 @@
 package org.janus.modules.authorization.application.dto.rolepermission;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.page.SortField;
 
 @Getter
-public enum RolePermissionOrder {
+@RequiredArgsConstructor
+public enum RolePermissionOrder implements SortField {
+
     ID("id", "ASC"),
     ROLE_ID("role_id", "ASC"),
     PERMISSION_ID("permission_id", "ASC"),
@@ -16,9 +20,4 @@ public enum RolePermissionOrder {
 
     private final String column;
     private final String direction;
-
-    RolePermissionOrder(String column, String direction) {
-        this.column = column;
-        this.direction = direction;
-    }
 }

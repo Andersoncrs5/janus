@@ -1,21 +1,22 @@
 package org.janus.modules.authorization.application.dto.permission;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.page.SortField;
 
 @Getter
-public enum PermissionOrder {
-    ID("id"),
-    NAME("name"),
-    SLUG("slug"),
-    MODULE("module"),
-    RESOURCE("resource"),
-    RISK_LEVEL("risk_level"),
-    CREATED_AT("created_at"),
-    UPDATED_AT("updated_at");
+@RequiredArgsConstructor
+public enum PermissionOrder implements SortField {
 
-    private final String field;
+    ID("id", "ASC"),
+    NAME("name", "ASC"),
+    SLUG("slug", "ASC"),
+    MODULE("module", "ASC"),
+    RESOURCE("resource", "ASC"),
+    RISK_LEVEL("risk_level", "ASC"),
+    CREATED_AT("created_at", "DESC"),
+    UPDATED_AT("updated_at", "DESC");
 
-    PermissionOrder(String field) {
-        this.field = field;
-    }
+    private final String column;
+    private final String direction;
 }

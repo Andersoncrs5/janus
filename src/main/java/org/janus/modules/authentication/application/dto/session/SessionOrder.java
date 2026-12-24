@@ -1,36 +1,24 @@
 package org.janus.modules.authentication.application.dto.session;
 
 import lombok.Getter;
-
-import java.util.Arrays;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.page.SortField;
 
 @Getter
-public enum SessionOrder {
-    ID("id"),
-    USER_ID("user_id"),
-    IP_ADDRESS("ip_address"),
-    USER_AGENT("user_agent"),
-    IS_REVOKED("is_revoked"),
-    EXPIRES_AT("expires_at"),
-    VERSION("version"),
-    CREATED_AT("created_at"),
-    UPDATED_AT("updated_at"),
-    DELETED_AT("deleted_at");
+@RequiredArgsConstructor
+public enum SessionOrder implements SortField {
 
-    private final String field;
+    ID("id", "ASC"),
+    USER_ID("user_id", "ASC"),
+    IP_ADDRESS("ip_address", "ASC"),
+    USER_AGENT("user_agent", "ASC"),
+    IS_REVOKED("is_revoked", "ASC"),
+    EXPIRES_AT("expires_at", "DESC"),
+    VERSION("version", "ASC"),
+    CREATED_AT("created_at", "DESC"),
+    UPDATED_AT("updated_at", "DESC"),
+    DELETED_AT("deleted_at", "DESC");
 
-    SessionOrder(String field) {
-        this.field = field;
-    }
-
-    public static SessionOrder fromField(String field) {
-        if (field == null || field.isBlank()) {
-            return CREATED_AT;
-        }
-
-        return Arrays.stream(values())
-                .filter(order -> order.field.equalsIgnoreCase(field) || order.name().equalsIgnoreCase(field))
-                .findFirst()
-                .orElse(CREATED_AT);
-    }
+    private final String column;
+    private final String direction;
 }

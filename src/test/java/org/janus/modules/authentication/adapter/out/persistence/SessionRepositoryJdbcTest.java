@@ -6,6 +6,7 @@ import org.janus.modules.authentication.application.dto.session.SessionFilterDTO
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -132,8 +133,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             session.setVersion(99L);
 
             assertThatThrownBy(() -> sessionRepository.save(session))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Failed to update Session entity (optimistic lock or deleted)");
+                    .isInstanceOf(OptimisticLockException.class);
         }
     }
 

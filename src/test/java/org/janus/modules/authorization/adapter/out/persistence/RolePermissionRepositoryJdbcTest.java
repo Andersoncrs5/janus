@@ -11,6 +11,7 @@ import org.janus.modules.authorization.port.out.RolePermissionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -206,7 +207,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
             entity.setVersion(99L);
 
-            assertThrows(IllegalStateException.class, () -> repository.save(entity));
+            assertThrows(OptimisticLockException.class, () -> repository.save(entity));
         }
     }
 }

@@ -5,6 +5,7 @@ import org.janus.support.BaseTest;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -88,8 +89,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
             role.setVersion(99L);
 
             assertThatThrownBy(() -> roleRepository.save(role))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Failed to update Role entity");
+                    .isInstanceOf(OptimisticLockException.class);
         }
     }
 

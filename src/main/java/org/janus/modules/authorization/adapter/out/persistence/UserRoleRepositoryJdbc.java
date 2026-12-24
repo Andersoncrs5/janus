@@ -1,26 +1,94 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Delete;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class UserRoleRepositoryJdbc
-        extends GenericJdbcRepository<UserRoleEntity>
-        implements UserRoleRepository {
+@RequiredArgsConstructor
+public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity> implements UserRoleRepository {
+
+    private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP";
+
+    private final RoleRepositoryJdbc roles;
+
+    @Override
+    public Optional<UserRoleEntity> findByUserIdAndRoleId(UUID userId, UUID roleId) {
+        return first(link(userId, roleId));
+    }
+
+    @Override
+    public boolean existsByUserIdAndRoleId(UUID userId, UUID roleId) {
+        return exists(link(userId, roleId));
+    }
+
+    @Override
+    public boolean existsActiveByUserIdAndRoleId(UUID userId, UUID roleId) {
+        return exists(link(userId, roleId).and(NOT_EXPIRED));
+    }
+
+    @Override
+    public List<UUID> findAllRoleIdsByUserId(UUID userId) {
+        return jdbc.list(select().where("user_id", userId).toSql(), rs -> rs.getObject("role_id", UUID.class));
+    }
+
+    @Override
+    public List<String> findRolesOnlyNameByUserId(UUID userId) {
+        return jdbc.list(activeRoles().columns("r.name").where("ur.user_id", userId).toSql(),
+                rs -> rs.getString("name"));
+    }
+
+    @Override
+    public List<RoleEntity> findRolesByUserId(UUID userId) {
+        return jdbc.list(activeRoles().columns("r.*").where("ur.user_id", userId).toSql(), roles::mapRow);
+    }
+
+    @Override
+    public Optional<String> findRoleNameById(UUID id) {
+        return jdbc.first(rolesOfUsers().columns("r.name").where("ur.id", id).toSql(), rs -> rs.getString("name"));
+    }
+
+    @Override
+    public int deleteByUserIdAndRoleId(UUID userId, UUID roleId) {
+        return jdbc.execute(new Delete(getTableName())
+                .where("user_id", userId)
+                .where("role_id", roleId)
+                .toSql());
+    }
+
+    @Override
+    public int deleteAllByUserId(UUID userId) {
+        return jdbc.execute(new Delete(getTableName()).where("user_id", userId).toSql());
+    }
+
+    private Select link(UUID userId, UUID roleId) {
+        return select().where("user_id", userId).where("role_id", roleId);
+    }
+
+    private static Select rolesOfUsers() {
+        return new Select("user_roles ur")
+                .join("roles r ON r.id = ur.role_id")
+                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL");
+    }
+
+    private static Select activeRoles() {
+        return rolesOfUsers()
+                .and("r.is_active")
+                .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
+    }
 
     @Override
     protected String getTableName() {
@@ -28,221 +96,21 @@ public class UserRoleRepositoryJdbc
     }
 
     @Override
-    public UserRoleEntity insert(UserRoleEntity entity) {
-        if (entity.getId() == null) {
-            entity.setId(UUID.randomUUID());
-        }
-
-        return new Query.Insert(getTableName())
-                .value("id", entity.getId())
-                .value("user_id", entity.getUserId())
-                .value("role_id", entity.getRoleId())
-                .value("expires_at", entity.getExpiresAt())
-                .value("assigned_by", entity.getAssignedById())
-                .value("version", 0L)
-                .value("created_at", OffsetDateTime.now())
-                .value("updated_at", OffsetDateTime.now())
-                .executeAndMap(dataSource, List.of("id", "version", "created_at", "updated_at"), rs -> {
-                    entity.setVersion(rs.getLong("version"));
-                    entity.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
-                    entity.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
-                    return entity;
-                });
-    }
-
-    @Override
-    public UserRoleEntity save(UserRoleEntity entity) {
-        if (entity.getId() == null || !existsById(entity.getId())) {
-            return insert(entity);
-        }
-
-        boolean updated = updateOptimistic(entity);
-        if (!updated) {
-            throw new IllegalStateException(
-                    "Failed to update UserRole entity (optimistic lock or deleted): " + entity.getId()
-            );
-        }
-        return entity;
-    }
-
-    public boolean updateOptimistic(UserRoleEntity entity) {
-        return new Query.Update(getTableName())
-                .set("user_id", entity.getUserId())
-                .set("role_id", entity.getRoleId())
-                .set("expires_at", entity.getExpiresAt())
-                .set("assigned_by", entity.getAssignedById())
-                .setExpression("version = version + 1")
-                .setExpression("updated_at = CURRENT_TIMESTAMP")
-                .where("id", entity.getId())
-                .and("version = ?", entity.getVersion() != null ? entity.getVersion() : 0L)
-                .andSoftDelete()
-                .execute(dataSource);
+    protected void writeColumns(UserRoleEntity userRole, Columns columns) {
+        columns.set("user_id", userRole.getUserId())
+                .set("role_id", userRole.getRoleId())
+                .set("expires_at", userRole.getExpiresAt())
+                .set("assigned_by", userRole.getAssignedById());
     }
 
     @Override
     protected UserRoleEntity mapRow(ResultSet rs) throws SQLException {
-        UserRoleEntity entity = new UserRoleEntity();
-        mapBaseFields(entity, rs);
-        entity.setUserId(rs.getObject("user_id", UUID.class));
-        entity.setRoleId(rs.getObject("role_id", UUID.class));
-        entity.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
-        entity.setAssignedById(rs.getObject("assigned_by", UUID.class));
-        return entity;
-    }
-
-    @Override
-    public boolean existsByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return new Query.Exists(getTableName())
-                .where("user_id", userId)
-                .where("role_id", roleId)
-                .andSoftDelete()
-                .execute(dataSource);
-    }
-
-    @Override
-    public List<UUID> findAllRoleIdsByUserId(UUID userId) {
-        return new Query.Select(getTableName())
-                .where("user_id", userId)
-                .andSoftDelete()
-                .findAll(dataSource, rs -> rs.getObject("role_id", UUID.class));
-    }
-
-    @Override
-    public int deleteByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return new Query.Delete(getTableName())
-                .where("user_id", userId)
-                .where("role_id", roleId)
-                .execute(dataSource);
-    }
-
-    @Override
-    public int deleteAllByUserId(UUID userId) {
-        return new Query.Delete(getTableName())
-                .where("user_id", userId)
-                .execute(dataSource);
-    }
-
-    @Override
-    public boolean existsActiveByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return new Query.Exists(getTableName())
-                .where("user_id", userId)
-                .where("role_id", roleId)
-                .andSoftDelete()
-                .andCustom("(expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)")
-                .execute(dataSource);
-    }
-
-    @Override
-    public Optional<UserRoleEntity> findByUserIdAndRoleId(UUID userId, UUID roleId) {
-        return new Query.Select(getTableName())
-                .where("user_id", userId)
-                .where("role_id", roleId)
-                .andSoftDelete()
-                .findFirst(dataSource, this::mapRow);
-    }
-
-    @Override
-    public List<String> findRolesOnlyNameByUserId(UUID userId) {
-        String sql = """
-                    SELECT r.name 
-                    FROM user_roles ur
-                    INNER JOIN roles r ON ur.role_id = r.id
-                    WHERE ur.user_id = ?
-                      AND ur.deleted_at IS NULL
-                      AND r.deleted_at IS NULL
-                      AND r.is_active = TRUE
-                      AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)
-                """;
-
-        List<String> roles = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setObject(1, userId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    roles.add(rs.getString("name"));
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error fetching role names for userId: " + userId, e);
-        }
-
-        return roles;
-    }
-
-    @Override
-    public List<RoleEntity> findRolesByUserId(UUID userId) {
-        String sql = """
-                    SELECT r.id, r.name, r.slug, r.description, r.is_active, r.is_system, 
-                           r.version, r.created_at, r.updated_at, r.deleted_at
-                    FROM user_roles ur
-                    INNER JOIN roles r ON ur.role_id = r.id
-                    WHERE ur.user_id = ?
-                      AND ur.deleted_at IS NULL
-                      AND r.deleted_at IS NULL
-                      AND r.is_active = TRUE
-                      AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)
-                """;
-
-        List<RoleEntity> roles = new ArrayList<>();
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setObject(1, userId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    RoleEntity role = new RoleEntity();
-                    role.setId(rs.getObject("id", UUID.class));
-                    role.setName(rs.getString("name"));
-                    role.setSlug(rs.getString("slug"));
-                    role.setDescription(rs.getString("description"));
-                    role.setActive(rs.getBoolean("is_active"));
-                    role.setSystem(rs.getBoolean("is_system"));
-                    role.setVersion(rs.getLong("version"));
-                    role.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
-                    role.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
-                    role.setDeletedAt(rs.getObject("deleted_at", OffsetDateTime.class));
-
-                    roles.add(role);
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error fetching roles for userId: " + userId, e);
-        }
-
-        return roles;
-    }
-
-    @Override
-    public Optional<String> findRoleNameById(UUID id) {
-        String sql = """
-                    SELECT r.name
-                    FROM user_roles ur
-                    INNER JOIN roles r ON ur.role_id = r.id
-                    WHERE ur.id = ?
-                      AND ur.deleted_at IS NULL
-                      AND r.deleted_at IS NULL
-                """;
-
-        try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setObject(1, id);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.ofNullable(rs.getString("name"));
-                }
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Error fetching role name for user_role id: " + id, e);
-        }
-
-        return Optional.empty();
+        UserRoleEntity userRole = new UserRoleEntity();
+        mapBaseFields(userRole, rs);
+        userRole.setUserId(rs.getObject("user_id", UUID.class));
+        userRole.setRoleId(rs.getObject("role_id", UUID.class));
+        userRole.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
+        userRole.setAssignedById(rs.getObject("assigned_by", UUID.class));
+        return userRole;
     }
 }

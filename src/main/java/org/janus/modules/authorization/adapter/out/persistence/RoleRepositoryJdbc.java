@@ -2,63 +2,42 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
-import org.janus.modules.authorization.application.dto.role.RoleOrder;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.query.Columns;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
+
+import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
-public class RoleRepositoryJdbc
-        extends GenericJdbcRepository<RoleEntity>
-        implements RoleRepository {
+public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implements RoleRepository {
 
     @Override
     public Page<RoleEntity> findAll(RoleFilterDTO filter) {
-        Query query = buildBaseFilter(filter);
+        return page(
+                select(filter)
+                        .filterContains("name", filter.getName())
+                        .filterContains("slug", filter.getSlug())
+                        .filterContains("description", filter.getDescription())
+                        .filterEqual("is_active", filter.getIsActive())
+                        .filterEqual("is_system", filter.getIsSystem()),
+                filter,
+                filter.getOrders());
+    }
 
-        if (filter.getName() != null && !filter.getName().isBlank()) {
-            query.andILike("name", filter.getName());
-        }
+    @Override
+    public Optional<RoleEntity> findByName(String name) {
+        return first(select().where("name", name));
+    }
 
-        if (filter.getSlug() != null && !filter.getSlug().isBlank()) {
-            query.andILike("slug", filter.getSlug());
-        }
-
-        if (filter.getDescription() != null && !filter.getDescription().isBlank()) {
-            query.andILike("description", filter.getDescription());
-        }
-
-        if (filter.getIsActive() != null) {
-            query.andEqual("is_active", filter.getIsActive());
-        }
-
-        if (filter.getIsSystem() != null) {
-            query.andEqual("is_system", filter.getIsSystem());
-        }
-
-        List<RoleOrder> orders = (filter.getOrders() != null && !filter.getOrders().isEmpty())
-                ? filter.getOrders()
-                : List.of(RoleOrder.NAME);
-
-        List<String> orderFields = orders.stream()
-                .map(RoleOrder::getField)
-                .collect(Collectors.toList());
-
-        return findAll(
-                query,
-                orderFields,
-                filter
-        );
+    @Override
+    public boolean existsByName(String name) {
+        return exists(select().where("name", name));
     }
 
     @Override
@@ -67,87 +46,23 @@ public class RoleRepositoryJdbc
     }
 
     @Override
+    protected void writeColumns(RoleEntity role, Columns columns) {
+        columns.set("slug", role.getSlug())
+                .set("name", role.getName())
+                .set("description", role.getDescription())
+                .set("is_active", requireNonNullElse(role.getActive(), true))
+                .set("is_system", requireNonNullElse(role.getSystem(), false));
+    }
+
+    @Override
     protected RoleEntity mapRow(ResultSet rs) throws SQLException {
-        RoleEntity entity = new RoleEntity();
-
-        mapBaseFields(entity, rs);
-
-        entity.setName(rs.getString("name"));
-        entity.setSlug(rs.getString("slug"));
-        entity.setDescription(rs.getString("description"));
-        entity.setActive(rs.getBoolean("is_active"));
-        entity.setSystem(rs.getBoolean("is_system"));
-
-        return entity;
-    }
-
-    @Override
-    public RoleEntity insert(RoleEntity entity) {
-        if (entity.getId() == null) {
-            entity.setId(UUID.randomUUID());
-        }
-
-        return new Query.Insert(getTableName())
-                .value("id", entity.getId())
-                .value("slug", entity.getSlug())
-                .value("name", entity.getName())
-                .value("description", entity.getDescription())
-                .value("is_active", entity.getActive() != null ? entity.getActive() : Boolean.TRUE)
-                .value("is_system", entity.getSystem() != null ? entity.getSystem() : Boolean.FALSE)
-                .value("version", 0L)
-                .value("created_at", OffsetDateTime.now())
-                .value("updated_at", OffsetDateTime.now())
-                .executeAndMap(dataSource, List.of("version", "created_at", "updated_at"), rs -> {
-                    entity.setVersion(rs.getLong("version"));
-                    entity.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
-                    entity.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
-                    return entity;
-                });
-    }
-
-    @Override
-    public RoleEntity save(RoleEntity entity) {
-        if (entity.getId() == null || !existsById(entity.getId())) {
-            return insert(entity);
-        }
-
-        boolean updated = updateOptimistic(entity);
-        if (!updated) {
-            throw new IllegalStateException(
-                    "Failed to update Role entity (optimistic lock or deleted): " + entity.getId()
-            );
-        }
-        return entity;
-    }
-
-    public boolean updateOptimistic(RoleEntity entity) {
-        return new Query.Update(getTableName())
-                .set("slug", entity.getSlug())
-                .set("name", entity.getName())
-                .set("description", entity.getDescription())
-                .set("is_active", entity.getActive() != null ? entity.getActive() : Boolean.TRUE)
-                .set("is_system", entity.getSystem() != null ? entity.getSystem() : Boolean.FALSE)
-                .setExpression("version = version + 1")
-                .setExpression("updated_at = CURRENT_TIMESTAMP")
-                .where("id", entity.getId())
-                .and("version = ?", entity.getVersion() != null ? entity.getVersion() : 0L)
-                .andSoftDelete()
-                .execute(dataSource);
-    }
-
-    @Override
-    public Optional<RoleEntity> findByName(String name) {
-        return new Query.Select(getTableName())
-                .where("name", name)
-                .andSoftDelete()
-                .findFirst(dataSource, this::mapRow);
-    }
-
-    @Override
-    public boolean existsByName(String name) {
-        return new Query.Exists(getTableName())
-                .where("name", name)
-                .andSoftDelete()
-                .execute(dataSource);
+        RoleEntity role = new RoleEntity();
+        mapBaseFields(role, rs);
+        role.setName(rs.getString("name"));
+        role.setSlug(rs.getString("slug"));
+        role.setDescription(rs.getString("description"));
+        role.setActive(rs.getBoolean("is_active"));
+        role.setSystem(rs.getBoolean("is_system"));
+        return role;
     }
 }

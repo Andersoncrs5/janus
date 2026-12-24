@@ -6,6 +6,7 @@ import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.dto.user.UserOrder;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -177,8 +178,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
             user.setVersion(99L);
 
             assertThatThrownBy(() -> userRepository.save(user))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Failed to update User entity");
+                    .isInstanceOf(OptimisticLockException.class);
         }
     }
 
@@ -306,36 +306,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
             boolean exists = userRepository.existsById(UUID.randomUUID());
 
             assertThat(exists).isFalse();
-        }
-    }
-
-    @Nested
-    class UpdateOptimistic {
-
-        @Test
-        void shouldUpdateAndIncrementVersion() {
-            UserEntity user = initUser();
-            Long initialVersion = user.getVersion();
-
-            user.setFullName("Name Updated Optimistically");
-            boolean updated = userRepository.updateOptimistic(user);
-
-            assertThat(updated).isTrue();
-
-            Optional<UserEntity> fetched = userRepository.findById(user.getId());
-            assertThat(fetched).isPresent();
-            assertThat(fetched.get().getFullName()).isEqualTo("Name Updated Optimistically");
-            assertThat(fetched.get().getVersion()).isEqualTo(initialVersion + 1);
-        }
-
-        @Test
-        void shouldReturnFalseWhenVersionMismatch() {
-            UserEntity user = initUser();
-
-            user.setVersion(user.getVersion() + 10L);
-            boolean updated = userRepository.updateOptimistic(user);
-
-            assertThat(updated).isFalse();
         }
     }
 

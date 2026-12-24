@@ -7,6 +7,7 @@ import org.janus.modules.reliability.application.dto.inbox.InboxOrder;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -598,7 +599,7 @@ class InboxRepositoryJdbcTest extends BaseTest {
                     inboxRepository.save(inbox);
 
             assertThat(result.getVersion())
-                    .isEqualTo(0L);
+                    .isEqualTo(1L);
 
             InboxEntity persisted =
                     inboxRepository.findById(
@@ -630,10 +631,7 @@ class InboxRepositoryJdbcTest extends BaseTest {
             assertThatThrownBy(
                     () -> inboxRepository.save(inbox)
             )
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining(
-                            "Failed to update Inbox entity"
-                    );
+                    .isInstanceOf(OptimisticLockException.class);
         }
 
 
@@ -1971,7 +1969,7 @@ class InboxRepositoryJdbcTest extends BaseTest {
 
             assertThat(
                     page.getContent().get(0).getCreatedAt()
-            ).isBeforeOrEqualTo(
+            ).isAfterOrEqualTo(
                     page.getContent().get(1).getCreatedAt()
             );
 

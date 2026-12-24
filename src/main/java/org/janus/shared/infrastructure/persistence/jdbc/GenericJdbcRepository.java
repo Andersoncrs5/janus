@@ -1,988 +1,279 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import jakarta.inject.Inject;
-import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.base.BaseEntity;
+import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.base.GenericRepository;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.infrastructure.persistence.query.Query;
-import org.postgresql.util.PGobject;
+import org.janus.shared.domain.page.SortField;
+import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Delete;
+import org.janus.shared.infrastructure.persistence.query.Insert;
+import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.Update;
 
-import javax.sql.DataSource;
-import java.sql.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.*;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
+/**
+ * Operations every table with the columns of {@link BaseEntity} supports: soft delete, optimistic locking and paging.
+ */
 public abstract class GenericJdbcRepository<T extends BaseEntity> implements GenericRepository<T, UUID> {
 
     @Inject
-    protected DataSource dataSource;
+    protected JdbcExecutor jdbc;
 
-    protected PGobject postgresJsonb(String value) {
-        if (value == null) {
-            return null;
-        }
-
-        try {
-            PGobject object = new PGobject();
-            object.setType("jsonb");
-            object.setValue(value);
-            return object;
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Failed to create PostgreSQL JSONB value",
-                    e
-            );
-        }
-    }
-
-    protected PGobject postgresEnum(String type, Enum<?> value) {
-        if (value == null) {
-            return null;
-        }
-
-        try {
-            PGobject object = new PGobject();
-            object.setType(type);
-            object.setValue(value.name());
-            return object;
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Failed to create PostgreSQL enum value: " + type,
-                    e
-            );
-        }
-    }
-
-    // =========================================================
-    // REQUIRED & MAPPER
-    // =========================================================
-
-    /**
-     * Nome da tabela usada pelo repository.
-     */
     protected abstract String getTableName();
 
-    /**
-     * Converte uma linha do ResultSet para a entidade.
-     */
     protected abstract T mapRow(ResultSet rs) throws SQLException;
 
-    // =========================================================
-    // BASE MAPPING
-    // =========================================================
-
     /**
-     * Mapeia os campos existentes em BaseEntity.
-     * <p>
-     * As entidades específicas devem chamar este método
-     * antes de mapear seus próprios campos.
+     * Writes the columns of the entity, except the ones of {@link BaseEntity}.
      */
-    protected void mapBaseFields(
-            T entity,
-            ResultSet rs
-    ) throws SQLException {
+    protected abstract void writeColumns(T entity, Columns columns);
 
-        entity.setId(
-                getId(rs)
-        );
-
-        entity.setVersion(
-                rs.getLong("version")
-        );
-
-        entity.setCreatedAt(
-                rs.getObject(
-                        "created_at",
-                        OffsetDateTime.class
-                )
-        );
-
-        entity.setUpdatedAt(
-                rs.getObject(
-                        "updated_at",
-                        OffsetDateTime.class
-                )
-        );
-
-        entity.setDeletedAt(
-                rs.getObject(
-                        "deleted_at",
-                        OffsetDateTime.class
-                )
-        );
-    }
-
-    @SuppressWarnings("unchecked")
-    protected UUID getId(
-            ResultSet rs
-    ) throws SQLException {
-
-        return (UUID) rs.getObject("id");
-    }
-
-    // =========================================================
-    // READ
-    // =========================================================
+    // ---------------------------------------------------------------- read
 
     @Override
     public List<T> findAll() {
-        String sql = String.format("SELECT * FROM %s WHERE deleted_at IS NULL", getTableName());
-        List<T> result = new ArrayList<>();
-
-        try (var conn = dataSource.getConnection();
-             var stmt = conn.prepareStatement(sql);
-             var rs = stmt.executeQuery()) {
-
-            while (rs.next()) {
-                result.add(mapRow(rs));
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Erro ao listar registros de " + getTableName(), e);
-        }
-        return result;
+        return list(select());
     }
 
     @Override
     public List<T> findAllDeleted() {
-        String sql = String.format("SELECT * FROM %s WHERE deleted_at IS NOT NULL", getTableName());
-        List<T> result = new ArrayList<>();
-
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet rs = statement.executeQuery()) {
-
-            while (rs.next()) {
-                result.add(mapRow(rs));
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Error finding deleted entities from: " + getTableName(), e);
-        }
-
-        return result;
+        return list(new Select(getTableName()).and("deleted_at IS NOT NULL"));
     }
 
     @Override
     public Optional<T> findById(UUID id) {
-        if (id == null)
-            return Optional.empty();
-
-        String sql = """
-                SELECT *
-                FROM %s
-                WHERE id = ?
-                  AND deleted_at IS NULL
-                LIMIT 1
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            try (ResultSet rs = statement.executeQuery()) {
-
-                if (!rs.next()) {
-                    return Optional.empty();
-                }
-
-                return Optional.of(mapRow(rs));
-            }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error finding entity by UUID: " + id,
-                    e
-            );
-        }
+        return id == null ? Optional.empty() : first(select().where("id", id));
     }
 
     @Override
     public Optional<T> findByIdWithDeleted(UUID id) {
-        if (id == null)
-            return Optional.empty();
-
-        String sql = """
-                SELECT *
-                FROM %s
-                WHERE id = ?
-                LIMIT 1
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            try (ResultSet rs = statement.executeQuery()) {
-
-                if (!rs.next()) {
-                    return Optional.empty();
-                }
-
-                return Optional.of(mapRow(rs));
-            }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error finding entity (including deleted) by UUID: " + id,
-                    e
-            );
-        }
+        return id == null ? Optional.empty() : first(new Select(getTableName()).where("id", id));
     }
 
     @Override
     public Optional<T> findByIdForUpdate(UUID id) {
-        if (id == null)
-            return Optional.empty();
-
-        String sql = """
-                SELECT *
-                FROM %s
-                WHERE id = ?
-                  AND deleted_at IS NULL
-                FOR UPDATE
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            try (ResultSet rs = statement.executeQuery()) {
-
-                if (!rs.next()) {
-                    return Optional.empty();
-                }
-
-                return Optional.of(mapRow(rs));
-            }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error finding entity for update by UUID: " + id,
-                    e
-            );
-        }
+        return id == null ? Optional.empty() : first(select().where("id", id).forUpdate());
     }
 
     @Override
     public boolean existsById(UUID id) {
-        if (id == null) return false;
-
-        String sql = """
-                SELECT EXISTS (
-                    SELECT 1
-                    FROM %s
-                    WHERE id = ?
-                      AND deleted_at IS NULL
-                )
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            try (ResultSet rs = statement.executeQuery()) {
-                return rs.next() && rs.getBoolean(1);
-            }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error checking entity existence: " + id,
-                    e
-            );
-        }
+        return id != null && exists(select().where("id", id));
     }
 
     @Override
     public boolean existsAllByIds(List<UUID> ids) {
-        if (ids == null || ids.isEmpty()) return true;
-
-        Set<UUID> uniqueIds = new HashSet<>(ids);
-        String placeholders = placeholders(uniqueIds.size());
-
-        String sql = """
-                SELECT COUNT(DISTINCT id)
-                FROM %s
-                WHERE id IN (%s)
-                  AND deleted_at IS NULL
-                """.formatted(getTableName(), placeholders);
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            int i = 1;
-            for (UUID id : uniqueIds) {
-                statement.setObject(i++, id);
-            }
-
-            try (ResultSet rs = statement.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getLong(1) == uniqueIds.size();
-                }
-                return false;
-            }
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error checking if all entities exist by UUIDs",
-                    e
-            );
+        if (ids == null || ids.isEmpty()) {
+            return true;
         }
+        Set<UUID> distinct = Set.copyOf(ids);
+        return count(select().whereIn("id", distinct)) == distinct.size();
     }
 
     @Override
     public long count() {
-        String sql = String.format("SELECT COUNT(*) FROM %s WHERE deleted_at IS NULL", getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet rs = statement.executeQuery()
-        ) {
-
-            if (rs.next()) {
-                return rs.getLong(1);
-            }
-            return 0;
-
-        } catch (SQLException e) {
-            throw new IllegalStateException("Error counting active entities from: " + getTableName(), e);
-        }
+        return count(select());
     }
 
     @Override
     public long countWithDeleted() {
-        String sql = String.format("SELECT COUNT(*) FROM %s", getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet rs = statement.executeQuery()
-        ) {
-
-            if (rs.next()) {
-                return rs.getLong(1);
-            }
-            return 0;
-
-        } catch (SQLException e) {
-            throw new IllegalStateException("Error counting all entities (including deleted) from: " + getTableName(), e);
-        }
+        return count(new Select(getTableName()));
     }
 
-    // =========================================================
-    // INSERT & SAVE
-    // =========================================================
+    // ---------------------------------------------------------------- write
 
     @Override
     public T insert(T entity) {
-        throw new UnsupportedOperationException(
-                "Insert must be implemented by the concrete repository: "
-                        + getClass().getSimpleName()
-        );
+        if (entity.getId() == null) {
+            entity.setId(UUID.randomUUID());
+        }
+        Insert insert = new Insert(getTableName())
+                .set("id", entity.getId())
+                .set("created_at", entity.getCreatedAt())
+                .returning("version", "created_at", "updated_at");
+        writeColumns(entity, insert);
+        return jdbc.first(insert.toSql(), rs -> refresh(entity, rs)).orElseThrow();
     }
 
     @Override
     public List<T> insertAll(List<T> entities) {
-        if (entities == null || entities.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<T> result = new ArrayList<>(entities.size());
-        for (T entity : entities) {
-            result.add(insert(entity));
-        }
-        return result;
+        return entities == null ? List.of() : entities.stream().map(this::insert).toList();
     }
 
+    /**
+     * Inserts a new entity, or updates the row if nobody changed it since the entity was read.
+     */
     @Override
     public T save(T entity) {
-        throw new UnsupportedOperationException(
-                "Save must be implemented by the concrete repository: "
-                        + getClass().getSimpleName()
-        );
+        if (!existsById(entity.getId())) {
+            return insert(entity);
+        }
+        Update update = new Update(getTableName());
+        writeColumns(entity, update);
+        update.setExpression("version = version + 1")
+                .setExpression("updated_at = CURRENT_TIMESTAMP")
+                .where("id", entity.getId())
+                .where("version", Objects.requireNonNullElse(entity.getVersion(), 0L))
+                .notDeleted()
+                .returning("version", "created_at", "updated_at");
+        return jdbc.first(update.toSql(), rs -> refresh(entity, rs))
+                .orElseThrow(() -> new OptimisticLockException(
+                        "Row " + entity.getId() + " of " + getTableName() + " was changed by someone else"));
     }
 
     @Override
     public List<T> saveAll(List<T> entities) {
-        if (entities == null || entities.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<T> result = new ArrayList<>(entities.size());
-        for (T entity : entities) {
-            result.add(save(entity));
-        }
-        return result;
+        return entities == null ? List.of() : entities.stream().map(this::save).toList();
     }
 
-    // =========================================================
-    // DELETE BY UUID
-    // =========================================================
+    // ---------------------------------------------------------------- delete and restore
 
     @Override
     public int deleteById(UUID id) {
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = CURRENT_TIMESTAMP,
-                    version = version + 1
-                WHERE id = ?
-                  AND deleted_at IS NULL
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error deleting entity by UUID: " + id,
-                    e
-            );
-        }
+        return execute(softDelete().where("id", id));
     }
 
     @Override
-    public int deleteById(
-            UUID id,
-            long expectedVersion
-    ) {
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = CURRENT_TIMESTAMP,
-                    version = version + 1
-                WHERE id = ?
-                  AND version = ?
-                  AND deleted_at IS NULL
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-            statement.setLong(2, expectedVersion);
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error deleting entity with optimistic lock. UUID: " + id,
-                    e
-            );
-        }
+    public int deleteById(UUID id, long expectedVersion) {
+        return execute(softDelete().where("id", id).where("version", expectedVersion));
     }
 
     @Override
     public int deleteAll() {
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = CURRENT_TIMESTAMP,
-                    version = version + 1
-                WHERE deleted_at IS NULL
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error deleting all entities.",
-                    e
-            );
-        }
+        return execute(softDelete());
     }
 
     @Override
     public int deleteAllById(List<UUID> ids) {
-
-        if (ids == null || ids.isEmpty()) {
-            return 0;
-        }
-
-        String placeholders = placeholders(ids.size());
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = CURRENT_TIMESTAMP,
-                    version = version + 1
-                WHERE id IN (%s)
-                  AND deleted_at IS NULL
-                """.formatted(
-                getTableName(),
-                placeholders
-        );
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            for (int i = 0; i < ids.size(); i++) {
-                statement.setObject(i + 1, ids.get(i));
-            }
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error deleting entities by UUIDs.",
-                    e
-            );
-        }
+        return isEmpty(ids) ? 0 : execute(softDelete().whereIn("id", ids));
     }
-
-    // =========================================================
-    // RESTORE BY UUID
-    // =========================================================
 
     @Override
     public int restoreById(UUID id) {
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = NULL,
-                    version = version + 1
-                WHERE id = ?
-                  AND deleted_at IS NOT NULL
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error restoring entity by UUID: " + id,
-                    e
-            );
-        }
+        return execute(restore().where("id", id));
     }
 
     @Override
     public int restoreAllByIds(List<UUID> ids) {
-
-        if (ids == null || ids.isEmpty()) {
-            return 0;
-        }
-
-        String placeholders = placeholders(ids.size());
-
-        String sql = """
-                UPDATE %s
-                SET
-                    deleted_at = NULL,
-                    version = version + 1
-                WHERE id IN (%s)
-                  AND deleted_at IS NOT NULL
-                """.formatted(
-                getTableName(),
-                placeholders
-        );
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            for (int i = 0; i < ids.size(); i++) {
-                statement.setObject(i + 1, ids.get(i));
-            }
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error restoring entities by UUIDs.",
-                    e
-            );
-        }
+        return isEmpty(ids) ? 0 : execute(restore().whereIn("id", ids));
     }
-
-    // =========================================================
-    // HARD DELETE BY UUID (FORCE DELETE)
-    // =========================================================
 
     @Override
     public int deleteForceById(UUID id) {
-
-        String sql = """
-                DELETE FROM %s
-                WHERE id = ?
-                """.formatted(getTableName());
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            statement.setObject(1, id);
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error force deleting entity by UUID: " + id,
-                    e
-            );
-        }
+        return jdbc.execute(new Delete(getTableName()).where("id", id).toSql());
     }
 
     @Override
     public int deleteAllForceById(List<UUID> ids) {
-
-        if (ids == null || ids.isEmpty()) {
-            return 0;
-        }
-
-        String placeholders = placeholders(ids.size());
-
-        String sql = """
-                DELETE FROM %s
-                WHERE id IN (%s)
-                """.formatted(
-                getTableName(),
-                placeholders
-        );
-
-        try (
-                Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            for (int i = 0; i < ids.size(); i++) {
-                statement.setObject(i + 1, ids.get(i));
-            }
-
-            return statement.executeUpdate();
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error force deleting entities by UUIDs.",
-                    e
-            );
-        }
+        return isEmpty(ids) ? 0 : jdbc.execute(new Delete(getTableName()).whereIn("id", ids).toSql());
     }
 
-    // =========================================================
-    // UPDATE WITH OPTIMISTIC LOCK
-    // =========================================================
+    // ---------------------------------------------------------------- building blocks for subclasses
 
-    protected int executeOptimisticUpdate(
-            Connection connection,
-            String sql,
-            UUID id,
-            long expectedVersion,
-            Object... parameters
-    ) throws SQLException {
-
-        try (
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            int index = 1;
-
-            for (Object parameter : parameters) {
-                setParameter(
-                        statement,
-                        index++,
-                        parameter
-                );
-            }
-
-            statement.setObject(index++, id);
-            statement.setLong(index, expectedVersion);
-
-            return statement.executeUpdate();
-        }
+    /**
+     * Selects the rows that are not deleted.
+     */
+    protected Select select() {
+        return new Select(getTableName()).notDeleted();
     }
 
-    // =========================================================
-    // JDBC PARAMETER & HELPERS
-    // =========================================================
-
-    protected void setParameter(
-            PreparedStatement statement,
-            int index,
-            Object value
-    ) throws SQLException {
-
-        if (value == null) {
-            statement.setNull(
-                    index,
-                    Types.NULL
-            );
-            return;
+    /**
+     * Selects by the filters every list accepts. Deleted rows show up only when the filter asks for them.
+     */
+    protected Select select(FilterBaseDTO filter) {
+        Select select = new Select(getTableName())
+                .filterEqual("id", filter.getId())
+                .filterFrom("version", filter.getVersionMin())
+                .filterTo("version", filter.getVersionMax())
+                .filterFrom("created_at", filter.getCreatedAtMin())
+                .filterTo("created_at", filter.getCreatedAtMax())
+                .filterFrom("updated_at", filter.getUpdatedAtMin())
+                .filterTo("updated_at", filter.getUpdatedAtMax());
+        if (!Boolean.TRUE.equals(filter.getSeeDeleted())) {
+            return select.notDeleted();
         }
-
-        statement.setObject(
-                index,
-                value
-        );
+        return select
+                .filterFrom("deleted_at", filter.getDeletedAtMin())
+                .filterTo("deleted_at", filter.getDeletedAtMax());
     }
 
-    protected String placeholders(
-            int count
-    ) {
-
-        StringJoiner joiner = new StringJoiner(", ");
-
-        for (int i = 0; i < count; i++) {
-            joiner.add("?");
+    protected Page<T> page(Select select, FilterBaseDTO filter, List<? extends SortField> orders) {
+        long total = count(select);
+        if (total == 0) {
+            return Page.empty(filter.getPage(), filter.getSize());
         }
-
-        return joiner.toString();
+        if (orders != null) {
+            orders.forEach(order -> select.orderBy(order.getColumn() + " " + order.getDirection()));
+        }
+        // The id breaks ties, otherwise rows could repeat or vanish between pages.
+        select.orderBy("id ASC").limit(filter.getSize()).offset(filter.getOffset());
+        return Page.of(list(select), total, filter.getPage(), filter.getSize());
     }
 
-    // =========================================================
-    // PAGINATION & QUERY BUILDER
-    // =========================================================
-
-    protected Page<T> findAll(
-            Query query,
-            List<String> orderBy,
-            FilterBaseDTO filter
-    ) {
-
-        String where = query.whereClause();
-
-        String finalWhere;
-
-        if (where.isBlank()) {
-            finalWhere = "WHERE deleted_at IS NULL";
-        } else {
-            finalWhere = where + " AND deleted_at IS NULL";
-        }
-
-        String orderClause = String.join(
-                ", ",
-                orderBy
-        );
-
-        String countSql = """
-                SELECT COUNT(*)
-                FROM %s
-                %s
-                """.formatted(
-                getTableName(),
-                finalWhere
-        );
-
-        String selectSql = """
-                SELECT *
-                FROM %s
-                %s
-                ORDER BY %s
-                LIMIT ?
-                OFFSET ?
-                """.formatted(
-                getTableName(),
-                finalWhere,
-                orderClause
-        );
-
-        try (Connection connection = dataSource.getConnection()) {
-
-            long total = executeCount(
-                    connection,
-                    countSql,
-                    query.parameters()
-            );
-
-            List<T> content = executeSelect(
-                    connection,
-                    selectSql,
-                    query.parameters(),
-                    filter
-            );
-
-            return new Page<>(
-                    content,
-                    total,
-                    filter.getPage(),
-                    filter.getSize()
-            );
-
-        } catch (SQLException e) {
-            throw new IllegalStateException(
-                    "Error finding paginated entities from: "
-                            + getTableName(),
-                    e
-            );
-        }
+    protected List<T> list(Select select) {
+        return jdbc.list(select.toSql(), this::mapRow);
     }
 
-    protected Query buildBaseFilter(FilterBaseDTO filter) {
-
-        Query query = new Query();
-
-        if (filter.getId() != null) {
-            query.and(
-                    "id = ?",
-                    filter.getId()
-            );
-        }
-
-        if (filter.getVersionMin() != null) {
-            query.and(
-                    "version >= ?",
-                    filter.getVersionMin()
-            );
-        }
-
-        if (filter.getVersionMax() != null) {
-            query.and(
-                    "version <= ?",
-                    filter.getVersionMax()
-            );
-        }
-
-        if (filter.getCreatedAtMin() != null) {
-            query.and(
-                    "created_at >= ?",
-                    filter.getCreatedAtMin()
-            );
-        }
-
-        if (filter.getCreatedAtMax() != null) {
-            query.and(
-                    "created_at <= ?",
-                    filter.getCreatedAtMax()
-            );
-        }
-
-        if (filter.getUpdatedAtMin() != null) {
-            query.and(
-                    "updated_at >= ?",
-                    filter.getUpdatedAtMin()
-            );
-        }
-
-        if (filter.getUpdatedAtMax() != null) {
-            query.and(
-                    "updated_at <= ?",
-                    filter.getUpdatedAtMax()
-            );
-        }
-
-        return query;
+    protected Optional<T> first(Select select) {
+        return jdbc.first(select.limit(1).toSql(), this::mapRow);
     }
 
-    private long executeCount(
-            Connection connection,
-            String sql,
-            List<Object> parameters
-    ) throws SQLException {
-
-        try (
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            bindParameters(
-                    statement,
-                    parameters
-            );
-
-            try (ResultSet rs = statement.executeQuery()) {
-
-                if (!rs.next()) {
-                    return 0;
-                }
-
-                return rs.getLong(1);
-            }
-        }
+    protected boolean exists(Select select) {
+        return jdbc.exists(select.toExists());
     }
 
-    private List<T> executeSelect(
-            Connection connection,
-            String sql,
-            List<Object> parameters,
-            FilterBaseDTO filter
-    ) throws SQLException {
-
-        List<T> result = new ArrayList<>();
-
-        try (
-                PreparedStatement statement = connection.prepareStatement(sql)
-        ) {
-
-            int index = bindParameters(
-                    statement,
-                    parameters
-            );
-
-            statement.setInt(
-                    index++,
-                    filter.getSize()
-            );
-
-            statement.setInt(
-                    index,
-                    filter.getOffset()
-            );
-
-            try (ResultSet rs = statement.executeQuery()) {
-
-                while (rs.next()) {
-                    result.add(mapRow(rs));
-                }
-            }
-        }
-
-        return result;
+    protected long count(Select select) {
+        return jdbc.count(select.toCount());
     }
 
-    private int bindParameters(
-            PreparedStatement statement,
-            List<Object> parameters
-    ) throws SQLException {
+    protected int execute(Update update) {
+        return jdbc.execute(update.toSql());
+    }
 
-        int index = 1;
+    protected Update update() {
+        return new Update(getTableName()).notDeleted();
+    }
 
-        for (Object parameter : parameters) {
+    protected Update softDelete() {
+        return update()
+                .setExpression("deleted_at = CURRENT_TIMESTAMP")
+                .setExpression("version = version + 1");
+    }
 
-            setParameter(
-                    statement,
-                    index++,
-                    parameter
-            );
-        }
+    /**
+     * Copies the columns of {@link BaseEntity}. Call it first in {@link #mapRow}.
+     */
+    protected void mapBaseFields(T entity, ResultSet rs) throws SQLException {
+        entity.setId(rs.getObject("id", UUID.class));
+        entity.setDeletedAt(rs.getObject("deleted_at", OffsetDateTime.class));
+        refresh(entity, rs);
+    }
 
-        return index;
+    private T refresh(T entity, ResultSet rs) throws SQLException {
+        entity.setVersion(rs.getLong("version"));
+        entity.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
+        entity.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
+        return entity;
+    }
+
+    private Update restore() {
+        return new Update(getTableName())
+                .setExpression("deleted_at = NULL")
+                .setExpression("version = version + 1")
+                .and("deleted_at IS NOT NULL");
+    }
+
+    private static boolean isEmpty(List<UUID> ids) {
+        return ids == null || ids.isEmpty();
     }
 }

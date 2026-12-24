@@ -2,333 +2,99 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
-import org.janus.modules.authorization.application.dto.permission.PermissionOrder;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.infrastructure.persistence.query.Query;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static java.util.Objects.requireNonNullElse;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.jsonb;
+
 @ApplicationScoped
-public class PermissionRepositoryJdbc
-        extends GenericJdbcRepository<PermissionEntity>
-        implements PermissionRepository {
+public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEntity> implements PermissionRepository {
 
-    @Override
-    public List<String> findPermissionSlugsByRoleName(String roleName) {
-        if (roleName == null || roleName.isBlank()) {
-            return List.of();
-        }
-        return findPermissionSlugsByRoleNames(List.of(roleName));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleNames(List<String> roleNames) {
-        if (roleNames == null || roleNames.isEmpty()) {
-            return List.of();
-        }
-
-        String sql = """
-                SELECT DISTINCT p.slug
-                FROM permissions p
-                INNER JOIN role_permissions rp ON p.id = rp.permission_id
-                INNER JOIN roles r ON r.id = rp.role_id
-                WHERE r.name = ANY(?)
-                  AND r.is_active = TRUE
-                  AND r.deleted_at IS NULL
-                  AND p.is_active = TRUE
-                  AND p.deleted_at IS NULL
-                  AND rp.deleted_at IS NULL
-                  AND (rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP)
-                """;
-
-        try (var conn = dataSource.getConnection();
-             var stmt = conn.prepareStatement(sql)) {
-
-            java.sql.Array pgArray = conn.createArrayOf("varchar", roleNames.toArray());
-            stmt.setArray(1, pgArray);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                List<String> permissions = new ArrayList<>();
-                while (rs.next()) {
-                    permissions.add(rs.getString(1));
-                }
-                return permissions;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar slugs de permissões por nomes de roles", e);
-        }
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleId(UUID roleId) {
-        if (roleId == null) {
-            return List.of();
-        }
-        return findPermissionSlugsByRoleIds(List.of(roleId));
-    }
-
-    @Override
-    public List<String> findPermissionSlugsByRoleIds(List<UUID> roleIds) {
-        if (roleIds == null || roleIds.isEmpty()) {
-            return List.of();
-        }
-
-        String sql = """
-                SELECT DISTINCT p.slug
-                FROM permissions p
-                INNER JOIN role_permissions rp ON p.id = rp.permission_id
-                WHERE rp.role_id = ANY(?)
-                  AND p.deleted_at IS NULL
-                  AND rp.deleted_at IS NULL
-                  AND (rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP)
-                """;
-
-        try (var conn = dataSource.getConnection();
-             var stmt = conn.prepareStatement(sql)) {
-
-            java.sql.Array pgArray = conn.createArrayOf("uuid", roleIds.toArray());
-            stmt.setArray(1, pgArray);
-
-            try (ResultSet rs = stmt.executeQuery()) {
-                List<String> permissions = new ArrayList<>();
-                while (rs.next()) {
-                    permissions.add(rs.getString(1));
-                }
-                return permissions;
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Erro ao buscar permissões por roles", e);
-        }
-    }
+    private static final String MODULE = "permission_module";
+    private static final String RESOURCE = "permission_resource";
+    private static final String RISK_LEVEL = "permission_risk_level";
 
     @Override
     public Page<PermissionEntity> findAll(PermissionFilterDTO filter) {
-        Query query = buildBaseFilter(filter);
-
-        query.andILike("name", filter.getName());
-        query.andILike("slug", filter.getSlug());
-        query.andILike("action", filter.getAction());
-
-
-        query.andEnumInCast(
-                "module",
-                filter.getModule(),
-                "permission_module"
-        );
-
-        query.andEnumInCast(
-                "resource",
-                filter.getResource(),
-                "permission_resource"
-        );
-
-        query.andEnumInCast(
-                "risk_level",
-                filter.getRiskLevel(),
-                "permission_risk_level"
-        );
-
-        query.andEqual("is_active", filter.getIsActive());
-        query.andEqual("is_system", filter.getIsSystem());
-        query.andEqual("created_by", filter.getCreatedBy());
-
-        List<PermissionOrder> orders =
-                filter.getOrders() != null && !filter.getOrders().isEmpty()
-                        ? filter.getOrders()
-                        : List.of(PermissionOrder.CREATED_AT);
-
-        List<String> orderFields = orders.stream()
-                .map(PermissionOrder::getField)
-                .toList();
-
-        return findAll(
-                query,
-                orderFields,
-                filter
-        );
+        return page(
+                select(filter)
+                        .filterContains("name", filter.getName())
+                        .filterContains("slug", filter.getSlug())
+                        .filterContains("action", filter.getAction())
+                        .filterIn("module", enumsOf(MODULE, filter.getModule()))
+                        .filterIn("resource", enumsOf(RESOURCE, filter.getResource()))
+                        .filterIn("risk_level", enumsOf(RISK_LEVEL, filter.getRiskLevel()))
+                        .filterEqual("is_active", filter.getIsActive())
+                        .filterEqual("is_system", filter.getIsSystem())
+                        .filterEqual("created_by", filter.getCreatedBy()),
+                filter,
+                filter.getOrders());
     }
 
     @Override
     public Optional<PermissionEntity> findByName(String name) {
-        return new Query.Select(getTableName())
-                .where("name", name)
-                .andSoftDelete()
-                .findFirst(dataSource, this::mapRow);
+        return first(select().where("name", name));
     }
 
     @Override
     public boolean existsByName(String name) {
-        return new Query.Exists(getTableName())
-                .where("name", name)
-                .andSoftDelete()
-                .execute(dataSource);
+        return exists(select().where("name", name));
     }
 
     @Override
     public boolean existsBySlug(String slug) {
-        return new Query.Exists(getTableName())
-                .where("slug", slug)
-                .andSoftDelete()
-                .execute(dataSource);
+        return exists(select().where("slug", slug));
     }
 
     @Override
-    public PermissionEntity insert(PermissionEntity entity) {
-        if (entity.getId() == null) {
-            entity.setId(UUID.randomUUID());
-        }
-
-        return new Query.Insert(getTableName())
-                .value("id", entity.getId())
-                .value("name", entity.getName())
-                .value("slug", entity.getSlug())
-                .value("description", entity.getDescription())
-                .value(
-                        "module",
-                        postgresEnum(
-                                "permission_module",
-                                entity.getModule()
-                        )
-                )
-                .value(
-                        "resource",
-                        postgresEnum(
-                                "permission_resource",
-                                entity.getResource()
-                        )
-                )
-                .value("action", entity.getAction())
-                .value(
-                        "risk_level",
-                        entity.getRiskLevel() != null
-                                ? postgresEnum(
-                                "permission_risk_level",
-                                entity.getRiskLevel()
-                        )
-                                : postgresEnum(
-                                "permission_risk_level",
-                                PermissionRiskLevel.LOW
-                        )
-                )
-                .value(
-                        "is_active",
-                        entity.getIsActive() != null
-                                ? entity.getIsActive()
-                                : Boolean.TRUE
-                )
-                .value(
-                        "is_system",
-                        entity.getIsSystem() != null
-                                ? entity.getIsSystem()
-                                : Boolean.FALSE
-                )
-                .value("metadata", postgresJsonb(entity.getMetadata()))
-                .value("created_by", entity.getCreatedBy())
-                .value("version", 0L)
-                .value("created_at", OffsetDateTime.now())
-                .value("updated_at", OffsetDateTime.now())
-                .executeAndMap(
-                        dataSource,
-                        List.of("version", "created_at", "updated_at"),
-                        rs -> {
-                            entity.setVersion(rs.getLong("version"));
-                            entity.setCreatedAt(
-                                    rs.getObject("created_at", OffsetDateTime.class)
-                            );
-                            entity.setUpdatedAt(
-                                    rs.getObject("updated_at", OffsetDateTime.class)
-                            );
-                            return entity;
-                        }
-                );
+    public List<String> findPermissionSlugsByRoleName(String roleName) {
+        return roleName == null ? List.of() : findPermissionSlugsByRoleNames(List.of(roleName));
     }
 
     @Override
-    public PermissionEntity save(PermissionEntity entity) {
-        if (entity.getId() == null || !existsById(entity.getId())) {
-            return insert(entity);
-        }
-
-        boolean updated = updateOptimistic(entity);
-
-        if (!updated) {
-            throw new IllegalStateException(
-                    "Failed to update Permission entity (optimistic lock or deleted): "
-                            + entity.getId()
-            );
-        }
-
-        return entity;
+    public List<String> findPermissionSlugsByRoleNames(List<String> roleNames) {
+        return roleNames == null ? List.of() : slugs(grantedPermissions().whereIn("r.name", roleNames));
     }
 
-    public boolean updateOptimistic(PermissionEntity entity) {
-        return new Query.Update(getTableName())
-                .set("name", entity.getName())
-                .set("slug", entity.getSlug())
-                .set("description", entity.getDescription())
-                .set(
-                        "module",
-                        postgresEnum(
-                                "permission_module",
-                                entity.getModule()
-                        )
-                )
-                .set(
-                        "resource",
-                        postgresEnum(
-                                "permission_resource",
-                                entity.getResource()
-                        )
-                )
-                .set("action", entity.getAction())
-                .set(
-                        "risk_level",
-                        entity.getRiskLevel() != null
-                                ? postgresEnum(
-                                "permission_risk_level",
-                                entity.getRiskLevel()
-                        )
-                                : postgresEnum(
-                                "permission_risk_level",
-                                PermissionRiskLevel.LOW
-                        )
-                )
-                .set(
-                        "is_active",
-                        entity.getIsActive() != null
-                                ? entity.getIsActive()
-                                : Boolean.TRUE
-                )
-                .set(
-                        "is_system",
-                        entity.getIsSystem() != null
-                                ? entity.getIsSystem()
-                                : Boolean.FALSE
-                )
-                .set("metadata", postgresJsonb(entity.getMetadata()))
-                .setExpression("version = version + 1")
-                .setExpression("updated_at = CURRENT_TIMESTAMP")
-                .where("id", entity.getId())
-                .and(
-                        "version = ?",
-                        entity.getVersion() != null
-                                ? entity.getVersion()
-                                : 0L
-                )
-                .andSoftDelete()
-                .execute(dataSource);
+    @Override
+    public List<String> findPermissionSlugsByRoleId(UUID roleId) {
+        return roleId == null ? List.of() : findPermissionSlugsByRoleIds(List.of(roleId));
+    }
+
+    @Override
+    public List<String> findPermissionSlugsByRoleIds(List<UUID> roleIds) {
+        return roleIds == null ? List.of() : slugs(grantedPermissions().whereIn("r.id", roleIds));
+    }
+
+    private Select grantedPermissions() {
+        return new Select("permissions p")
+                .columns("DISTINCT p.slug")
+                .join("role_permissions rp ON rp.permission_id = p.id")
+                .join("roles r ON r.id = rp.role_id")
+                .and("r.is_active AND r.deleted_at IS NULL")
+                .and("p.is_active AND p.deleted_at IS NULL")
+                .and("rp.deleted_at IS NULL")
+                .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
+    }
+
+    private List<String> slugs(Select select) {
+        return jdbc.list(select.toSql(), rs -> rs.getString("slug"));
     }
 
     @Override
@@ -337,41 +103,36 @@ public class PermissionRepositoryJdbc
     }
 
     @Override
+    protected void writeColumns(PermissionEntity permission, Columns columns) {
+        columns.set("name", permission.getName())
+                .set("slug", permission.getSlug())
+                .set("description", permission.getDescription())
+                .set("module", enumOf(MODULE, permission.getModule()))
+                .set("resource", enumOf(RESOURCE, permission.getResource()))
+                .set("action", permission.getAction())
+                .set("risk_level", enumOf(RISK_LEVEL,
+                        requireNonNullElse(permission.getRiskLevel(), PermissionRiskLevel.LOW)))
+                .set("is_active", requireNonNullElse(permission.getIsActive(), true))
+                .set("is_system", requireNonNullElse(permission.getIsSystem(), false))
+                .set("metadata", jsonb(permission.getMetadata()))
+                .setOnInsert("created_by", permission.getCreatedBy());
+    }
+
+    @Override
     protected PermissionEntity mapRow(ResultSet rs) throws SQLException {
-        PermissionEntity entity = new PermissionEntity();
-
-        mapBaseFields(entity, rs);
-
-        entity.setName(rs.getString("name"));
-        entity.setSlug(rs.getString("slug"));
-        entity.setDescription(rs.getString("description"));
-
-        String moduleStr = rs.getString("module");
-        if (moduleStr != null) {
-            entity.setModule(PermissionModule.valueOf(moduleStr));
-        }
-
-        String resourceStr = rs.getString("resource");
-        if (resourceStr != null) {
-            entity.setResource(PermissionResource.valueOf(resourceStr));
-        }
-
-        entity.setAction(rs.getString("action"));
-
-        String riskLevelStr = rs.getString("risk_level");
-        if (riskLevelStr != null) {
-            entity.setRiskLevel(PermissionRiskLevel.valueOf(riskLevelStr));
-        }
-
-        entity.setIsActive(rs.getBoolean("is_active"));
-        entity.setIsSystem(rs.getBoolean("is_system"));
-        entity.setMetadata(rs.getString("metadata"));
-
-        Object createdByObj = rs.getObject("created_by");
-        if (createdByObj != null) {
-            entity.setCreatedBy((UUID) createdByObj);
-        }
-
-        return entity;
+        PermissionEntity permission = new PermissionEntity();
+        mapBaseFields(permission, rs);
+        permission.setName(rs.getString("name"));
+        permission.setSlug(rs.getString("slug"));
+        permission.setDescription(rs.getString("description"));
+        permission.setModule(PermissionModule.valueOf(rs.getString("module")));
+        permission.setResource(PermissionResource.valueOf(rs.getString("resource")));
+        permission.setAction(rs.getString("action"));
+        permission.setRiskLevel(PermissionRiskLevel.valueOf(rs.getString("risk_level")));
+        permission.setIsActive(rs.getBoolean("is_active"));
+        permission.setIsSystem(rs.getBoolean("is_system"));
+        permission.setMetadata(rs.getString("metadata"));
+        permission.setCreatedBy(rs.getObject("created_by", UUID.class));
+        return permission;
     }
 }

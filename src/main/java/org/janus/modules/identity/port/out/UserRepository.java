@@ -18,6 +18,4 @@ public interface UserRepository extends GenericRepository<UserEntity, UUID> {
     boolean existsByEmail(String email);
 
     boolean existsByUsername(String username);
-
-    boolean updateOptimistic(UserEntity entity);
 }

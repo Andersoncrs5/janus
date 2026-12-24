@@ -1,19 +1,20 @@
 package org.janus.modules.reliability.application.dto.inbox;
 
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.page.SortField;
 
 @Getter
-public enum InboxOrder {
-    ID("id"),
-    MESSAGE_KEY("message_key"),
-    CONSUMER_GROUP("consumer_group"),
-    STATUS("status"),
-    CREATED_AT("created_at"),
-    UPDATED_AT("updated_at");
+@RequiredArgsConstructor
+public enum InboxOrder implements SortField {
 
-    private final String field;
+    ID("id", "ASC"),
+    MESSAGE_KEY("message_key", "ASC"),
+    CONSUMER_GROUP("consumer_group", "ASC"),
+    STATUS("status", "ASC"),
+    CREATED_AT("created_at", "DESC"),
+    UPDATED_AT("updated_at", "DESC");
 
-    InboxOrder(String field) {
-        this.field = field;
-    }
+    private final String column;
+    private final String direction;
 }

@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.support.BaseTest;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -104,8 +105,7 @@ public class UserCredentialsRepositoryJdbcTest extends BaseTest {
             credentials.setVersion(99L);
 
             assertThatThrownBy(() -> userCredentialRepository.save(credentials))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Failed to update UserCredentials entity");
+                    .isInstanceOf(OptimisticLockException.class);
         }
     }
 
