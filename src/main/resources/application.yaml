@@ -476,6 +476,9 @@ janus:
         is-active: true
 
   security:
+    encryption:
+      # 32 random bytes in base64: openssl rand -base64 32
+      key: ${JANUS_ENCRYPTION_KEY}
     argon2:
       iterations: 2
       memory-kb: 65536
@@ -492,6 +495,13 @@ janus:
         min-size: 5
         telemetry: true
 
+"%dev":
+  janus:
+    security:
+      encryption:
+        # base64 of "janus-development-key-not-secret"
+        key: ${JANUS_ENCRYPTION_KEY:amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=}
+
 "%test":
   quarkus:
     datasource:
@@ -501,6 +511,8 @@ janus:
       migrate-at-start: true
   janus:
     security:
+      encryption:
+        key: amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=
       # Cheap hashing cost: the suite creates hundreds of users
       argon2:
         iterations: 1
