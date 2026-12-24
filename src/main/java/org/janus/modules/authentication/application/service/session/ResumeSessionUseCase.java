@@ -13,7 +13,6 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,9 +28,9 @@ public class ResumeSessionUseCase implements IResumeSessionUseCase {
 
     @Override
     @Transactional
-    public Optional<OpenedSession> execute(UUID sessionId, Duration idleTimeout, ClientInfo client) {
+    public Optional<OpenedSession> execute(UUID sessionId, ClientInfo client) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return sessions.renew(sessionId, client, now, now.minus(idleTimeout)).flatMap(this::withUser);
+        return sessions.renew(sessionId, client, now, now.minus(properties.idleTimeout())).flatMap(this::withUser);
     }
 
     @Override

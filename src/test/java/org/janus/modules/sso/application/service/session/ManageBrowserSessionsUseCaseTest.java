@@ -12,6 +12,7 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.support.ConfigMappings;
+import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,14 +28,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -52,6 +57,7 @@ class ManageBrowserSessionsUseCaseTest {
             .expiresAt(OffsetDateTime.parse("2030-01-31T00:00:00Z"))
             .build();
     private static final OpenedSession OPENED = new OpenedSession(SESSION, USER);
+    private static final OffsetDateTime NOW = TestClock.START.atOffset(ZoneOffset.UTC);
 
     @Mock
     BrowserSessionRepository repository;
@@ -61,13 +67,15 @@ class ManageBrowserSessionsUseCaseTest {
     IManageSessionsUseCase sessions;
     @Spy
     SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
+    @Spy
+    TestClock clock = new TestClock();
     @InjectMocks
     ManageBrowserSessionsUseCase useCase;
     @Captor
     ArgumentCaptor<String> hash;
 
     private static BrowserSession browser(boolean staysLoggedIn) {
-        return new BrowserSession(USER.getId(), SESSION.getId(), staysLoggedIn);
+        return new BrowserSession(USER.getId(), SESSION.getId(), staysLoggedIn, NOW);
     }
 
     @ParameterizedTest
@@ -114,9 +122,26 @@ class ManageBrowserSessionsUseCaseTest {
     @DisplayName("resume goes on with the session after a longer time for who asked to stay logged in")
     void resumes(boolean staysLoggedIn, Duration idleTimeout) {
         when(repository.find(SecretTokens.hash("token"))).thenReturn(Optional.of(browser(staysLoggedIn)));
-        when(resumeSession.execute(SESSION.getId(), idleTimeout, CLIENT)).thenReturn(Optional.of(OPENED));
+        when(resumeSession.execute(SESSION.getId(), CLIENT)).thenReturn(Optional.of(OPENED));
 
+        clock.advance(idleTimeout.minusSeconds(1));
         assertThat(useCase.resume("token", CLIENT)).contains(OPENED);
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(useCase.resume("token", CLIENT)).isEmpty();
+
+        verify(repository, times(1)).use(SecretTokens.hash("token"), NOW.plus(idleTimeout).minusSeconds(1));
+        verify(resumeSession, times(1)).execute(any(), any());
+    }
+
+    @Test
+    @DisplayName("resume does not count a visit after the session ended")
+    void endedSession() {
+        when(repository.find(SecretTokens.hash("token"))).thenReturn(Optional.of(browser(true)));
+        when(resumeSession.execute(SESSION.getId(), CLIENT)).thenReturn(Optional.empty());
+
+        assertThat(useCase.resume("token", CLIENT)).isEmpty();
+
+        verify(repository, never()).use(any(), any());
     }
 
     @Test

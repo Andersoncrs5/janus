@@ -16,6 +16,9 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -26,6 +29,7 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     private final IResumeSessionUseCase resumeSession;
     private final IManageSessionsUseCase sessions;
     private final SessionProperties properties;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -48,17 +52,24 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     private BrowserToken create(SessionEntity session, boolean staysLoggedIn) {
         String token = SecretTokens.generate();
         repository.insert(SecretTokens.hash(token),
-                new BrowserSession(session.getUserId(), session.getId(), staysLoggedIn));
+                new BrowserSession(session.getUserId(), session.getId(), staysLoggedIn, OffsetDateTime.now(clock)));
         return new BrowserToken(token, staysLoggedIn ? session.getExpiresAt() : null);
     }
 
     @Override
     @Transactional
     public Optional<OpenedSession> resume(String token, ClientInfo client) {
-        return repository.find(SecretTokens.hash(token)).flatMap(browser -> resumeSession.execute(
-                browser.sessionId(),
-                browser.staysLoggedIn() ? properties.idleTimeout() : properties.browserIdleTimeout(),
-                client));
+        String hash = SecretTokens.hash(token);
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        Optional<OpenedSession> opened = repository.find(hash)
+                .filter(browser -> browser.lastUsedAt().plus(idleTimeoutOf(browser)).isAfter(now))
+                .flatMap(browser -> resumeSession.execute(browser.sessionId(), client));
+        opened.ifPresent(session -> repository.use(hash, now));
+        return opened;
+    }
+
+    private Duration idleTimeoutOf(BrowserSession browser) {
+        return browser.staysLoggedIn() ? properties.idleTimeout() : properties.browserIdleTimeout();
     }
 
     @Override

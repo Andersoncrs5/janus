@@ -22,7 +22,6 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
@@ -43,7 +42,6 @@ import static org.mockito.Mockito.when;
 class ResumeSessionUseCaseTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "Firefox");
-    private static final Duration IDLE_TIMEOUT = Duration.ofHours(2);
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).isActive(true).build();
     private static final SessionEntity SESSION = SessionEntity.builder()
@@ -63,22 +61,22 @@ class ResumeSessionUseCaseTest {
     @Test
     @DisplayName("renews the session, if somebody used it lately, and says whose it is")
     void resumes() {
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusHours(2))).thenReturn(Optional.of(SESSION));
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
         when(findUser.execute(USER.getId())).thenReturn(Result.ok(USER));
 
-        assertThat(useCase.execute(SESSION.getId(), IDLE_TIMEOUT, CLIENT)).contains(new OpenedSession(SESSION, USER));
+        assertThat(useCase.execute(SESSION.getId(), CLIENT)).contains(new OpenedSession(SESSION, USER));
 
         InOrder order = inOrder(sessions, findUser);
-        order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW, NOW.minusHours(2));
+        order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7));
         order.verify(findUser).execute(USER.getId());
     }
 
     @Test
     @DisplayName("gives nothing when the session is over")
     void endedSession() {
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusHours(2))).thenReturn(Optional.empty());
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.empty());
 
-        assertThat(useCase.execute(SESSION.getId(), IDLE_TIMEOUT, CLIENT)).isEmpty();
+        assertThat(useCase.execute(SESSION.getId(), CLIENT)).isEmpty();
 
         verifyNoInteractions(findUser);
     }
@@ -93,10 +91,10 @@ class ResumeSessionUseCaseTest {
     @MethodSource("nobody")
     @DisplayName("gives nothing when the user was deleted or deactivated")
     void endedUser(Result<UserEntity> user) {
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusHours(2))).thenReturn(Optional.of(SESSION));
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
         when(findUser.execute(USER.getId())).thenReturn(user);
 
-        assertThat(useCase.execute(SESSION.getId(), IDLE_TIMEOUT, CLIENT)).isEmpty();
+        assertThat(useCase.execute(SESSION.getId(), CLIENT)).isEmpty();
     }
 
     @Test

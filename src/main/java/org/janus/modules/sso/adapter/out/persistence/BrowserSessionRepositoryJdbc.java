@@ -10,10 +10,12 @@ import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.Update;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,6 +35,7 @@ public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, H
                 .set("session_id", session.sessionId())
                 .set("token_hash", tokenHash)
                 .set("stays_logged_in", session.staysLoggedIn())
+                .set("last_used_at", session.lastUsedAt())
                 .toSql());
     }
 
@@ -40,6 +43,11 @@ public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, H
     public Optional<BrowserSession> find(String tokenHash) {
         return jdbc.first(
                 new Select(TABLE).where("token_hash", tokenHash).toSql(), BrowserSessionRepositoryJdbc::mapRow);
+    }
+
+    @Override
+    public void use(String tokenHash, OffsetDateTime now) {
+        jdbc.execute(new Update(TABLE).set("last_used_at", now).where("token_hash", tokenHash).toSql());
     }
 
     @Override
@@ -61,6 +69,7 @@ public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, H
         return new BrowserSession(
                 rs.getObject("user_id", UUID.class),
                 rs.getObject("session_id", UUID.class),
-                rs.getBoolean("stays_logged_in"));
+                rs.getBoolean("stays_logged_in"),
+                rs.getObject("last_used_at", OffsetDateTime.class));
     }
 }
