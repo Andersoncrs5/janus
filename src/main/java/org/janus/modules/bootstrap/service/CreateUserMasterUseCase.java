@@ -1,13 +1,14 @@
 package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
-import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
+import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
+import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
+import org.janus.modules.identity.port.in.user.IExistsUserByEmailUseCase;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
@@ -17,18 +18,19 @@ import org.slf4j.LoggerFactory;
 import org.slf4j.helpers.MessageFormatter;
 
 @ApplicationScoped
+@RequiredArgsConstructor
 public class CreateUserMasterUseCase implements IApplicationBootstrap {
 
     private static final Logger log = LoggerFactory.getLogger(CreateUserMasterUseCase.class);
-    @Inject
-    private BootstrapInBoundGateway gateway;
-    @Inject
-    private BootstrapProperties properties;
-    @Inject
-    private ICreateUserCredentialUseCase createUserCredential;
 
+    private final IExistsUserByEmailUseCase existsUserByEmail;
+    private final ICreateUserUseCase createUser;
+    private final ICreateUserCredentialUseCase createUserCredential;
+    private final BootstrapProperties properties;
+
+    @Override
     public void execute() {
-        Result<Boolean> booleanResult = gateway.userOutboundGateway().existsUserByEmailUseCase().execute(properties.master().email());
+        Result<Boolean> booleanResult = existsUserByEmail.execute(properties.master().email());
 
         if (booleanResult.isFailure()) {
             log.error("Failed to check master user existence: {}", booleanResult.getFirstError());
@@ -46,7 +48,7 @@ public class CreateUserMasterUseCase implements IApplicationBootstrap {
         dto.setUsername(properties.master().username());
         dto.setPassword(properties.master().password());
 
-        Result<UserEntity> executed = gateway.userOutboundGateway().createUserUseCase().execute(dto);
+        Result<UserEntity> executed = createUser.execute(dto);
 
         if (executed.isFailure()) {
             throw new InternalServerErrorException(

@@ -4,12 +4,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
+import org.janus.modules.authorization.port.in.userrole.IExistsByUserIdAndRoleIdUseCase;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
-import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
@@ -20,7 +21,9 @@ import org.slf4j.helpers.MessageFormatter;
 @RequiredArgsConstructor
 public class LinkRoleMasterToUserMasterUseCase implements IApplicationBootstrap {
 
-    private final BootstrapInBoundGateway gateway;
+    private final IFindUserByEmailUseCase findUserByEmail;
+    private final IFindRoleByNameUseCase findRoleByName;
+    private final IExistsByUserIdAndRoleIdUseCase existsByUserIdAndRoleId;
     private final BootstrapProperties properties;
     private final UserRoleRepository repository;
 
@@ -29,16 +32,14 @@ public class LinkRoleMasterToUserMasterUseCase implements IApplicationBootstrap 
     public void execute() {
         String masterEmail = properties.master().email();
 
-        Result<UserEntity> userResult = gateway.userOutboundGateway()
-                .findUserByEmailUseCase().execute(properties.master().email());
+        Result<UserEntity> userResult = findUserByEmail.execute(masterEmail);
 
         if (userResult.isFailure()) {
             var msg = MessageFormatter.format("Failed to find master user with email '{}': {}", masterEmail, userResult.getFirstError()).getMessage();
             throw new InternalServerErrorException(msg);
         }
 
-        Result<RoleEntity> roleResult = gateway.roleOutboundGateway()
-                .findRoleByNameUseCase().execute("MASTER");
+        Result<RoleEntity> roleResult = findRoleByName.execute("MASTER");
 
         if (roleResult.isFailure()) {
             var msg = MessageFormatter.format("Failed to find 'MASTER' role during master assignment: {}", roleResult.getFirstError()).getMessage();
@@ -48,8 +49,7 @@ public class LinkRoleMasterToUserMasterUseCase implements IApplicationBootstrap 
         UserEntity user = userResult.getData();
         RoleEntity role = roleResult.getData();
 
-        Result<Boolean> checkResult = gateway.userRoleOutBoundGateway()
-                .existsByUserIdAndRoleIdUseCase().execute(user.getId(), role.getId());
+        Result<Boolean> checkResult = existsByUserIdAndRoleId.execute(user.getId(), role.getId());
 
         if (checkResult.isFailure()) {
             var msg = MessageFormatter.format("Failed to check user-role existence for user '{}': {}", user.getId(), checkResult.getFirstError()).getMessage();
@@ -66,7 +66,7 @@ public class LinkRoleMasterToUserMasterUseCase implements IApplicationBootstrap 
         userRole.setUserId(user.getId());
         userRole.setAssignedById(null);
 
-        UserRoleEntity inserted = repository.insert(userRole);
+        repository.insert(userRole);
 
         log.info("Role 'MASTER' successfully linked to master user (ID: {}).", user.getId());
     }

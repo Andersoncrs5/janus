@@ -4,7 +4,6 @@ import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.service.role.CreateRoleUseCase;
 import org.janus.modules.authorization.application.service.role.ExistsRoleByNameUseCase;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
-import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
@@ -29,9 +28,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CreateRolesUseCaseTest {
-
-    @Mock
-    private BootstrapInBoundGateway gateway;
 
     @Mock
     private BootstrapProperties properties;
@@ -77,14 +73,6 @@ class CreateRolesUseCaseTest {
         lenient()
                 .when(userRoleConfig.slug())
                 .thenReturn("user");
-
-        lenient()
-                .when(gateway.existsRoleByNameUseCase())
-                .thenReturn(existsRoleByNameUseCase);
-
-        lenient()
-                .when(gateway.createRoleUseCase())
-                .thenReturn(createRoleUseCase);
     }
 
     @Test
@@ -97,7 +85,7 @@ class CreateRolesUseCaseTest {
                 .isInstanceOf(InternalServerErrorException.class)
                 .hasMessage("No initial roles defined for bootstrap.");
 
-        verifyNoInteractions(gateway);
+        verifyNoInteractions(existsRoleByNameUseCase, createRoleUseCase);
     }
 
     @Test
@@ -111,7 +99,7 @@ class CreateRolesUseCaseTest {
                 .isInstanceOf(InternalServerErrorException.class)
                 .hasMessage("No initial roles defined for bootstrap.");
 
-        verifyNoInteractions(gateway);
+        verifyNoInteractions(existsRoleByNameUseCase, createRoleUseCase);
     }
 
     @Test
@@ -141,12 +129,6 @@ class CreateRolesUseCaseTest {
                 .thenReturn(Result.success(userEntity));
 
         useCase.execute();
-
-        verify(gateway, times(2))
-                .existsRoleByNameUseCase();
-
-        verify(gateway, times(2))
-                .createRoleUseCase();
 
         verify(existsRoleByNameUseCase)
                 .execute("Administrator");

@@ -1,13 +1,11 @@
 package org.janus.modules.bootstrap.service;
 
-import org.janus.modules.bootstrap.gateway.BootstrapInBoundGateway;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.service.user.CreateUserUseCase;
 import org.janus.modules.identity.application.service.user.ExistsUserByEmailUseCase;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.gateway.UserOutboundGateway;
 import org.janus.modules.identity.port.in.credential.ICreateUserCredentialUseCase;
 import org.janus.shared.domain.enums.PasswordAlgorithmEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
@@ -33,12 +31,6 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CreateUserMasterUseCaseTest {
-
-    @Mock
-    private BootstrapInBoundGateway gateway;
-
-    @Mock
-    private UserOutboundGateway userOutboundGateway;
 
     @Mock
     private BootstrapProperties properties;
@@ -96,18 +88,6 @@ class CreateUserMasterUseCaseTest {
         lenient()
                 .when(masterConfig.password())
                 .thenReturn(PASSWORD);
-
-        lenient()
-                .when(gateway.userOutboundGateway())
-                .thenReturn(userOutboundGateway);
-
-        lenient()
-                .when(userOutboundGateway.existsUserByEmailUseCase())
-                .thenReturn(existsUserByEmailUseCase);
-
-        lenient()
-                .when(userOutboundGateway.createUserUseCase())
-                .thenReturn(createUserUseCase);
     }
 
     @Nested

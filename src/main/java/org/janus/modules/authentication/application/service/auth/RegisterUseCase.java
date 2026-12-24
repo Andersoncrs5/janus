@@ -6,14 +6,15 @@ import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefre
 import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
-import org.janus.modules.authorization.gateway.UserRoleOutBoundGateway;
+import org.janus.modules.authentication.port.in.refreshtoken.ICreateRefreshTokenUseCase;
+import org.janus.modules.authentication.port.in.session.ICreateSessionUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionSlugsByRoleNameUseCase;
+import org.janus.modules.authorization.port.in.userrole.IFindRolesOnlyNameByUserIdUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.application.dto.credential.CreateUserCredentialsDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.gateway.AuthGatewayInBound;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.authentication.port.in.token.ITokenService;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
@@ -31,9 +32,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RegisterUseCase implements IRegisterUseCase {
 
-    private final AuthGatewayInBound authGatewayInBound;
-    private final UserRoleOutBoundGateway userRoleOutBoundGateway;
     private final ICreateUserUseCase createUser;
+    private final ICreateSessionUseCase createSession;
+    private final ICreateRefreshTokenUseCase createRefreshToken;
+    private final IFindRolesOnlyNameByUserIdUseCase findRolesOnlyNameByUserId;
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
     private final ITokenService tokenService;
@@ -59,7 +61,7 @@ public class RegisterUseCase implements IRegisterUseCase {
             if (credentialsEntityResult.isFailure())
                 return Result.failure(credentialsEntityResult.getFirstError(), credentialsEntityResult.getStatus());
 
-            Result<List<String>> findRoleNameResult = userRoleOutBoundGateway.findRolesOnlyNameByUserId().execute(user.getId());
+            Result<List<String>> findRoleNameResult = findRolesOnlyNameByUserId.execute(user.getId());
             if (findRoleNameResult.isFailure())
                 return Result.failure(findRoleNameResult.getFirstError(), findRoleNameResult.getStatus());
             var rolesName = findRoleNameResult.getData();
@@ -71,7 +73,7 @@ public class RegisterUseCase implements IRegisterUseCase {
             Result<String> tokenResult = tokenService.generateToken(user, rolesName, listResult.getData());
             if (tokenResult.isFailure()) return Result.failure(tokenResult.getFirstError(), tokenResult.getStatus());
 
-            Result<SessionEntity> sessionResult = authGatewayInBound.sessionGateway().createSessionUseCase().execute(new CreateSessionDTO(
+            Result<SessionEntity> sessionResult = createSession.execute(new CreateSessionDTO(
                     user.getId(),
                     ipAddress,
                     userAgent,
@@ -81,7 +83,7 @@ public class RegisterUseCase implements IRegisterUseCase {
                 return Result.failure(sessionResult.getFirstError(), sessionResult.getStatus());
             SessionEntity session = sessionResult.getData();
 
-            Result<RefreshTokenEntity> refreshTokenResult = authGatewayInBound.refreshTokenGatewayOutBound().CreateRefreshToken().execute(new CreateRefreshTokenDTO(
+            Result<RefreshTokenEntity> refreshTokenResult = createRefreshToken.execute(new CreateRefreshTokenDTO(
                     session.getId(),
                     user.getId()
             ));
