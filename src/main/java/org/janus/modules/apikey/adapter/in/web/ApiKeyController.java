@@ -3,6 +3,7 @@ package org.janus.modules.apikey.adapter.in.web;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -14,7 +15,9 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.apikey.application.dto.key.ApiKeyDTO;
+import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.application.dto.key.CreateApiKeyDTO;
+import org.janus.modules.apikey.port.in.key.IAdministerApiKeysUseCase;
 import org.janus.modules.apikey.port.in.key.ICreateApiKeyUseCase;
 import org.janus.modules.apikey.port.in.key.IManageApiKeysUseCase;
 import org.janus.shared.domain.result.Result;
@@ -35,6 +38,7 @@ public class ApiKeyController {
 
     private final ICreateApiKeyUseCase createApiKey;
     private final IManageApiKeysUseCase apiKeys;
+    private final IAdministerApiKeysUseCase administration;
     private final CurrentUser currentUser;
 
     @POST
@@ -43,6 +47,22 @@ public class ApiKeyController {
     @RequiresPermission(value = "api-keys:create", recent = true)
     public Response create(@NotNull @Valid CreateApiKeyDTO dto) {
         return Responses.of(createApiKey.execute(dto, currentUser.caller()), "Keep the key now: nobody can show it again!");
+    }
+
+    @GET
+    @RunOnVirtualThread
+    @RequiresPermission("api-keys:read")
+    public Response findAll(@Valid @BeanParam ApiKeyFilterDTO filter) {
+        return Responses.page(Result.ok(administration.find(filter)), ApiKeyDTO::of);
+    }
+
+    @DELETE
+    @Path("/{id}")
+    @Idempotent
+    @RunOnVirtualThread
+    @RequiresPermission("api-keys:revoke")
+    public Response revoke(@PathParam("id") UUID id) {
+        return Responses.of(administration.revoke(id, currentUser.id()), "API key revoked!");
     }
 
     @GET

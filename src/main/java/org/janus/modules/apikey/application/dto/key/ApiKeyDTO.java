@@ -10,6 +10,7 @@ import java.util.UUID;
 /**
  * @param start        how the key starts. Nobody can show the rest again
  * @param lastUsedFrom the address of the last request
+ * @param revokedAt    {@code null} while nobody revoked it
  */
 public record ApiKeyDTO(
         UUID id,
@@ -20,7 +21,8 @@ public record ApiKeyDTO(
         OffsetDateTime createdAt,
         OffsetDateTime expiresAt,
         OffsetDateTime lastUsedAt,
-        String lastUsedFrom
+        String lastUsedFrom,
+        OffsetDateTime revokedAt
 ) {
 
     public static ApiKeyDTO of(ApiKeyEntity key) {
@@ -33,6 +35,7 @@ public record ApiKeyDTO(
                 key.getCreatedAt(),
                 key.getExpiresAt(),
                 key.getLastUsedAt(),
-                key.getLastUsedFrom());
+                key.getLastUsedFrom(),
+                key.getDeletedAt());
     }
 }

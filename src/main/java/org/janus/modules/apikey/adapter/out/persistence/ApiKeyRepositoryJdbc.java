@@ -2,10 +2,13 @@ package org.janus.modules.apikey.adapter.out.persistence;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -18,6 +21,26 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.te
 
 @ApplicationScoped
 public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository {
+
+    @Override
+    public Page<ApiKeyEntity> findAll(ApiKeyFilterDTO filter) {
+        Select select = select(filter)
+                .filterEqual("user_id", filter.getUserId())
+                .filterContains("name", filter.getName())
+                .filterEqual("key_start", filter.getStart())
+                .filterFrom("expires_at", filter.getExpiresAtFrom())
+                .filterTo("expires_at", filter.getExpiresAtTo());
+        if (filter.getPermission() != null) {
+            select.and("? = ANY (permissions)", filter.getPermission());
+        }
+        if (Boolean.FALSE.equals(filter.getIncludeExpired())) {
+            select.and("expires_at > CURRENT_TIMESTAMP");
+        }
+        if (filter.getNotUsedSince() != null) {
+            select.and("(last_used_at IS NULL OR last_used_at < ?)", filter.getNotUsedSince());
+        }
+        return page(select, filter, filter.getOrders());
+    }
 
     @Override
     public List<ApiKeyEntity> findByUserId(UUID userId) {

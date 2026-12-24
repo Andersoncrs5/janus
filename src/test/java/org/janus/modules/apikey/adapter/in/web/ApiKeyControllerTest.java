@@ -114,4 +114,21 @@ class ApiKeyControllerTest extends BaseTest {
 
         assertThat(apiKeys.findByUserId(owner.user().getId())).isEmpty();
     }
+
+    @Test
+    @DisplayName("lets operators see the keys of the others and revoke them")
+    void operators() {
+        TokenResponse owner = createOperatorHTTP("api-keys:create", "users:read");
+        String id = create(owner, "users:read").path("data.id");
+        TokenResponse reader = createOperatorHTTP("api-keys:read");
+        TokenResponse weaker = createOperatorHTTP("api-keys:revoke");
+
+        as(reader).queryParam("userId", owner.user().getId()).when().get(KEYS).then().statusCode(200)
+                .body("content.id", contains(id))
+                .body("content.userId", contains(owner.user().getId().toString()));
+
+        as(weaker).when().delete(KEYS + "/" + id).then().statusCode(403);
+        as(loginMasterHTTP()).when().delete(KEYS + "/" + id).then().statusCode(200);
+        as(owner).when().get(KEYS + "/me").then().statusCode(200).body("data", empty());
+    }
 }
