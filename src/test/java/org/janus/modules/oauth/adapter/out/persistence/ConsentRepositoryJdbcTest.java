@@ -4,6 +4,7 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.oauth.OAuthClientSamples;
+import org.janus.modules.oauth.domain.login.Consent;
 import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -48,5 +49,23 @@ class ConsentRepositoryJdbcTest extends BaseTest {
 
         assertThat(repository.scopesOf(initUser().getId(), shop)).isEmpty();
         assertThat(repository.scopesOf(ana, application())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("knows everything that a user allowed, until the user takes it back")
+    void ofUser() {
+        UUID ana = initUser().getId();
+        UUID shop = application();
+        repository.add(ana, shop, Set.of("openid", "email"));
+        repository.add(initUser().getId(), shop, Set.of("openid"));
+
+        assertThat(repository.findByUserId(ana)).singleElement()
+                .returns(shop, Consent::clientId)
+                .returns(Set.of("openid", "email"), Consent::scopes)
+                .extracting(Consent::allowedAt).isNotNull();
+
+        assertThat(repository.delete(ana, shop)).isTrue();
+        assertThat(repository.delete(ana, shop)).isFalse();
+        assertThat(repository.findByUserId(ana)).isEmpty();
     }
 }

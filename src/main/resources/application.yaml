@@ -145,6 +145,7 @@ janus:
           - "signing-keys:read"
           - "api-keys:*"
           - "oauth-clients:*"
+          - "connected-applications:*"
           - "audit:*"
           - "system:metrics:read"
           - "system:settings:read"
@@ -505,6 +506,26 @@ janus:
         module: "oauth"
         resource: "oauth-client"
         action: "delete"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "View Connected Applications"
+        slug: "connected-applications:read"
+        description: "View the applications that may use the account of any user"
+        module: "oauth"
+        resource: "connected-application"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Remove Connected Applications"
+        slug: "connected-applications:revoke"
+        description: "Take away what an application may have from any user"
+        module: "oauth"
+        resource: "connected-application"
+        action: "revoke"
         risk-level: "HIGH"
         is-system: true
         is-active: true

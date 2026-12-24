@@ -113,4 +113,22 @@ class UserGrantRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findActive(another.id(), NOW)).isEmpty();
         assertThat(repository.findActive(ofSomebodyElse.id(), NOW)).contains(ofSomebodyElse);
     }
+
+    @Test
+    @DisplayName("finds and ends what one application got from a user")
+    void ofApplication() {
+        UserGrant grant = grant().build();
+        UserGrant ofAnotherClient = grant.toBuilder().id(UUID.randomUUID())
+                .clientId(oauthClients.insert(OAuthClientSamples.webApp().build()).getId()).build();
+        UserGrant expired = grant.toBuilder().id(UUID.randomUUID()).expiresAt(NOW).build();
+        UserGrant ofSomebodyElse = grant().build();
+        List.of(grant, ofAnotherClient, expired, ofSomebodyElse).forEach(repository::insert);
+        assertThat(repository.findActiveByUserId(grant.userId(), NOW))
+                .containsExactlyInAnyOrder(grant, ofAnotherClient);
+
+        assertThat(repository.revokeAllByUserIdAndClientId(grant.userId(), grant.clientId())).isEqualTo(2);
+
+        assertThat(repository.findActiveByUserId(grant.userId(), NOW)).containsExactly(ofAnotherClient);
+        assertThat(repository.findActive(ofSomebodyElse.id(), NOW)).isPresent();
+    }
 }

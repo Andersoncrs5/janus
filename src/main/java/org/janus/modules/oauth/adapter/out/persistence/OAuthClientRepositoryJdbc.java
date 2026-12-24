@@ -15,13 +15,16 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClientEntity> implements OAuthClientRepository {
+public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClientEntity>
+        implements OAuthClientRepository {
 
     @Override
     public Page<OAuthClientEntity> findAll(OAuthClientFilterDTO filter) {
@@ -42,6 +45,11 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
     @Override
     public Optional<OAuthClientEntity> findByClientId(String clientId) {
         return first(select().where("client_id", clientId));
+    }
+
+    @Override
+    public List<OAuthClientEntity> findAllByIds(Set<UUID> ids) {
+        return ids.isEmpty() ? List.of() : list(select().whereIn("id", ids));
     }
 
     @Override

@@ -1,5 +1,8 @@
 package org.janus.modules.oauth.port.out;
 
+import org.janus.modules.oauth.domain.login.Consent;
+
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -17,4 +20,11 @@ public interface ConsentRepository {
      * Adds these scopes to the ones that the application may already have.
      */
     void add(UUID userId, UUID clientId, Set<String> scopes);
+
+    List<Consent> findByUserId(UUID userId);
+
+    /**
+     * @return whether there was something
+     */
+    boolean delete(UUID userId, UUID clientId);
 }

@@ -3,6 +3,7 @@ package org.janus.modules.oauth.port.out;
 import org.janus.modules.oauth.domain.login.UserGrant;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,11 @@ public interface UserGrantRepository {
      */
     Optional<UserGrant> findActive(UUID id, OffsetDateTime now);
 
+    /**
+     * Finds the grants of a user that {@link #findActive} finds.
+     */
+    List<UserGrant> findActiveByUserId(UUID userId, OffsetDateTime now);
+
     void use(UUID id, OffsetDateTime now);
 
     /**
@@ -26,4 +32,9 @@ public interface UserGrantRepository {
      * @return how many ended
      */
     int revokeAllByUserId(UUID userId);
+
+    /**
+     * @return how many ended
+     */
+    int revokeAllByUserIdAndClientId(UUID userId, UUID clientId);
 }

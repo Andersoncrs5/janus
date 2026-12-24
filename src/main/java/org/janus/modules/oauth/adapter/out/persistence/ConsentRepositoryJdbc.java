@@ -2,11 +2,14 @@ package org.janus.modules.oauth.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.oauth.domain.login.Consent;
 import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -17,6 +20,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.te
 @RequiredArgsConstructor
 public class ConsentRepositoryJdbc implements ConsentRepository {
 
+    private static final String TABLE = "oauth_consents";
     private static final String ADD = """
             INSERT INTO oauth_consents AS consent (user_id, oauth_client_id, scopes)
             VALUES (?, ?, ?)
@@ -30,12 +34,26 @@ public class ConsentRepositoryJdbc implements ConsentRepository {
     @Override
     public Set<String> scopesOf(UUID userId, UUID clientId) {
         return jdbc.first(
-                new Select("oauth_consents").where("user_id", userId).where("oauth_client_id", clientId).toSql(),
+                new Select(TABLE).where("user_id", userId).where("oauth_client_id", clientId).toSql(),
                 rs -> textsOf(rs, "scopes")).orElse(Set.of());
     }
 
     @Override
     public void add(UUID userId, UUID clientId, Set<String> scopes) {
         jdbc.execute(new SqlStatement(ADD, List.of(userId, clientId, scopes.toArray(String[]::new))));
+    }
+
+    @Override
+    public List<Consent> findByUserId(UUID userId) {
+        return jdbc.list(new Select(TABLE).where("user_id", userId).toSql(), rs -> new Consent(
+                rs.getObject("oauth_client_id", UUID.class),
+                textsOf(rs, "scopes"),
+                rs.getObject("created_at", OffsetDateTime.class)));
+    }
+
+    @Override
+    public boolean delete(UUID userId, UUID clientId) {
+        return jdbc.execute(new Delete(TABLE)
+                .where("user_id", userId).where("oauth_client_id", clientId).toSql()) > 0;
     }
 }

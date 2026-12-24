@@ -4,6 +4,7 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
+import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.application.dto.client.OAuthClientFilterDTO;
 import org.janus.modules.oauth.domain.client.ClientType;
 import org.janus.modules.oauth.domain.client.GrantType;
@@ -99,5 +100,18 @@ class OAuthClientRepositoryJdbcTest extends BaseTest {
                 .extracting(OAuthClientEntity::getId)
                 .contains(wanted.getId())
                 .doesNotContain(other.getId());
+    }
+
+    @Test
+    @DisplayName("finds several applications at once, without the ones that are gone")
+    void several() {
+        OAuthClientEntity shop = repository.insert(OAuthClientSamples.webApp().build());
+        OAuthClientEntity payroll = repository.insert(service().build());
+        OAuthClientEntity gone = repository.insert(service().build());
+        repository.deleteById(gone.getId());
+
+        assertThat(repository.findAllByIds(Set.of(shop.getId(), payroll.getId(), gone.getId())))
+                .extracting(OAuthClientEntity::getId).containsExactlyInAnyOrder(shop.getId(), payroll.getId());
+        assertThat(repository.findAllByIds(Set.of())).isEmpty();
     }
 }

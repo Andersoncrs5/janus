@@ -17,6 +17,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,11 +51,16 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
 
     @Override
     public Optional<UserGrant> findActive(UUID id, OffsetDateTime now) {
-        return jdbc.first(new Select(TABLE)
-                .where("id", id)
-                .where("is_revoked", false)
-                .and("expires_at > ?", now)
-                .toSql(), UserGrantRepositoryJdbc::mapRow);
+        return jdbc.first(active(now).where("id", id).toSql(), UserGrantRepositoryJdbc::mapRow);
+    }
+
+    @Override
+    public List<UserGrant> findActiveByUserId(UUID userId, OffsetDateTime now) {
+        return jdbc.list(active(now).where("user_id", userId).toSql(), UserGrantRepositoryJdbc::mapRow);
+    }
+
+    private static Select active(OffsetDateTime now) {
+        return new Select(TABLE).where("is_revoked", false).and("expires_at > ?", now);
     }
 
     @Override
@@ -64,21 +70,21 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
 
     @Override
     public Optional<UserGrant> revoke(UUID id) {
-        return jdbc.first(new Update(TABLE)
-                .set("is_revoked", true)
-                .where("id", id)
-                .where("is_revoked", false)
-                .returning("*")
-                .toSql(), UserGrantRepositoryJdbc::mapRow);
+        return jdbc.first(revoke().where("id", id).returning("*").toSql(), UserGrantRepositoryJdbc::mapRow);
     }
 
     @Override
     public int revokeAllByUserId(UUID userId) {
-        return jdbc.execute(new Update(TABLE)
-                .set("is_revoked", true)
-                .where("user_id", userId)
-                .where("is_revoked", false)
-                .toSql());
+        return jdbc.execute(revoke().where("user_id", userId).toSql());
+    }
+
+    @Override
+    public int revokeAllByUserIdAndClientId(UUID userId, UUID clientId) {
+        return jdbc.execute(revoke().where("user_id", userId).where("oauth_client_id", clientId).toSql());
+    }
+
+    private static Update revoke() {
+        return new Update(TABLE).set("is_revoked", true).where("is_revoked", false);
     }
 
     @Override
