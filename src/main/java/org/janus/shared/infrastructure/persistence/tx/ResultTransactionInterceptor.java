@@ -9,6 +9,10 @@ import jakarta.transaction.Status;
 import jakarta.transaction.TransactionManager;
 import org.janus.shared.domain.result.Result;
 
+/**
+ * Joins the current transaction or starts one. The call that started it commits, unless it returned a failure
+ * or something was thrown.
+ */
 @ResultTransaction
 @Interceptor
 @Priority(Interceptor.Priority.APPLICATION + 10)
@@ -19,64 +23,34 @@ public class ResultTransactionInterceptor {
 
     @AroundInvoke
     public Object invoke(InvocationContext context) throws Exception {
-
-        boolean isNewTransaction =
-                transactionManager.getStatus() == Status.STATUS_NO_TRANSACTION;
-
-        if (isNewTransaction) {
-            transactionManager.begin();
-        }
-
-        try {
-            Object returned = context.proceed();
-
-            if (isNewTransaction) {
-
-                if (returned instanceof Result<?> result
-                        && !result.isSuccess()) {
-
-                    transactionManager.rollback();
-                    return returned;
-                }
-
-                transactionManager.commit();
-            }
-
-            return returned;
-
-        } catch (Exception ex) {
-
-            handleException(isNewTransaction);
-
-            throw ex;
-        }
+        return transactionManager.getStatus() == Status.STATUS_NO_TRANSACTION ? start(context) : join(context);
     }
 
-    private void handleException(boolean isNewTransaction)
-            throws Exception {
-
-        int status = transactionManager.getStatus();
-
-        if (isNewTransaction) {
-
-            if (status != Status.STATUS_NO_TRANSACTION
-                    && status != Status.STATUS_COMMITTED
-                    && status != Status.STATUS_ROLLEDBACK) {
-
+    private Object start(InvocationContext context) throws Exception {
+        transactionManager.begin();
+        Object returned;
+        try {
+            returned = context.proceed();
+        } catch (Throwable problem) {
+            if (transactionManager.getStatus() != Status.STATUS_NO_TRANSACTION) {
                 transactionManager.rollback();
             }
-
-            return;
+            throw problem;
         }
+        if (returned instanceof Result<?> result && result.isFailure()) {
+            transactionManager.rollback();
+        } else {
+            transactionManager.commit();
+        }
+        return returned;
+    }
 
-        /*
-         * Se já existe uma transação externa, uma exception
-         * deve contaminar essa transação e obrigá-la a rollback.
-         */
-        if (status == Status.STATUS_ACTIVE
-                || status == Status.STATUS_MARKED_ROLLBACK) {
-
+    private Object join(InvocationContext context) throws Exception {
+        try {
+            return context.proceed();
+        } catch (Throwable problem) {
             transactionManager.setRollbackOnly();
+            throw problem;
         }
     }
 }
