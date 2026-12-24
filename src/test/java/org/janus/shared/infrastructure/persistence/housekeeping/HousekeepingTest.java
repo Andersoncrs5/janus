@@ -67,6 +67,9 @@ class HousekeepingTest extends BaseTest {
                                 + " last_used_at, expires_at",
                         "gen_random_uuid(), mark, (SELECT id FROM oauth_clients LIMIT 1), " + USER
                                 + ", '{openid}', before, '{PASSWORD}', before, at"),
+                argumentSet("refresh tokens of applications", "oauth_refresh_tokens", "token_hash", Duration.ofDays(1),
+                        "token_hash, oauth_grant_id, expires_at",
+                        "mark, (SELECT id FROM oauth_grants LIMIT 1), at"),
                 argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
                         "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
                         USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
