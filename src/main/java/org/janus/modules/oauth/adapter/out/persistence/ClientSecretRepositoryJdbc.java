@@ -9,6 +9,7 @@ import org.janus.shared.infrastructure.persistence.query.Columns;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -39,5 +40,15 @@ public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecr
         secret.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         secret.setLastUsedAt(rs.getObject("last_used_at", OffsetDateTime.class));
         return secret;
+    }
+
+    @Override
+    public List<ClientSecretEntity> findByClient(UUID clientId) {
+        return list(select().where("oauth_client_id", clientId).orderBy("created_at DESC", "id"));
+    }
+
+    @Override
+    public long countActive(UUID clientId, OffsetDateTime now) {
+        return count(select().where("oauth_client_id", clientId).and("(expires_at IS NULL OR expires_at > ?)", now));
     }
 }

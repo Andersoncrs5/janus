@@ -86,6 +86,7 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.oauth-client.updated`         | application | `clientId`, `change`          | The settings of the application changed, which includes to turn it on or off |
 | `org.janus.oauth-client.deleted`         | application | `clientId`, `change`          | The application is gone, and none of its tokens works anymore                |
 | `org.janus.oauth-client.secret-added`    | application | `secretId`                    | The application has a new secret                                             |
+| `org.janus.oauth-client.secret-removed`  | application | `secretId`                    | A secret of the application does not work anymore                            |
 | `org.janus.signing-key.created`          | key (`kid`) |                               | There is a new key, which does not sign yet: read the JWKS again             |
 | `org.janus.signing-key.revoked`          | key (`kid`) |                               | Do not accept the tokens of this key anymore: read the JWKS again            |
 | `org.janus.audit-log.exported`           | user        |                               | The user took records of the audit log away                                  |

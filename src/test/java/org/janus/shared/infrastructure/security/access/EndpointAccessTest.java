@@ -171,6 +171,7 @@ class EndpointAccessTest extends BaseTest {
                         "OAuthClientController.create",
                         "OAuthClientController.update",
                         "OAuthClientController.delete",
+                        "ClientSecretController.add",
                         "SigningKeyController.revoke");
     }
 

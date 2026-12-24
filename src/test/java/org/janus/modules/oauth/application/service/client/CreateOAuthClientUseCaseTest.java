@@ -1,17 +1,14 @@
 package org.janus.modules.oauth.application.service.client;
 
 import jakarta.enterprise.event.Event;
+import org.janus.modules.oauth.application.dto.client.NewClientSecretDTO;
 import org.janus.modules.oauth.application.dto.client.NewOAuthClientDTO;
 import org.janus.modules.oauth.application.dto.client.OAuthClientSettingsDTO;
 import org.janus.modules.oauth.application.mapper.OAuthClientMapper;
-import org.janus.modules.oauth.domain.client.ClientSecret;
 import org.janus.modules.oauth.domain.client.ClientType;
 import org.janus.modules.oauth.domain.client.GrantType;
-import org.janus.modules.oauth.domain.entity.ClientSecretEntity;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
-import org.janus.modules.oauth.domain.event.ClientSecretAdded;
 import org.janus.modules.oauth.domain.event.OAuthClientChanged;
-import org.janus.modules.oauth.port.out.ClientSecretRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
@@ -38,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -52,7 +50,7 @@ class CreateOAuthClientUseCaseTest {
     @Mock
     OAuthClientRepository repository;
     @Mock
-    ClientSecretRepository secrets;
+    ClientSecretIssuer secrets;
     @Mock
     ClientSettingsPolicy policy;
     @Mock
@@ -65,8 +63,6 @@ class CreateOAuthClientUseCaseTest {
 
     @Captor
     ArgumentCaptor<OAuthClientEntity> stored;
-    @Captor
-    ArgumentCaptor<ClientSecretEntity> storedSecret;
 
     private static OAuthClientSettingsDTO.OAuthClientSettingsDTOBuilder settings() {
         return OAuthClientSettingsDTO.builder()
@@ -90,15 +86,11 @@ class CreateOAuthClientUseCaseTest {
     }
 
     @Test
-    @DisplayName("shows the secret once, stores only its hash, and tells the others")
+    @DisplayName("creates the application, tells the others, and shows its secret once")
     void confidential() {
         allowed();
         storing();
-        when(secrets.insert(any())).then(call -> {
-            ClientSecretEntity secret = call.getArgument(0);
-            secret.setId(UUID.randomUUID());
-            return secret;
-        });
+        when(secrets.issue(any(), isNull())).thenReturn(new NewClientSecretDTO(null, "a secret"));
 
         Result<NewOAuthClientDTO> result = useCase.execute(settings().build(), OPERATOR);
 
@@ -106,22 +98,16 @@ class CreateOAuthClientUseCaseTest {
         order.verify(policy).check(stored.capture(), eq(OPERATOR));
         order.verify(repository).insert(stored.getValue());
         order.verify(events).fire(new OAuthClientChanged(stored.getValue().getId(), "billing", Change.CREATED));
-        order.verify(secrets).insert(storedSecret.capture());
-        order.verify(events).fire(new ClientSecretAdded(stored.getValue().getId(), storedSecret.getValue().getId()));
+        order.verify(secrets).issue(stored.getValue().getId(), null);
 
-        ClientSecret secret = ClientSecret.parse(result.getData().clientSecret()).orElseThrow();
         assertThat(result.getStatus()).isEqualTo(201);
         assertThat(result.getData().client()).isEqualTo(mapper.toDTO(stored.getValue()));
-        assertThat(result.getData().toString()).doesNotContain(secret.text());
+        assertThat(result.getData().clientSecret()).isEqualTo("a secret");
+        assertThat(result.getData().toString()).doesNotContain("a secret");
         assertThat(stored.getValue())
                 .returns("billing", OAuthClientEntity::getClientId)
                 .returns("Billing", OAuthClientEntity::getName)
                 .returns(Set.of("users:read"), OAuthClientEntity::getScopes);
-        assertThat(storedSecret.getValue())
-                .returns(stored.getValue().getId(), ClientSecretEntity::getClient)
-                .returns(secret.start(), ClientSecretEntity::getStart)
-                .returns(secret.hash(), ClientSecretEntity::getHash)
-                .returns(null, ClientSecretEntity::getExpiresAt);
     }
 
     @Test
