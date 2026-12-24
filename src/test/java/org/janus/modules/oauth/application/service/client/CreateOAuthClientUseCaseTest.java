@@ -13,6 +13,7 @@ import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
+import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
@@ -167,5 +168,16 @@ class CreateOAuthClientUseCaseTest {
                 .returns("Another application has, or had, this client id", Result::getError);
 
         verifyNoInteractions(secrets, events);
+    }
+
+    @Test
+    @DisplayName("does not let an application look like a user to who reads its tokens")
+    void lookingLikeUser() {
+        assertThat(useCase.execute(settings().clientId(UUID.randomUUID().toString()).build(), OPERATOR))
+                .returns(400, Result::getStatus)
+                .extracting(Result::getFieldErrors)
+                .isEqualTo(List.of(new FieldError("clientId", "cannot be a UUID, which is what users have")));
+
+        verifyNoInteractions(policy, repository, secrets, events);
     }
 }
