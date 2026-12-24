@@ -15,10 +15,7 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 /**
  * Adds a passkey to a user. It is not one transaction, because a refusal must not bring the challenge back.
@@ -27,12 +24,10 @@ import static org.janus.shared.domain.database.ConstraintErrors.guard;
 @RequiredArgsConstructor
 public class AddPasskeyUseCase implements IAddPasskeyUseCase {
 
-    private static final Map<String, Result<PasskeyEntity>> ERRORS = Map.of("uk_passkeys_credential_id",
-            Result.<PasskeyEntity>conflict("This passkey was already added").withCode("passkey_exists"));
-
     private final PasskeyRepository repository;
     private final PasskeyChallenges challenges;
     private final PasskeyVerifier verifier;
+    private final NewPasskeys newPasskeys;
     private final PasskeyOptions options;
     private final AuthenticatorNames names;
     private final IFindUserByIdUseCase findUserById;
@@ -65,7 +60,7 @@ public class AddPasskeyUseCase implements IAddPasskeyUseCase {
         }
         passkey.setUserId(userId);
         passkey.setName(dto.name() == null ? names.nameOf(passkey.getAaguid()) : dto.name().strip());
-        return guard(() -> Result.created(repository.insert(passkey)), ERRORS);
+        return newPasskeys.store(passkey);
     }
 
     private <T> Result<T> tooMany() {

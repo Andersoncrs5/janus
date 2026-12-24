@@ -1,13 +1,16 @@
 package org.janus.modules.passkey.application.service.passkey;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.domain.ceremony.UserHandle;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
+import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -19,6 +22,7 @@ public class ManagePasskeysUseCase implements IManagePasskeysUseCase {
 
     private final PasskeyRepository repository;
     private final RelyingParty relyingParty;
+    private final Event<DomainEvent> events;
 
     @Override
     public UserPasskeysDTO find(UUID userId) {
@@ -45,6 +49,7 @@ public class ManagePasskeysUseCase implements IManagePasskeysUseCase {
     public Result<Void> remove(UUID userId, UUID id) {
         return find(userId, id).flatMap(passkey -> {
             repository.deleteForceById(id);
+            events.fire(new PasskeyRemoved(userId, id));
             return Result.ok();
         });
     }

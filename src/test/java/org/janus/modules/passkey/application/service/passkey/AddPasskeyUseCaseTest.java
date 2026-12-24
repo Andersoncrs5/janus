@@ -10,7 +10,6 @@ import org.janus.modules.passkey.domain.ceremony.Ceremony;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.modules.passkey.port.out.PasskeyVerifier;
-import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -37,11 +36,8 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.janus.support.Violations.violationOf;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
-import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,6 +62,9 @@ class AddPasskeyUseCaseTest {
 
     @Mock
     PasskeyVerifier verifier;
+
+    @Mock
+    NewPasskeys newPasskeys;
 
     @Mock
     IFindUserByIdUseCase findUserById;
@@ -142,11 +141,11 @@ class AddPasskeyUseCaseTest {
     void adds(String given, String name) {
         when(challenges.take(Ceremony.REGISTRATION, USER.getId(), "client data")).thenReturn(Optional.of("challenge"));
         when(verifier.verifyRegistration("challenge", RESPONSE)).thenReturn(Optional.of(passkey("new")));
-        when(repository.insert(any())).then(returnsFirstArg());
+        when(newPasskeys.store(any())).thenAnswer(call -> Result.created(call.getArgument(0)));
 
         Result<PasskeyEntity> result = add(given);
 
-        verify(repository).insert(stored.capture());
+        verify(newPasskeys).store(stored.capture());
         assertThat(stored.getValue())
                 .returns(USER.getId(), PasskeyEntity::getUserId)
                 .returns("new", PasskeyEntity::getCredentialId)
@@ -161,8 +160,7 @@ class AddPasskeyUseCaseTest {
 
         assertThat(add("key")).returns(400, Result::getStatus).returns("invalid_challenge", Result::getCode);
 
-        verifyNoInteractions(verifier);
-        verify(repository, never()).insert(any());
+        verifyNoInteractions(verifier, newPasskeys);
     }
 
     @Test
@@ -173,17 +171,7 @@ class AddPasskeyUseCaseTest {
 
         assertThat(add("key")).returns(400, Result::getStatus).returns("invalid_passkey", Result::getCode);
 
-        verify(repository, never()).insert(any());
-    }
-
-    @Test
-    @DisplayName("does not add the passkey of somebody else")
-    void existing() {
-        when(challenges.take(Ceremony.REGISTRATION, USER.getId(), "client data")).thenReturn(Optional.of("challenge"));
-        when(verifier.verifyRegistration("challenge", RESPONSE)).thenReturn(Optional.of(passkey("new")));
-        when(repository.insert(any())).thenThrow(violationOf(Kind.UNIQUE, "uk_passkeys_credential_id"));
-
-        assertThat(add("key")).returns(409, Result::getStatus).returns("passkey_exists", Result::getCode);
+        verifyNoInteractions(newPasskeys);
     }
 
     @Test
@@ -195,6 +183,6 @@ class AddPasskeyUseCaseTest {
                 .returns("too_many_passkeys", Result::getCode);
         assertThat(add("key")).returns(409, Result::getStatus).returns("too_many_passkeys", Result::getCode);
 
-        verifyNoInteractions(challenges, verifier);
+        verifyNoInteractions(challenges, verifier, newPasskeys);
     }
 }

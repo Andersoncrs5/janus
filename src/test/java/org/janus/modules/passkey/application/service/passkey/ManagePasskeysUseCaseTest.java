@@ -1,9 +1,12 @@
 package org.janus.modules.passkey.application.service.passkey;
 
+import jakarta.enterprise.event.Event;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
+import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
+import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -13,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -26,8 +30,10 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,6 +49,9 @@ class ManagePasskeysUseCaseTest {
     RelyingParty relyingParty = new RelyingParty(
             ConfigMappings.of(PasskeyProperties.class, Map.of()),
             ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.janus.org")));
+
+    @Mock
+    Event<DomainEvent> events;
 
     @InjectMocks
     ManagePasskeysUseCase useCase;
@@ -83,13 +92,15 @@ class ManagePasskeysUseCaseTest {
     }
 
     @Test
-    @DisplayName("removes it for good")
+    @DisplayName("removes it for good and tells the others")
     void removes() {
         PasskeyEntity passkey = stored(USER);
 
         assertThat(useCase.remove(USER, passkey.getId()).isSuccess()).isTrue();
 
-        verify(repository).deleteForceById(passkey.getId());
+        InOrder order = inOrder(repository, events);
+        order.verify(repository).deleteForceById(passkey.getId());
+        order.verify(events).fire(new PasskeyRemoved(USER, passkey.getId()));
     }
 
     @Test
@@ -103,5 +114,6 @@ class ManagePasskeysUseCaseTest {
 
         verify(repository, never()).save(any());
         verify(repository, never()).deleteForceById(any());
+        verifyNoInteractions(events);
     }
 }
