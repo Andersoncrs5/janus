@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.security.access;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
+import jakarta.ws.rs.ForbiddenException;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.support.ConfigMappings;
@@ -62,5 +63,13 @@ class CurrentUserTest {
         assertThatThrownBy(() -> currentUser(loggedIn(Duration.ofMinutes(10).plusMillis(1))).requireRecentLogin())
                 .isInstanceOfSatisfying(StepUpRequiredException.class,
                         e -> assertThat(e.getRequirement()).isEqualTo("max_age=\"600\""));
+    }
+
+    @Test
+    @DisplayName("never has a recent login when it is a program, which cannot log in again")
+    void program() {
+        Caller program = Caller.builder().type(Caller.Type.API_KEY).userId(UUID.randomUUID()).build();
+
+        assertThatThrownBy(() -> currentUser(program).requireRecentLogin()).isInstanceOf(ForbiddenException.class);
     }
 }

@@ -7,8 +7,12 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.annotation.security.PermitAll;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.Path;
+import org.janus.modules.apikey.ApiKeySamples;
+import org.janus.modules.apikey.domain.key.ApiKeySecret;
+import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.support.BaseTest;
@@ -21,6 +25,7 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -39,6 +44,9 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 @QuarkusTest
 @DisplayName("Every endpoint")
 class EndpointAccessTest extends BaseTest {
+
+    @Inject
+    ApiKeyRepository apiKeys;
 
     private record Endpoint(String method, String path, Method handler) {
 
@@ -77,12 +85,14 @@ class EndpointAccessTest extends BaseTest {
     }
 
     private static Response call(Endpoint endpoint, String token) {
+        return call(endpoint, Map.of("Authorization", "Bearer " + token));
+    }
+
+    private static Response call(Endpoint endpoint, Map<String, String> credentials) {
         RequestSpecification request = given()
                 .contentType(ContentType.JSON)
-                .header("Idempotency-Key", UUID.randomUUID().toString());
-        if (token != null) {
-            request.header("Authorization", "Bearer " + token);
-        }
+                .header("Idempotency-Key", UUID.randomUUID().toString())
+                .headers(credentials);
         if (!endpoint.method().equals("GET") && !endpoint.method().equals("DELETE")) {
             request.body("{}");
         }
@@ -118,7 +128,7 @@ class EndpointAccessTest extends BaseTest {
         return endpoints().stream()
                 .filter(endpoint -> !endpoint.handler().isAnnotationPresent(PermitAll.class))
                 .map(endpoint -> dynamicTest(endpoint.toString(),
-                        () -> assertThat(call(endpoint, null).statusCode()).isEqualTo(401)));
+                        () -> assertThat(call(endpoint, Map.of()).statusCode()).isEqualTo(401)));
     }
 
     @TestFactory
@@ -172,5 +182,20 @@ class EndpointAccessTest extends BaseTest {
                 .map(endpoint -> dynamicTest(endpoint.toString(), () -> call(endpoint, operator.token()).then()
                         .statusCode(401)
                         .body("code", equalTo("insufficient_user_authentication"))));
+    }
+
+    @TestFactory
+    @DisplayName("that is only for who logged in refuses a program, even one that may do everything")
+    Stream<DynamicTest> refusesPrograms() {
+        TokenResponse master = loginMasterHTTP();
+        Set<String> everything = permissionRepository.findAll().stream()
+                .map(PermissionEntity::getSlug).collect(Collectors.toSet());
+        ApiKeySecret key = ApiKeySecret.generate();
+        apiKeys.insert(ApiKeySamples.keyOf(master.user().getId(), key, everything.toArray(String[]::new)));
+
+        return endpoints().stream()
+                .filter(endpoint -> endpoint.handler().isAnnotationPresent(RequiresSession.class) || isSensitive(endpoint))
+                .map(endpoint -> dynamicTest(endpoint.toString(), () ->
+                        assertThat(call(endpoint, Map.of("X-API-Key", key.text())).statusCode()).isEqualTo(403)));
     }
 }

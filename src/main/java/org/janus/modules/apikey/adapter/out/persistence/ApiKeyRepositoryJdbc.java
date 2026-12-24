@@ -1,5 +1,6 @@
 package org.janus.modules.apikey.adapter.out.persistence;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
@@ -10,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
@@ -20,6 +22,16 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> im
     @Override
     public List<ApiKeyEntity> findByUserId(UUID userId) {
         return list(select().where("user_id", userId).orderBy("created_at DESC", "id"));
+    }
+
+    @Override
+    public Optional<ApiKeyEntity> findActive(String hash, OffsetDateTime now) {
+        return first(select().where("key_hash", hash).and("expires_at > ?", now));
+    }
+
+    @Override
+    public void recordUse(UUID id, OffsetDateTime at, @Nullable String address) {
+        jdbc.execute(update().set("last_used_at", at).set("last_used_from", address).where("id", id).toSql());
     }
 
     @Override

@@ -25,6 +25,8 @@ public record OwnActivityDTO(
 
     public enum By {
         YOU,
+        /** A program with a key of yours. */
+        YOUR_KEY,
         /** Somebody who administers the users. */
         OPERATOR,
         /** The application itself. */
@@ -50,6 +52,7 @@ public record OwnActivityDTO(
     private static By by(Actor actor, UUID userId) {
         return switch (actor.type()) {
             case USER -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
+            case API_KEY -> userId.equals(actor.id()) ? By.YOUR_KEY : By.OPERATOR;
             case SYSTEM -> By.SYSTEM;
             case ANONYMOUS -> By.UNKNOWN;
         };

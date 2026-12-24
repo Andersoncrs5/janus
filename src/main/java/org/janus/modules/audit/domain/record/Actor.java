@@ -17,6 +17,8 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
     public enum Type {
         /** A person who logged in. */
         USER,
+        /** A program with a key of the user. */
+        API_KEY,
         /** Whoever made a request to a public endpoint, such as the login. */
         ANONYMOUS,
         /** The application itself, in a job or when it starts. */
@@ -34,6 +36,7 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
     private static Type typeOf(Caller caller) {
         return switch (caller.type()) {
             case SESSION -> Type.USER;
+            case API_KEY -> Type.API_KEY;
         };
     }
 }

@@ -19,7 +19,10 @@ public class CurrentClient {
     private final CurrentVertxRequest currentRequest;
 
     public ClientInfo info() {
-        HttpServerRequest request = currentRequest.getCurrent().request();
+        return infoOf(currentRequest.getCurrent().request());
+    }
+
+    public static ClientInfo infoOf(HttpServerRequest request) {
         SocketAddress address = request.remoteAddress();
         return new ClientInfo(address == null ? null : address.hostAddress(), request.getHeader(HttpHeaders.USER_AGENT));
     }

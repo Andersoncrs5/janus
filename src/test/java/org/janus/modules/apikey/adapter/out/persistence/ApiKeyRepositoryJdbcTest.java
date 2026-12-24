@@ -58,4 +58,32 @@ class ApiKeyRepositoryJdbcTest extends BaseTest {
         assertThat(repository.countActive(user, OffsetDateTime.now())).isEqualTo(1);
         assertThat(repository.countActive(user, key.getExpiresAt())).isZero();
     }
+
+    @Test
+    @DisplayName("finds a key by its hash while it works")
+    void findsActive() {
+        UUID user = initUser().getId();
+        ApiKeyEntity key = repository.insert(sample(user));
+        ApiKeyEntity revoked = repository.insert(sample(user));
+        repository.deleteById(revoked.getId());
+        OffsetDateTime now = OffsetDateTime.now();
+
+        assertThat(repository.findActive(key.getHash(), now)).get().returns(key.getId(), ApiKeyEntity::getId);
+        assertThat(repository.findActive(key.getHash(), key.getExpiresAt())).isEmpty();
+        assertThat(repository.findActive(revoked.getHash(), now)).isEmpty();
+        assertThat(repository.findActive("unknown", now)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("records when a key was used, and from where")
+    void recordsUse() {
+        ApiKeyEntity key = repository.insert(sample(initUser().getId()));
+        OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+
+        repository.recordUse(key.getId(), now, "2001:db8::9");
+
+        ApiKeyEntity used = repository.findById(key.getId()).orElseThrow();
+        assertThat(used.getLastUsedAt()).isEqualTo(now);
+        assertThat(used.getLastUsedFrom()).isEqualTo("2001:db8::9");
+    }
 }

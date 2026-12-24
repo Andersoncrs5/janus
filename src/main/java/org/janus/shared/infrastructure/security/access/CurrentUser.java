@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.security.access;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.ForbiddenException;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -40,10 +41,15 @@ public class CurrentUser {
 
     /**
      * @throws StepUpRequiredException when the user logged in too long ago to make a sensitive change
+     * @throws ForbiddenException      when it is a program, which cannot log in again
      */
     public void requireRecentLogin() {
+        OffsetDateTime loggedInAt = caller().loggedInAt();
+        if (loggedInAt == null) {
+            throw new ForbiddenException();
+        }
         Duration maxAge = properties.recentLogin();
-        if (caller().loggedInAt().plus(maxAge).isBefore(OffsetDateTime.now(clock))) {
+        if (loggedInAt.plus(maxAge).isBefore(OffsetDateTime.now(clock))) {
             throw StepUpRequiredException.recentLogin(maxAge);
         }
     }

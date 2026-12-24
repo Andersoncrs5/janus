@@ -5,6 +5,8 @@ import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.UUID;
 
@@ -15,14 +17,15 @@ class ActorTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("203.0.113.9", "Firefox");
 
-    @Test
-    @DisplayName("is the user who makes the request")
-    void user() {
+    @ParameterizedTest
+    @CsvSource({"SESSION, USER", "API_KEY, API_KEY"})
+    @DisplayName("is the user who makes the request, or whose key does")
+    void user(Caller.Type type, Actor.Type expected) {
         Caller caller = Caller.builder()
-                .type(Caller.Type.SESSION).userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();
+                .type(type).userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();
 
         assertThat(Actor.of(new Provenance(caller, CLIENT, null)))
-                .isEqualTo(new Actor(Actor.Type.USER, caller.userId(), caller.credentialId()));
+                .isEqualTo(new Actor(expected, caller.userId(), caller.credentialId()));
     }
 
     @Test
