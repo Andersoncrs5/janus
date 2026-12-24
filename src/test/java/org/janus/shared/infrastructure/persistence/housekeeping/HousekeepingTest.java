@@ -43,6 +43,8 @@ class HousekeepingTest extends BaseTest {
                         "user_id, token_hash, expires_at, created_at", USER + ", mark, at, before"),
                 argumentSet("challenges for passkeys", "passkey_challenges", "challenge_hash", Duration.ZERO,
                         "ceremony, challenge_hash, expires_at, created_at", "'AUTHENTICATION', mark, at, before"),
+                argumentSet("e-mails that nobody could send", "emails", "content", Duration.ZERO,
+                        "id, content, next_attempt_at, expires_at", "gen_random_uuid(), mark, at, at"),
                 argumentSet("refresh tokens", "refresh_tokens", "token_hash", Duration.ZERO,
                         "session_id, user_id, token_hash, expires_at, created_at",
                         "(SELECT id FROM sessions LIMIT 1), " + USER + ", mark, at, before"),
