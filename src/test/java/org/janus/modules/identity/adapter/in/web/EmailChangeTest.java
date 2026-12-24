@@ -3,7 +3,6 @@ package org.janus.modules.identity.adapter.in.web;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -26,13 +25,6 @@ class EmailChangeTest extends BaseTest {
 
     private static String somebody() {
         return "new." + UUID.randomUUID() + "@example.org";
-    }
-
-    private static RequestSpecification asUser(TokenResponse user) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + user.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     private static ValidatableResponse confirm(String token) {
@@ -58,7 +50,7 @@ class EmailChangeTest extends BaseTest {
         String old = user.user().getEmail();
         String email = somebody();
 
-        asUser(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
+        as(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
         String token = tokenIn(lastMailTo(email, SUBJECT));
         assertThat(login(old)).isEqualTo(200);
         assertThat(login(email)).isEqualTo(401);
@@ -68,7 +60,7 @@ class EmailChangeTest extends BaseTest {
 
         assertThat(login(old)).isEqualTo(401);
         assertThat(login(email)).isEqualTo(200);
-        asUser(user).when().get("/v1/user/me").then().statusCode(200)
+        as(user).when().get("/v1/user/me").then().statusCode(200)
                 .body("data.email", equalTo(email))
                 .body("data.isEmailVerified", equalTo(true));
         assertThat(lastMailTo(old, "The e-mail of your account changed").getText()).doesNotContain(email);
@@ -80,7 +72,7 @@ class EmailChangeTest extends BaseTest {
         TokenResponse user = createUserHTTP();
         String toTheOldOne = tokenIn(lastMailTo(user.user().getEmail(), "Confirm your e-mail"));
         String email = somebody();
-        asUser(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
+        as(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
         confirm(tokenIn(lastMailTo(email, SUBJECT))).statusCode(200);
 
         confirm(toTheOldOne).statusCode(400).body("code", equalTo("invalid_link"));
@@ -91,7 +83,7 @@ class EmailChangeTest extends BaseTest {
     void takenMeanwhile() {
         TokenResponse user = createUserHTTP();
         String email = somebody();
-        asUser(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
+        as(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(202);
         String token = tokenIn(lastMailTo(email, SUBJECT));
         UserEntity faster = createSampleUser();
         faster.setEmail(email);
@@ -100,7 +92,7 @@ class EmailChangeTest extends BaseTest {
         confirm(token).statusCode(409).body("detail", equalTo("Email already exists"));
 
         assertThat(login(user.user().getEmail())).isEqualTo(200);
-        asUser(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(409);
+        as(user).body(Map.of("email", email)).when().put("/v1/user/email").then().statusCode(409);
     }
 
     @Test
@@ -111,9 +103,9 @@ class EmailChangeTest extends BaseTest {
         TokenResponse stronger = createOperatorHTTP("users:update", "users:delete");
         String email = somebody();
 
-        asUser(operator).body(Map.of("email", email)).when().put("/v1/user/" + user.user().getId() + "/email")
+        as(operator).body(Map.of("email", email)).when().put("/v1/user/" + user.user().getId() + "/email")
                 .then().statusCode(202);
-        asUser(operator).body(Map.of("email", somebody())).when().put("/v1/user/" + stronger.user().getId() + "/email")
+        as(operator).body(Map.of("email", somebody())).when().put("/v1/user/" + stronger.user().getId() + "/email")
                 .then().statusCode(403);
 
         confirm(tokenIn(lastMailTo(email, SUBJECT))).statusCode(200);
@@ -123,7 +115,7 @@ class EmailChangeTest extends BaseTest {
     @Test
     @DisplayName("needs a valid address")
     void invalid() {
-        asUser(createUserHTTP()).body(Map.of("email", "not an e-mail")).when().put("/v1/user/email")
+        as(createUserHTTP()).body(Map.of("email", "not an e-mail")).when().put("/v1/user/email")
                 .then().statusCode(400);
     }
 }

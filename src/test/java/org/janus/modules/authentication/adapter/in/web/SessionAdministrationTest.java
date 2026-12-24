@@ -1,8 +1,6 @@
 package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.net.URL;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -31,13 +28,6 @@ class SessionAdministrationTest extends BaseTest {
     void setUp() {
         operator = createOperatorHTTP("sessions:read", "sessions:revoke");
         user = createUserHTTP();
-    }
-
-    private static RequestSpecification as(TokenResponse caller) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + caller.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     private String sessionOf(TokenResponse somebody) {

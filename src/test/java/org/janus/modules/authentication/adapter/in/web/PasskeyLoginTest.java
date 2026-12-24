@@ -4,7 +4,6 @@ import com.nimbusds.jwt.SignedJWT;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.janus.support.SoftwareAuthenticator;
@@ -49,13 +48,6 @@ class PasskeyLoginTest extends BaseTest {
 
     private static ValidatableResponse login(Map<String, Object> credential) {
         return given().contentType(ContentType.JSON).body(credential).when().post(PATH).then();
-    }
-
-    private static RequestSpecification as(TokenResponse caller) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + caller.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     @Test

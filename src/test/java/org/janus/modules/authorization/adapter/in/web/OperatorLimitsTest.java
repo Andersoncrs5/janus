@@ -1,9 +1,7 @@
 package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.access.SystemRoles;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
@@ -15,9 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
-import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
@@ -33,13 +29,6 @@ class OperatorLimitsTest extends BaseTest {
         target = createUserHTTP();
         operator = createOperatorHTTP(
                 "role-permissions:assign", "role-permissions:revoke", "user-roles:assign", "user-roles:revoke");
-    }
-
-    private RequestSpecification as(TokenResponse user) {
-        RequestSpecification request = given()
-                .contentType(ContentType.JSON)
-                .header("Idempotency-Key", UUID.randomUUID().toString());
-        return user == null ? request : request.header("Authorization", "Bearer " + user.token());
     }
 
     private ValidatableResponse grantTo(RoleEntity role, String slug) {

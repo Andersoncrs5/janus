@@ -2,7 +2,6 @@ package org.janus.modules.authentication.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
@@ -24,13 +23,6 @@ import static org.hamcrest.Matchers.hasSize;
 class SessionControllerTest extends BaseTest {
 
     private static final String MINE = "/v1/session/me";
-
-    private static RequestSpecification as(String token) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + token)
-                .header("Idempotency-Key", UUID.randomUUID());
-    }
 
     private static String loginFrom(String device, TokenResponse user) {
         return given()

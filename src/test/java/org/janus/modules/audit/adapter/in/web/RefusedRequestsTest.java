@@ -1,8 +1,6 @@
 package org.janus.modules.audit.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.domain.record.AuditRecord;
@@ -18,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
@@ -38,13 +35,6 @@ class RefusedRequestsTest extends BaseTest {
 
     private Object dataOf(AuditRecord record) {
         return json.read(record.data(), Map.class);
-    }
-
-    private static RequestSpecification as(TokenResponse user) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + user.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     @Test

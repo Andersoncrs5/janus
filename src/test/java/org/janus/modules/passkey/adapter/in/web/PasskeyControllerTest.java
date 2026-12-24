@@ -1,9 +1,7 @@
 package org.janus.modules.passkey.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.janus.support.SoftwareAuthenticator;
@@ -15,7 +13,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
@@ -39,13 +36,6 @@ class PasskeyControllerTest extends BaseTest {
     @BeforeEach
     void setUp() {
         user = createUserHTTP();
-    }
-
-    private static RequestSpecification as(TokenResponse caller) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + caller.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     private static Map<String, Object> options(TokenResponse caller) {

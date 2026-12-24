@@ -1,7 +1,6 @@
 package org.janus.modules.mfa.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
@@ -16,9 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
@@ -43,13 +40,6 @@ class MfaControllerTest extends BaseTest {
 
     private RequestSpecification asUser() {
         return as(user);
-    }
-
-    private static RequestSpecification as(TokenResponse caller) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + caller.token())
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     private TotpSecret enroll() {

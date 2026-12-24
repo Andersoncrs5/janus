@@ -2,15 +2,12 @@ package org.janus.modules.audit.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,13 +21,6 @@ import static org.hamcrest.Matchers.nullValue;
 class OwnActivityTest extends BaseTest {
 
     private static final String ACTIVITY = "/v1/audit-log/me";
-
-    private static RequestSpecification as(TokenResponse user) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + user.token())
-                .header("Idempotency-Key", UUID.randomUUID());
-    }
 
     @Test
     @DisplayName("says what happened to the account, but not which operator did it")

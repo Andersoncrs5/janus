@@ -3,9 +3,7 @@ package org.janus.modules.authentication.adapter.in.web;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
-import io.restassured.specification.RequestSpecification;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
@@ -18,9 +16,7 @@ import java.net.Authenticator;
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.contains;
@@ -37,13 +33,6 @@ class StepUpTest extends BaseTest {
     void setUp() {
         user = createUserHTTP();
         loggedInAnHourAgo(user);
-    }
-
-    private static RequestSpecification as(String token) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + token)
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     private ValidatableResponse stepUp(String password) {

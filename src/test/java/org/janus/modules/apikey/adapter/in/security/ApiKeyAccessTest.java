@@ -1,7 +1,6 @@
 package org.janus.modules.apikey.adapter.in.security;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
@@ -25,7 +24,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
@@ -45,16 +43,8 @@ class ApiKeyAccessTest extends BaseTest {
     @Inject
     JdbcExecutor jdbc;
 
-    private static RequestSpecification as(TokenResponse user) {
-        return request().header("Authorization", "Bearer " + user.token());
-    }
-
     private static RequestSpecification with(String key) {
         return request().header("X-API-Key", key);
-    }
-
-    private static RequestSpecification request() {
-        return given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID());
     }
 
     private static Key keyOf(TokenResponse owner, String... permissions) {

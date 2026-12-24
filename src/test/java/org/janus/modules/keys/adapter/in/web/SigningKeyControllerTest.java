@@ -1,7 +1,6 @@
 package org.janus.modules.keys.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -9,7 +8,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static java.util.stream.Collectors.toMap;
@@ -23,12 +21,6 @@ import static org.hamcrest.Matchers.nullValue;
 class SigningKeyControllerTest extends BaseTest {
 
     private static final String PATH = "/v1/signing-key";
-
-    private static RequestSpecification as(TokenResponse operator) {
-        return given()
-                .header("Authorization", "Bearer " + operator.token())
-                .header("Idempotency-Key", UUID.randomUUID());
-    }
 
     private static Map<String, String> statusByKid(TokenResponse operator) {
         List<Map<String, String>> keys = as(operator).when().get(PATH)

@@ -4,7 +4,6 @@ import com.nimbusds.jwt.SignedJWT;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
-import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
@@ -18,7 +17,6 @@ import java.net.Authenticator;
 import java.text.ParseException;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,13 +47,6 @@ class RequiredSecondFactorTest extends BaseTest {
         roleRepository.insert(role);
         initGrant(role, "users:read");
         return role;
-    }
-
-    private static RequestSpecification as(String token) {
-        return given()
-                .contentType(ContentType.JSON)
-                .header("Authorization", "Bearer " + token)
-                .header("Idempotency-Key", UUID.randomUUID());
     }
 
     @Test

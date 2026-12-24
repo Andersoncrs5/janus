@@ -6,6 +6,7 @@ import io.quarkus.mailer.MockMailbox;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.adapter.in.web.LoginResponse;
 import org.janus.modules.authentication.adapter.out.persistence.RefreshTokenRepositoryJdbc;
@@ -119,6 +120,21 @@ public class BaseTest {
 
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    /**
+     * A request that anybody could make.
+     */
+    protected static RequestSpecification request() {
+        return given().contentType(ContentType.JSON).header("Idempotency-Key", UUID.randomUUID());
+    }
+
+    protected static RequestSpecification as(TokenResponse user) {
+        return as(user.token());
+    }
+
+    protected static RequestSpecification as(String token) {
+        return request().header("Authorization", "Bearer " + token);
+    }
 
     protected RolePermissionDTO createRolePermissionHTTP(
             TokenResponse master,
