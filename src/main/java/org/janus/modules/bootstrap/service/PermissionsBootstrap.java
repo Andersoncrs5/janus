@@ -14,10 +14,10 @@ import org.slf4j.helpers.MessageFormatter;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreatePermissionUseCaseBootstrap implements IApplicationBootstrap {
+public class PermissionsBootstrap implements BootstrapStep {
 
     private static final Logger log =
-            LoggerFactory.getLogger(CreatePermissionUseCaseBootstrap.class);
+            LoggerFactory.getLogger(PermissionsBootstrap.class);
 
     private final BootstrapProperties properties;
     private final PermissionRepository repository;

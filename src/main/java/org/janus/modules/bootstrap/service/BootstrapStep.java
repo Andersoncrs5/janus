@@ -1,5 +1,5 @@
 package org.janus.modules.bootstrap.service;
 
-public interface IApplicationBootstrap {
+public interface BootstrapStep {
     void execute();
 }

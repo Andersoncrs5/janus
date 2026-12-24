@@ -32,7 +32,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class LinkRoleMasterToUserMasterUseCaseTest {
+class MasterRoleBootstrapTest {
 
     private static final String EMAIL = "admin@gmail.com";
 
@@ -50,7 +50,7 @@ class LinkRoleMasterToUserMasterUseCaseTest {
     private UserRoleRepository repository;
 
     @InjectMocks
-    private LinkRoleMasterToUserMasterUseCase useCase;
+    private MasterRoleBootstrap useCase;
 
     private UserEntity user;
     private RoleEntity role;

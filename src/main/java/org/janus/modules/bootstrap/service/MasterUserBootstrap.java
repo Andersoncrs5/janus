@@ -19,9 +19,9 @@ import org.slf4j.helpers.MessageFormatter;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateUserMasterUseCase implements IApplicationBootstrap {
+public class MasterUserBootstrap implements BootstrapStep {
 
-    private static final Logger log = LoggerFactory.getLogger(CreateUserMasterUseCase.class);
+    private static final Logger log = LoggerFactory.getLogger(MasterUserBootstrap.class);
 
     private final IExistsUserByEmailUseCase existsUserByEmail;
     private final ICreateUserUseCase createUser;

@@ -1,7 +1,6 @@
 package org.janus.modules.bootstrap.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
@@ -18,20 +17,16 @@ import org.slf4j.LoggerFactory;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateRolePermissionUseCaseBootstrap
-        implements IApplicationBootstrap {
+public class RolePermissionsBootstrap
+        implements BootstrapStep {
 
     private static final Logger log =
-            LoggerFactory.getLogger(CreateRolePermissionUseCaseBootstrap.class);
+            LoggerFactory.getLogger(RolePermissionsBootstrap.class);
 
-    @Inject
-    private BootstrapProperties properties;
-    @Inject
-    private RoleRepository roleRepository;
-    @Inject
-    private PermissionRepository permissionRepository;
-    @Inject
-    private RolePermissionRepository rolePermissionRepository;
+    private final BootstrapProperties properties;
+    private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
+    private final RolePermissionRepository rolePermissionRepository;
 
     @Override
     @Transactional

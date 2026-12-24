@@ -30,7 +30,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreateUserMasterUseCaseTest {
+class MasterUserBootstrapTest {
 
     @Mock
     private BootstrapProperties properties;
@@ -48,7 +48,7 @@ class CreateUserMasterUseCaseTest {
     private ICreateUserCredentialsUseCase createUserCredential;
 
     @InjectMocks
-    private CreateUserMasterUseCase useCase;
+    private MasterUserBootstrap useCase;
 
     private static final String EMAIL = "admin@gmail.com";
     private static final String USERNAME = "admin";

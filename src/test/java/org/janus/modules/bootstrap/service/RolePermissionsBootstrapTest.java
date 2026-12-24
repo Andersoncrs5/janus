@@ -31,7 +31,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreateRolePermissionUseCaseTest {
+class RolePermissionsBootstrapTest {
 
     @Mock
     private BootstrapProperties properties;
@@ -46,7 +46,7 @@ class CreateRolePermissionUseCaseTest {
     private RolePermissionRepository rolePermissionRepository;
 
     @InjectMocks
-    private CreateRolePermissionUseCaseBootstrap useCase;
+    private RolePermissionsBootstrap useCase;
 
     private BootstrapProperties.PermissionConfig permissionConfig;
     private RoleEntity masterRole;

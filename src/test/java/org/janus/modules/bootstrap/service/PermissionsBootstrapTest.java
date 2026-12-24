@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreatePermissionUseCaseTest {
+class PermissionsBootstrapTest {
 
     @Mock
     private BootstrapProperties properties;
@@ -36,7 +36,7 @@ class CreatePermissionUseCaseTest {
     private PermissionRepository repository;
 
     @InjectMocks
-    private CreatePermissionUseCaseBootstrap useCase;
+    private PermissionsBootstrap useCase;
 
     private BootstrapProperties.PermissionConfig permissionConfig;
 

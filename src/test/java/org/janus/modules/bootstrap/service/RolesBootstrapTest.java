@@ -27,7 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class CreateRolesUseCaseTest {
+class RolesBootstrapTest {
 
     @Mock
     private BootstrapProperties properties;
@@ -39,7 +39,7 @@ class CreateRolesUseCaseTest {
     private CreateRoleUseCase createRoleUseCase;
 
     @InjectMocks
-    private CreateRolesUseCase useCase;
+    private RolesBootstrap useCase;
 
     private BootstrapProperties.RoleConfig adminRoleConfig;
     private BootstrapProperties.RoleConfig userRoleConfig;

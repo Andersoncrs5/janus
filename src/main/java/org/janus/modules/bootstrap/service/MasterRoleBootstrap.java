@@ -19,7 +19,7 @@ import org.slf4j.helpers.MessageFormatter;
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class LinkRoleMasterToUserMasterUseCase implements IApplicationBootstrap {
+public class MasterRoleBootstrap implements BootstrapStep {
 
     private final IFindUserByEmailUseCase findUserByEmail;
     private final IFindRoleByNameUseCase findRoleByName;

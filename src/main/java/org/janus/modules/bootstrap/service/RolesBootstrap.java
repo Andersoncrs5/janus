@@ -15,7 +15,7 @@ import org.slf4j.helpers.MessageFormatter;
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class CreateRolesUseCase implements IApplicationBootstrap {
+public class RolesBootstrap implements BootstrapStep {
 
     private final IExistsRoleByNameUseCase existsRoleByName;
     private final ICreateRoleUseCase createRole;
