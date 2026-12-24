@@ -29,6 +29,9 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
     @Override
     @ResultTransaction
     public Result<TokenResponse> execute(UserEntity user, ClientInfo client) {
+        if (!user.getIsActive()) {
+            return Result.forbidden("This account is not active");
+        }
         return revokeAllUserAccess.execute(user.getId()).flatMap(revoked -> {
             SessionEntity session = sessions.insert(SessionEntity.builder()
                     .userId(user.getId())
@@ -36,7 +39,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
                     .userAgent(client.userAgent())
                     .expiresAt(OffsetDateTime.now(clock).plus(properties.lifetime()))
                     .build());
-            return tokens.issue(session, user);
+            return Result.ok(tokens.issue(session, user));
         });
     }
 }

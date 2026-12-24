@@ -1,0 +1,76 @@
+package org.janus.modules.authentication.application.service.token;
+
+import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.access.UserAccess;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.keys.domain.token.SignedToken;
+import org.janus.modules.keys.domain.token.TokenType;
+import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.infrastructure.properties.TokenProperties;
+import org.janus.support.ConfigMappings;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("AccessTokenIssuer")
+class AccessTokenIssuerTest {
+
+    private static final UserEntity USER = UserEntity.builder()
+            .id(UUID.randomUUID()).email("user@janus.org").username("user").build();
+    private static final UserAccess ACCESS = new UserAccess(Set.of("support", "admin"), List.of(
+            new Grant("admin", "users:read", PermissionEffectEnum.ALLOW, null),
+            new Grant("admin", "audit:read", PermissionEffectEnum.ALLOW, null),
+            new Grant("admin", "roles:read", PermissionEffectEnum.ALLOW, null),
+            new Grant("support", "roles:read", PermissionEffectEnum.DENY, null)));
+
+    @Mock
+    ITokenSigner tokenSigner;
+
+    @Spy
+    TokenProperties properties = ConfigMappings.of(TokenProperties.class, Map.of(
+            "janus.security.token.issuer", "https://id.janus.org",
+            "janus.security.token.access-lifetime", "PT5M"));
+
+    @InjectMocks
+    AccessTokenIssuer issuer;
+
+    @Test
+    @DisplayName("writes who the user is, in which session and what they may do")
+    void issues() {
+        UUID session = UUID.randomUUID();
+        SignedToken signed = new SignedToken("signed", "id", OffsetDateTime.now());
+        when(tokenSigner.sign(any(), any(), any())).thenReturn(signed);
+
+        assertThat(issuer.issue(USER, session, ACCESS)).isSameAs(signed);
+
+        verify(tokenSigner).sign(
+                TokenType.ACCESS,
+                Map.of(
+                        "sub", USER.getId().toString(),
+                        "aud", "janus",
+                        "sid", session.toString(),
+                        "email", "user@janus.org",
+                        "nickname", "user",
+                        "groups", List.of("admin", "support"),
+                        "permissions", List.of("audit:read", "users:read")),
+                Duration.ofMinutes(5));
+    }
+}

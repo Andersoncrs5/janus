@@ -1,92 +1,59 @@
 package org.janus.modules.identity.application.service.user;
 
-import io.quarkus.test.InjectMock;
-import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
+import jakarta.enterprise.event.Event;
+import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.result.Result;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-@QuarkusTest
-public class DeleteUserByIdUseCaseTest {
+@ExtendWith(MockitoExtension.class)
+@DisplayName("DeleteUserByIdUseCase")
+class DeleteUserByIdUseCaseTest {
 
-    @Inject
-    DeleteUserByIdUseCase deleteUserByIdUseCase;
+    private static final UUID USER = UUID.randomUUID();
 
-    @InjectMock
+    @Mock
     UserRepository repository;
 
-    private UUID userId;
+    @Mock
+    Event<UserDeactivated> deactivated;
 
-    @BeforeEach
-    void setUp() {
-        userId = UUID.randomUUID();
+    @InjectMocks
+    DeleteUserByIdUseCase useCase;
+
+    @Test
+    @DisplayName("deletes the user and tells the other modules")
+    void deletes() {
+        when(repository.deleteById(USER)).thenReturn(1);
+
+        assertThat(useCase.execute(USER).isSuccess()).isTrue();
+
+        InOrder order = inOrder(repository, deactivated);
+        order.verify(repository).deleteById(USER);
+        order.verify(deactivated).fire(new UserDeactivated(USER));
     }
 
-    @Nested
-    @DisplayName("Success Scenarios")
-    class SuccessCases {
+    @Test
+    @DisplayName("tells nobody when there is no such user")
+    void unknownUser() {
+        when(repository.deleteById(USER)).thenReturn(0);
 
-        @Test
-        @DisplayName("Should successfully delete user when ID exists")
-        void shouldDeleteUserSuccessfullyWhenIdExists() {
-            when(repository.deleteById(userId)).thenReturn(1);
-
-            Result<Void> result = deleteUserByIdUseCase.execute(userId);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isSuccess()).isTrue();
-
-            verify(repository).deleteById(userId);
-        }
-    }
-
-    @Nested
-    @DisplayName("Failure and Business Logic Scenarios")
-    class FailureCases {
-
-        @Test
-        @DisplayName("Should return Result.notFound when no records are deleted")
-        void shouldReturnNotFoundWhenUserDoesNotExist() {
-            when(repository.deleteById(userId)).thenReturn(0);
-
-            Result<Void> result = deleteUserByIdUseCase.execute(userId);
-
-            assertThat(result).isNotNull();
-            assertThat(result.isFailure()).isTrue();
-            assertThat(result.getStatus()).isEqualTo(404);
-            assertThat(result.getFirstError()).isEqualTo("User not found");
-
-            verify(repository).deleteById(userId);
-        }
-    }
-
-    @Nested
-    @DisplayName("Unexpected Error Scenarios")
-    class ExceptionalCases {
-
-        @Test
-        @DisplayName("Should propagate exception when repository fails")
-        void shouldThrowExceptionWhenRepositoryFails() {
-            when(repository.deleteById(any()))
-                    .thenThrow(new RuntimeException("Database connection error"));
-
-            assertThatThrownBy(() -> deleteUserByIdUseCase.execute(userId))
-                    .isInstanceOf(RuntimeException.class)
-                    .hasMessageContaining("Database connection error");
-
-            verify(repository).deleteById(userId);
-        }
+        assertThat(useCase.execute(USER))
+                .returns(404, Result::getStatus)
+                .returns("User not found", Result::getFirstError);
+        verifyNoInteractions(deactivated);
     }
 }

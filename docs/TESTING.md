@@ -25,11 +25,7 @@ Before running the suite, make sure you have:
 1. **JDK 25 or newer.** The Maven configuration sets `maven.compiler.release` to `25`.
 2. **Docker available and running** for the default Quarkus PostgreSQL Dev Services setup. The `%test` profile leaves
    the JDBC URL unset, allowing Quarkus to provision a test database when Dev Services is available.
-3. The JWT key files expected by the application configuration. `application.yaml` references `privateKey.pem` and
-   `publicKey.pem`, but these files were not included in the project archive reviewed for this document. Provide a
-   **test-only key pair** on the test classpath or configure test-specific key locations before running tests that boot
-   the application or generate tokens. Do not use production private keys in tests.
-4. No connection from the test profile to production or other shared data. Tests and Flyway migrations can modify the
+3. No connection from the test profile to production or other shared data. Tests and Flyway migrations can modify the
    database.
 
 The Maven Wrapper is included in the repository, so a separate Maven installation is not normally required.
@@ -63,13 +59,13 @@ Use Maven's `-Dtest` property to run one test class at a time:
 
 ```bash
 ./mvnw -Dtest=CreateUserUseCaseTest test
-./mvnw -Dtest=TokenServiceTest test
+./mvnw -Dtest=TokenSignerTest test
 ./mvnw -Dtest=AuthControllerTest test
 ./mvnw -Dtest=PermissionControllerTest test
 ```
 
 Choose a test class that exists under `src/test/java`. `@QuarkusTest` classes boot Quarkus and may require
-Docker/PostgreSQL and the JWT test keys described above.
+Docker or PostgreSQL.
 
 ## Database Configuration
 
@@ -92,8 +88,7 @@ before running the tests. Never point these variables at a production database o
 preserve.
 
 Flyway is configured to migrate the database at startup. If a test fails during application startup, check the database
-logs, connection settings, migration output, and presence of the test JWT key pair before investigating the test
-assertion itself.
+logs, connection settings and migration output before investigating the test assertion itself.
 
 ## What the Current Tests Cover
 

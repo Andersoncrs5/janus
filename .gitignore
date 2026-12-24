@@ -1,6 +1,3 @@
-src/main/resources/privateKey.pem
-src/main/resources/publicKey.pem
-
 #Maven
 target/
 pom.xml.tag

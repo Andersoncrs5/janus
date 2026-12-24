@@ -30,6 +30,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,12 +65,12 @@ class OpenSessionUseCaseTest {
     @DisplayName("ends the previous access, records where the user came from and issues the tokens")
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
-        Result<TokenResponse> issued = Result.ok(new TokenResponse("access", null, "refresh", null, null, List.of()));
+        TokenResponse issued = new TokenResponse("access", null, "refresh", null, null, List.of());
         when(revokeAllUserAccess.execute(USER.getId())).thenReturn(Result.ok());
         when(sessions.insert(any())).thenReturn(stored);
         when(tokens.issue(stored, USER)).thenReturn(issued);
 
-        assertThat(useCase.execute(USER, CLIENT)).isSameAs(issued);
+        assertThat(useCase.execute(USER, CLIENT).getData()).isSameAs(issued);
 
         InOrder order = inOrder(revokeAllUserAccess, sessions, tokens);
         order.verify(revokeAllUserAccess).execute(USER.getId());
@@ -80,5 +81,16 @@ class OpenSessionUseCaseTest {
                 .returns("10.0.0.7", SessionEntity::getIpAddress)
                 .returns("JUnit", SessionEntity::getUserAgent)
                 .returns(OffsetDateTime.now(clock).plusDays(30), SessionEntity::getExpiresAt);
+    }
+
+    @Test
+    @DisplayName("opens nothing for an account that is not active")
+    void inactiveUser() {
+        UserEntity inactive = UserEntity.builder().id(UUID.randomUUID()).isActive(false).build();
+
+        assertThat(useCase.execute(inactive, CLIENT))
+                .returns(403, Result::getStatus)
+                .returns("This account is not active", Result::getFirstError);
+        verifyNoInteractions(revokeAllUserAccess, sessions, tokens);
     }
 }

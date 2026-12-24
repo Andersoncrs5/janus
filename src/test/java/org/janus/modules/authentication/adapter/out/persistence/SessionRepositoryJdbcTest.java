@@ -1,12 +1,13 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.BaseTest;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.page.Page;
+import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -155,6 +156,26 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             Optional<SessionEntity> fetched = sessionRepository.findById(UUID.randomUUID());
 
             assertThat(fetched).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("isActive")
+    class IsActive {
+
+        @Test
+        @DisplayName("is true while the session of the user was not ended and did not expire")
+        void activeSession() {
+            SessionEntity session = initSession(initUser().getId());
+            OffsetDateTime end = session.getExpiresAt();
+
+            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isTrue();
+            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end)).isFalse();
+            assertThat(sessionRepository.isActive(session.getId(), UUID.randomUUID(), end.minusSeconds(1))).isFalse();
+            assertThat(sessionRepository.isActive(UUID.randomUUID(), session.getUserId(), end.minusSeconds(1))).isFalse();
+
+            sessionRepository.revokeById(session.getId());
+            assertThat(sessionRepository.isActive(session.getId(), session.getUserId(), end.minusSeconds(1))).isFalse();
         }
     }
 

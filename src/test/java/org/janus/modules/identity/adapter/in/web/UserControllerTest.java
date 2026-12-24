@@ -89,7 +89,7 @@ public class UserControllerTest extends BaseTest {
                     .when()
                     .get(url + "/me")
                     .then()
-                    .statusCode(404);
+                    .statusCode(401);
         }
 
         @Test

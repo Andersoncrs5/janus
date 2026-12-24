@@ -225,7 +225,7 @@ sequenceDiagram
     participant I as Identity Repositories
     participant A as Authentication Use Cases
     participant Z as Authorization Use Cases
-    participant T as TokenService
+    participant T as Token Signer
     participant DB as PostgreSQL
     C ->> R: POST /v1/auth/login
     R ->> L: execute(credentials, IP, user-agent)
@@ -258,9 +258,9 @@ This is a conceptual view of the current login implementation; exact repository 
 defined in the code. Failed attempts follow error paths that record the attempt and return an appropriate failure
 result.
 
-The access token is signed using an RSA-based JWT implementation. The token-generation code adds claims for the user
-subject, username, email, groups/roles, and permission slugs. The configured token lifetime and verification settings
-should be reviewed together before deployment.
+The `keys` module signs the access token with a key that it manages. The token names the user, the session, the roles and
+the permission slugs. Janus itself reads the permissions in force on each request; those in the token are for services
+that verify it on their own with the keys of `/.well-known/jwks.json`.
 
 ## 7. Persistence and Schema Evolution
 
@@ -308,14 +308,6 @@ These features should not be interpreted as a complete security audit. Before pr
 policy enforcement on every protected operation, refresh-token storage and rotation semantics, secret/key management,
 audit coverage, rate limiting, and behavior under concurrent requests.
 
-**Configuration item to resolve:** `TokenService` sets the JWT issuer to `https://janus.api`, while `application.yaml`
-contains different issuer values in the JWT verification configuration. Align the signing and verification issuer
-settings so valid tokens are not rejected and untrusted tokens cannot be accepted due to ambiguous configuration.
-
-The current configuration also declares bootstrap account values in `application.yaml`. Move environment-specific
-credentials and cryptographic key material to environment variables or a secrets manager before deploying outside a
-local development environment.
-
 ## 10. Implementation Boundaries and Follow-Up Work
 
 The following items are visible in the inspected source snapshot and should be verified before describing them as
@@ -327,10 +319,7 @@ complete features:
    persistence/publishing workflow was not found in the inspected source.
 3. **Messaging integration:** the Quarkus Kafka extension is present, but no active `@Incoming` or `@Outgoing` messaging
    endpoints were found in the Java source inspected.
-4. **JWT issuer configuration:** issuer values are inconsistent and should be aligned.
-5. **Bootstrap secrets:** bootstrap credentials and key handling need environment-safe configuration before production
-   deployment.
-6. **Architecture consistency:** package naming and module boundaries differ across modules. Keeping port, use-case,
+4. **Architecture consistency:** package naming and module boundaries differ across modules. Keeping port, use-case,
    domain, and adapter conventions consistent would make the intended architecture easier to follow and test.
 
 These points describe the inspected repository snapshot, not necessarily future work or changes made after this
@@ -340,9 +329,8 @@ snapshot.
 
 A practical path forward would be to:
 
-1. Align JWT signing and verification configuration and externalize bootstrap secrets.
-2. Complete or remove placeholder endpoints so that the public API matches implemented behavior.
-3. Define and test the full Inbox idempotency lifecycle, including how processing failures and retries are handled.
+1. Complete or remove placeholder endpoints so that the public API matches implemented behavior.
+2. Define and test the full Inbox idempotency lifecycle, including how processing failures and retries are handled.
 4. If Outbox is required, implement its persistence port, publisher/worker, retry policy, and observability as one
    end-to-end feature.
 5. Standardize module package conventions and document cross-module dependencies.

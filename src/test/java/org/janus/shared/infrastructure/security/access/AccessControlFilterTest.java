@@ -62,7 +62,8 @@ class AccessControlFilterTest {
 
     private void givenCaller(String... permissions) {
         when(currentUser.caller())
-                .thenReturn(new Caller(Caller.Type.SESSION, UUID.randomUUID(), Set.of(permissions)));
+                .thenReturn(new Caller(
+                        Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(permissions)));
     }
 
     @Test

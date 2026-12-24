@@ -1,0 +1,43 @@
+package org.janus.modules.authentication.application.service.token;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
+import org.janus.modules.keys.domain.token.TokenType;
+import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.properties.TokenProperties;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenUseCase {
+
+    private final ITokenSigner tokenSigner;
+    private final SessionRepository sessions;
+    private final IResolveUserAccessUseCase resolveUserAccess;
+    private final TokenProperties properties;
+    private final Clock clock;
+
+    @Override
+    public Optional<Caller> execute(String token) {
+        return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token).flatMap(this::callerOf);
+    }
+
+    private Optional<Caller> callerOf(Map<String, Object> claims) {
+        UUID userId = UUID.fromString((String) claims.get("sub"));
+        UUID sessionId = UUID.fromString((String) claims.get(AccessTokenIssuer.SESSION_ID));
+        if (!sessions.isActive(sessionId, userId, OffsetDateTime.now(clock))) {
+            return Optional.empty();
+        }
+        return Optional.of(new Caller(
+                Caller.Type.SESSION, sessionId, userId, resolveUserAccess.execute(userId).permissions()));
+    }
+}

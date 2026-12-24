@@ -1,40 +1,7 @@
-mp:
-  jwt:
-    verify:
-      publickey:
-        location: publicKey.pem
-      issuer: https://janus.api
-
-smallrye:
-  jwt:
-    sign:
-      key:
-        location: privateKey.pem
-
 quarkus:
   # Validation messages do not follow the Accept-Language header
   default-locale: en
   locales: en
-
-  security:
-    jwt:
-      group: "USER"
-      exp:
-        token: 24
-        refresh: 168
-        session: 86400
-
-  smallrye-jwt:
-    sign:
-      key:
-        location: privateKey.pem
-    verify:
-      key:
-        location: publicKey.pem
-      issuer: "https://controllibrary.org"
-
-    identity-claim: upn
-    group-claim: groups
 
   http:
     auth:

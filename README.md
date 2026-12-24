@@ -9,7 +9,7 @@ separating web adapters, application use cases, domain entities, and persistence
 
 ## Features
 
-- **Identity and authentication** — user registration and login, credential updates, RSA-signed JWT access tokens, and
+- **Identity and authentication** — user registration and login, credential updates, access tokens signed with rotating RSA keys, and
   Argon2id password hashing.
 - **Authorization and access control** — roles, permissions, user-role assignments, role-permission assignments, and
   permission checks at the application boundary.
@@ -51,7 +51,7 @@ src/main/java/org/janus/
 │   ├── authentication/      # Sessions, refresh tokens, and login attempts
 │   ├── authorization/       # Roles, permissions, and their assignments
 │   ├── bootstrap/           # Initial roles, permissions, and master user setup
-│   ├── identity/            # Users, credentials, login, and JWT token services
+│   ├── identity/            # Users and their credentials
 │   └── reliability/         # Idempotency-related support and Inbox operations
 └── shared/
     ├── domain/              # Shared models, results, paging, errors, and ports
@@ -93,7 +93,7 @@ and Swagger UI are typically available at:
 - JDK 25
 - Git
 - Docker, if you want to run PostgreSQL in a container
-- OpenSSL, to generate local RSA keys
+- OpenSSL, to generate the encryption key outside development
 
 ## Getting Started
 
@@ -130,36 +130,16 @@ export QUARKUS_DATASOURCE_PASSWORD='change-me'
 
 Flyway is configured to apply the SQL migrations in `src/main/resources/db/migrations` during startup.
 
-### 3. Generate local JWT keys
-
-The application expects an RSA private key and public key on the classpath. The private key is used to sign JWTs; the
-public key is used for validation.
-
-From the repository root, run:
-
-```bash
-openssl genpkey -algorithm RSA \
-  -out src/main/resources/privateKey.pem \
-  -pkeyopt rsa_keygen_bits:2048
-
-openssl pkey \
-  -in src/main/resources/privateKey.pem \
-  -pubout \
-  -out src/main/resources/publicKey.pem
-```
-
-Both files are intentionally excluded from version control. **Never commit private keys or production credentials.**
-Generate separate keys for each environment and use a secret-management solution in deployed environments.
-
-### 4. Configure the secrets
+### 3. Configure the secrets
 
 In development mode nothing is needed: the application uses a public encryption key and creates the master user
 `admin@janus.local` with the password `MasterPassword123!`.
 
-Everywhere else the application has no default for a secret and does not start without them:
+Everywhere else the application has no default for these and does not start without them:
 
 | Variable                          | What it is                                                                      |
 |-----------------------------------|---------------------------------------------------------------------------------|
+| `JANUS_ISSUER`                    | Public address of the installation, for example `https://id.example.com`        |
 | `JANUS_ENCRYPTION_KEY`            | Encrypts the secrets of the database. Generate it with `openssl rand -base64 32` |
 | `JANUS_BOOTSTRAP_MASTER_PASSWORD` | Password of the master user. Only the first start needs it                      |
 | `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                            |
@@ -170,9 +150,12 @@ Everywhere else the application has no default for a secret and does not start w
 master user is. Use an e-mail address that you control. An installation created with the old default needs
 `JANUS_BOOTSTRAP_MASTER_EMAIL=admin@gmail.com` to keep its master user.
 
+The RSA keys that sign the tokens are created by the application, which stores them encrypted and publishes the public
+halves at `/.well-known/jwks.json`.
+
 Roles and permissions are created from the `janus.bootstrap` section of `src/main/resources/application.yaml`.
 
-### 5. Run the application
+### 4. Run the application
 
 Start Quarkus in development mode:
 
@@ -212,9 +195,7 @@ Build the provided JVM container image:
 docker build -f src/main/docker/Dockerfile.jvm -t janus:local .
 ```
 
-The Docker image still requires valid database configuration, JWT key material included at build time, and secure
-bootstrap configuration. Treat keys copied into an image as secrets and use an appropriate deployment strategy for
-production workloads.
+The image needs the variables of [Configure the secrets](#3-configure-the-secrets).
 
 ## Current Scope Notes
 
@@ -224,14 +205,11 @@ OpenAPI document before relying on a specific endpoint or integration in another
 
 ## Security Notes
 
-- Keep `privateKey.pem`, database passwords, and bootstrap credentials out of source control.
+- Keep the encryption key, database passwords, and bootstrap credentials out of source control.
 - Replace sample and default bootstrap credentials before any shared or production deployment.
 - Use HTTPS and an appropriate secret-management system outside local development.
 - Verify JWT issuer, token lifetimes, CORS origins, role/permission assignments, and endpoint authorization rules for
   each environment.
-- **JWT issuer configuration needs review:** `TokenService` issues tokens with the issuer `https://janus.api`; the
-  supplied `application.yaml` also configures `quarkus.smallrye-jwt.verify.issuer` as `https://controllibrary.org`. Make
-  the verification issuer consistent with the issuer used in generated tokens before relying on JWT authentication.
 
 ## License
 

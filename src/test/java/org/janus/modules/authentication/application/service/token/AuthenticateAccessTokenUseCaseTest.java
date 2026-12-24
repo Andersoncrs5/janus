@@ -1,0 +1,97 @@
+package org.janus.modules.authentication.application.service.token;
+
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.access.UserAccess;
+import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
+import org.janus.modules.keys.domain.token.TokenType;
+import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.properties.TokenProperties;
+import org.janus.support.ConfigMappings;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("AuthenticateAccessTokenUseCase")
+class AuthenticateAccessTokenUseCaseTest {
+
+    private static final UUID USER = UUID.randomUUID();
+    private static final UUID SESSION = UUID.randomUUID();
+    private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
+
+    @Mock
+    ITokenSigner tokenSigner;
+
+    @Mock
+    SessionRepository sessions;
+
+    @Mock
+    IResolveUserAccessUseCase resolveUserAccess;
+
+    @Spy
+    TokenProperties properties =
+            ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.janus.org"));
+
+    @Spy
+    Clock clock = new TestClock();
+
+    @InjectMocks
+    AuthenticateAccessTokenUseCase useCase;
+
+    private void tokenIsValid() {
+        when(tokenSigner.verify(TokenType.ACCESS, "janus", "token"))
+                .thenReturn(Optional.of(Map.of("sub", USER.toString(), "sid", SESSION.toString())));
+    }
+
+    @Test
+    @DisplayName("tells who the token is of and what they may do now, whatever the token says")
+    void authenticates() {
+        tokenIsValid();
+        when(sessions.isActive(SESSION, USER, NOW)).thenReturn(true);
+        when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of("support"), List.of(
+                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))));
+
+        assertThat(useCase.execute("token"))
+                .contains(new Caller(Caller.Type.SESSION, SESSION, USER, Set.of("users:read")));
+    }
+
+    @Test
+    @DisplayName("refuses a good token whose session ended")
+    void endedSession() {
+        tokenIsValid();
+        when(sessions.isActive(SESSION, USER, NOW)).thenReturn(false);
+
+        assertThat(useCase.execute("token")).isEmpty();
+        verifyNoInteractions(resolveUserAccess);
+    }
+
+    @Test
+    @DisplayName("asks the database nothing about a token that is not valid")
+    void invalidToken() {
+        when(tokenSigner.verify(TokenType.ACCESS, "janus", "token")).thenReturn(Optional.empty());
+
+        assertThat(useCase.execute("token")).isEmpty();
+        verifyNoInteractions(sessions, resolveUserAccess);
+    }
+}

@@ -5,11 +5,17 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface SessionRepository extends GenericRepository<SessionEntity, UUID> {
+    /**
+     * @return whether the session is of this user, was not ended and did not expire
+     */
+    boolean isActive(UUID id, UUID userId, OffsetDateTime now);
+
     List<SessionEntity> findActiveByUserId(UUID userId);
 
     int revokeById(UUID id);

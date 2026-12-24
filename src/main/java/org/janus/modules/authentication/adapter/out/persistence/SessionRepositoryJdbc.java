@@ -45,6 +45,15 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
+    public boolean isActive(UUID id, UUID userId, OffsetDateTime now) {
+        return exists(select()
+                .where("id", id)
+                .where("user_id", userId)
+                .where("is_revoked", false)
+                .and("expires_at > ?", now));
+    }
+
+    @Override
     public List<SessionEntity> findActiveByUserId(UUID userId) {
         return list(select()
                 .where("user_id", userId)
