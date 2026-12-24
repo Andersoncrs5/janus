@@ -15,10 +15,14 @@ public enum GrantType {
     /** With its own secret, to act for itself. */
     CLIENT_CREDENTIALS;
 
+    public String getValue() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
     /**
      * @param name as the standard writes it, such as {@code client_credentials}
      */
     public static Optional<GrantType> parse(String name) {
-        return Arrays.stream(values()).filter(type -> type.name().toLowerCase(Locale.ROOT).equals(name)).findFirst();
+        return Arrays.stream(values()).filter(type -> type.getValue().equals(name)).findFirst();
     }
 }

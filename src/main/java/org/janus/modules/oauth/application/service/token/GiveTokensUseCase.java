@@ -13,8 +13,11 @@ import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
 import org.janus.shared.domain.result.Result;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -33,6 +36,11 @@ public class GiveTokensUseCase implements IGiveTokensUseCase {
     @Override
     public Result<OAuthTokens> execute(TokenRequest request, ClientAuthentication authentication) {
         return authenticator.authenticate(authentication).flatMap(client -> give(client, request));
+    }
+
+    @Override
+    public Set<GrantType> grantTypes() {
+        return Collections.unmodifiableSet(new TreeSet<>(grants.keySet()));
     }
 
     private Result<OAuthTokens> give(AuthenticatedClient client, TokenRequest request) {

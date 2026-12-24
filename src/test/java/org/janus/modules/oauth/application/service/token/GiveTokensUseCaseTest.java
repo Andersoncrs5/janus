@@ -71,6 +71,12 @@ class GiveTokensUseCaseTest {
     }
 
     @Test
+    @DisplayName("knows the ways to get tokens that there are")
+    void grantTypes() {
+        assertThat(useCase.grantTypes()).containsExactly(GrantType.CLIENT_CREDENTIALS);
+    }
+
+    @Test
     @DisplayName("gives nothing to who does not prove which application it is")
     void unknownClient() {
         when(authenticator.authenticate(WHO)).thenReturn(OAuthError.INVALID_CLIENT.because("No"));

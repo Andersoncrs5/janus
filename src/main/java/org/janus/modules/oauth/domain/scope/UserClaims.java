@@ -4,6 +4,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.TokenClaims;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -12,6 +13,12 @@ import java.util.Set;
  * What an application may know about a user, with the names of OpenID Connect (Core 1.0, section 5.1).
  */
 public final class UserClaims {
+
+    /**
+     * All the ones that a token or an answer about a user may have.
+     */
+    public static final List<String> NAMES = List.of(TokenClaims.SUBJECT, "name", "preferred_username", "email",
+            "email_verified", TokenClaims.ROLES, "auth_time", "amr", "acr", TokenClaims.SESSION_ID);
 
     private UserClaims() {
     }
