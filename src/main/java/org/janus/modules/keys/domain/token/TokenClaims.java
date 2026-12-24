@@ -37,6 +37,11 @@ public final class TokenClaims {
      */
     public static final String ROLES = "roles";
 
+    /**
+     * In seconds since 1970.
+     */
+    public static final String EXPIRES_AT = "exp";
+
     private TokenClaims() {
     }
 

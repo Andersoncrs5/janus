@@ -13,6 +13,10 @@ import java.util.UUID;
  */
 public record OAuthRefreshToken(UUID grantId, @Nullable OffsetDateTime usedAt, OffsetDateTime expiresAt) {
 
+    public boolean works(OffsetDateTime now) {
+        return usedAt == null && expiresAt.isAfter(now);
+    }
+
     /**
      * The application throws a token away as soon as it has the next one, so only somebody else would show it later.
      *

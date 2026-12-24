@@ -26,4 +26,12 @@ class OAuthRefreshTokenTest {
         assertThat(token(NOW.minusSeconds(30)).cameBack(NOW, LEEWAY)).isFalse();
         assertThat(token(NOW.minusSeconds(31)).cameBack(NOW, LEEWAY)).isTrue();
     }
+
+    @Test
+    @DisplayName("works until it is used or it expires")
+    void works() {
+        assertThat(token(null).works(NOW)).isTrue();
+        assertThat(token(null).works(NOW.plusDays(1))).isFalse();
+        assertThat(token(NOW).works(NOW)).isFalse();
+    }
 }
