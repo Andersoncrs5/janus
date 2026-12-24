@@ -51,7 +51,7 @@ public class GlobalExceptionHandler {
 
     @ServerExceptionMapper
     public Response stepUpRequired(StepUpRequiredException ex) {
-        return Responses.stepUp(ex.getMaxAge());
+        return Responses.stepUp(ex.getCode(), ex.getMessage(), ex.getRequirement());
     }
 
     @ServerExceptionMapper

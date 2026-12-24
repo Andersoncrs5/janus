@@ -49,7 +49,7 @@ public class CurrentUser {
     public void requireRecentLogin() {
         Duration maxAge = properties.recentLogin();
         if (caller().loggedInAt().plus(maxAge).isBefore(OffsetDateTime.now(clock))) {
-            throw new StepUpRequiredException(maxAge);
+            throw StepUpRequiredException.recentLogin(maxAge);
         }
     }
 }

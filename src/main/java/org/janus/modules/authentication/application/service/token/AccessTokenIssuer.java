@@ -35,6 +35,7 @@ public class AccessTokenIssuer {
         claims.put(SESSION_ID, session.getId().toString());
         claims.put("auth_time", session.getAuthentication().at().toEpochSecond());
         claims.put("amr", session.getAuthentication().references());
+        claims.put("acr", session.getAuthentication().level().getReference());
         claims.put("email", user.getEmail());
         claims.put("nickname", user.getUsername());
         claims.put("groups", sorted(access.roles()));

@@ -15,7 +15,6 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,8 +36,10 @@ class CurrentUserTest {
     }
 
     private static Caller loggedIn(Duration ago) {
-        return new Caller(Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(),
-                OffsetDateTime.ofInstant(TestClock.START.minus(ago), ZoneOffset.UTC));
+        return Caller.builder()
+                .userId(UUID.randomUUID())
+                .loggedInAt(OffsetDateTime.ofInstant(TestClock.START.minus(ago), ZoneOffset.UTC))
+                .build();
     }
 
     @Test
@@ -63,6 +64,6 @@ class CurrentUserTest {
                 .doesNotThrowAnyException();
         assertThatThrownBy(() -> currentUser(loggedIn(Duration.ofMinutes(10).plusMillis(1))).requireRecentLogin())
                 .isInstanceOfSatisfying(StepUpRequiredException.class,
-                        e -> assertThat(e.getMaxAge()).isEqualTo(Duration.ofMinutes(10)));
+                        e -> assertThat(e.getRequirement()).isEqualTo("max_age=\"600\""));
     }
 }

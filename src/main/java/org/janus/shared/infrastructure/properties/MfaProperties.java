@@ -3,6 +3,9 @@ package org.janus.shared.infrastructure.properties;
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
+import java.util.Optional;
+import java.util.Set;
+
 @ConfigMapping(prefix = "janus.security.mfa")
 public interface MfaProperties {
 
@@ -22,4 +25,9 @@ public interface MfaProperties {
      */
     @WithDefault("10")
     int recoveryCodes();
+
+    /**
+     * Slugs of the roles that only work after a login with a second factor.
+     */
+    Optional<Set<String>> requiredRoles();
 }

@@ -2,11 +2,12 @@ package org.janus.modules.authentication.application.service.session;
 
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authentication.application.service.token.AccessTokenIssuer;
+import org.janus.modules.authentication.application.service.token.SessionAccess;
+import org.janus.modules.authentication.application.service.token.SessionAccessPolicy;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.modules.authorization.domain.access.UserAccess;
-import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
@@ -55,7 +56,7 @@ class SessionTokensTest {
     private static final UserAccess ACCESS = new UserAccess(Set.of("support", "admin"), List.of());
 
     @Mock
-    IResolveUserAccessUseCase resolveUserAccess;
+    SessionAccessPolicy accessPolicy;
 
     @Mock
     AccessTokenIssuer accessTokens;
@@ -80,7 +81,7 @@ class SessionTokensTest {
 
     @BeforeEach
     void setUp() {
-        when(resolveUserAccess.execute(USER.getId())).thenReturn(ACCESS);
+        when(accessPolicy.accessOf(any())).thenReturn(new SessionAccess(ACCESS, false));
         when(accessTokens.issue(eq(USER), any(), eq(ACCESS)))
                 .thenReturn(new SignedToken("signed", "id", NOW.plusMinutes(15)));
         lenient().when(refreshTokens.insert(any())).then(returnsFirstArg());

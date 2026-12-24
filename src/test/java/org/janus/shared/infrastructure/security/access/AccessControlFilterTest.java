@@ -16,10 +16,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
-import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -71,9 +71,12 @@ class AccessControlFilterTest {
         filter.filter(request);
     }
 
+    private static Caller.CallerBuilder caller() {
+        return Caller.builder().type(Caller.Type.SESSION).userId(UUID.randomUUID());
+    }
+
     private void givenCaller(String... permissions) {
-        when(currentUser.caller()).thenReturn(new Caller(
-                Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of(permissions), OffsetDateTime.now()));
+        when(currentUser.caller()).thenReturn(caller().permissions(Set.of(permissions)).build());
     }
 
     @Test
@@ -110,13 +113,23 @@ class AccessControlFilterTest {
     @DisplayName("asks for a recent login before a sensitive change, and only there")
     void sensitiveEndpoint(String endpoint) throws Exception {
         givenCaller("users:read");
-        doThrow(new StepUpRequiredException(Duration.ofMinutes(10))).when(currentUser).requireRecentLogin();
+        doThrow(StepUpRequiredException.recentLogin(Duration.ofMinutes(10))).when(currentUser).requireRecentLogin();
 
         assertThatThrownBy(() -> visit(endpoint)).isInstanceOf(StepUpRequiredException.class);
         verify(request, never()).setProperty(any(), any());
 
         assertThatCode(() -> visit("own")).doesNotThrowAnyException();
         verify(currentUser).requireRecentLogin();
+    }
+
+    @Test
+    @DisplayName("asks who has a role that needs a second factor for it, and lets them deal with what is theirs")
+    void missingSecondFactor() {
+        when(currentUser.caller()).thenReturn(caller().secondFactorMissing(true).build());
+
+        assertThatThrownBy(() -> visit("admin")).isInstanceOfSatisfying(StepUpRequiredException.class,
+                e -> assertThat(e.getRequirement()).isEqualTo("acr_values=\"urn:janus:acr:2fa\""));
+        assertThatCode(() -> visit("own")).doesNotThrowAnyException();
     }
 
     @Test

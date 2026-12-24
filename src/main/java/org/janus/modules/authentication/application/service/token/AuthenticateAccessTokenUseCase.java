@@ -4,7 +4,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
-import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.domain.security.Caller;
@@ -22,7 +21,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
 
     private final ITokenSigner tokenSigner;
     private final SessionRepository sessions;
-    private final IResolveUserAccessUseCase resolveUserAccess;
+    private final SessionAccessPolicy accessPolicy;
     private final TokenProperties properties;
     private final Clock clock;
 
@@ -34,11 +33,16 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
     private Optional<Caller> callerOf(Map<String, Object> claims) {
         UUID userId = UUID.fromString((String) claims.get("sub"));
         UUID sessionId = UUID.fromString((String) claims.get(AccessTokenIssuer.SESSION_ID));
-        return sessions.findActive(sessionId, userId, OffsetDateTime.now(clock)).map(session -> new Caller(
-                Caller.Type.SESSION,
-                sessionId,
-                userId,
-                resolveUserAccess.execute(userId).permissions(),
-                session.getAuthentication().at()));
+        return sessions.findActive(sessionId, userId, OffsetDateTime.now(clock)).map(session -> {
+            SessionAccess access = accessPolicy.accessOf(session);
+            return Caller.builder()
+                    .type(Caller.Type.SESSION)
+                    .credentialId(sessionId)
+                    .userId(userId)
+                    .permissions(access.access().permissions())
+                    .secondFactorMissing(access.secondFactorMissing())
+                    .loggedInAt(session.getAuthentication().at())
+                    .build();
+        });
     }
 }

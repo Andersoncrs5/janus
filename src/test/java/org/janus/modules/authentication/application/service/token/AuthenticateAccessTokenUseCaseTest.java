@@ -6,7 +6,6 @@ import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
-import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
@@ -51,7 +50,7 @@ class AuthenticateAccessTokenUseCaseTest {
     SessionRepository sessions;
 
     @Mock
-    IResolveUserAccessUseCase resolveUserAccess;
+    SessionAccessPolicy accessPolicy;
 
     @Spy
     TokenProperties properties =
@@ -72,15 +71,22 @@ class AuthenticateAccessTokenUseCaseTest {
     @DisplayName("tells who the token is of, when they logged in and what they may do now, whatever the token says")
     void authenticates() {
         tokenIsValid();
-        when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(SessionEntity.builder()
+        SessionEntity session = SessionEntity.builder()
                 .id(SESSION)
                 .authentication(new Authentication(LOGIN, Set.of(AuthenticationMethod.PASSWORD)))
-                .build()));
-        when(resolveUserAccess.execute(USER)).thenReturn(new UserAccess(Set.of("support"), List.of(
-                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))));
+                .build();
+        when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(session));
+        when(accessPolicy.accessOf(session)).thenReturn(new SessionAccess(new UserAccess(Set.of("support"), List.of(
+                new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null))), true));
 
-        assertThat(useCase.execute("token"))
-                .contains(new Caller(Caller.Type.SESSION, SESSION, USER, Set.of("users:read"), LOGIN));
+        assertThat(useCase.execute("token")).contains(Caller.builder()
+                .type(Caller.Type.SESSION)
+                .credentialId(SESSION)
+                .userId(USER)
+                .permissions(Set.of("users:read"))
+                .secondFactorMissing(true)
+                .loggedInAt(LOGIN)
+                .build());
     }
 
     @Test
@@ -90,7 +96,7 @@ class AuthenticateAccessTokenUseCaseTest {
         when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute("token")).isEmpty();
-        verifyNoInteractions(resolveUserAccess);
+        verifyNoInteractions(accessPolicy);
     }
 
     @Test
@@ -99,6 +105,6 @@ class AuthenticateAccessTokenUseCaseTest {
         when(tokenSigner.verify(TokenType.ACCESS, "janus", "token")).thenReturn(Optional.empty());
 
         assertThat(useCase.execute("token")).isEmpty();
-        verifyNoInteractions(sessions, resolveUserAccess);
+        verifyNoInteractions(sessions, accessPolicy);
     }
 }

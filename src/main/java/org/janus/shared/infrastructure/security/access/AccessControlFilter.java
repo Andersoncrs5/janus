@@ -34,6 +34,9 @@ public class AccessControlFilter implements ContainerRequestFilter {
             return;
         }
         Caller caller = currentUser.caller();
+        if (caller.secondFactorMissing() && endpoint.isAnnotationPresent(RequiresPermission.class)) {
+            throw StepUpRequiredException.secondFactor();
+        }
         if (!isAllowed(caller, endpoint)) {
             log.debug("The user {} may not use {}", caller.userId(), endpoint);
             throw new ForbiddenException();

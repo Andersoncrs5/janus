@@ -16,7 +16,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,7 +41,7 @@ class AccessTokenIdentityProviderTest {
     @Test
     @DisplayName("puts who the token is of in the identity")
     void identity() {
-        Caller caller = new Caller(Caller.Type.SESSION, UUID.randomUUID(), UUID.randomUUID(), Set.of("users:read"), OffsetDateTime.now());
+        Caller caller = Caller.builder().userId(UUID.randomUUID()).permissions(Set.of("users:read")).build();
         when(authenticateAccessToken.execute("token")).thenReturn(Optional.of(caller));
 
         SecurityIdentity identity = provider.authenticate(REQUEST, CONTEXT).await().indefinitely();

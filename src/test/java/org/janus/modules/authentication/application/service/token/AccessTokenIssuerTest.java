@@ -76,6 +76,7 @@ class AccessTokenIssuerTest {
                         "sid", session.getId().toString(),
                         "auth_time", 1893456000L,
                         "amr", List.of("pwd", "otp", "mfa"),
+                        "acr", "urn:janus:acr:2fa",
                         "email", "user@janus.org",
                         "nickname", "user",
                         "groups", List.of("admin", "support"),

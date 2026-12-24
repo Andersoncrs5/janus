@@ -1,5 +1,7 @@
 package org.janus.modules.authentication.domain.session;
 
+import org.janus.shared.domain.security.AssuranceLevel;
+
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -20,6 +22,10 @@ public record Authentication(OffsetDateTime at, Set<AuthenticationMethod> method
 
     public boolean isMultiFactor() {
         return methods.size() > 1;
+    }
+
+    public AssuranceLevel level() {
+        return isMultiFactor() ? AssuranceLevel.TWO_FACTORS : AssuranceLevel.ONE_FACTOR;
     }
 
     /**

@@ -5,7 +5,6 @@ import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.function.Function;
 
@@ -65,15 +64,14 @@ public final class Responses {
     }
 
     /**
-     * Asks a user who is logged in to prove again who they are (RFC 9470).
+     * Asks a user who is logged in to prove better who they are (RFC 9470).
      *
-     * @param maxAge how long ago they may have done it
+     * @param requirement parameter of the challenge that says what is missing
      */
-    public static Response stepUp(Duration maxAge) {
-        String detail = "Confirm who you are before you do this";
-        String challenge = "%s, error=\"%s\", error_description=\"%s\", max_age=\"%d\""
-                .formatted(CHALLENGE, Problem.STEP_UP_REQUIRED, detail, maxAge.toSeconds());
-        return body(Problem.of(401, detail, Problem.STEP_UP_REQUIRED, List.of()))
+    public static Response stepUp(String code, String detail, String requirement) {
+        String challenge = "%s, error=\"%s\", error_description=\"%s\", %s"
+                .formatted(CHALLENGE, Problem.STEP_UP_REQUIRED, detail, requirement);
+        return body(Problem.of(401, detail, code, List.of()))
                 .header(HttpHeaders.WWW_AUTHENTICATE, challenge)
                 .build();
     }

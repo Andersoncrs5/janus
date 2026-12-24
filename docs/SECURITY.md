@@ -57,7 +57,8 @@ a deployment:
 - **Second factor:** a user may add an authenticator app (RFC 6238), whose secret is stored encrypted. After that the
   right password only gives a token that waits five minutes for a code. Each code works once, and five wrong ones make the
   next wait 30 seconds, and longer each time, up to an hour. Ten recovery codes, stored as hashes, replace the app when it
-  is lost, and an operator with `mfa:reset` can remove it.
+  is lost, and an operator with `mfa:reset` can remove it. The roles in `MFA_REQUIRED_ROLES`
+  only work after a login with a second factor: until then the user can do no more than add an app.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, and revoking a signing
   key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and

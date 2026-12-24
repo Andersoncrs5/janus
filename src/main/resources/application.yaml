@@ -520,6 +520,8 @@ janus:
       codes:
         # A code has six digits only: whoever knows the password must need years to guess one
         max-delay: PT1H
+      # Roles that only work after a login with a second factor, such as admin,master
+      required-roles: ${MFA_REQUIRED_ROLES:}
 
 "%prod":
   quarkus:
@@ -565,6 +567,8 @@ janus:
         issuer: http://localhost:8081
       encryption:
         key: amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=
+      mfa:
+        required-roles: needs-second-factor
       # Cheap hashing cost: the suite creates hundreds of users
       argon2:
         iterations: 1
