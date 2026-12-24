@@ -1,9 +1,9 @@
 package org.janus.shared.infrastructure.security.access;
 
+import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.ws.rs.ForbiddenException;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.SessionProperties;
@@ -19,6 +19,8 @@ import java.util.UUID;
 @ApplicationScoped
 @RequiredArgsConstructor
 public class CurrentUser {
+
+    static final String PEOPLE_ONLY = "Only a person who logged in may do this";
 
     private final SecurityIdentity identity;
     private final SessionProperties properties;
@@ -46,7 +48,7 @@ public class CurrentUser {
     public void requireRecentLogin() {
         OffsetDateTime loggedInAt = caller().loggedInAt();
         if (loggedInAt == null) {
-            throw new ForbiddenException();
+            throw new ForbiddenException(PEOPLE_ONLY);
         }
         Duration maxAge = properties.recentLogin();
         if (loggedInAt.plus(maxAge).isBefore(OffsetDateTime.now(clock))) {

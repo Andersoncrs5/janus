@@ -1,8 +1,9 @@
 package org.janus.shared.infrastructure.security.access;
 
+import io.quarkus.security.ForbiddenException;
+import jakarta.annotation.Nullable;
 import jakarta.annotation.Priority;
 import jakarta.annotation.security.PermitAll;
-import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerRequestFilter;
@@ -41,7 +42,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
         }
         if (!isAllowed(caller, endpoint)) {
             log.debug("The user {} may not use {}", caller.userId(), endpoint);
-            throw new ForbiddenException();
+            throw new ForbiddenException(reasonFor(endpoint));
         }
         if (needsRecentLogin(endpoint)) {
             currentUser.requireRecentLogin();
@@ -54,6 +55,18 @@ public class AccessControlFilter implements ContainerRequestFilter {
             return caller.can(permission.value());
         }
         return endpoint.isAnnotationPresent(RequiresSession.class) && caller.type() == Caller.Type.SESSION;
+    }
+
+    /**
+     * @return nothing for an endpoint that does not say who may use it, because there is nothing that would help
+     */
+    @Nullable
+    private static String reasonFor(Method endpoint) {
+        RequiresPermission permission = endpoint.getAnnotation(RequiresPermission.class);
+        if (permission != null) {
+            return "This needs the permission " + permission.value();
+        }
+        return endpoint.isAnnotationPresent(RequiresSession.class) ? CurrentUser.PEOPLE_ONLY : null;
     }
 
     private static boolean needsRecentLogin(Method endpoint) {

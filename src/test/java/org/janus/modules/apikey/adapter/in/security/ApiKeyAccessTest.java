@@ -80,7 +80,10 @@ class ApiKeyAccessTest extends BaseTest {
         Key key = keyOf(owner, "users:read");
 
         with(key.text()).when().get("/v1/user").then().statusCode(200);
-        with(key.text()).when().get("/v1/role").then().statusCode(403);
+        with(key.text()).when().get("/v1/role").then().statusCode(403)
+                .body("detail", equalTo("This needs the permission roles:read"));
+        with(key.text()).when().get("/v1/api-key/me").then().statusCode(403)
+                .body("detail", equalTo("Only a person who logged in may do this"));
 
         userRoleRepository.deleteById(assignment);
         with(key.text()).when().get("/v1/user").then().statusCode(403);

@@ -1,9 +1,9 @@
 package org.janus.shared.infrastructure.security.access;
 
+import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.runtime.QuarkusSecurityIdentity;
-import jakarta.ws.rs.ForbiddenException;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.support.ConfigMappings;
@@ -70,6 +70,7 @@ class CurrentUserTest {
     void program() {
         Caller program = Caller.builder().type(Caller.Type.API_KEY).userId(UUID.randomUUID()).build();
 
-        assertThatThrownBy(() -> currentUser(program).requireRecentLogin()).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> currentUser(program).requireRecentLogin()).isInstanceOf(ForbiddenException.class)
+                .hasMessage("Only a person who logged in may do this");
     }
 }

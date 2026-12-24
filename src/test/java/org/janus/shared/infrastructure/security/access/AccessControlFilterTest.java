@@ -1,8 +1,8 @@
 package org.janus.shared.infrastructure.security.access;
 
+import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import jakarta.annotation.security.PermitAll;
-import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ResourceInfo;
 import org.janus.shared.domain.security.Caller;
@@ -97,7 +97,8 @@ class AccessControlFilterTest {
 
 
         givenCaller("users:update");
-        assertThatThrownBy(() -> visit("admin")).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> visit("admin")).isInstanceOf(ForbiddenException.class)
+                .hasMessage("This needs the permission users:read");
     }
 
     @ParameterizedTest
@@ -161,5 +162,14 @@ class AccessControlFilterTest {
         when(currentUser.caller()).thenThrow(new UnauthorizedException());
 
         assertThatThrownBy(() -> visit(endpoint)).isInstanceOf(UnauthorizedException.class);
+    }
+
+    @Test
+    @DisplayName("tells a program that it may not deal with what is of a person")
+    void program() {
+        when(currentUser.caller()).thenReturn(caller().type(Caller.Type.API_KEY).permissions(Set.of("users:read")).build());
+
+        assertThatThrownBy(() -> visit("own")).isInstanceOf(ForbiddenException.class)
+                .hasMessage("Only a person who logged in may do this");
     }
 }

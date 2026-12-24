@@ -25,6 +25,7 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -53,7 +54,7 @@ public class GlobalExceptionHandler {
 
     @ServerExceptionMapper
     public Response forbidden(ForbiddenException ex) {
-        return Responses.problem(403, "You do not have permission to do this");
+        return Responses.problem(403, Objects.requireNonNullElse(ex.getMessage(), "You may not do this"));
     }
 
     @ServerExceptionMapper
