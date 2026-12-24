@@ -3,6 +3,7 @@ package org.janus.modules.oauth.adapter.out.persistence;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.janus.modules.oauth.domain.client.ClientSecret;
 import org.janus.modules.oauth.domain.entity.ClientSecretEntity;
@@ -60,5 +61,25 @@ class ClientSecretRepositoryJdbcTest extends BaseTest {
                 .containsExactly(forever, expired);
         assertThat(repository.countActive(client, NOW)).isEqualTo(1);
         assertThat(repository.countActive(client, NOW.minusHours(2))).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("finds a secret that works by its hash, and remembers when it was used")
+    void active() {
+        UUID client = clients.insert(service().build()).getId();
+        ClientSecretEntity secret = repository.insert(secretOf(client, NOW.plusHours(1)));
+
+        assertThat(repository.findActive(secret.getHash(), NOW)).get()
+                .returns(secret.getId(), ClientSecretEntity::getId)
+                .returns(null, ClientSecretEntity::getLastUsedAt);
+        assertThat(repository.findActive(secret.getHash(), NOW.plusHours(1))).isEmpty();
+
+        repository.recordUse(secret.getId(), NOW);
+        assertThat(repository.findActive(secret.getHash(), NOW)).get()
+                .extracting(ClientSecretEntity::getLastUsedAt, InstanceOfAssertFactories.OFFSET_DATE_TIME)
+                .isEqualTo(NOW);
+
+        repository.deleteById(secret.getId());
+        assertThat(repository.findActive(secret.getHash(), NOW)).isEmpty();
     }
 }

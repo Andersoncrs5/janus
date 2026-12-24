@@ -1,5 +1,9 @@
 package org.janus.modules.oauth.domain.client;
 
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Optional;
+
 /**
  * How an application gets tokens.
  */
@@ -9,5 +13,12 @@ public enum GrantType {
     /** With what it kept from the login of a user. */
     REFRESH_TOKEN,
     /** With its own secret, to act for itself. */
-    CLIENT_CREDENTIALS
+    CLIENT_CREDENTIALS;
+
+    /**
+     * @param name as the standard writes it, such as {@code client_credentials}
+     */
+    public static Optional<GrantType> parse(String name) {
+        return Arrays.stream(values()).filter(type -> type.name().toLowerCase(Locale.ROOT).equals(name)).findFirst();
+    }
 }

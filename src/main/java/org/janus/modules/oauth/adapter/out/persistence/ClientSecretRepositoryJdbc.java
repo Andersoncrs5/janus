@@ -10,11 +10,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
 public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecretEntity>
         implements ClientSecretRepository {
+
+    private static final String WORKS = "(expires_at IS NULL OR expires_at > ?)";
 
     @Override
     protected String getTableName() {
@@ -49,6 +52,16 @@ public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecr
 
     @Override
     public long countActive(UUID clientId, OffsetDateTime now) {
-        return count(select().where("oauth_client_id", clientId).and("(expires_at IS NULL OR expires_at > ?)", now));
+        return count(select().where("oauth_client_id", clientId).and(WORKS, now));
+    }
+
+    @Override
+    public Optional<ClientSecretEntity> findActive(String hash, OffsetDateTime now) {
+        return first(select().where("secret_hash", hash).and(WORKS, now));
+    }
+
+    @Override
+    public void recordUse(UUID id, OffsetDateTime at) {
+        jdbc.execute(update().set("last_used_at", at).where("id", id).toSql());
     }
 }

@@ -108,4 +108,15 @@ class AuthenticateAccessTokenUseCaseTest {
         assertThat(useCase.execute("token")).isEmpty();
         verifyNoInteractions(sessions, accessPolicy);
     }
+
+    @Test
+    @DisplayName("never takes the token of an application for the one of a session, not even with the session in it")
+    void application() {
+        when(tokenSigner.verify(TokenType.ACCESS, "janus", "token")).thenReturn(Optional.of(
+                Map.of("sub", USER.toString(), "sid", SESSION.toString(), "client_id", "shop")));
+
+        assertThat(useCase.execute("token")).isEmpty();
+
+        verifyNoInteractions(sessions, accessPolicy);
+    }
 }

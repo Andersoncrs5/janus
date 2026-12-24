@@ -86,6 +86,7 @@ a deployment:
   scheme that only it has, and nobody gets the id of an application that is gone. Its secret starts with `janus_client_`
   and only the hash is stored. It may have two at a time, so a new one takes the place of the old one without stopping
   it. An application may do what its scopes say, so operators only create or change the ones that can do no more than them.
+  Its token lasts 15 minutes, is for one API only, and never counts as the login of a user.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
   application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and

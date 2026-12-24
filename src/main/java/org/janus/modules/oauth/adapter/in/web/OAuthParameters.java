@@ -1,0 +1,98 @@
+package org.janus.modules.oauth.adapter.in.web;
+
+import jakarta.annotation.Nullable;
+import jakarta.ws.rs.core.MultivaluedMap;
+import org.janus.modules.oauth.application.dto.client.ClientAuthentication;
+import org.janus.modules.oauth.domain.error.OAuthError;
+import org.janus.shared.domain.result.Result;
+
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The parameters of a request of OAuth 2.0. An empty one counts as missing (RFC 6749, section 3.2).
+ */
+record OAuthParameters(MultivaluedMap<String, String> values) {
+
+    private static final String BASIC = "Basic ";
+    private static final String CLIENT_ID = "client_id";
+    private static final String CLIENT_SECRET = "client_secret";
+
+    @Nullable
+    String get(String name) {
+        String value = values.getFirst(name);
+        return value == null || value.isEmpty() ? null : value;
+    }
+
+    /**
+     * @return what a parameter says, when it is a list separated by spaces
+     */
+    Set<String> words(String name) {
+        String value = get(name);
+        return value == null || value.isBlank() ? Set.of() : new LinkedHashSet<>(List.of(value.strip().split(" +")));
+    }
+
+    /**
+     * @return a parameter that is there more than once, which nobody may do
+     */
+    Optional<String> repeated() {
+        return values.entrySet().stream()
+                .filter(parameter -> parameter.getValue().size() > 1)
+                .map(Map.Entry::getKey)
+                .findFirst();
+    }
+
+    /**
+     * Reads which application makes the request, from the header (RFC 7617) or from the form.
+     */
+    Result<ClientAuthentication> authentication(@Nullable String header) {
+        if (header != null) {
+            return fromHeader(header);
+        }
+        return get(CLIENT_ID) == null
+                ? unknown()
+                : Result.ok(new ClientAuthentication(get(CLIENT_ID), get(CLIENT_SECRET)));
+    }
+
+    private Result<ClientAuthentication> fromHeader(String header) {
+        ClientAuthentication authentication = decode(header);
+        if (authentication == null) {
+            return unknown();
+        }
+        if (get(CLIENT_SECRET) != null) {
+            return OAuthError.INVALID_REQUEST.because("The secret of the application goes in one place only");
+        }
+        return get(CLIENT_ID) == null || get(CLIENT_ID).equals(authentication.clientId())
+                ? Result.ok(authentication)
+                : OAuthError.INVALID_REQUEST.because("The parameter client_id is another application");
+    }
+
+    @Nullable
+    private static ClientAuthentication decode(String header) {
+        if (!header.regionMatches(true, 0, BASIC, 0, BASIC.length())) {
+            return null;
+        }
+        try {
+            byte[] decoded = Base64.getDecoder().decode(header.substring(BASIC.length()).strip());
+            String[] parts = new String(decoded, StandardCharsets.UTF_8).split(":", 2);
+            if (parts.length < 2) {
+                return null;
+            }
+            String secret = URLDecoder.decode(parts[1], StandardCharsets.UTF_8);
+            return new ClientAuthentication(
+                    URLDecoder.decode(parts[0], StandardCharsets.UTF_8), secret.isEmpty() ? null : secret);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static Result<ClientAuthentication> unknown() {
+        return OAuthError.INVALID_CLIENT.because("The request does not say which application makes it");
+    }
+}

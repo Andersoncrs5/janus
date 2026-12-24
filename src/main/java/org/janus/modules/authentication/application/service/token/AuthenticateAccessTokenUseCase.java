@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.domain.security.Caller;
@@ -27,7 +28,9 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
 
     @Override
     public Optional<Caller> execute(String token) {
-        return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token).flatMap(this::callerOf);
+        return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token)
+                .filter(claims -> !claims.containsKey(TokenClaims.CLIENT_ID))
+                .flatMap(this::callerOf);
     }
 
     private Optional<Caller> callerOf(Map<String, Object> claims) {
