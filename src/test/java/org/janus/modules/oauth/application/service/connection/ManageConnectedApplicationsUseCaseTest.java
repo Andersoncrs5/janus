@@ -6,6 +6,7 @@ import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.connection.ConnectedApplicationDTO;
+import org.janus.modules.oauth.application.service.logout.LogoutNotices;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.event.ApplicationRemoved;
 import org.janus.modules.oauth.domain.login.Consent;
@@ -63,6 +64,8 @@ class ManageConnectedApplicationsUseCaseTest {
     OAuthClientRepository clients;
     @Mock
     IManageSessionsUseCase sessions;
+    @Mock
+    LogoutNotices notices;
     @Mock
     Event<DomainEvent> events;
     @Spy
@@ -122,24 +125,25 @@ class ManageConnectedApplicationsUseCaseTest {
 
     static Stream<Arguments> connections() {
         return Stream.of(
-                argumentSet("the user allowed it", true, 0),
-                argumentSet("the user is logged in to it", false, 2),
-                argumentSet("both", true, 1));
+                argumentSet("the user allowed it", true, List.of()),
+                argumentSet("the user is logged in to it", false, List.of(grant(SHOP).build(), grant(SHOP).build())),
+                argumentSet("both", true, List.of(grant(SHOP).build())));
     }
 
     @ParameterizedTest
     @MethodSource("connections")
     @DisplayName("takes everything away from an application when")
-    void removes(boolean allowed, int logins) {
+    void removes(boolean allowed, List<UserGrant> logins) {
         when(clients.findById(SHOP.getId())).thenReturn(Optional.of(SHOP));
         when(consents.delete(USER, SHOP.getId())).thenReturn(allowed);
         when(grants.revokeAllByUserIdAndClientId(USER, SHOP.getId())).thenReturn(logins);
 
         assertThat(useCase.remove(USER, SHOP.getId()).isSuccess()).isTrue();
 
-        InOrder order = inOrder(consents, grants, events);
+        InOrder order = inOrder(consents, grants, notices, events);
         order.verify(consents).delete(USER, SHOP.getId());
         order.verify(grants).revokeAllByUserIdAndClientId(USER, SHOP.getId());
+        order.verify(notices).tell(logins);
         order.verify(events).fire(new ApplicationRemoved(USER, SHOP.getClientId()));
     }
 
@@ -158,9 +162,27 @@ class ManageConnectedApplicationsUseCaseTest {
     @Test
     @DisplayName("ends what every application got from the user, and keeps what the user allowed")
     void endsAll() {
+        List<UserGrant> ended = List.of(grant(SHOP).build(), grant(INTRANET).build());
+        when(grants.revokeAllByUserId(USER)).thenReturn(ended);
+
         useCase.endAll(USER);
 
-        verify(grants).revokeAllByUserId(USER);
+        verify(notices).tell(ended);
         verifyNoInteractions(consents);
+    }
+
+    @Test
+    @DisplayName("tells the applications that a login is over, also the ones that go on without the user")
+    void logsOut() {
+        List<UserGrant> logins = List.of(grant(SHOP).build(), grant(INTRANET).scopes(Set.of("offline_access")).build());
+        when(grants.findActiveBySessionId(SESSION.getId(), NOW)).thenReturn(logins);
+
+        useCase.logOut(SESSION.getId());
+
+        InOrder order = inOrder(grants, notices);
+        order.verify(grants).findActiveBySessionId(SESSION.getId(), NOW);
+        order.verify(grants).revokeBoundTo(SESSION.getId());
+        order.verify(notices).tell(logins);
+        verifyNoInteractions(consents, events);
     }
 }

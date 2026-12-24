@@ -21,6 +21,11 @@ public interface UserGrantRepository {
      */
     List<UserGrant> findActiveByUserId(UUID userId, OffsetDateTime now);
 
+    /**
+     * Finds the grants of a session that {@link #findActive} finds.
+     */
+    List<UserGrant> findActiveBySessionId(UUID sessionId, OffsetDateTime now);
+
     void use(UUID id, OffsetDateTime now);
 
     /**
@@ -29,12 +34,17 @@ public interface UserGrantRepository {
     Optional<UserGrant> revoke(UUID id);
 
     /**
-     * @return how many ended
+     * Ends the grants of a session that do not go on without it.
      */
-    int revokeAllByUserId(UUID userId);
+    void revokeBoundTo(UUID sessionId);
 
     /**
-     * @return how many ended
+     * @return what ended
      */
-    int revokeAllByUserIdAndClientId(UUID userId, UUID clientId);
+    List<UserGrant> revokeAllByUserId(UUID userId);
+
+    /**
+     * @return what ended
+     */
+    List<UserGrant> revokeAllByUserIdAndClientId(UUID userId, UUID clientId);
 }

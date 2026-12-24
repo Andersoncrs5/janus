@@ -26,4 +26,10 @@ public interface IManageConnectedApplicationsUseCase {
      * one again, and what they allowed stays allowed.
      */
     void endAll(UUID userId);
+
+    /**
+     * Ends what the applications got in a session that is over, except for what goes on without the user. All of them
+     * hear about it.
+     */
+    void logOut(UUID sessionId);
 }

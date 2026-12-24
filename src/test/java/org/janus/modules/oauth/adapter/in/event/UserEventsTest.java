@@ -1,11 +1,13 @@
 package org.janus.modules.oauth.adapter.in.event;
 
+import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.oauth.port.in.connection.IManageConnectedApplicationsUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -18,6 +20,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Applications of a user who is")
@@ -45,5 +48,16 @@ class UserEventsTest {
         happening.accept(events);
 
         verify(applications).endAll(USER);
+    }
+
+    @Test
+    @DisplayName("hear that a session is over")
+    void logOut() {
+        UUID session = UUID.randomUUID();
+
+        events.logOut(new SessionEnded(USER, session));
+
+        verify(applications).logOut(session);
+        verifyNoMoreInteractions(applications);
     }
 }

@@ -1,8 +1,11 @@
 package org.janus.modules.oauth.adapter.in.event;
 
+import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.interceptor.Interceptor;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
@@ -16,17 +19,27 @@ import org.janus.modules.oauth.port.in.connection.IManageConnectedApplicationsUs
 @RequiredArgsConstructor
 public class UserEvents {
 
+    /**
+     * After the records of what happened, and before the sessions of the user end, so that an application hears about
+     * each login only once.
+     */
+    private static final int BEFORE_SESSIONS_END = Interceptor.Priority.APPLICATION + 100;
+
     private final IManageConnectedApplicationsUseCase applications;
 
-    void endAccess(@Observes UserDeactivated event) {
+    void endAccess(@Observes @Priority(BEFORE_SESSIONS_END) UserDeactivated event) {
         applications.endAll(event.userId());
     }
 
-    void endAccess(@Observes UserDeleted event) {
+    void endAccess(@Observes @Priority(BEFORE_SESSIONS_END) UserDeleted event) {
         applications.endAll(event.userId());
     }
 
-    void endAccess(@Observes PasswordChanged event) {
+    void endAccess(@Observes @Priority(BEFORE_SESSIONS_END) PasswordChanged event) {
         applications.endAll(event.userId());
+    }
+
+    void logOut(@Observes SessionEnded event) {
+        applications.logOut(event.sessionId());
     }
 }

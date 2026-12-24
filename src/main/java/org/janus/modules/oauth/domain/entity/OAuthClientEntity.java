@@ -100,4 +100,11 @@ public class OAuthClientEntity extends BaseEntity {
     public boolean logsUsersIn() {
         return uses(GrantType.AUTHORIZATION_CODE);
     }
+
+    /**
+     * @return whether Janus tells it that a user logged out
+     */
+    public boolean hearsLogouts() {
+        return isActive && backchannelLogoutUri != null;
+    }
 }

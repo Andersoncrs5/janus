@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.oauth.application.dto.connection.ConnectedApplicationDTO;
+import org.janus.modules.oauth.application.service.logout.LogoutNotices;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.event.ApplicationRemoved;
 import org.janus.modules.oauth.domain.login.Consent;
@@ -41,6 +42,7 @@ public class ManageConnectedApplicationsUseCase implements IManageConnectedAppli
     private final UserGrantRepository grants;
     private final OAuthClientRepository clients;
     private final IManageSessionsUseCase sessions;
+    private final LogoutNotices notices;
     private final Event<DomainEvent> events;
     private final Clock clock;
 
@@ -91,13 +93,22 @@ public class ManageConnectedApplicationsUseCase implements IManageConnectedAppli
 
     private boolean takeAway(UUID userId, UUID clientId) {
         boolean wasAllowed = consents.delete(userId, clientId);
-        boolean wasThere = grants.revokeAllByUserIdAndClientId(userId, clientId) > 0;
-        return wasAllowed || wasThere;
+        List<UserGrant> logins = grants.revokeAllByUserIdAndClientId(userId, clientId);
+        notices.tell(logins);
+        return wasAllowed || !logins.isEmpty();
     }
 
     @Override
     @Transactional
     public void endAll(UUID userId) {
-        grants.revokeAllByUserId(userId);
+        notices.tell(grants.revokeAllByUserId(userId));
+    }
+
+    @Override
+    @Transactional
+    public void logOut(UUID sessionId) {
+        List<UserGrant> logins = grants.findActiveBySessionId(sessionId, OffsetDateTime.now(clock));
+        grants.revokeBoundTo(sessionId);
+        notices.tell(logins);
     }
 }

@@ -106,8 +106,8 @@ class UserGrantRepositoryJdbcTest extends BaseTest {
         UserGrant ofSomebodyElse = grant().build();
         List.of(grant, another, ofSomebodyElse).forEach(repository::insert);
 
-        assertThat(repository.revokeAllByUserId(grant.userId())).isEqualTo(2);
-        assertThat(repository.revokeAllByUserId(grant.userId())).isZero();
+        assertThat(repository.revokeAllByUserId(grant.userId())).containsExactlyInAnyOrder(grant, another);
+        assertThat(repository.revokeAllByUserId(grant.userId())).isEmpty();
 
         assertThat(repository.findActive(grant.id(), NOW)).isEmpty();
         assertThat(repository.findActive(another.id(), NOW)).isEmpty();
@@ -126,9 +126,27 @@ class UserGrantRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findActiveByUserId(grant.userId(), NOW))
                 .containsExactlyInAnyOrder(grant, ofAnotherClient);
 
-        assertThat(repository.revokeAllByUserIdAndClientId(grant.userId(), grant.clientId())).isEqualTo(2);
+        assertThat(repository.revokeAllByUserIdAndClientId(grant.userId(), grant.clientId()))
+                .containsExactlyInAnyOrder(grant, expired);
 
         assertThat(repository.findActiveByUserId(grant.userId(), NOW)).containsExactly(ofAnotherClient);
         assertThat(repository.findActive(ofSomebodyElse.id(), NOW)).isPresent();
+    }
+
+    @Test
+    @DisplayName("finds what applications got in a session, and ends what does not go on without it")
+    void ofSession() {
+        UserGrant bound = grant().build();
+        UserGrant offline = bound.toBuilder().id(UUID.randomUUID()).scopes(Set.of("openid", "offline_access")).build();
+        UserGrant ofAnotherSession = bound.toBuilder().id(UUID.randomUUID())
+                .sessionId(initSession(bound.userId()).getId()).build();
+        List.of(bound, offline, ofAnotherSession).forEach(repository::insert);
+        assertThat(repository.findActiveBySessionId(bound.sessionId(), NOW))
+                .containsExactlyInAnyOrder(bound, offline);
+
+        repository.revokeBoundTo(bound.sessionId());
+
+        assertThat(repository.findActiveBySessionId(bound.sessionId(), NOW)).containsExactly(offline);
+        assertThat(repository.findActive(ofAnotherSession.id(), NOW)).isPresent();
     }
 }

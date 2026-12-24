@@ -12,6 +12,7 @@ import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
+import org.janus.modules.oauth.application.service.logout.LogoutNotices;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.UserGrant;
@@ -72,6 +73,8 @@ class ActiveGrantsTest {
     IFindUserByIdUseCase findUser;
     @Mock
     IResolveSessionAccessUseCase resolveAccess;
+    @Mock
+    LogoutNotices notices;
     @Mock
     Event<DomainEvent> events;
     @Spy
@@ -168,15 +171,16 @@ class ActiveGrantsTest {
     }
 
     @Test
-    @DisplayName("ends what somebody stole, and tells it")
+    @DisplayName("ends what somebody stole, and tells it to the application too")
     void stolen() {
         when(repository.revoke(GRANT.id())).thenReturn(Optional.of(GRANT));
         when(clients.findById(SHOP.getId())).thenReturn(Optional.of(SHOP));
 
         grants.endStolen(GRANT.id());
 
-        InOrder order = inOrder(repository, events);
+        InOrder order = inOrder(repository, notices, events);
         order.verify(repository).revoke(GRANT.id());
+        order.verify(notices).tell(List.of(GRANT));
         order.verify(events).fire(new ApplicationTokenReused(ANA.getId(), SHOP.getClientId(), GRANT.id()));
     }
 
@@ -187,7 +191,7 @@ class ActiveGrantsTest {
 
         grants.endStolen(GRANT.id());
 
-        verifyNoInteractions(events, clients);
+        verifyNoInteractions(events, clients, notices);
     }
 
     static Stream<Arguments> goneUsers() {

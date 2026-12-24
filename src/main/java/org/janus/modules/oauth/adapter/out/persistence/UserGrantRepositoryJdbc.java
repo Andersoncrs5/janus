@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.oauth.domain.login.UserGrant;
+import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.out.UserGrantRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
@@ -59,6 +60,11 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
         return jdbc.list(active(now).where("user_id", userId).toSql(), UserGrantRepositoryJdbc::mapRow);
     }
 
+    @Override
+    public List<UserGrant> findActiveBySessionId(UUID sessionId, OffsetDateTime now) {
+        return jdbc.list(active(now).where("session_id", sessionId).toSql(), UserGrantRepositoryJdbc::mapRow);
+    }
+
     private static Select active(OffsetDateTime now) {
         return new Select(TABLE).where("is_revoked", false).and("expires_at > ?", now);
     }
@@ -74,13 +80,25 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
     }
 
     @Override
-    public int revokeAllByUserId(UUID userId) {
-        return jdbc.execute(revoke().where("user_id", userId).toSql());
+    public void revokeBoundTo(UUID sessionId) {
+        jdbc.execute(revoke()
+                .where("session_id", sessionId)
+                .and("NOT (? = ANY (scopes))", OidcScope.OFFLINE_ACCESS.getValue())
+                .toSql());
     }
 
     @Override
-    public int revokeAllByUserIdAndClientId(UUID userId, UUID clientId) {
-        return jdbc.execute(revoke().where("user_id", userId).where("oauth_client_id", clientId).toSql());
+    public List<UserGrant> revokeAllByUserId(UUID userId) {
+        return revokedBy(revoke().where("user_id", userId));
+    }
+
+    @Override
+    public List<UserGrant> revokeAllByUserIdAndClientId(UUID userId, UUID clientId) {
+        return revokedBy(revoke().where("user_id", userId).where("oauth_client_id", clientId));
+    }
+
+    private List<UserGrant> revokedBy(Update revocation) {
+        return jdbc.list(revocation.returning("*").toSql(), UserGrantRepositoryJdbc::mapRow);
     }
 
     private static Update revoke() {

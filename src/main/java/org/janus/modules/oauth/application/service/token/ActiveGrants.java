@@ -9,6 +9,7 @@ import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCa
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
+import org.janus.modules.oauth.application.service.logout.LogoutNotices;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.event.ApplicationTokenReused;
 import org.janus.modules.oauth.domain.login.UserGrant;
@@ -18,6 +19,7 @@ import org.janus.shared.domain.event.DomainEvent;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,6 +36,7 @@ public class ActiveGrants {
     private final IResumeSessionUseCase sessions;
     private final IFindUserByIdUseCase findUser;
     private final IResolveSessionAccessUseCase resolveAccess;
+    private final LogoutNotices notices;
     private final Event<DomainEvent> events;
     private final Clock clock;
 
@@ -64,10 +67,12 @@ public class ActiveGrants {
      * has it too.
      */
     public void endStolen(UUID grantId) {
-        repository.revoke(grantId)
-                .flatMap(grant -> clients.findById(grant.clientId()).map(client ->
-                        new ApplicationTokenReused(grant.userId(), client.getClientId(), grant.id())))
-                .ifPresent(events::fire);
+        repository.revoke(grantId).ifPresent(grant -> {
+            notices.tell(List.of(grant));
+            clients.findById(grant.clientId())
+                    .map(client -> new ApplicationTokenReused(grant.userId(), client.getClientId(), grant.id()))
+                    .ifPresent(events::fire);
+        });
     }
 
     private Optional<ActiveGrant> withOwners(UserGrant grant) {
