@@ -50,7 +50,7 @@ class ArchitectureTest {
 
         @ParameterizedTest(name = "{0} may only depend on: {1}")
         @CsvSource(delimiter = '|', nullValues = "nothing", value = {
-                "identity       | nothing",
+                "identity       | notification",
                 "authorization  | identity.domain.event",
                 "reliability    | nothing",
                 "notification   | nothing",

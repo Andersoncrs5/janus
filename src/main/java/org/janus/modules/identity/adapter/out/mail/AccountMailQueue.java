@@ -1,0 +1,41 @@
+package org.janus.modules.identity.adapter.out.mail;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.core.UriBuilder;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.port.out.AccountMail;
+import org.janus.modules.notification.domain.email.EmailMessage;
+import org.janus.modules.notification.port.in.email.IQueueEmailUseCase;
+import org.janus.shared.infrastructure.properties.LinkProperties;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.List;
+
+/**
+ * Says nothing that a user wrote, such as a name: anybody can create an account with the address of somebody else, and
+ * would send them any text.
+ */
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AccountMailQueue implements AccountMail {
+
+    private final IQueueEmailUseCase queueEmail;
+    private final LinkProperties properties;
+
+    @Override
+    public void resetPassword(String email, String token) {
+        Duration lifetime = properties.resetPasswordLifetime();
+        queueEmail.execute(new EmailMessage(
+                email,
+                "Reset your password",
+                List.of("Somebody asked to reset the password of your account. If it was you, go on here:"),
+                new EmailMessage.Action("Choose another password", link(properties.resetPasswordPage(), token)),
+                List.of("The link works once, for " + Words.of(lifetime) + ".",
+                        "If it was not you, ignore this message. Your password stays the same.")), lifetime);
+    }
+
+    private static String link(URI page, String token) {
+        return UriBuilder.fromUri(page).queryParam("token", token).build().toString();
+    }
+}

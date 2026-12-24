@@ -1,0 +1,60 @@
+package org.janus.modules.identity.application.service.link;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.domain.link.EmailLink;
+import org.janus.modules.identity.domain.link.LinkPurpose;
+import org.janus.modules.identity.port.out.AccountMail;
+import org.janus.modules.identity.port.out.EmailLinkRepository;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.properties.LinkProperties;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.Set;
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class EmailLinks {
+
+    private final EmailLinkRepository repository;
+    private final AccountMail mail;
+    private final LinkProperties properties;
+    private final Clock clock;
+
+    @Transactional
+    public void sendPasswordReset(UserEntity user) {
+        EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
+        mail.resetPassword(user.getEmail(), create(link, properties.resetPasswordLifetime()));
+    }
+
+    /**
+     * The links that the user already has go on working: people open the first e-mail even when they asked for two.
+     *
+     * @return the token of the link, of which only the hash stays here
+     */
+    private String create(EmailLink link, Duration lifetime) {
+        String token = SecretTokens.generate();
+        repository.insert(link, SecretTokens.hash(token), OffsetDateTime.now(clock).plus(lifetime));
+        return token;
+    }
+
+    /**
+     * Opening a link does not use it up. Who does what it is for calls {@link #forget}.
+     */
+    public Result<EmailLink> open(LinkPurpose purpose, String token) {
+        return repository.findForUpdate(purpose, SecretTokens.hash(token), OffsetDateTime.now(clock))
+                .map(Result::ok)
+                .orElseGet(() -> Result.<EmailLink>badRequest("This link does not work anymore. Ask for another one")
+                        .withCode("invalid_link"));
+    }
+
+    public void forget(UUID userId, LinkPurpose... purposes) {
+        repository.delete(userId, Set.of(purposes));
+    }
+}

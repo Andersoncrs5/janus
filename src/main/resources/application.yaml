@@ -93,6 +93,10 @@ janus:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
 
+  # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
+  links:
+    reset-password-page: ${RESET_PASSWORD_PAGE:${janus.security.token.issuer}/reset-password}
+
   registration:
     enabled: ${REGISTRATION_ENABLED:true}
     default-role: user
