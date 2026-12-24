@@ -138,7 +138,9 @@ form + p {
   margin-top: 16px;
 }
 
-button {
+button,
+.button {
+  display: block;
   width: 100%;
   padding: 12px 24px;
   border: 0;
@@ -147,21 +149,24 @@ button {
   color: #ffffff;
   font: inherit;
   font-weight: 600;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
 }
 
-button:hover {
+button:hover,
+.button:hover {
   background: var(--action-over);
 }
 
-button.second {
+.second {
   margin-top: 12px;
   border: 1px solid var(--line);
   background: transparent;
   color: var(--link);
 }
 
-button.second:hover {
+.second:hover {
   background: var(--page);
 }
 

@@ -112,6 +112,7 @@ People use these in the browser. The links of the e-mails open them, so an appli
 |--------------------|------------------------------------------------------------------------------------|
 | `/login`           | Log in with a password, and the code of who has a second factor, or with a passkey |
 | `/login/confirm`   | Prove again who one is, when an application wants a recent login                   |
+| `/login/account`   | Choose who goes on, when an application asks for it                                |
 | `/register`        | Create an account, unless `REGISTRATION_ENABLED` is `false`                        |
 | `/logout`          | Log out, which ends the session everywhere                                         |
 | `/account`         | See who is logged in                                                               |
