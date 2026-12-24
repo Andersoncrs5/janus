@@ -9,6 +9,7 @@ import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.client.IAuthenticateClientUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.RequestCaller;
 
 import java.util.function.BiFunction;
 
@@ -21,9 +22,11 @@ import java.util.function.BiFunction;
 class ApplicationRequests {
 
     private final IAuthenticateClientUseCase authenticateClient;
+    private final RequestCaller requestCaller;
 
     /**
-     * @param work what the endpoint does, once Janus knows which application it does it for
+     * @param work what the endpoint does, once Janus knows which application it does it for. It is recorded as done by
+     *             this application
      */
     <T> Response answer(
             @Nullable String authorization,
@@ -37,6 +40,7 @@ class ApplicationRequests {
         }
         return OAuthResponses.of(parameters.authentication(authorization)
                 .flatMap(authenticateClient::execute)
+                .onSuccess(client -> requestCaller.setCaller(client.toCaller()))
                 .flatMap(client -> work.apply(client, parameters)));
     }
 }

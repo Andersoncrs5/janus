@@ -12,6 +12,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static io.restassured.RestAssured.given;
@@ -31,6 +32,10 @@ public class RelyingParty {
     private final BaseTest.Application application;
     @Getter
     private final Browser browser = new Browser();
+
+    public UUID id() {
+        return application.client().getId();
+    }
 
     public String clientId() {
         return application.client().getClientId();

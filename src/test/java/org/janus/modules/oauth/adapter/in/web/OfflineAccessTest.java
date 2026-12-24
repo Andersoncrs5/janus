@@ -29,6 +29,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 
 @QuarkusTest
@@ -106,6 +107,12 @@ class OfflineAccessTest extends BaseTest {
 
         refresh(shop, next.getString("refresh_token")).statusCode(400).body("error", equalTo("invalid_grant"));
         userInfo(next).statusCode(401);
+        as(loginMasterHTTP()).when()
+                .get("/v1/audit-log?event=user.application-token-reused&subject=" + user.user().getId())
+                .then().statusCode(200)
+                .body("content", hasSize(1))
+                .body("content[0].actorType", equalTo("APPLICATION"))
+                .body("content[0].actorId", equalTo(shop.id().toString()));
     }
 
     @Test

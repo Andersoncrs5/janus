@@ -11,10 +11,12 @@ import java.util.UUID;
  * Who makes a request and what they may do.
  *
  * @param type                how they proved who they are
- * @param credentialId        what they proved it with: the session, the key or the secret
+ * @param credentialId        what they proved it with: the session, the key or the secret. {@code null} for an
+ *                            application that cannot keep a secret, and only says who it is
  * @param userId              the user, or the user that a key acts for. {@code null} for an application
  * @param applicationId       the application that acts for itself, {@code null} when there is a user
- * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user has none
+ * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user
+ *                            has none
  * @param permissions         slugs of the permissions in force right now
  * @param secondFactorMissing whether they have more permissions, which wait for a login with a second factor
  * @param loggedInAt          when the user proved who they are for the last time, {@code null} for a program
@@ -22,7 +24,7 @@ import java.util.UUID;
 @Builder
 public record Caller(
         Type type,
-        UUID credentialId,
+        @Nullable UUID credentialId,
         @Nullable UUID userId,
         @Nullable UUID applicationId,
         Set<String> roles,
