@@ -28,6 +28,9 @@ public class UpdateRoleUseCase implements IUpdateRoleUseCase {
         if (role == null) {
             return Result.notFound("Role not found");
         }
+        if (role.getIsSystem()) {
+            return Result.forbidden("System roles cannot be changed");
+        }
         mapper.updateEntityFromDto(dto, role);
         return guard(() -> Result.ok(repository.save(role)), RoleConstraints.ERRORS);
     }

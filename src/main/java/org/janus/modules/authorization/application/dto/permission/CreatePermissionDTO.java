@@ -36,13 +36,10 @@ public record CreatePermissionDTO(
 
         Boolean isActive,
 
-        Boolean isSystem,
-
         String metadata
 ) {
     public CreatePermissionDTO {
         if (riskLevel == null) riskLevel = PermissionRiskLevel.LOW;
         if (isActive == null) isActive = true;
-        if (isSystem == null) isSystem = false;
     }
 }

@@ -6,6 +6,7 @@ import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -14,96 +15,54 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("DeletePermissionByIdUseCase")
 class DeletePermissionByIdUseCaseTest {
 
+    private static final UUID ID = UUID.randomUUID();
+
     @Mock
-    private PermissionRepository repository;
+    PermissionRepository repository;
 
     @InjectMocks
-    private DeletePermissionByIdUseCase useCase;
+    DeletePermissionByIdUseCase useCase;
 
     @Test
-    @DisplayName("Should return bad request when permission id is null")
-    void shouldReturnBadRequestWhenIdIsNull() {
-        Result<Void> result = useCase.execute(null);
+    @DisplayName("deletes a permission that was created by an operator")
+    void deletes() {
+        when(repository.findById(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(false).build()));
 
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission id should be defined");
-        verifyNoInteractions(repository);
+        assertThat(useCase.execute(ID).getStatus()).isEqualTo(200);
+
+        InOrder order = inOrder(repository);
+        order.verify(repository).findById(ID);
+        order.verify(repository).deleteById(ID);
     }
 
     @Test
-    @DisplayName("Should return not found when permission does not exist")
-    void shouldReturnNotFoundWhenPermissionDoesNotExist() {
-        UUID id = UUID.randomUUID();
-        when(repository.findById(id)).thenReturn(Optional.empty());
+    @DisplayName("refuses a permission of the system")
+    void systemPermission() {
+        when(repository.findById(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(true).build()));
 
-        Result<Void> result = useCase.execute(id);
+        Result<Void> result = useCase.execute(ID);
 
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission not found");
-        verify(repository, times(1)).findById(id);
-        verify(repository, never()).deleteById(any());
-    }
-
-    @Test
-    @DisplayName("Should return bad request when permission is system permission")
-    void shouldReturnBadRequestWhenPermissionIsSystem() {
-        UUID id = UUID.randomUUID();
-        PermissionEntity permission = PermissionEntity.builder()
-                .id(id)
-                .isSystem(true)
-                .build();
-
-        when(repository.findById(id)).thenReturn(Optional.of(permission));
-
-        Result<Void> result = useCase.execute(id);
-
-        assertThat(result.isFailure()).isTrue();
+        assertThat(result.getStatus()).isEqualTo(403);
         assertThat(result.getFirstError()).isEqualTo("System permissions cannot be deleted");
-        verify(repository, times(1)).findById(id);
         verify(repository, never()).deleteById(any());
     }
 
     @Test
-    @DisplayName("Should return not found when delete operation returns zero rows affected")
-    void shouldReturnNotFoundWhenDeleteCountIsZero() {
-        UUID id = UUID.randomUUID();
-        PermissionEntity permission = PermissionEntity.builder()
-                .id(id)
-                .isSystem(false)
-                .build();
+    @DisplayName("is not found when there is no such permission")
+    void unknownPermission() {
+        when(repository.findById(ID)).thenReturn(Optional.empty());
 
-        when(repository.findById(id)).thenReturn(Optional.of(permission));
-        when(repository.deleteById(id)).thenReturn(0);
-
-        Result<Void> result = useCase.execute(id);
-
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getFirstError()).isEqualTo("Permission not found during deletion");
-        verify(repository, times(1)).findById(id);
-        verify(repository, times(1)).deleteById(id);
-    }
-
-    @Test
-    @DisplayName("Should delete permission successfully when ID exists and is not system permission")
-    void shouldDeletePermissionSuccessfully() {
-        UUID id = UUID.randomUUID();
-        PermissionEntity permission = PermissionEntity.builder()
-                .id(id)
-                .isSystem(false)
-                .build();
-
-        when(repository.findById(id)).thenReturn(Optional.of(permission));
-        when(repository.deleteById(id)).thenReturn(1);
-
-        Result<Void> result = useCase.execute(id);
-
-        assertThat(result.isSuccess()).isTrue();
-        verify(repository, times(1)).findById(id);
-        verify(repository, times(1)).deleteById(id);
+        assertThat(useCase.execute(ID).getStatus()).isEqualTo(404);
+        verify(repository, never()).deleteById(any());
     }
 }

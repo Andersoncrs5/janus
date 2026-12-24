@@ -24,6 +24,8 @@ public interface PermissionMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
+    @Mapping(target = "isSystem", constant = "false")
+    @Mapping(target = "createdBy", ignore = true)
     PermissionEntity toEntity(CreatePermissionDTO dto);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
@@ -32,5 +34,7 @@ public interface PermissionMapper {
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
+    @Mapping(target = "isSystem", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
     void updateEntityFromDto(UpdatePermissionDTO dto, @MappingTarget PermissionEntity entity);
 }

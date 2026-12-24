@@ -28,6 +28,9 @@ public class UpdatePermissionUseCase implements IUpdatePermissionUseCase {
         if (permission == null) {
             return Result.notFound("Permission not found");
         }
+        if (permission.getIsSystem()) {
+            return Result.forbidden("System permissions cannot be changed");
+        }
         mapper.updateEntityFromDto(dto, permission);
         return guard(() -> Result.ok(repository.save(permission)), PermissionConstraints.ERRORS);
     }

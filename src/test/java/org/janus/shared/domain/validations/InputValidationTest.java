@@ -58,7 +58,7 @@ class InputValidationTest {
                 new CreateRoleDTO("Support", null, "support-level-2"),
                 new UpdateRoleDTO(null, "only the description", null, null),
                 permission("reports:finance:read", "read"),
-                new UpdatePermissionDTO(null, null, null, null, null, null, null, false, null, null),
+                new UpdatePermissionDTO(null, null, null, null, null, null, null, false, null),
                 new CreateRolePermissionDTO(UUID.randomUUID(), UUID.randomUUID(), PermissionEffectEnum.DENY, null, null),
                 userRole(UUID.randomUUID(), UUID.randomUUID(), OffsetDateTime.now().plusDays(1)),
                 page(0, 1),
@@ -87,8 +87,8 @@ class InputValidationTest {
                 arguments(new UpdateRoleDTO(null, null, null, "Not A Slug"), "slug"),
                 arguments(permission("Has Spaces", "read"), "slug"),
                 arguments(permission("reports:read", "read:all"), "action"),
-                arguments(new UpdatePermissionDTO(" ", null, null, null, null, null, null, null, null, null), "name"),
-                arguments(new UpdatePermissionDTO(null, "A B", null, null, null, null, null, null, null, null), "slug"),
+                arguments(new UpdatePermissionDTO(" ", null, null, null, null, null, null, null, null), "name"),
+                arguments(new UpdatePermissionDTO(null, "A B", null, null, null, null, null, null, null), "slug"),
                 arguments(new CreateRolePermissionDTO(null, UUID.randomUUID(), null, null, null), "roleId"),
                 arguments(new CreateRolePermissionDTO(UUID.randomUUID(), null, null, null, null), "permissionId"),
                 arguments(new CreateRolePermissionDTO(UUID.randomUUID(), UUID.randomUUID(), null, null,
@@ -103,7 +103,7 @@ class InputValidationTest {
 
     private static CreatePermissionDTO permission(String slug, String action) {
         return new CreatePermissionDTO("Read reports", slug, null, PermissionModule.IDENTITY,
-                PermissionResource.USER, action, null, null, null, null);
+                PermissionResource.USER, action, null, null, null);
     }
 
     private static CreateUserRoleDTO userRole(UUID userId, UUID roleId, OffsetDateTime expiresAt) {

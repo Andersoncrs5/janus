@@ -340,7 +340,6 @@ public class BaseTest {
                 "action-" + key,
                 PermissionRiskLevel.LOW,
                 true,
-                false,
                 null
         );
 
@@ -367,7 +366,7 @@ public class BaseTest {
         assertThat(result.getAction()).isEqualTo(dto.action());
         assertThat(result.getRiskLevel()).isEqualTo(dto.riskLevel());
         assertThat(result.getIsActive()).isEqualTo(dto.isActive());
-        assertThat(result.getIsSystem()).isEqualTo(dto.isSystem());
+        assertThat(result.getIsSystem()).isFalse();
 
         return result;
     }

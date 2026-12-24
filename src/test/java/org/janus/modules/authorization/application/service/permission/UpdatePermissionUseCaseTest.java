@@ -36,7 +36,7 @@ class UpdatePermissionUseCaseTest {
 
     private static final UUID ID = UUID.randomUUID();
     private static final UpdatePermissionDTO DTO = new UpdatePermissionDTO(
-            "Read all reports", null, null, null, null, null, PermissionRiskLevel.HIGH, false, null, null);
+            "Read all reports", null, null, null, null, null, PermissionRiskLevel.HIGH, false, null);
 
     @Mock
     PermissionRepository repository;
@@ -54,6 +54,7 @@ class UpdatePermissionUseCaseTest {
         permission.setSlug("reports:read");
         permission.setRiskLevel(PermissionRiskLevel.LOW);
         permission.setIsActive(true);
+        permission.setIsSystem(false);
         return permission;
     }
 
@@ -75,6 +76,21 @@ class UpdatePermissionUseCaseTest {
         InOrder order = inOrder(repository);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(permission);
+    }
+
+    @Test
+    @DisplayName("refuses a permission of the system")
+    void systemPermission() {
+        PermissionEntity permission = permission();
+        permission.setIsSystem(true);
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(permission));
+
+        Result<PermissionEntity> result = useCase.execute(DTO, ID);
+
+        assertThat(result.getStatus()).isEqualTo(403);
+        assertThat(result.getFirstError()).isEqualTo("System permissions cannot be changed");
+        assertThat(permission.getName()).isEqualTo("Read reports");
+        verify(repository, never()).save(any());
     }
 
     @Test

@@ -51,7 +51,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-1-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -74,7 +73,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-2-" + key,
                     PermissionRiskLevel.HIGH,
                     true,
-                    false,
                     null
             );
 
@@ -106,7 +104,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-1-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -131,7 +128,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-2-" + key,
                     PermissionRiskLevel.HIGH,
                     true,
-                    false,
                     null
             );
 
@@ -163,7 +159,6 @@ public class PermissionControllerTest extends BaseTest {
                     action,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -186,7 +181,6 @@ public class PermissionControllerTest extends BaseTest {
                     action,
                     PermissionRiskLevel.HIGH,
                     true,
-                    false,
                     null
             );
 
@@ -215,7 +209,6 @@ public class PermissionControllerTest extends BaseTest {
                     "read",
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -518,7 +511,6 @@ public class PermissionControllerTest extends BaseTest {
                     "updated-action-" + key,
                     PermissionRiskLevel.HIGH,
                     true,
-                    false,
                     null
             );
 
@@ -560,7 +552,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-updated-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -599,7 +590,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-updated-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -632,7 +622,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 
@@ -664,7 +653,6 @@ public class PermissionControllerTest extends BaseTest {
                     "action-" + key,
                     PermissionRiskLevel.LOW,
                     true,
-                    false,
                     null
             );
 

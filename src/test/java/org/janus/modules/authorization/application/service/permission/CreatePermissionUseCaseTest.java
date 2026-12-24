@@ -46,7 +46,7 @@ class CreatePermissionUseCaseTest {
 
     private static final UUID OPERATOR = UUID.randomUUID();
     private static final CreatePermissionDTO DTO = new CreatePermissionDTO("Read reports", "reports:read",
-            "Reads reports", PermissionModule.AUDIT, PermissionResource.USER, "read", null, null, null, null);
+            "Reads reports", PermissionModule.AUDIT, PermissionResource.USER, "read", null, null, null);
 
     @Mock
     IFindRoleByNameUseCase findRoleByName;

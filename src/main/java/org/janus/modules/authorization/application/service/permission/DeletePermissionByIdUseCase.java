@@ -19,26 +19,14 @@ public class DeletePermissionByIdUseCase implements IDeletePermissionByIdUseCase
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id) {
-        if (id == null) {
-            return Result.badRequest("Permission id should be defined");
-        }
-
         PermissionEntity permission = repository.findById(id).orElse(null);
-
         if (permission == null) {
             return Result.notFound("Permission not found");
         }
-
-        if (Boolean.TRUE.equals(permission.getIsSystem())) {
-            return Result.badRequest("System permissions cannot be deleted");
+        if (permission.getIsSystem()) {
+            return Result.forbidden("System permissions cannot be deleted");
         }
-
-        int deletedCount = repository.deleteById(id);
-
-        if (deletedCount <= 0) {
-            return Result.notFound("Permission not found during deletion");
-        }
-
+        repository.deleteById(id);
         return Result.ok();
     }
 }

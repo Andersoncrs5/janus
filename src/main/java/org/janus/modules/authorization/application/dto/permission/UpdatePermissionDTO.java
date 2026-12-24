@@ -31,8 +31,6 @@ public record UpdatePermissionDTO(
 
         Boolean isActive,
 
-        Boolean isSystem,
-
         String metadata
 ) {
 }

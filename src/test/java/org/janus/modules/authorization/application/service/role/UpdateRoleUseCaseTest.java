@@ -75,6 +75,21 @@ class UpdateRoleUseCaseTest {
     }
 
     @Test
+    @DisplayName("refuses a role of the system")
+    void systemRole() {
+        RoleEntity role = supportRole();
+        role.setIsSystem(true);
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(role));
+
+        Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Help desk", null, null, null));
+
+        assertThat(result.getStatus()).isEqualTo(403);
+        assertThat(result.getFirstError()).isEqualTo("System roles cannot be changed");
+        assertThat(role.getName()).isEqualTo("Support");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("is not found when there is no such role")
     void unknownRole() {
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());

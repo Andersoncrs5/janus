@@ -20,26 +20,13 @@ public class DeleteRoleByIdUseCase implements IDeleteRoleByIdUseCase {
     @ResultTransaction
     public Result<Void> execute(UUID id) {
         RoleEntity role = repository.findById(id).orElse(null);
-
         if (role == null) {
             return Result.notFound("Role not found");
         }
-
         if (role.getIsSystem()) {
-            return Result.failure("This role is of system", 403);
+            return Result.forbidden("System roles cannot be deleted");
         }
-
-        int deleted = repository.deleteById(id);
-
-        if (deleted <= 0) {
-            return Result.notFound("Role not found");
-        }
-
-        if (deleted > 1) {
-            return Result.notFound("More of one role deleted");
-        }
-
+        repository.deleteById(id);
         return Result.ok();
     }
-
 }
