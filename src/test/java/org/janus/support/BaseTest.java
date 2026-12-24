@@ -3,6 +3,7 @@ package org.janus.support;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
@@ -42,6 +43,9 @@ import org.janus.modules.identity.port.out.UserCredentialsRepository;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.modules.mfa.domain.totp.TotpSecret;
 import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
+import org.janus.modules.oauth.application.service.client.ClientSecretIssuer;
+import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
+import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.modules.reliability.domain.entity.InboxEntity;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.InboxStatusEnum;
@@ -116,6 +120,12 @@ public class BaseTest {
     @Inject
     protected ISendEmailsUseCase sendEmails;
 
+    @Inject
+    protected OAuthClientRepository oauthClients;
+
+    @Inject
+    protected ClientSecretIssuer clientSecrets;
+
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -132,6 +142,29 @@ public class BaseTest {
 
     protected static RequestSpecification as(String token) {
         return request().header("Authorization", "Bearer " + token);
+    }
+
+    /**
+     * An application that is in the database, and a secret of it.
+     */
+    protected record Application(OAuthClientEntity client, String secret) {
+    }
+
+    protected Application register(OAuthClientEntity.OAuthClientEntityBuilder<?, ?> client) {
+        OAuthClientEntity registered = oauthClients.insert(client.build());
+        return QuarkusTransaction.requiringNew().call(() ->
+                new Application(registered, clientSecrets.issue(registered.getId(), null).clientSecret()));
+    }
+
+    /**
+     * @return a token with which the application acts for itself
+     */
+    protected static String tokenOf(Application application, String... scopes) {
+        return given().auth().preemptive().basic(application.client().getClientId(), application.secret())
+                .formParam("grant_type", "client_credentials")
+                .formParam("scope", String.join(" ", scopes))
+                .when().post("/oauth2/token").then().statusCode(200)
+                .extract().path("access_token");
     }
 
     protected RolePermissionDTO createRolePermissionHTTP(

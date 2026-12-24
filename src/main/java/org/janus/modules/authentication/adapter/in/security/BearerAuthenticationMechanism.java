@@ -1,5 +1,6 @@
 package org.janus.modules.authentication.adapter.in.security;
 
+import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.credential.TokenCredential;
 import io.quarkus.security.identity.IdentityProviderManager;
 import io.quarkus.security.identity.SecurityIdentity;
@@ -13,6 +14,9 @@ import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.HttpHeaders;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.RefusedCredential;
+import org.janus.shared.infrastructure.web.Problem;
 
 import java.util.Set;
 
@@ -24,6 +28,8 @@ import java.util.Set;
 public class BearerAuthenticationMechanism implements HttpAuthenticationMechanism {
 
     private static final String SCHEME = "Bearer ";
+    private static final Result<?> INVALID_TOKEN =
+            Result.unauthorized("The access token is invalid or has expired").withCode(Problem.INVALID_TOKEN);
 
     @Override
     public Uni<SecurityIdentity> authenticate(RoutingContext context, IdentityProviderManager identityProviders) {
@@ -32,8 +38,10 @@ public class BearerAuthenticationMechanism implements HttpAuthenticationMechanis
             return Uni.createFrom().nullItem();
         }
         TokenCredential token = new TokenCredential(header.substring(SCHEME.length()).strip(), "bearer");
-        return identityProviders.authenticate(
-                HttpSecurityUtils.setRoutingContextAttribute(new TokenAuthenticationRequest(token), context));
+        TokenAuthenticationRequest request = new TokenAuthenticationRequest(token);
+        return identityProviders.authenticate(HttpSecurityUtils.setRoutingContextAttribute(request, context))
+                .onFailure(AuthenticationFailedException.class)
+                .transform(unknown -> RefusedCredential.because(INVALID_TOKEN));
     }
 
     @Override

@@ -8,20 +8,14 @@ import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
-import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CallerIdentity;
-import org.janus.shared.infrastructure.security.access.RefusedCredential;
-import org.janus.shared.infrastructure.web.Problem;
 
 /**
- * Turns an access token into the identity of the request.
+ * Turns the access token of a session into the identity of the request.
  */
 @ApplicationScoped
 @RequiredArgsConstructor
 public class AccessTokenIdentityProvider implements IdentityProvider<TokenAuthenticationRequest> {
-
-    private static final Result<?> INVALID_TOKEN =
-            Result.unauthorized("The access token is invalid or has expired").withCode(Problem.INVALID_TOKEN);
 
     private final IAuthenticateAccessTokenUseCase authenticateAccessToken;
 
@@ -30,10 +24,14 @@ public class AccessTokenIdentityProvider implements IdentityProvider<TokenAuthen
         return TokenAuthenticationRequest.class;
     }
 
+    /**
+     * @return {@code null} when the token is of no session, so others may know it
+     */
     @Override
-    public Uni<SecurityIdentity> authenticate(TokenAuthenticationRequest request, AuthenticationRequestContext context) {
+    public Uni<SecurityIdentity> authenticate(TokenAuthenticationRequest request,
+                                              AuthenticationRequestContext context) {
         return context.runBlocking(() -> authenticateAccessToken.execute(request.getToken().getToken())
                 .map(CallerIdentity::of)
-                .orElseThrow(() -> RefusedCredential.because(INVALID_TOKEN)));
+                .orElse(null));
     }
 }

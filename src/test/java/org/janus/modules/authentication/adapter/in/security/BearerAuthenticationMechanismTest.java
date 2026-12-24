@@ -1,5 +1,6 @@
 package org.janus.modules.authentication.adapter.in.security;
 
+import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.identity.IdentityProviderManager;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.request.TokenAuthenticationRequest;
@@ -7,6 +8,8 @@ import io.quarkus.vertx.http.runtime.security.ChallengeData;
 import io.quarkus.vertx.http.runtime.security.HttpSecurityUtils;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.web.RoutingContext;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -65,6 +69,20 @@ class BearerAuthenticationMechanismTest {
 
         assertThat(mechanism.authenticate(context, identityProviders).await().indefinitely()).isNull();
         verifyNoInteractions(identityProviders);
+    }
+
+    @Test
+    @DisplayName("says that the token is what is wrong when nobody knows it")
+    void unknownToken() {
+        when(context.request().getHeader("Authorization")).thenReturn("Bearer abc");
+        when(identityProviders.authenticate(any()))
+                .thenReturn(Uni.createFrom().failure(new AuthenticationFailedException()));
+
+        Uni<SecurityIdentity> result = mechanism.authenticate(context, identityProviders);
+
+        assertThatThrownBy(() -> result.await().indefinitely()).isInstanceOfSatisfying(
+                AuthenticationFailedException.class,
+                e -> assertThat(RefusedCredential.reasonOf(e)).get().returns("invalid_token", Result::getCode));
     }
 
     @Test

@@ -4,19 +4,16 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
-import jakarta.inject.Inject;
+import jakarta.ws.rs.core.Application;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
-import org.janus.modules.oauth.application.service.client.ClientSecretIssuer;
 import org.janus.modules.oauth.domain.client.ClientSecret;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
-import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,18 +31,14 @@ import static org.janus.modules.oauth.OAuthClientSamples.service;
 @DisplayName("/oauth2/token")
 class OAuthTokenControllerTest extends BaseTest {
 
-    @Inject
-    OAuthClientRepository clients;
-    @Inject
-    ClientSecretIssuer secrets;
-
     private OAuthClientEntity client;
     private String secret;
 
     @BeforeEach
     void setUp() {
-        client = clients.insert(service("users:read", "roles:read").audiences(List.of("billing", "crm")).build());
-        secret = QuarkusTransaction.requiringNew().call(() -> secrets.issue(client.getId(), null).clientSecret());
+        Application application = register(service("users:read", "roles:read").audiences(List.of("billing", "crm")));
+        client = application.client();
+        secret = application.secret();
     }
 
     private static ValidatableResponse ask(RequestSpecification request) {
@@ -121,15 +114,4 @@ class OAuthTokenControllerTest extends BaseTest {
                 .statusCode(400).body("error", equalTo("unsupported_grant_type"));
     }
 
-    @Test
-    @DisplayName("does not take a token for another audience, nor the token of an application, for a user")
-    void notUser() {
-        String token = ask(by(client.getClientId(), secret)).statusCode(200).extract().path("access_token");
-        given().header("Authorization", "Bearer " + token).when().get("/v1/user/me").then().statusCode(401);
-
-        client.setAudiences(List.of("janus"));
-        clients.save(client);
-        String own = ask(by(client.getClientId(), secret)).statusCode(200).extract().path("access_token");
-        given().header("Authorization", "Bearer " + own).when().get("/v1/user/me").then().statusCode(401);
-    }
 }

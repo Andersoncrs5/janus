@@ -20,6 +20,8 @@ public interface ClientSecretRepository extends GenericRepository<ClientSecretEn
      */
     Optional<ClientSecretEntity> findActive(String hash, OffsetDateTime now);
 
+    boolean isActive(UUID id, OffsetDateTime now);
+
     void recordUse(UUID id, OffsetDateTime at);
 
     /**

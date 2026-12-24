@@ -36,6 +36,7 @@ import java.util.stream.Stream;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.janus.modules.oauth.OAuthClientSamples.service;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 /**
@@ -196,10 +197,14 @@ class EndpointAccessTest extends BaseTest {
                 .map(PermissionEntity::getSlug).collect(Collectors.toSet());
         ApiKeySecret key = ApiKeySecret.generate();
         apiKeys.insert(ApiKeySamples.keyOf(master.user().getId(), key, everything.toArray(String[]::new)));
+        String token = tokenOf(register(service(everything.toArray(String[]::new)).audiences(List.of("janus"))));
 
         return endpoints().stream()
-                .filter(endpoint -> endpoint.handler().isAnnotationPresent(RequiresSession.class) || isSensitive(endpoint))
-                .map(endpoint -> dynamicTest(endpoint.toString(), () ->
-                        assertThat(call(endpoint, Map.of("X-API-Key", key.text())).statusCode()).isEqualTo(403)));
+                .filter(endpoint -> endpoint.handler().isAnnotationPresent(RequiresSession.class)
+                        || isSensitive(endpoint))
+                .map(endpoint -> dynamicTest(endpoint.toString(), () -> {
+                    assertThat(call(endpoint, Map.of("X-API-Key", key.text())).statusCode()).isEqualTo(403);
+                    assertThat(call(endpoint, token).statusCode()).isEqualTo(403);
+                }));
     }
 }

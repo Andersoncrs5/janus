@@ -1,16 +1,13 @@
 package org.janus.modules.authentication.adapter.in.security;
 
-import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.credential.TokenCredential;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.quarkus.security.identity.request.TokenAuthenticationRequest;
 import io.smallrye.mutiny.Uni;
 import org.janus.modules.authentication.port.in.token.IAuthenticateAccessTokenUseCase;
-import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.CallerIdentity;
-import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +20,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,14 +51,10 @@ class AccessTokenIdentityProviderTest {
     }
 
     @Test
-    @DisplayName("fails the authentication when the token is not valid")
-    void invalidToken() {
+    @DisplayName("lets somebody else look at a token that is of no session")
+    void otherToken() {
         when(authenticateAccessToken.execute("token")).thenReturn(Optional.empty());
 
-        Uni<SecurityIdentity> result = provider.authenticate(REQUEST, CONTEXT);
-
-        assertThatThrownBy(() -> result.await().indefinitely()).isInstanceOfSatisfying(
-                AuthenticationFailedException.class,
-                e -> assertThat(RefusedCredential.reasonOf(e)).get().returns("invalid_token", Result::getCode));
+        assertThat(provider.authenticate(REQUEST, CONTEXT).await().indefinitely()).isNull();
     }
 }

@@ -82,4 +82,17 @@ class ClientSecretRepositoryJdbcTest extends BaseTest {
         repository.deleteById(secret.getId());
         assertThat(repository.findActive(secret.getHash(), NOW)).isEmpty();
     }
+
+    @Test
+    @DisplayName("tells whether a secret still works")
+    void works() {
+        UUID client = clients.insert(service().build()).getId();
+        UUID secret = repository.insert(secretOf(client, NOW.plusHours(1))).getId();
+
+        assertThat(repository.isActive(secret, NOW)).isTrue();
+        assertThat(repository.isActive(secret, NOW.plusHours(1))).isFalse();
+
+        repository.deleteById(secret);
+        assertThat(repository.isActive(secret, NOW)).isFalse();
+    }
 }

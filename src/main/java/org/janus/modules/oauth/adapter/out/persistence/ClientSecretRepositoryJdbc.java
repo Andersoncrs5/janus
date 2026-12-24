@@ -61,6 +61,11 @@ public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecr
     }
 
     @Override
+    public boolean isActive(UUID id, OffsetDateTime now) {
+        return exists(select().where("id", id).and(WORKS, now));
+    }
+
+    @Override
     public void recordUse(UUID id, OffsetDateTime at) {
         jdbc.execute(update().set("last_used_at", at).where("id", id).toSql());
     }
