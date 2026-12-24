@@ -9,8 +9,6 @@ import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.enums.permission.PermissionModule;
 import org.janus.shared.domain.enums.permission.PermissionResource;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
@@ -18,7 +16,6 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -46,19 +43,10 @@ class CreatePermissionUseCaseTest {
     private PermissionMapper mapper;
 
     @Mock
-    private BootstrapProperties properties;
-
-    @Mock
     private IFindRoleByNameUseCase findRoleByName;
 
     @Mock
-    private IFindUserByEmailUseCase findUserByEmail;
-
-    @Mock
     private ICreateRolePermissionUseCase createRolePermission;
-
-    @Mock
-    private BootstrapProperties.MasterConfig masterConfig;
 
     @InjectMocks
     private CreatePermissionUseCase useCase;
@@ -69,14 +57,12 @@ class CreatePermissionUseCaseTest {
 
     private UUID createdBy;
     private UUID permissionId;
-    private UUID masterUserId;
     private UUID masterRoleId;
 
     @BeforeEach
     void setUp() {
         createdBy = UUID.randomUUID();
         permissionId = UUID.randomUUID();
-        masterUserId = UUID.randomUUID();
         masterRoleId = UUID.randomUUID();
 
         createPermissionDTO = new CreatePermissionDTO(
@@ -108,23 +94,11 @@ class CreatePermissionUseCaseTest {
     }
 
     private void mockMasterDependencies() {
-        when(properties.master())
-                .thenReturn(masterConfig);
-
-        when(masterConfig.email())
-                .thenReturn("master@janus.com");
-
-        UserEntity masterUser = UserEntity.builder()
-                .id(masterUserId)
-                .build();
 
         RoleEntity masterRole = RoleEntity.builder()
                 .id(masterRoleId)
                 .name("MASTER")
                 .build();
-
-        when(findUserByEmail.execute("master@janus.com"))
-                .thenReturn(Result.success(masterUser));
 
         when(findRoleByName.execute("MASTER"))
                 .thenReturn(Result.success(masterRole));
@@ -139,7 +113,7 @@ class CreatePermissionUseCaseTest {
 
         when(createRolePermission.execute(
                 any(CreateRolePermissionDTO.class),
-                eq(masterUserId)
+                eq(createdBy)
         )).thenReturn(Result.created(rolePermission));
     }
 
@@ -178,16 +152,13 @@ class CreatePermissionUseCaseTest {
             verify(repository)
                     .insert(mappedPermission);
 
-            verify(findUserByEmail)
-                    .execute("master@janus.com");
-
             verify(findRoleByName)
                     .execute("MASTER");
 
             verify(createRolePermission)
                     .execute(
                             any(CreateRolePermissionDTO.class),
-                            eq(masterUserId)
+                            eq(createdBy)
                     );
         }
 
@@ -238,7 +209,7 @@ class CreatePermissionUseCaseTest {
             verify(createRolePermission)
                     .execute(
                             captor.capture(),
-                            eq(masterUserId)
+                            eq(createdBy)
                     );
 
             CreateRolePermissionDTO dto =
@@ -297,8 +268,6 @@ class CreatePermissionUseCaseTest {
                     .insert(mappedPermission);
 
             verifyNoInteractions(
-                    properties,
-                    findUserByEmail,
                     findRoleByName,
                     createRolePermission
             );
@@ -666,8 +635,6 @@ class CreatePermissionUseCaseTest {
             assertThat(result.isFailure()).isTrue();
 
             verifyNoInteractions(
-                    properties,
-                    findUserByEmail,
                     findRoleByName,
                     createRolePermission
             );
@@ -700,55 +667,6 @@ class CreatePermissionUseCaseTest {
     class MasterLinkingScenarios {
 
         @Test
-        @DisplayName("Should throw InternalServerErrorException when MASTER user cannot be found")
-        void shouldThrowWhenMasterUserCannotBeFound() {
-            // Arrange
-            when(mapper.toEntity(createPermissionDTO))
-                    .thenReturn(mappedPermission);
-
-            when(repository.insert(mappedPermission))
-                    .thenReturn(savedPermission);
-
-            when(properties.master())
-                    .thenReturn(masterConfig);
-
-            when(masterConfig.email())
-                    .thenReturn("master@janus.com");
-
-            when(findUserByEmail.execute("master@janus.com"))
-                    .thenReturn(
-                            Result.notFound(
-                                    "Master user not found"
-                            )
-                    );
-
-            // Act & Assert
-            assertThatThrownBy(
-                    () -> useCase.execute(
-                            createPermissionDTO,
-                            createdBy
-                    )
-            )
-                    .isInstanceOf(
-                            InternalServerErrorException.class
-                    )
-                    .hasMessage(
-                            "Failed to find MASTER user"
-                    );
-
-            verify(repository)
-                    .insert(mappedPermission);
-
-            verify(findUserByEmail)
-                    .execute("master@janus.com");
-
-            verifyNoInteractions(
-                    findRoleByName,
-                    createRolePermission
-            );
-        }
-
-        @Test
         @DisplayName("Should throw InternalServerErrorException when MASTER role cannot be found")
         void shouldThrowWhenMasterRoleCannotBeFound() {
             // Arrange
@@ -757,21 +675,6 @@ class CreatePermissionUseCaseTest {
 
             when(repository.insert(mappedPermission))
                     .thenReturn(savedPermission);
-
-            when(properties.master())
-                    .thenReturn(masterConfig);
-
-            when(masterConfig.email())
-                    .thenReturn("master@janus.com");
-
-            UserEntity masterUser = UserEntity.builder()
-                    .id(masterUserId)
-                    .build();
-
-            when(findUserByEmail.execute("master@janus.com"))
-                    .thenReturn(
-                            Result.success(masterUser)
-                    );
 
             when(findRoleByName.execute("MASTER"))
                     .thenReturn(
@@ -794,9 +697,6 @@ class CreatePermissionUseCaseTest {
                             "Failed to find MASTER role"
                     );
 
-            verify(findUserByEmail)
-                    .execute("master@janus.com");
-
             verify(findRoleByName)
                     .execute("MASTER");
 
@@ -813,25 +713,10 @@ class CreatePermissionUseCaseTest {
             when(repository.insert(mappedPermission))
                     .thenReturn(savedPermission);
 
-            when(properties.master())
-                    .thenReturn(masterConfig);
-
-            when(masterConfig.email())
-                    .thenReturn("master@janus.com");
-
-            UserEntity masterUser = UserEntity.builder()
-                    .id(masterUserId)
-                    .build();
-
             RoleEntity masterRole = RoleEntity.builder()
                     .id(masterRoleId)
                     .name("MASTER")
                     .build();
-
-            when(findUserByEmail.execute("master@janus.com"))
-                    .thenReturn(
-                            Result.success(masterUser)
-                    );
 
             when(findRoleByName.execute("MASTER"))
                     .thenReturn(
@@ -840,7 +725,7 @@ class CreatePermissionUseCaseTest {
 
             when(createRolePermission.execute(
                     any(CreateRolePermissionDTO.class),
-                    eq(masterUserId)
+                    eq(createdBy)
             )).thenReturn(
                     Result.failure(
                             "Failed to create role permission",
@@ -866,7 +751,7 @@ class CreatePermissionUseCaseTest {
             verify(createRolePermission)
                     .execute(
                             any(CreateRolePermissionDTO.class),
-                            eq(masterUserId)
+                            eq(createdBy)
                     );
         }
     }
@@ -905,8 +790,6 @@ class CreatePermissionUseCaseTest {
 
             verifyNoInteractions(
                     repository,
-                    properties,
-                    findUserByEmail,
                     findRoleByName,
                     createRolePermission
             );
@@ -944,49 +827,10 @@ class CreatePermissionUseCaseTest {
                     .insert(mappedPermission);
 
             verifyNoInteractions(
-                    properties,
-                    findUserByEmail,
                     findRoleByName,
                     createRolePermission
             );
         }
 
-        @Test
-        @DisplayName("Should throw InternalServerErrorException when finding MASTER user fails unexpectedly")
-        void shouldThrowWhenFindingMasterUserFailsUnexpectedly() {
-            // Arrange
-            when(mapper.toEntity(createPermissionDTO))
-                    .thenReturn(mappedPermission);
-
-            when(repository.insert(mappedPermission))
-                    .thenReturn(savedPermission);
-
-            when(properties.master())
-                    .thenReturn(masterConfig);
-
-            when(masterConfig.email())
-                    .thenReturn("master@janus.com");
-
-            when(findUserByEmail.execute("master@janus.com"))
-                    .thenThrow(
-                            new RuntimeException(
-                                    "User lookup failed"
-                            )
-                    );
-
-            // Act & Assert
-            assertThatThrownBy(
-                    () -> useCase.execute(
-                            createPermissionDTO,
-                            createdBy
-                    )
-            )
-                    .isInstanceOf(
-                            InternalServerErrorException.class
-                    )
-                    .hasMessage(
-                            "User lookup failed"
-                    );
-        }
     }
 }

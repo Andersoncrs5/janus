@@ -1,7 +1,6 @@
 package org.janus.modules.authorization.application.service.permission;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
@@ -13,14 +12,11 @@ import org.janus.modules.authorization.port.in.permission.ICreatePermissionUseCa
 import org.janus.modules.authorization.port.in.role.IFindRoleByNameUseCase;
 import org.janus.modules.authorization.port.in.rolepermission.ICreateRolePermissionUseCase;
 import org.janus.modules.authorization.port.out.PermissionRepository;
-import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.shared.domain.base.BaseUseCase;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.InternalServerErrorException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
-import org.janus.shared.infrastructure.properties.BootstrapProperties;
 
 import java.util.Map;
 import java.util.UUID;
@@ -32,23 +28,13 @@ public class CreatePermissionUseCase
         extends BaseUseCase<PermissionEntity>
         implements ICreatePermissionUseCase {
 
-    @Inject
-    private BootstrapProperties properties;
+    private final IFindRoleByNameUseCase findRoleByName;
 
-    @Inject
-    private IFindRoleByNameUseCase findRoleByName;
+    private final ICreateRolePermissionUseCase createRolePermission;
 
-    @Inject
-    private IFindUserByEmailUseCase findUserByEmail;
+    private final PermissionRepository repository;
 
-    @Inject
-    private ICreateRolePermissionUseCase createRolePermission;
-
-    @Inject
-    private PermissionRepository repository;
-
-    @Inject
-    private PermissionMapper mapper;
+    private final PermissionMapper mapper;
 
     @Override
     protected Map<String, Supplier<Result<PermissionEntity>>> getConstraintHandlers() {
@@ -152,49 +138,26 @@ public class CreatePermissionUseCase
         });
     }
 
-    private void linkPermissionToMaster(
-            PermissionEntity permission
-    ) {
-        Result<UserEntity> userResult =
-                findUserByEmail.execute(properties.master().email());
+    private void linkPermissionToMaster(PermissionEntity permission) {
+        Result<RoleEntity> role = findRoleByName.execute("MASTER");
 
-        if (userResult.isFailure()) {
-            throw new InternalServerErrorException(
-                    "Failed to find MASTER user"
-            );
+        if (role.isFailure()) {
+            throw new InternalServerErrorException("Failed to find MASTER role");
         }
 
-        Result<RoleEntity> roleResult =
-                findRoleByName.execute("MASTER");
+        CreateRolePermissionDTO grant = new CreateRolePermissionDTO(
+                role.getData().getId(),
+                permission.getId(),
+                PermissionEffectEnum.ALLOW,
+                null,
+                null
+        );
 
-        if (roleResult.isFailure()) {
-            throw new InternalServerErrorException(
-                    "Failed to find MASTER role"
-            );
-        }
-
-        UserEntity masterUser = userResult.getData();
-        RoleEntity masterRole = roleResult.getData();
-
-        CreateRolePermissionDTO dto =
-                new CreateRolePermissionDTO(
-                        masterRole.getId(),
-                        permission.getId(),
-                        PermissionEffectEnum.ALLOW,
-                        null,
-                        null
-                );
-
-        Result<RolePermissionEntity> result =
-                createRolePermission.execute(
-                        dto,
-                        masterUser.getId()
-                );
+        Result<RolePermissionEntity> result = createRolePermission.execute(grant, permission.getCreatedBy());
 
         if (result.isFailure()) {
             throw new InternalServerErrorException(
-                    "Failed to link permission to MASTER role: "
-                            + result.getFirstError()
+                    "Failed to link permission to MASTER role: " + result.getFirstError()
             );
         }
     }
