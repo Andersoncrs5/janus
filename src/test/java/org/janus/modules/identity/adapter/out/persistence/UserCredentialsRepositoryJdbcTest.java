@@ -1,10 +1,10 @@
 package org.janus.modules.identity.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.BaseTest;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -78,7 +78,7 @@ public class UserCredentialsRepositoryJdbcTest extends BaseTest {
             UserCredentialsEntity result = userCredentialRepository.save(credentials);
 
             assertThat(result.getId()).isNotNull();
-            assertThat(userCredentialRepository.existsByUserId(user.getId())).isTrue();
+            assertThat(userCredentialRepository.findByUserId(user.getId())).isPresent();
         }
 
         @Test
@@ -132,45 +132,7 @@ public class UserCredentialsRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
-    class ExistsByUserId {
-
-        @Test
-        void shouldReturnTrueWhenUserIdExists() {
-            UserCredentialsEntity credentials = initCredentials();
-
-            boolean exists = userCredentialRepository.existsByUserId(credentials.getUserId());
-
-            assertThat(exists).isTrue();
-        }
-
-        @Test
-        void shouldReturnFalseWhenUserIdDoesNotExist() {
-            boolean exists = userCredentialRepository.existsByUserId(UUID.randomUUID());
-
-            assertThat(exists).isFalse();
-        }
-    }
-
-    @Nested
     class Delete {
-
-        @Test
-        void shouldDeleteByUserIdWhenCredentialsExist() {
-            UserCredentialsEntity credentials = initCredentials();
-
-            boolean deleted = userCredentialRepository.deleteByUserId(credentials.getUserId());
-
-            assertThat(deleted).isTrue();
-            assertThat(userCredentialRepository.existsByUserId(credentials.getUserId())).isFalse();
-            assertThat(userCredentialRepository.findByUserId(credentials.getUserId())).isEmpty();
-        }
-
-        @Test
-        void shouldReturnFalseWhenDeletingByNonExistentUserId() {
-            boolean deleted = userCredentialRepository.deleteByUserId(UUID.randomUUID());
-
-            assertThat(deleted).isFalse();
-        }
 
         @Test
         void shouldDeleteByIdWhenCredentialsExist() {
@@ -179,7 +141,7 @@ public class UserCredentialsRepositoryJdbcTest extends BaseTest {
             int deleted = userCredentialRepository.deleteById(credentials.getId());
 
             assertThat(deleted > 0).isTrue();
-            assertThat(userCredentialRepository.existsByUserId(credentials.getUserId())).isFalse();
+            assertThat(userCredentialRepository.findByUserId(credentials.getUserId())).isEmpty();
         }
 
         @Test

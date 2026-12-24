@@ -39,21 +39,6 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implem
     }
 
     @Override
-    public boolean existsByEmail(String email) {
-        return exists(select().whereIgnoreCase("email", email));
-    }
-
-    @Override
-    public Optional<UserEntity> findByUsername(String username) {
-        return first(select().whereIgnoreCase("username", username));
-    }
-
-    @Override
-    public boolean existsByUsername(String username) {
-        return exists(select().whereIgnoreCase("username", username));
-    }
-
-    @Override
     protected String getTableName() {
         return UserEntity.TABLE_NAME;
     }

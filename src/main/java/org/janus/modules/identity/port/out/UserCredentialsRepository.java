@@ -8,6 +8,4 @@ import java.util.UUID;
 
 public interface UserCredentialsRepository extends GenericRepository<UserCredentialsEntity, UUID> {
     Optional<UserCredentialsEntity> findByUserId(UUID userId);
-    boolean existsByUserId(UUID userId);
-    boolean deleteByUserId(UUID userId);
 }

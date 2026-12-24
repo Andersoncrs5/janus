@@ -16,7 +16,6 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,11 +47,6 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
     }
 
     @Override
-    public Optional<RolePermissionEntity> findByRoleIdAndPermissionId(UUID roleId, UUID permissionId) {
-        return first(select().where("role_id", roleId).where("permission_id", permissionId));
-    }
-
-    @Override
     public boolean existsByRoleIdAndPermissionId(UUID roleId, UUID permissionId) {
         return exists(select().where("role_id", roleId).where("permission_id", permissionId));
     }
@@ -60,23 +54,6 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
     @Override
     public List<RolePermissionEntity> findAllByRoleId(UUID roleId) {
         return list(select().where("role_id", roleId));
-    }
-
-    @Override
-    public List<RolePermissionEntity> findAllActiveByRoleId(UUID roleId, OffsetDateTime now) {
-        return list(select()
-                .where("role_id", roleId)
-                .and(NOT_EXPIRED, requireNonNullElseGet(now, OffsetDateTime::now)));
-    }
-
-    @Override
-    public List<RolePermissionEntity> findAllByPermissionId(UUID permissionId) {
-        return list(select().where("permission_id", permissionId));
-    }
-
-    @Override
-    public long countByRoleId(UUID roleId) {
-        return count(select().where("role_id", roleId));
     }
 
     @Override

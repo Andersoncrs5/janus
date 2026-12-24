@@ -23,16 +23,6 @@ public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCre
     }
 
     @Override
-    public boolean existsByUserId(UUID userId) {
-        return exists(select().where("user_id", userId));
-    }
-
-    @Override
-    public boolean deleteByUserId(UUID userId) {
-        return execute(softDelete().where("user_id", userId)) > 0;
-    }
-
-    @Override
     protected String getTableName() {
         return UserCredentialsEntity.TABLE_NAME;
     }

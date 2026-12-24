@@ -12,10 +12,4 @@ public interface UserRepository extends GenericRepository<UserEntity, UUID> {
     Page<UserEntity> findAll(UserFilterDTO dto);
 
     Optional<UserEntity> findByEmail(String email);
-
-    Optional<UserEntity> findByUsername(String username);
-
-    boolean existsByEmail(String email);
-
-    boolean existsByUsername(String username);
 }

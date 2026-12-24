@@ -1,12 +1,12 @@
 package org.janus.modules.identity.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.BaseTest;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.dto.user.UserOrder;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.page.Page;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -223,69 +223,6 @@ public class UserRepositoryJdbcTest extends BaseTest {
             Optional<UserEntity> result = userRepository.findByEmail("nonexistent@janus.org");
 
             assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    class FindByUsername {
-
-        @Test
-        void shouldFindUserByUsernameCaseInsensitive() {
-            UserEntity user = initUser();
-
-            Optional<UserEntity> resultUpper = userRepository.findByUsername(user.getUsername().toUpperCase());
-            Optional<UserEntity> resultLower = userRepository.findByUsername(user.getUsername().toLowerCase());
-
-            assertThat(resultUpper).isPresent();
-            assertThat(resultLower).isPresent();
-            assertThat(resultUpper.get().getId()).isEqualTo(user.getId());
-        }
-
-        @Test
-        void shouldReturnEmptyWhenUsernameNotFound() {
-            Optional<UserEntity> result = userRepository.findByUsername("nonexistent_user");
-
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
-    class ExistsByEmail {
-
-        @Test
-        void shouldReturnTrueWhenEmailExists() {
-            UserEntity user = initUser();
-
-            boolean exists = userRepository.existsByEmail(user.getEmail());
-
-            assertThat(exists).isTrue();
-        }
-
-        @Test
-        void shouldReturnFalseWhenEmailDoesNotExist() {
-            boolean exists = userRepository.existsByEmail("nonexistent@janus.org");
-
-            assertThat(exists).isFalse();
-        }
-    }
-
-    @Nested
-    class ExistsByUsername {
-
-        @Test
-        void shouldReturnTrueWhenUsernameExists() {
-            UserEntity user = initUser();
-
-            boolean exists = userRepository.existsByUsername(user.getUsername());
-
-            assertThat(exists).isTrue();
-        }
-
-        @Test
-        void shouldReturnFalseWhenUsernameDoesNotExist() {
-            boolean exists = userRepository.existsByUsername("nonexistent_user");
-
-            assertThat(exists).isFalse();
         }
     }
 
