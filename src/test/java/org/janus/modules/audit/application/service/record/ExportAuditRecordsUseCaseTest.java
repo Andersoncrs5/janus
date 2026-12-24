@@ -7,6 +7,7 @@ import org.janus.modules.audit.domain.event.AuditLogExported;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.security.Caller;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ import static org.mockito.Mockito.when;
 class ExportAuditRecordsUseCaseTest {
 
     private static final int BATCH = 1_000;
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final AuditFilter FILTER = AuditFilter.builder().event("door.*").build();
 
     @Mock
@@ -64,7 +65,7 @@ class ExportAuditRecordsUseCaseTest {
 
         assertThat(exported).isEqualTo(chain);
         InOrder order = inOrder(events, repository);
-        order.verify(events).fire(new AuditLogExported(OPERATOR));
+        order.verify(events).fire(new AuditLogExported(OPERATOR.userId()));
         order.verify(repository).findInOrder(untilNow, 0, BATCH);
         order.verify(repository).findInOrder(untilNow, BATCH, BATCH);
         order.verifyNoMoreInteractions();

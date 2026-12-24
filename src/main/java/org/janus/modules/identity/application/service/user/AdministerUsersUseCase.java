@@ -15,6 +15,7 @@ import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -34,29 +35,29 @@ public class AdministerUsersUseCase implements IAdministerUsersUseCase {
 
     @Override
     @ResultTransaction
-    public Result<UserEntity> update(UUID userId, UpdateUserDTO dto, UUID operatorId) {
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> updateUser.execute(userId, dto));
+    public Result<UserEntity> update(UUID userId, UpdateUserDTO dto, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(allowed -> updateUser.execute(userId, dto));
     }
 
     @Override
     @ResultTransaction
-    public Result<Void> delete(UUID userId, UUID operatorId) {
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> deleteUser.execute(userId));
+    public Result<Void> delete(UUID userId, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(allowed -> deleteUser.execute(userId));
     }
 
     @Override
     @ResultTransaction
-    public Result<UserEntity> activate(UUID userId, UUID operatorId) {
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> change(userId, true));
+    public Result<UserEntity> activate(UUID userId, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(allowed -> change(userId, true));
     }
 
     @Override
     @ResultTransaction
-    public Result<UserEntity> deactivate(UUID userId, UUID operatorId) {
-        if (userId.equals(operatorId)) {
+    public Result<UserEntity> deactivate(UUID userId, Caller operator) {
+        if (userId.equals(operator.userId())) {
             return Result.forbidden("You cannot deactivate your own account");
         }
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> change(userId, false));
+        return limits.checkUser(userId, operator).flatMap(allowed -> change(userId, false));
     }
 
     private Result<UserEntity> change(UUID userId, boolean active) {
@@ -76,18 +77,18 @@ public class AdministerUsersUseCase implements IAdministerUsersUseCase {
 
     @Override
     @ResultTransaction
-    public Result<Void> setPassword(UUID userId, String password, UUID operatorId) {
-        if (userId.equals(operatorId)) {
+    public Result<Void> setPassword(UUID userId, String password, Caller operator) {
+        if (userId.equals(operator.userId())) {
             return Result.forbidden("Change your own password with the current one");
         }
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> setPassword.execute(userId, password));
+        return limits.checkUser(userId, operator).flatMap(allowed -> setPassword.execute(userId, password));
     }
 
     /**
      * It is not one transaction, because nothing changes until somebody uses the link.
      */
     @Override
-    public Result<Void> changeEmail(UUID userId, String email, UUID operatorId) {
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> changeEmail.execute(userId, email));
+    public Result<Void> changeEmail(UUID userId, String email, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(allowed -> changeEmail.execute(userId, email));
     }
 }

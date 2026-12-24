@@ -28,12 +28,12 @@ public class PrivilegeGuard implements OperatorLimits {
     private final AccessRepository repository;
 
     @Override
-    public Result<Void> checkUser(UUID userId, UUID operatorId) {
-        if (userId.equals(operatorId)) {
+    public Result<Void> checkUser(UUID userId, Caller operator) {
+        if (userId.equals(operator.userId())) {
             return Result.ok();
         }
-        UserAccess operator = resolveUserAccess.execute(operatorId);
-        if (operator.hasRole(SystemRoles.MASTER)) {
+        UserAccess own = resolveUserAccess.execute(operator.userId());
+        if (own.hasRole(SystemRoles.MASTER)) {
             return Result.ok();
         }
         UserAccess user = resolveUserAccess.execute(userId);
@@ -41,7 +41,7 @@ public class PrivilegeGuard implements OperatorLimits {
             return Result.forbidden("Only a master can do this to an administrator");
         }
         Set<String> missing = new TreeSet<>(user.permissions());
-        missing.removeAll(operator.permissions());
+        missing.removeAll(own.permissions());
         return missing.isEmpty() ? Result.ok() : Result.forbidden(
                 "You cannot do this to a user who can do more than you: " + String.join(", ", missing));
     }

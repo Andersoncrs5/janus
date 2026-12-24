@@ -95,6 +95,6 @@ public class PasskeyController {
     @RunOnVirtualThread
     @RequiresPermission(value = "passkeys:revoke", recent = true)
     public Response revoke(@PathParam("userId") UUID userId, @PathParam("id") UUID id) {
-        return Responses.of(administration.remove(userId, id, currentUser.id()), "Passkey of the user removed!");
+        return Responses.of(administration.remove(userId, id, currentUser.caller()), "Passkey of the user removed!");
     }
 }

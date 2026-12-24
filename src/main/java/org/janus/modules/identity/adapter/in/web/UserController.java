@@ -131,7 +131,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission("users:update")
     public Response updateById(@PathParam("userId") UUID userId, @NotNull @Valid UpdateUserDTO dto) {
-        Result<UserEntity> result = administration.update(userId, dto, currentUser.id());
+        Result<UserEntity> result = administration.update(userId, dto, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User updated!");
     }
@@ -142,7 +142,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission("users:delete")
     public Response deleteById(@PathParam("userId") UUID userId) {
-        Result<Void> result = administration.delete(userId, currentUser.id());
+        Result<Void> result = administration.delete(userId, currentUser.caller());
 
         return Responses.of(result, "User deleted!");
     }
@@ -153,7 +153,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission("users:update")
     public Response activate(@PathParam("userId") UUID userId) {
-        Result<UserEntity> result = administration.activate(userId, currentUser.id());
+        Result<UserEntity> result = administration.activate(userId, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User activated!");
     }
@@ -164,7 +164,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission("users:update")
     public Response deactivate(@PathParam("userId") UUID userId) {
-        Result<UserEntity> result = administration.deactivate(userId, currentUser.id());
+        Result<UserEntity> result = administration.deactivate(userId, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User deactivated!");
     }
@@ -175,7 +175,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
     public Response setPassword(@PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
-        Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.id());
+        Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.caller());
 
         return Responses.of(result, "Password changed!");
     }
@@ -186,7 +186,7 @@ public class UserController {
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
     public Response changeEmailById(@PathParam("userId") UUID userId, @NotNull @Valid EmailDTO dto) {
-        Result<Void> result = administration.changeEmail(userId, dto.email(), currentUser.id());
+        Result<Void> result = administration.changeEmail(userId, dto.email(), currentUser.caller());
         return Responses.of(result, "A link is on its way to the new e-mail!");
     }
 }

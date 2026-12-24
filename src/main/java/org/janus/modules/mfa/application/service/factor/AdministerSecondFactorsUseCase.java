@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.mfa.port.in.factor.IAdministerSecondFactorsUseCase;
 import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -19,10 +20,10 @@ public class AdministerSecondFactorsUseCase implements IAdministerSecondFactorsU
 
     @Override
     @ResultTransaction
-    public Result<Void> reset(UUID userId, UUID operatorId) {
-        if (userId.equals(operatorId)) {
+    public Result<Void> reset(UUID userId, Caller operator) {
+        if (userId.equals(operator.userId())) {
             return Result.forbidden("Remove your own authenticator app as any user does");
         }
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> secondFactor.disable(userId));
+        return limits.checkUser(userId, operator).flatMap(allowed -> secondFactor.disable(userId));
     }
 }

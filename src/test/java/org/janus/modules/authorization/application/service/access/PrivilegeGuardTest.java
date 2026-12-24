@@ -153,7 +153,7 @@ class PrivilegeGuardTest {
     @Test
     @DisplayName("lets everybody act on themselves")
     void themselves() {
-        assertThat(guard.checkUser(OPERATOR, OPERATOR).isSuccess()).isTrue();
+        assertThat(guard.checkUser(OPERATOR, request("support")).isSuccess()).isTrue();
         verifyNoInteractions(resolveUserAccess);
     }
 
@@ -174,7 +174,7 @@ class PrivilegeGuardTest {
         lenient().when(resolveUserAccess.execute(user)).thenReturn(access(userRole, userPermissions.split(" ")));
         givenOperator(operatorRole, operatorPermissions.split(" "));
 
-        Result<Void> result = guard.checkUser(user, OPERATOR);
+        Result<Void> result = guard.checkUser(user, Caller.builder().userId(OPERATOR).build());
 
         if (error == null) {
             assertThat(result.isSuccess()).isTrue();

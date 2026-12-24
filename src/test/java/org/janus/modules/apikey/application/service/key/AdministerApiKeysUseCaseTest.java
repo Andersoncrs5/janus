@@ -8,6 +8,7 @@ import org.janus.modules.apikey.port.in.key.IManageApiKeysUseCase;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +32,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("AdministerApiKeysUseCase")
 class AdministerApiKeysUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UUID OWNER = UUID.randomUUID();
 
     @Mock

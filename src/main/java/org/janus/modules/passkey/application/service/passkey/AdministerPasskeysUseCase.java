@@ -7,6 +7,7 @@ import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.port.in.passkey.IAdministerPasskeysUseCase;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -27,7 +28,7 @@ public class AdministerPasskeysUseCase implements IAdministerPasskeysUseCase {
 
     @Override
     @ResultTransaction
-    public Result<Void> remove(UUID userId, UUID id, UUID operatorId) {
-        return limits.checkUser(userId, operatorId).flatMap(allowed -> passkeys.remove(userId, id));
+    public Result<Void> remove(UUID userId, UUID id, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(allowed -> passkeys.remove(userId, id));
     }
 }

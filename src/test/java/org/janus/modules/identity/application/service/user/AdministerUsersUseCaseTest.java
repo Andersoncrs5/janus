@@ -12,6 +12,7 @@ import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +45,7 @@ import static org.mockito.Mockito.when;
 class AdministerUsersUseCaseTest {
 
     private static final UUID USER = UUID.randomUUID();
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UpdateUserDTO CHANGE = new UpdateUserDTO("new_name", null);
 
     @Mock
@@ -172,10 +173,10 @@ class AdministerUsersUseCaseTest {
     @Test
     @DisplayName("does not let operators lock themselves out, nor change their password without the current one")
     void themselves() {
-        assertThat(useCase.deactivate(OPERATOR, OPERATOR))
+        assertThat(useCase.deactivate(OPERATOR.userId(), OPERATOR))
                 .returns(403, Result::getStatus)
                 .returns("You cannot deactivate your own account", Result::getError);
-        assertThat(useCase.setPassword(OPERATOR, "the password", OPERATOR))
+        assertThat(useCase.setPassword(OPERATOR.userId(), "the password", OPERATOR))
                 .returns(403, Result::getStatus)
                 .returns("Change your own password with the current one", Result::getError);
         verifyNoInteractions(limits, repository, setPassword, events);

@@ -9,5 +9,5 @@ import java.util.UUID;
  */
 public interface OperatorLimits {
 
-    Result<Void> checkUser(UUID userId, UUID operatorId);
+    Result<Void> checkUser(UUID userId, Caller operator);
 }

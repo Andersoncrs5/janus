@@ -9,6 +9,7 @@ import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
@@ -29,19 +30,19 @@ public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
 
     @Override
     @ResultTransaction
-    public Result<Void> end(UUID sessionId, UUID operatorId) {
+    public Result<Void> end(UUID sessionId, Caller operator) {
         SessionEntity session = repository.findById(sessionId).orElse(null);
         if (session == null) {
             return Result.notFound("Session not found");
         }
-        return limits.checkUser(session.getUserId(), operatorId)
+        return limits.checkUser(session.getUserId(), operator)
                 .flatMap(allowed -> sessions.end(session.getUserId(), sessionId));
     }
 
     @Override
     @ResultTransaction
-    public Result<Integer> endAll(UUID userId, UUID operatorId) {
-        return limits.checkUser(userId, operatorId)
+    public Result<Integer> endAll(UUID userId, Caller operator) {
+        return limits.checkUser(userId, operator)
                 .flatMap(allowed -> Result.ok(sessions.endAll(userId)));
     }
 }

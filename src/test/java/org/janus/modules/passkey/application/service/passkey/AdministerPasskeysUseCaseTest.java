@@ -5,6 +5,7 @@ import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +27,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("AdministerPasskeysUseCase")
 class AdministerPasskeysUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
     private static final UUID PASSKEY = UUID.randomUUID();
 

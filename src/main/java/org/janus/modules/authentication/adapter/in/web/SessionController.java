@@ -50,7 +50,7 @@ public class SessionController {
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
     public Response end(@PathParam("id") UUID id) {
-        return Responses.of(administration.end(id, currentUser.id()), "Session ended!");
+        return Responses.of(administration.end(id, currentUser.caller()), "Session ended!");
     }
 
     @DELETE
@@ -59,7 +59,7 @@ public class SessionController {
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
     public Response endAll(@PathParam("userId") UUID userId) {
-        return Responses.of(administration.endAll(userId, currentUser.id()), "All sessions of the user ended!");
+        return Responses.of(administration.endAll(userId, currentUser.caller()), "All sessions of the user ended!");
     }
 
     @GET

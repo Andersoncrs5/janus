@@ -6,6 +6,7 @@ import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("AdministerSessionsUseCase")
 class AdministerSessionsUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UUID USER = UUID.randomUUID();
     private static final SessionEntity SESSION =
             SessionEntity.builder().id(UUID.randomUUID()).userId(USER).build();

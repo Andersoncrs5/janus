@@ -85,6 +85,6 @@ public class MfaController {
     @RunOnVirtualThread
     @RequiresPermission(value = "mfa:reset", recent = true)
     public Response reset(@PathParam("userId") UUID userId) {
-        return Responses.of(administration.reset(userId, currentUser.id()), "Second factor removed!");
+        return Responses.of(administration.reset(userId, currentUser.caller()), "Second factor removed!");
     }
 }

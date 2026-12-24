@@ -62,7 +62,7 @@ public class ApiKeyController {
     @RunOnVirtualThread
     @RequiresPermission("api-keys:revoke")
     public Response revoke(@PathParam("id") UUID id) {
-        return Responses.of(administration.revoke(id, currentUser.id()), "API key revoked!");
+        return Responses.of(administration.revoke(id, currentUser.caller()), "API key revoked!");
     }
 
     @GET

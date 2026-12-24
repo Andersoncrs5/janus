@@ -100,7 +100,7 @@ public class AuditLogController {
             @BeanParam AuditFilterDTO filter,
             @QueryParam("format") @DefaultValue("ndjson") AuditExportFormat format
     ) {
-        Stream<ChainedRecord> records = exportRecords.execute(filter.toFilter(), currentUser.id());
+        Stream<ChainedRecord> records = exportRecords.execute(filter.toFilter(), currentUser.caller());
         StreamingOutput content = output -> {
             Writer writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
             writer.write(format.getHeader());

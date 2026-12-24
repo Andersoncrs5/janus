@@ -10,11 +10,11 @@ import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.security.Caller;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 @ApplicationScoped
@@ -32,8 +32,8 @@ public class ExportAuditRecordsUseCase implements IExportAuditRecordsUseCase {
      */
     @Override
     @Transactional
-    public Stream<ChainedRecord> execute(AuditFilter filter, UUID operatorId) {
-        events.fire(new AuditLogExported(operatorId));
+    public Stream<ChainedRecord> execute(AuditFilter filter, Caller operator) {
+        events.fire(new AuditLogExported(operator.userId()));
         AuditFilter untilNow = filter.to() == null
                 ? filter.toBuilder().to(OffsetDateTime.now(clock)).build()
                 : filter;

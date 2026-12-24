@@ -2,6 +2,7 @@ package org.janus.modules.mfa.application.service.factor;
 
 import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("AdministerSecondFactorsUseCase")
 class AdministerSecondFactorsUseCaseTest {
 
-    private static final UUID OPERATOR = UUID.randomUUID();
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final UUID USER = UUID.randomUUID();
 
     @Mock
@@ -60,7 +61,7 @@ class AdministerSecondFactorsUseCaseTest {
     @Test
     @DisplayName("does not let operators remove their own this way, which would not ask for a recent login")
     void own() {
-        assertThat(useCase.reset(OPERATOR, OPERATOR).getStatus()).isEqualTo(403);
+        assertThat(useCase.reset(OPERATOR.userId(), OPERATOR).getStatus()).isEqualTo(403);
 
         verifyNoInteractions(limits, secondFactor);
     }
