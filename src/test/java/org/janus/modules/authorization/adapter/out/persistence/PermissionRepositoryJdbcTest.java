@@ -11,9 +11,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -184,7 +188,8 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
             filter.setSize(10);
             Page<PermissionEntity> page = permissionRepository.findAll(filter);
             assertThat(page.getTotalElements()).isEqualTo(1);
-            assertThat(page.getContent()).extracting(PermissionEntity::getName).contains("AUTH_LOGIN_READ").doesNotContain("AUTH_LOGIN_WRITE");
+            assertThat(page.getContent()).extracting(PermissionEntity::getName)
+                    .contains("AUTH_LOGIN_READ").doesNotContain("AUTH_LOGIN_WRITE");
         }
     }
 
@@ -206,17 +211,19 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("tells which slugs are permissions that count")
-    void findsActiveSlugs() {
-        PermissionEntity active = initPermission(null);
+    @DisplayName("finds the permissions that count, in the order of their slugs")
+    void findsActive() {
+        List<PermissionEntity> active = Stream.of(initPermission(null), initPermission(null))
+                .sorted(Comparator.comparing(PermissionEntity::getSlug)).toList();
         PermissionEntity off = createSamplePermissionEntity(null);
         off.setIsActive(false);
         permissionRepository.insert(off);
         PermissionEntity gone = initPermission(null);
         permissionRepository.deleteById(gone.getId());
+        Set<String> slugs = Stream.concat(active.stream(), Stream.of(off, gone))
+                .map(PermissionEntity::getSlug).collect(Collectors.toSet());
+        slugs.add("nothing:at-all");
 
-        assertThat(permissionRepository.findActiveSlugs(
-                Set.of(active.getSlug(), off.getSlug(), gone.getSlug(), "nothing:at-all")))
-                .containsExactly(active.getSlug());
+        assertThat(permissionRepository.findActive(slugs)).usingRecursiveComparison().isEqualTo(active);
     }
 }

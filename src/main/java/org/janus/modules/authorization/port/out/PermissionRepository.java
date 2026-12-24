@@ -5,6 +5,7 @@ import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -19,7 +20,7 @@ public interface PermissionRepository extends GenericRepository<PermissionEntity
     boolean existsBySlug(String slug);
 
     /**
-     * @return the slugs, among these ones, of permissions that exist and are active
+     * @return the active permissions with these slugs, in the order of the slugs
      */
-    Set<String> findActiveSlugs(Set<String> slugs);
+    List<PermissionEntity> findActive(Set<String> slugs);
 }
