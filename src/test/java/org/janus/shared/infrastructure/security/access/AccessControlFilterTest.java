@@ -13,6 +13,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
@@ -22,12 +23,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,6 +61,9 @@ class AccessControlFilterTest {
     @Mock
     ContainerRequestContext request;
 
+    @Spy
+    RequestCaller requestCaller = new RequestCaller();
+
     @InjectMocks
     AccessControlFilter filter;
 
@@ -85,6 +86,7 @@ class AccessControlFilterTest {
         visit("open");
 
         verifyNoInteractions(currentUser);
+        assertThat(requestCaller.getCaller()).isNull();
     }
 
     @Test
@@ -93,11 +95,24 @@ class AccessControlFilterTest {
         givenCaller("users:read", "users:update");
         assertThatCode(() -> visit("admin")).doesNotThrowAnyException();
 
-        verify(request).setProperty(CurrentUser.CALLER, currentUser.caller());
 
         givenCaller("users:update");
         assertThatThrownBy(() -> visit("admin")).isInstanceOf(ForbiddenException.class);
-        verifyNoMoreInteractions(request);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"users:read", "users:update"})
+    @DisplayName("remembers who is there, also when they do not get in")
+    void remembers(String permission) throws Exception {
+        givenCaller(permission);
+
+        try {
+            visit("admin");
+        } catch (ForbiddenException refused) {
+            assertThat(permission).isNotEqualTo("users:read");
+        }
+
+        assertThat(requestCaller.getCaller()).isSameAs(currentUser.caller());
     }
 
     @Test
@@ -116,7 +131,6 @@ class AccessControlFilterTest {
         doThrow(StepUpRequiredException.recentLogin(Duration.ofMinutes(10))).when(currentUser).requireRecentLogin();
 
         assertThatThrownBy(() -> visit(endpoint)).isInstanceOf(StepUpRequiredException.class);
-        verify(request, never()).setProperty(any(), any());
 
         assertThatCode(() -> visit("own")).doesNotThrowAnyException();
         verify(currentUser).requireRecentLogin();

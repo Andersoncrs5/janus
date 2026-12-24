@@ -18,7 +18,7 @@ import org.janus.modules.reliability.port.in.idempotency.IIdempotentRequestsUseC
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.SecretTokens;
-import org.janus.shared.infrastructure.security.access.CurrentUser;
+import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
 
@@ -44,6 +44,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
     private static final String RESERVATION = "janus.idempotency.reservation";
 
     private final IIdempotentRequestsUseCase idempotentRequests;
+    private final RequestCaller requestCaller;
     private final ObjectMapper json;
 
     @Override
@@ -58,7 +59,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
             context.abortWith(Responses.problem(400, "The Idempotency-Key must be one UUID"));
             return;
         }
-        IdempotentRequest request = new IdempotentRequest(callerOf(context), key, fingerprintOf(context));
+        IdempotentRequest request = new IdempotentRequest(caller(), key, fingerprintOf(context));
         Result<Idempotency> result = idempotentRequests.begin(request);
         if (result.isFailure()) {
             context.abortWith(Responses.of(result, null));
@@ -100,8 +101,8 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
         }
     }
 
-    private static String callerOf(ContainerRequestContext context) {
-        Caller caller = (Caller) context.getProperty(CurrentUser.CALLER);
+    private String caller() {
+        Caller caller = requestCaller.getCaller();
         return caller == null ? ANONYMOUS : caller.userId().toString();
     }
 

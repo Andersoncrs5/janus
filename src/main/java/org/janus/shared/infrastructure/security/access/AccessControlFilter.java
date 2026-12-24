@@ -26,6 +26,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
 
     private final CurrentUser currentUser;
     private final ResourceInfo resource;
+    private final RequestCaller requestCaller;
 
     @Override
     public void filter(ContainerRequestContext request) {
@@ -34,6 +35,7 @@ public class AccessControlFilter implements ContainerRequestFilter {
             return;
         }
         Caller caller = currentUser.caller();
+        requestCaller.setCaller(caller);
         if (caller.secondFactorMissing() && endpoint.isAnnotationPresent(RequiresPermission.class)) {
             throw StepUpRequiredException.secondFactor();
         }
@@ -44,7 +46,6 @@ public class AccessControlFilter implements ContainerRequestFilter {
         if (needsRecentLogin(endpoint)) {
             currentUser.requireRecentLogin();
         }
-        request.setProperty(CurrentUser.CALLER, caller);
     }
 
     private static boolean isAllowed(Caller caller, Method endpoint) {

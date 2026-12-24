@@ -20,7 +20,7 @@ import java.util.UUID;
 public class CurrentUser {
 
     /**
-     * Attribute of the security identity, and then of the request, that holds the {@link Caller}.
+     * Attribute of the security identity that holds the {@link Caller}.
      */
     public static final String CALLER = "janus.caller";
 
