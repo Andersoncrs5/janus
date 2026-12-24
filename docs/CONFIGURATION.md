@@ -137,12 +137,12 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 
 ### Others
 
-| Property                                  | Default | What it is                                                                                                                                     |
-|-------------------------------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------|
-| `janus.registration.default-role`         | `user`  | Slug of the role of every new user. Empty for none                                                                                             |
-| `janus.idempotency.retention`             | `PT24H` | How long the answer to a request is kept for its repetitions                                                                                   |
-| `janus.idempotency.timeout`               | `PT1M`  | How long a request may run before its key is given to a repetition                                                                             |
-| `janus.security.encryption.previous-keys` |         | Keys that `JANUS_ENCRYPTION_KEY` had before, separated by commas. They only read what they encrypted, so keep them for as long as it may exist |
+| Property                                  | Default | What it is                                                                                                                                                                                                   |
+|-------------------------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `janus.registration.default-role`         | `user`  | Slug of the role of every new user. Empty for none                                                                                                                                                           |
+| `janus.idempotency.retention`             | `PT24H` | How long the answer to a request is kept for its repetitions                                                                                                                                                 |
+| `janus.idempotency.timeout`               | `PT1M`  | How long a request may run before its key is given to a repetition                                                                                                                                           |
+| `janus.security.encryption.previous-keys` |         | Keys that `JANUS_ENCRYPTION_KEY` had before, separated by commas. They only read what they encrypted and check what they signed, so keep them for as long as it may exist, such as [the audit log](AUDIT.md) |
 
 The roles and permissions of a new installation are in the section `janus.bootstrap` of
 `src/main/resources/application.yaml`.

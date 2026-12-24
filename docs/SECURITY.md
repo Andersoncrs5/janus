@@ -81,6 +81,11 @@ a deployment:
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on
   in the same session. A passkey works there too, at `/v1/auth/step-up/passkey`.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
+- **Audit log:** every change has a record of who did it, when and from where, written in the same transaction, and so has
+  every refused login and every request that a user may not do. The records are signed and each one has the hash of the one
+  before, so who changes the database leaves a trace, which a job looks for every night. They stay for two years
+  (`KEEP_AUDIT_LOG_FOR`) and never have passwords, tokens, names or e-mails. The [guide](AUDIT.md) says what to keep
+  somewhere else, and what to do when there is a problem.
 - **Old records:** every night the application deletes the expired tokens, challenges and answers to repeated requests. The
   sessions and login attempts, which say who logged in, when and from where, go 185 days later (`KEEP_ACCESS_RECORDS_FOR`).
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
@@ -110,11 +115,13 @@ as release blockers unless they are resolved or a documented, tested mitigation 
 - Avoid returning parser, database, or internal exception details to clients. Keep detailed diagnostics in
   access-controlled logs with secrets and personal data redacted.
 
-### 3. Protect audit and login telemetry
+### 3. Protect the logs
 
-IP addresses, user-agent strings, email addresses, and login-attempt reasons may be personal or security-sensitive data.
-Define access controls, retention periods, and redaction rules for logs and audit records. Never log raw passwords,
-access tokens, refresh tokens, private keys, or authorization headers.
+- Send the log of the application to another place, which who administers the database cannot change. It has what proves,
+  every night, that nobody wrote another audit log.
+- IP addresses, user agents and the reasons of refused logins are personal data. Only give `audit:read` and
+  `audit:export` to who needs them, and choose how long to keep them (`KEEP_AUDIT_LOG_FOR`, `KEEP_ACCESS_RECORDS_FOR`).
+- Never log passwords, tokens, private keys or authorization headers, neither here nor in the proxy.
 
 ### 4. Test and maintain the security boundary
 

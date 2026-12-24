@@ -19,10 +19,12 @@ separating web adapters, application use cases, domain entities, and persistence
   database while the mail server is out.
 - **Events** — other systems hear about users, roles, permissions and sessions through Kafka
   ([guide](docs/EVENTS.md)).
+- **Audit log** — who changed what, when and from where, and what was refused, in signed records that nobody changes
+  without leaving a trace ([guide](docs/AUDIT.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
-- **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, audit logs, password history, API
-  keys, and login attempts.
+- **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, password history, API keys, and login
+  attempts.
 - **Database migrations** — Flyway migrations are configured to run when the application starts.
 - **Observability support** — Quarkus health checks, Micrometer/Prometheus metrics, and OpenTelemetry dependencies.
 - **Automated tests** — unit and HTTP-level tests using Quarkus testing utilities, REST Assured, Mockito, and AssertJ.
@@ -74,22 +76,22 @@ Within modules, the code commonly separates:
 The API uses JSON request and response bodies. Most protected resources require a bearer access token in the
 `Authorization` header. Endpoints that support idempotency can also accept an `Idempotency-Key` header.
 
-| Area                        | Base path                     | Main operations                                                                                                                                                              |
-|-----------------------------|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Authentication              | `/v1/auth`                    | Register, log in with a password (and a second factor, for who has one) or a passkey, renew a session, change your password, confirm who you are, log out here or everywhere |
-| Password reset              | `/v1/auth/password-reset`     | Ask for a link by e-mail, and choose another password with it                                                                                                                |
-| E-mail confirmation         | `/v1/auth/email-verification` | Confirm your e-mail with the link that every new user gets, or ask for another one                                                                                           |
-| Sessions                    | `/v1/session`                 | See and end your own sessions, or those of other users as an operator                                                                                                        |
-| Second factor               | `/v1/mfa`                     | Add, confirm and remove an authenticator app, and get recovery codes; as an operator, remove it for who lost it                                                              |
-| Passkeys                    | `/v1/passkey`                 | Add, see, rename and remove your passkeys ([guide for front-ends](docs/PASSKEYS.md)); as an operator, see and remove those of other users                                    |
-| Users                       | `/v1/user`                    | See, update and delete yourself, and change your e-mail; as an operator, create, see, update, (de)activate and delete users, and give them another password or e-mail        |
-| Permissions                 | `/v1/permission`              | Create, list, retrieve, update, delete, and check permissions                                                                                                                |
-| Roles                       | `/v1/role`                    | Create, list, retrieve, update, delete, and check roles                                                                                                                      |
-| User-role assignments       | `/v1/user-role`               | Assign roles to users, list and check who has which role, and remove assignments                                                                                             |
-| Role-permission assignments | `/v1/role-permission`         | Assign, list, update, and remove permissions for roles                                                                                                                       |
-| Inbox                       | `/v1/inbox`                   | List, retrieve, update, delete, and check Inbox records                                                                                                                      |
-| Signing keys                | `/v1/signing-key`             | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                           |
-| Audit log                   | `/v1/audit-log`               | See who changed what, when and from where, as an operator                                                                                                                    |
+| Area                        | Base path                     | Main operations                                                                                                                                                                          |
+|-----------------------------|-------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Authentication              | `/v1/auth`                    | Register, log in with a password (and a second factor, for who has one) or a passkey, renew a session, change your password, confirm who you are, log out here or everywhere             |
+| Password reset              | `/v1/auth/password-reset`     | Ask for a link by e-mail, and choose another password with it                                                                                                                            |
+| E-mail confirmation         | `/v1/auth/email-verification` | Confirm your e-mail with the link that every new user gets, or ask for another one                                                                                                       |
+| Sessions                    | `/v1/session`                 | See and end your own sessions, or those of other users as an operator                                                                                                                    |
+| Second factor               | `/v1/mfa`                     | Add, confirm and remove an authenticator app, and get recovery codes; as an operator, remove it for who lost it                                                                          |
+| Passkeys                    | `/v1/passkey`                 | Add, see, rename and remove your passkeys ([guide for front-ends](docs/PASSKEYS.md)); as an operator, see and remove those of other users                                                |
+| Users                       | `/v1/user`                    | See, update and delete yourself, and change your e-mail; as an operator, create, see, update, (de)activate and delete users, and give them another password or e-mail                    |
+| Permissions                 | `/v1/permission`              | Create, list, retrieve, update, delete, and check permissions                                                                                                                            |
+| Roles                       | `/v1/role`                    | Create, list, retrieve, update, delete, and check roles                                                                                                                                  |
+| User-role assignments       | `/v1/user-role`               | Assign roles to users, list and check who has which role, and remove assignments                                                                                                         |
+| Role-permission assignments | `/v1/role-permission`         | Assign, list, update, and remove permissions for roles                                                                                                                                   |
+| Inbox                       | `/v1/inbox`                   | List, retrieve, update, delete, and check Inbox records                                                                                                                                  |
+| Signing keys                | `/v1/signing-key`             | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                                       |
+| Audit log                   | `/v1/audit-log`               | See what you did and what happened to your account; as an operator, see who changed what, when and from where, export it, and check that nobody changed the log ([guide](docs/AUDIT.md)) |
 
 The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document
 and Swagger UI are typically available at:
