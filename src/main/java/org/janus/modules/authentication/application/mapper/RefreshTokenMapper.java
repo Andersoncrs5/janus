@@ -1,6 +1,6 @@
 package org.janus.modules.authentication.application.mapper;
 
-import org.janus.modules.authentication.application.dto.refreshToken.request.CreateRefreshTokenDTO;
+import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

@@ -1,8 +1,8 @@
 package org.janus.modules.authentication.application.mapper;
 
-import org.janus.modules.authentication.application.dto.session.request.CreateSessionDTO;
-import org.janus.modules.authentication.application.dto.session.request.UpdateSessionDTO;
-import org.janus.modules.authentication.application.dto.session.response.SessionDTO;
+import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
+import org.janus.modules.authentication.application.dto.session.UpdateSessionDTO;
+import org.janus.modules.authentication.application.dto.session.SessionDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;

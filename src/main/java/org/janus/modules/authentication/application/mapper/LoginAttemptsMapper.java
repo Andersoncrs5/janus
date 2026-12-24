@@ -1,7 +1,7 @@
 package org.janus.modules.authentication.application.mapper;
 
-import org.janus.modules.authentication.application.dto.loginAttempts.request.CreateLoginAttemptDTO;
-import org.janus.modules.authentication.application.dto.loginAttempts.response.LoginAttemptDTO;
+import org.janus.modules.authentication.application.dto.loginattempt.CreateLoginAttemptDTO;
+import org.janus.modules.authentication.application.dto.loginattempt.LoginAttemptDTO;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

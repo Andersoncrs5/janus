@@ -1,6 +1,6 @@
 package org.janus.modules.authentication.port.in.session;
 
-import org.janus.modules.authentication.application.dto.session.request.RefreshSessionDTO;
+import org.janus.modules.authentication.application.dto.session.RefreshSessionDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.shared.domain.result.Result;
 

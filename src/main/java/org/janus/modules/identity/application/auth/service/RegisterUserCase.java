@@ -2,8 +2,8 @@ package org.janus.modules.identity.application.auth.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.refreshToken.request.CreateRefreshTokenDTO;
-import org.janus.modules.authentication.application.dto.session.request.CreateSessionDTO;
+import org.janus.modules.authentication.application.dto.refreshtoken.CreateRefreshTokenDTO;
+import org.janus.modules.authentication.application.dto.session.CreateSessionDTO;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authorization.gateway.userRole.UserRoleOutBoundGateway;

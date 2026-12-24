@@ -1,6 +1,6 @@
 package org.janus.modules.authentication.port.out;
 
-import org.janus.modules.authentication.application.dto.session.filter.SessionFilterDTO;
+import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.shared.domain.base.repository.GenericRepository;
 import org.janus.shared.domain.page.Page;

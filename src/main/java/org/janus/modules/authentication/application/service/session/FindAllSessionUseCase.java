@@ -2,7 +2,7 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.session.filter.SessionFilterDTO;
+import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IFindAllSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;

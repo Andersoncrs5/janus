@@ -2,7 +2,7 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.authentication.application.dto.session.request.RefreshSessionDTO;
+import org.janus.modules.authentication.application.dto.session.RefreshSessionDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
