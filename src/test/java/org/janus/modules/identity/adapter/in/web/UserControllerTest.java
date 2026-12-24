@@ -15,6 +15,7 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 public class UserControllerTest extends BaseTest {
@@ -131,7 +132,6 @@ public class UserControllerTest extends BaseTest {
 
             UpdateUserDTO updateDto = UpdateUserDTO.builder()
                     .fullName("Updated Full Name")
-                    .isActive(true)
                     .build();
 
             UserDTO result = given()
@@ -149,6 +149,26 @@ public class UserControllerTest extends BaseTest {
 
             assertThat(result).isNotNull();
             assertThat(result.getFullName()).isEqualTo("Updated Full Name");
+        }
+
+        @Test
+        @DisplayName("lets users change what they are called, not what the system knows about them")
+        void onlyTheProfile() {
+            TokenResponse user = createUserHTTP();
+
+            given()
+                    .contentType(ContentType.JSON)
+                    .header("Authorization", "Bearer " + user.token())
+                    .header("Idempotency-Key", UUID.randomUUID())
+                    .body("""
+                            {"fullName": "Another Name", "isActive": false, "isEmailVerified": true, "email": "a@b.c"}
+                            """)
+                    .when().patch(url)
+                    .then().statusCode(200)
+                    .body("data.fullName", equalTo("Another Name"))
+                    .body("data.email", equalTo(user.user().getEmail()))
+                    .body("data.isActive", equalTo(true))
+                    .body("data.isEmailVerified", equalTo(false));
         }
 
         @Test

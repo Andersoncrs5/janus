@@ -18,6 +18,4 @@ public class UpdateUserDTO {
     @NullOrNotBlank
     @Size(max = 150)
     private String fullName;
-
-    private Boolean isActive;
 }
