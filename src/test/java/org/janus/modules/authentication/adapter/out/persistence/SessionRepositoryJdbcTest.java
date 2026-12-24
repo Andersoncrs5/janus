@@ -169,6 +169,18 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     class Renew {
 
         private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
+        private static final OffsetDateTime LONG_AGO = OffsetDateTime.now().minusYears(1);
+
+        @Test
+        @DisplayName("does not bring back a session that nobody used for a long time")
+        void idleSession() {
+            SessionEntity session = initSession(initUser().getId());
+            OffsetDateTime lastUse = session.getLastUsedAt();
+            OffsetDateTime now = OffsetDateTime.now();
+
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, now, lastUse)).isEmpty();
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, now, lastUse.minusSeconds(1))).isPresent();
+        }
 
         @Test
         @DisplayName("records when and where from the session was used")
@@ -176,7 +188,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             SessionEntity session = initSession(initUser().getId());
             OffsetDateTime now = OffsetDateTime.now().plusHours(1).truncatedTo(ChronoUnit.MILLIS);
 
-            SessionEntity renewed = sessionRepository.renew(session.getId(), CLIENT, now).orElseThrow();
+            SessionEntity renewed = sessionRepository.renew(session.getId(), CLIENT, now, LONG_AGO).orElseThrow();
 
             SessionEntity found = sessionRepository.findById(session.getId()).orElseThrow();
             assertThat(renewed).usingRecursiveComparison().isEqualTo(found);
@@ -190,10 +202,10 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         void endedSession() {
             SessionEntity session = initSession(initUser().getId());
 
-            assertThat(sessionRepository.renew(session.getId(), CLIENT, session.getExpiresAt())).isEmpty();
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, session.getExpiresAt(), LONG_AGO)).isEmpty();
 
             sessionRepository.revoke(session.getId(), session.getUserId());
-            assertThat(sessionRepository.renew(session.getId(), CLIENT, OffsetDateTime.now())).isEmpty();
+            assertThat(sessionRepository.renew(session.getId(), CLIENT, OffsetDateTime.now(), LONG_AGO)).isEmpty();
             assertThat(sessionRepository.findById(session.getId()).orElseThrow().getIpAddress())
                     .isEqualTo(session.getIpAddress());
         }

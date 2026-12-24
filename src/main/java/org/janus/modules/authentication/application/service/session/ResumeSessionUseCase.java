@@ -1,0 +1,36 @@
+package org.janus.modules.authentication.application.service.session;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
+import org.janus.shared.domain.client.ClientInfo;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.Optional;
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class ResumeSessionUseCase implements IResumeSessionUseCase {
+
+    private final SessionRepository sessions;
+    private final IFindUserByIdUseCase findUser;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public Optional<OpenedSession> execute(UUID sessionId, Duration idleTimeout, ClientInfo client) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        return sessions.renew(sessionId, client, now, now.minus(idleTimeout))
+                .flatMap(session -> Optional.ofNullable(findUser.execute(session.getUserId()).getData())
+                        .filter(UserEntity::getIsActive)
+                        .map(user -> new OpenedSession(session, user)));
+    }
+}

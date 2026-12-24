@@ -30,7 +30,8 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.na
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> implements SessionRepository, HasOldRows {
+public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
+        implements SessionRepository, HasOldRows {
 
     @Inject
     HousekeepingProperties housekeeping;
@@ -71,7 +72,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
     }
 
     @Override
-    public Optional<SessionEntity> renew(UUID id, ClientInfo client, OffsetDateTime now) {
+    public Optional<SessionEntity> renew(UUID id, ClientInfo client, OffsetDateTime now, OffsetDateTime usedSince) {
         Update renew = update()
                 .set("last_used_at", now)
                 .set("ip_address", client.ipAddress())
@@ -79,6 +80,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity> 
                 .where("id", id)
                 .where("is_revoked", false)
                 .and("expires_at > ?", now)
+                .and("last_used_at > ?", usedSince)
                 .returning("*");
         return jdbc.first(renew.toSql(), this::mapRow);
     }

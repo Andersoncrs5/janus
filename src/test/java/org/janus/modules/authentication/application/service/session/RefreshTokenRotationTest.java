@@ -9,6 +9,8 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.properties.SessionProperties;
+import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -58,6 +61,8 @@ class RefreshTokenRotationTest {
     SessionTokens tokens;
 
     @Spy
+    SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
+    @Spy
     Clock clock = new TestClock();
 
     @InjectMocks
@@ -75,7 +80,7 @@ class RefreshTokenRotationTest {
     void rotates() {
         TokenResponse response = new TokenResponse("access", null, "refresh", null, null, List.of());
         when(refreshTokens.findUsableForUpdate("hash", NOW)).thenReturn(Optional.of(TOKEN));
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW)).thenReturn(Optional.of(SESSION));
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
         when(findUser.execute(USER.getId())).thenReturn(Result.ok(USER));
         when(tokens.renew(TOKEN, SESSION, USER)).thenReturn(response);
 
@@ -83,7 +88,7 @@ class RefreshTokenRotationTest {
 
         InOrder order = inOrder(refreshTokens, sessions, tokens);
         order.verify(refreshTokens).findUsableForUpdate("hash", NOW);
-        order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW);
+        order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7));
         order.verify(tokens).renew(TOKEN, SESSION, USER);
     }
 
@@ -100,7 +105,7 @@ class RefreshTokenRotationTest {
     @DisplayName("refuses the token of a session that ended")
     void endedSession() {
         when(refreshTokens.findUsableForUpdate("hash", NOW)).thenReturn(Optional.of(TOKEN));
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW)).thenReturn(Optional.empty());
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.empty());
 
         assertRefused();
     }
@@ -116,7 +121,7 @@ class RefreshTokenRotationTest {
     @DisplayName("refuses the token of a user that was deleted or deactivated")
     void endedUser(Result<UserEntity> user) {
         when(refreshTokens.findUsableForUpdate("hash", NOW)).thenReturn(Optional.of(TOKEN));
-        when(sessions.renew(SESSION.getId(), CLIENT, NOW)).thenReturn(Optional.of(SESSION));
+        when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
         when(findUser.execute(USER.getId())).thenReturn(user);
 
         assertRefused();

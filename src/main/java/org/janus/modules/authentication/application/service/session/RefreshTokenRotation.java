@@ -12,6 +12,7 @@ import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
+import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -27,6 +28,7 @@ public class RefreshTokenRotation {
     private final SessionRepository sessions;
     private final IFindUserByIdUseCase findUser;
     private final SessionTokens tokens;
+    private final SessionProperties properties;
     private final Clock clock;
 
     @ResultTransaction
@@ -36,7 +38,9 @@ public class RefreshTokenRotation {
         if (token == null) {
             return refused();
         }
-        SessionEntity session = sessions.renew(token.getSessionId(), client, now).orElse(null);
+        SessionEntity session = sessions
+                .renew(token.getSessionId(), client, now, now.minus(properties.idleTimeout()))
+                .orElse(null);
         if (session == null) {
             return refused();
         }
