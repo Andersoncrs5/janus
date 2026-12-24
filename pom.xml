@@ -91,7 +91,6 @@
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
-            <version>3.38.1</version>
         </dependency>
 
         <!-- Code Generation & Utilities -->
