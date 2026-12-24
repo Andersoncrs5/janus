@@ -59,11 +59,15 @@ a deployment:
   next wait 30 seconds, and longer each time, up to an hour. Ten recovery codes, stored as hashes, replace the app when it
   is lost, and an operator with `mfa:reset` can remove it. The roles in `MFA_REQUIRED_ROLES`
   only work after a login with a second factor: until then the user can do no more than add an app.
+- **Passkeys:** a user may log in with a passkey (WebAuthn) instead of the password. Janus only keeps the public key, the
+  browser only offers it to the domain it was made for, and the device has to recognize the user, so it is worth two
+  factors. Each challenge works once, for five minutes. The login does not ask for an e-mail, so it does not tell who has an
+  account. All the passkeys stop working if `PASSKEY_DOMAIN` changes. The [guide](PASSKEYS.md) has the other decisions.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, and revoking a signing
   key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
   `POST /v1/auth/step-up` asks for the password, and for a code from who has a second factor, and lets the user go on
-  in the same session.
+  in the same session. A passkey works there too, at `/v1/auth/step-up/passkey`.
 - **Refresh tokens:** only their SHA-256 is stored. Each one works once, and one that comes back later ends the session.
 - **Browsers:** only the pages of the sites in `FRONT_URL` may call the API, and never with cookies. The answers cannot be
   framed, run, guessed to be something else or, under `/v1`, kept in a cache.
