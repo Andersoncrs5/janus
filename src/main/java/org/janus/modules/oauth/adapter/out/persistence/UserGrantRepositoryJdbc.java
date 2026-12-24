@@ -73,6 +73,15 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
     }
 
     @Override
+    public int revokeAllByUserId(UUID userId) {
+        return jdbc.execute(new Update(TABLE)
+                .set("is_revoked", true)
+                .where("user_id", userId)
+                .where("is_revoked", false)
+                .toSql());
+    }
+
+    @Override
     public OldRows oldRows() {
         return new OldRows(TABLE, "expires_at", Duration.ofDays(1));
     }

@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -95,5 +96,21 @@ class UserGrantRepositoryJdbcTest extends BaseTest {
         repository.use(grant.id(), NOW.plusDays(1));
 
         assertThat(repository.findActive(grant.id(), NOW)).get().returns(NOW.plusDays(1), UserGrant::lastUsedAt);
+    }
+
+    @Test
+    @DisplayName("ends all the grants of one user")
+    void revokesAll() {
+        UserGrant grant = grant().build();
+        UserGrant another = grant.toBuilder().id(UUID.randomUUID()).build();
+        UserGrant ofSomebodyElse = grant().build();
+        List.of(grant, another, ofSomebodyElse).forEach(repository::insert);
+
+        assertThat(repository.revokeAllByUserId(grant.userId())).isEqualTo(2);
+        assertThat(repository.revokeAllByUserId(grant.userId())).isZero();
+
+        assertThat(repository.findActive(grant.id(), NOW)).isEmpty();
+        assertThat(repository.findActive(another.id(), NOW)).isEmpty();
+        assertThat(repository.findActive(ofSomebodyElse.id(), NOW)).contains(ofSomebodyElse);
     }
 }

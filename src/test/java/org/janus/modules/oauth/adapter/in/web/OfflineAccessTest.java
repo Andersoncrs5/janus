@@ -6,6 +6,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
+import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.RelyingParty;
@@ -127,5 +128,18 @@ class OfflineAccessTest extends BaseTest {
                 .grantTypes(Set.of(GrantType.AUTHORIZATION_CODE)))).logIn(user);
 
         shop.exchange(shop.code("openid")).statusCode(200).body("$", not(hasKey("refresh_token")));
+    }
+
+    @Test
+    @DisplayName("needs the user again when they change the password, because somebody else may have known the old one")
+    void anotherPassword() {
+        RelyingParty shop = shop();
+        JsonPath offline = tokensOf(shop.exchange(shop.code("openid offline_access")));
+
+        as(user).body(new ChangePasswordDTO(PASSWORD, "another correct horse battery", null))
+                .when().put("/v1/auth/password").then().statusCode(200);
+
+        refresh(shop, offline.getString("refresh_token")).statusCode(400).body("error", equalTo("invalid_grant"));
+        userInfo(offline).statusCode(401);
     }
 }

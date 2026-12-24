@@ -21,4 +21,9 @@ public interface UserGrantRepository {
      * @return what ended, if it was good until now
      */
     Optional<UserGrant> revoke(UUID id);
+
+    /**
+     * @return how many ended
+     */
+    int revokeAllByUserId(UUID userId);
 }
