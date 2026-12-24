@@ -28,8 +28,8 @@ public class UpdateUserUseCase
     private final UserMapper mapper;
 
     private static final Map<String, Supplier<Result<UserEntity>>> CONSTRAINT_HANDLERS = Map.of(
-            "uk_email_user", () -> Result.conflict("Email already exists"),
-            "uk_username_user", () -> Result.conflict("Username already exists"),
+            "uk_users_active_email", () -> Result.conflict("Email already exists"),
+            "uk_users_active_username", () -> Result.conflict("Username already exists"),
             "ck_users_email_not_empty", () -> Result.badRequest("Email cannot be empty"),
             "ck_users_email_lowercase", () -> Result.badRequest("Email must be lowercase"),
             "ck_users_username_not_empty", () -> Result.badRequest("Username cannot be empty"),

@@ -50,7 +50,7 @@ public class CreateUserCredentialsUseCase implements ICreateUserCredentialsUseCa
                 return DatabaseConstraintHandler.handle(e);
             }
 
-            if (message.toLowerCase().contains("uk_user_id_credentials_user")) {
+            if (message.toLowerCase().contains("uk_user_credentials_active")) {
                 return Result.failure(
                         "User already have one credential",
                         409

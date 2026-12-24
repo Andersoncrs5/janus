@@ -70,7 +70,7 @@ class JdbcExecutorTest {
                 .asInstanceOf(type(DataIntegrityViolationException.class))
                 .satisfies(e -> {
                     assertThat(e.getConstraint()).hasValueSatisfying(name ->
-                            assertThat(name).isIn("uk_roles_slug", "uk_roles_name"));
+                            assertThat(name).isIn("uk_roles_slug_active", "uk_roles_name_active"));
                     assertThat(e.getKind()).isEqualTo(DataIntegrityViolationException.Kind.UNIQUE);
                     assertThat(e.getMessage()).doesNotContain(PREFIX);
                 });

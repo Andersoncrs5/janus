@@ -112,7 +112,7 @@ public class UpdateUserUseCaseTest {
         @DisplayName("Should return HTTP 409 conflict when email already exists")
         void shouldReturnConflictWhenEmailAlreadyExists() {
             DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "Key (email)=(test@janus.org) already exists. Constraint: uk_email_user"
+                    "Key (email)=(test@janus.org) already exists. Constraint: uk_users_active_email"
             );
 
             when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));
@@ -136,7 +136,7 @@ public class UpdateUserUseCaseTest {
         @DisplayName("Should return HTTP 409 conflict when username already exists")
         void shouldReturnConflictWhenUsernameAlreadyExists() {
             DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                    "Key (username)=(janus_user) already exists. Constraint: uk_username_user"
+                    "Key (username)=(janus_user) already exists. Constraint: uk_users_active_username"
             );
 
             when(repository.findById(userId)).thenReturn(Optional.of(existingEntity));

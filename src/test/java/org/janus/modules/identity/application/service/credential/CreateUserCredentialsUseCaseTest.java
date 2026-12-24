@@ -79,7 +79,7 @@ class CreateUserCredentialsUseCaseTest {
         when(passwordEncoder.encode(any())).thenReturn("hashedPassword");
 
         DataIntegrityViolationException exception = new DataIntegrityViolationException(
-                "Key (user_id)=(...) already exists. Constraint: uk_user_id_credentials_user"
+                "Key (user_id)=(...) already exists. Constraint: uk_user_credentials_active"
         );
         when(repository.insert(any())).thenThrow(exception);
 

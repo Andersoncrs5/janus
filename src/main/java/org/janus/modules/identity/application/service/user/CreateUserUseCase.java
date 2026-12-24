@@ -25,9 +25,7 @@ public class CreateUserUseCase extends BaseUseCase<UserEntity> implements ICreat
 
     private Map<String, Supplier<Result<UserEntity>>> buildConstraintHandlers(CreateUserDTO dto) {
         return Map.ofEntries(
-                Map.entry("uk_email_user", () -> Result.failure("Email: '" + dto.getEmail() + "' already exists", 409)),
                 Map.entry("uk_users_active_email", () -> Result.failure("Email: '" + dto.getEmail() + "' already exists", 409)),
-                Map.entry("uk_username_user", () -> Result.failure("Username: '" + dto.getUsername() + "' already exists", 409)),
                 Map.entry("uk_users_active_username", () -> Result.failure("Username: '" + dto.getUsername() + "' already exists", 409)),
                 Map.entry("ck_users_email_lowercase", () -> Result.badRequest("Email should be lowercase")),
                 Map.entry("ck_users_email_not_empty", () -> Result.badRequest("Email should be defined")),

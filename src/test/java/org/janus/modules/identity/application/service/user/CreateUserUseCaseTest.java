@@ -133,7 +133,7 @@ class CreateUserUseCaseTest {
             when(mapper.toEntity(dto)).thenReturn(user);
             when(repository.insert(user)).thenThrow(
                     new DataIntegrityViolationException(
-                            "ERROR: duplicate key value violates unique constraint \"uk_email_user\""
+                            "ERROR: duplicate key value violates unique constraint \"uk_users_active_email\""
                     )
             );
 
@@ -152,7 +152,7 @@ class CreateUserUseCaseTest {
             when(mapper.toEntity(dto)).thenReturn(user);
             when(repository.insert(user)).thenThrow(
                     new DataIntegrityViolationException(
-                            "ERROR: duplicate key value violates unique constraint \"uk_username_user\""
+                            "ERROR: duplicate key value violates unique constraint \"uk_users_active_username\""
                     )
             );
 
@@ -270,7 +270,7 @@ class CreateUserUseCaseTest {
             when(mapper.toEntity(dto)).thenReturn(user);
 
             DataIntegrityViolationException cause = new DataIntegrityViolationException(
-                    "duplicate key value violates unique constraint \"uk_email_user\""
+                    "duplicate key value violates unique constraint \"uk_users_active_email\""
             );
             RuntimeException wrapped = new RuntimeException("Transaction failed", cause);
 
