@@ -38,6 +38,11 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
     Optional<SessionEntity> renew(UUID id, ClientInfo client, OffsetDateTime now, OffsetDateTime usedSince);
 
     /**
+     * Records that something other than the user used the session, so where the user was stays as it is.
+     */
+    void use(UUID id, OffsetDateTime now);
+
+    /**
      * @param usedSince leaves out the sessions that nobody used after this
      * @return the sessions that were not ended and did not expire, the one used last first
      */

@@ -39,6 +39,12 @@ public class ResumeSessionUseCase implements IResumeSessionUseCase {
         return sessions.findActiveById(sessionId, now, now.minus(properties.idleTimeout())).flatMap(this::withUser);
     }
 
+    @Override
+    @Transactional
+    public void keepAlive(UUID sessionId) {
+        sessions.use(sessionId, OffsetDateTime.now(clock));
+    }
+
     private Optional<OpenedSession> withUser(SessionEntity session) {
         return Optional.ofNullable(findUser.execute(session.getUserId()).getData())
                 .filter(UserEntity::getIsActive)

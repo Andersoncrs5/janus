@@ -212,6 +212,24 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("records that a session was used, and not from where")
+    void uses() {
+        SessionEntity session = initSession(initUser().getId());
+        OffsetDateTime later = session.getLastUsedAt().plusHours(1);
+
+        sessionRepository.use(session.getId(), later);
+        sessionRepository.use(session.getId(), later.minusMinutes(1));
+
+        SessionEntity used = sessionRepository.findById(session.getId()).orElseThrow();
+        assertThat(used.getLastUsedAt()).isEqualTo(later);
+        assertThat(used.getIpAddress()).isEqualTo(session.getIpAddress());
+
+        sessionRepository.revoke(session.getId(), session.getUserId());
+        sessionRepository.use(session.getId(), later.plusHours(1));
+        assertThat(sessionRepository.findById(session.getId()).orElseThrow().getLastUsedAt()).isEqualTo(later);
+    }
+
+    @Test
     @DisplayName("finds a session by its id while it is not over")
     void findActiveById() {
         SessionEntity session = initSession(initUser().getId());

@@ -90,6 +90,16 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     }
 
     @Override
+    public void use(UUID id, OffsetDateTime now) {
+        jdbc.execute(update()
+                .set("last_used_at", now)
+                .where("id", id)
+                .where("is_revoked", false)
+                .and("last_used_at < ?", now)
+                .toSql());
+    }
+
+    @Override
     public List<SessionEntity> findActiveByUserId(UUID userId, OffsetDateTime now, OffsetDateTime usedSince) {
         return list(active(now, usedSince).where("user_id", userId).orderBy("last_used_at DESC"));
     }

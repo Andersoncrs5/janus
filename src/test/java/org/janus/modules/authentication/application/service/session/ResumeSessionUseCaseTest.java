@@ -35,6 +35,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -114,5 +115,14 @@ class ResumeSessionUseCaseTest {
         when(sessions.findActiveById(SESSION.getId(), NOW, NOW.minusDays(7))).thenReturn(Optional.empty());
 
         assertThat(useCase.find(SESSION.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("keeps a session that is used by something that is not the user")
+    void keeps() {
+        useCase.keepAlive(SESSION.getId());
+
+        verify(sessions).use(SESSION.getId(), NOW);
+        verifyNoMoreInteractions(sessions, findUser);
     }
 }

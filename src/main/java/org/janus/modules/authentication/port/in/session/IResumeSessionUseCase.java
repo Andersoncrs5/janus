@@ -21,4 +21,9 @@ public interface IResumeSessionUseCase {
      * @return nothing when the session is over
      */
     Optional<OpenedSession> find(UUID sessionId);
+
+    /**
+     * Keeps a session from going idle because an application of the user uses it.
+     */
+    void keepAlive(UUID sessionId);
 }
