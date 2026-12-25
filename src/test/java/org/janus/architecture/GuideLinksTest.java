@@ -25,6 +25,7 @@ class GuideLinksTest {
 
     private static final Pattern CODE = Pattern.compile("(?ms)^ *```.*?^ *```");
     private static final Pattern LINK = Pattern.compile("]\\((?!https?:|mailto:)([^)\\s]*)\\)");
+    private static final Pattern NAME_OF_A_TEST = Pattern.compile("`([A-Z]\\w+Test)`");
     private static final Pattern HEADING = Pattern.compile("(?m)^#+ +(.+)$");
 
     static Stream<Path> guides() throws IOException {
@@ -43,6 +44,18 @@ class GuideLinksTest {
                 .toList();
 
         assertThat(broken).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("guides")
+    @DisplayName("only names tests that exist: ")
+    void tests(Path guide) throws IOException {
+        try (Stream<Path> sources = Files.walk(Path.of("src/test/java"))) {
+            Set<String> known = sources.map(file -> file.getFileName().toString().replace(".java", ""))
+                    .collect(Collectors.toSet());
+
+            assertThat(NAME_OF_A_TEST.matcher(textOf(guide)).results().map(name -> name.group(1))).isSubsetOf(known);
+        }
     }
 
     private static boolean exists(Path guide, String link) {

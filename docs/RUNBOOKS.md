@@ -237,7 +237,7 @@ says why.
 | Reason                | What it is                                                                                                         |
 |-----------------------|--------------------------------------------------------------------------------------------------------------------|
 | `invalid_credentials` | Somebody tries passwords. Or an application that logs in by itself has an old one: then it is always the same user |
-| `too_many_attempts`   | The [limits](SECURITY.md#existing-security-controls) hold them back already                                        |
+| `too_many_attempts`   | The [limits](SECURITY.md#how-it-protects-the-accounts) hold them back already                                      |
 
 1. Where do they come from?
 

@@ -81,8 +81,8 @@ Each line says which trace it belongs to and who asked:
 ```
 
 `LOG_JSON=true` writes one JSON object for each line instead. When there is a collector it gets the same lines, with the
-trace and the user as fields of their own. No password, token or code is in the log, but ids and addresses are:
-[Protect the logs](SECURITY.md#3-protect-the-logs).
+trace and the user as fields of their own. No password, token or code is in the log, but ids and addresses are, so
+only give it to [who needs it](SECURITY.md#before-other-people-use-it).
 
 ## The systems around it
 

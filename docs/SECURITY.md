@@ -1,39 +1,42 @@
-# Security Policy
+# Security
 
-## Project Status
+Janus keeps the accounts of other applications, so whoever gets into it gets into all of them. This guide says how to
+report a problem, what protects the accounts and which test proves it, and what is left to who runs it.
 
-Janus is an identity and access management (IAM) project under active development. The controls described below reflect
-the code reviewed in the repository and should not be interpreted as a security certification or a statement that the
-system is production-ready.
+Nobody outside of this project has tested it yet. Have that done before it keeps the accounts of real people.
 
-**Do not use the current development configuration to protect production identities or sensitive data until the
-production-hardening items in this document have been addressed and tested.**
+## Report a problem
 
-## Supported Versions
+Please do not write about it in public before there is a correction: no issue, no pull request, no discussion.
 
-No stable release or formal support window is currently defined. Security reports should target the latest commit on the
-repository's default branch. If versioned releases are introduced, this section should be updated with their support
-status.
+1. Open the **Security** tab of the repository and choose **Report a vulnerability**. Only the maintainers see it.
+2. Say which version or commit it is, what somebody can do with it, and how to see it happen. Leave out real passwords,
+   tokens and data of people.
+3. Did a password or a key get out? Replace it first, and write afterwards.
 
-## Reporting a Vulnerability
+There is no release yet, so corrections go into the default branch. There is no promise about how fast that happens.
 
-Please do not disclose exploitable security issues in a public issue, pull request, discussion, or social media post
-before the maintainers have had an opportunity to investigate.
+## What protects against what
 
-1. Open the repository's **Security** tab and use **Report a vulnerability** / private vulnerability reporting if that
-   feature is enabled.
-2. If private reporting is unavailable, contact the repository maintainer privately through an established private
-   channel before publishing technical details.
-3. Include the affected commit or version, impact, prerequisites, and a concise reproduction procedure. Redact
-   credentials, tokens, personal data, and production information.
+The first column follows the [OWASP Top 10](https://owasp.org/Top10/) of 2025. The tests of the last one fail when
+somebody takes the protection away, and the ones in bold find new endpoints, tables and pages by themselves.
 
-Please report suspected credential exposure immediately and rotate the affected credential rather than waiting for a
-response. No response-time SLA is currently defined.
+| Risk                                  | What Janus does                                                                                                                                                                                                                      | Tests                                                                                                         |
+|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| Broken access control (RBAC)          | An endpoint is closed until it says who may use it. The roles and permissions come from the database with each request, a permission that denies wins, and nobody gives more than they have                                          | **`EndpointAccessTest`**, `UserAccessTest`, `OperatorLimitsTest`                                              |
+| Pages of other sites (CORS, CSRF)     | Only the sites in `FRONT_URL` may call the API, each by its name: a star or a pattern stops the start. The API takes no cookies, and the pages of Janus take no form that comes from another site                                    | `HttpHardeningTest`, `FrontEndsTest`, `BrowserApplicationsTest`, **`EndpointAccessTest`**                     |
+| Security misconfiguration             | It does not start without its key and its first password, or with an address that makes no sense. Health and metrics have a port of their own. An error never says what is inside                                                    | `PublicAddressTest`, `EncryptionKeysTest`, `OperatorEndpointsTest`, `GlobalExceptionHandlerTest`              |
+| Software supply chain failures        | Every build looks for known problems in the libraries and in the image, for secrets in the code and for mistakes in the workflows. Actions and images have a fixed digest, and a release has a signature and a list of what is in it | The workflows [`ci`](../.github/workflows/ci.yml) and [`security`](../.github/workflows/security.yml)         |
+| Cryptographic failures                | Argon2id for passwords, AES-256-GCM for what Janus has to read again, SHA-256 for tokens that only it made, RS256 for what others check. The keys can be replaced without a pause                                                    | **`SecretsTest`**, `AesGcmSecretCipherAdapterTest`, `Argon2PasswordEncoderAdapterTest`                        |
+| Injection (SQL)                       | A statement only has names that are in the code. What comes from outside is always a value next to it, also in filters, and only the columns of an enum can sort a list                                                              | **`UntrustedTextTest`**, `SortOrderTest`                                                                      |
+| Injection (pages, XSS)                | The API only answers JSON. The pages escape everything, and their Content-Security-Policy runs no code but the one that Janus wrote. Links that people typed only go to web pages                                                    | **`TemplatesTest`**, `PagesTest`, `ClientRulesTest`, `HttpHardeningTest`                                      |
+| Input that does not belong there      | Every field has a type, a limit and a rule for its signs. Unknown fields and parameters are refused                                                                                                                                  | **`EveryInputTest`**, **`FiltersTest`**, `StrictJsonTest` ([guide](VALIDATION.md))                            |
+| Authentication failures               | Waits after wrong passwords, limits by address and by account, second factors, passkeys, sessions that end, and a recent login for what is sensitive                                                                                 | `PasswordGuessingTest`, `SecondFactorLoginTest`, **`EndpointAccessTest`**                                     |
+| Software and data integrity failures  | The records of the audit log are signed and chained. Every change looks at the version of the row that it changes                                                                                                                    | `ChainedRecordTest`, `ConcurrentChangesTest`, `ArchitectureTest`                                              |
+| Logging and alerting failures         | Every change and every refusal has a record that says who and what. No secret goes into the log, and what another system answers cannot write a line of its own there. Alerts tell when somebody seems to attack                     | **`SecretsTest`**, `AuditStoriesTest`, `TextsTest`, the tests of the [alerts](OBSERVABILITY.md#hear-about-it) |
+| Mishandling of exceptional conditions | A failed step takes back the whole change. When Redis, Kafka or the mail server is out, Janus goes on with less, and never with fewer checks                                                                                         | `ResultTransactionInterceptorTest`, `SharedLimitsTest`, `OutboundHttpTest` ([guide](RESILIENCE.md))           |
 
-## Existing Security Controls
-
-The current code includes the following controls; each should be validated with automated tests before relying on it in
-a deployment:
+## How it protects the accounts
 
 - **Password hashing:** password credentials are processed with Argon2id. The current configuration uses 2 iterations,
   65,536 KiB of memory, and parallelism of 1. These values should be benchmarked and reviewed against the deployment's
@@ -152,61 +155,31 @@ a deployment:
 - **Large requests:** a body has at most 1 MB.
 - **Idempotency:** a request that changes something carries an `Idempotency-Key`. It runs once, and its repetitions get
   the first answer, which is kept encrypted for a day.
+- **Database:** every statement goes through one class, which only takes its values apart from its text. The user of the
+  application needs no right to change tables when the migrations have one of their own
+  ([settings](CONFIGURATION.md)).
+- **Log:** it has no passwords, tokens or links, nor what the database says about the values of a row. What a mail
+  server or another system answers goes there in one line, without control characters and without the first half of
+  the e-mails in it.
 
-## Required Hardening Before Production
+## Before other people use it
 
-The reviewed development branch contains security-sensitive configuration and implementation gaps. Treat the following
-as release blockers unless they are resolved or a documented, tested mitigation is in place.
+What Janus cannot do for itself:
 
-### 1. Put the API behind HTTPS
-
-- Require HTTPS for all public traffic; if TLS terminates at a proxy, secure the proxy-to-application path and put its
-  address in `TRUSTED_PROXIES`. Forwarded headers from any other address are ignored.
-- Do not expose management, health, metrics, or administrative endpoints publicly unless they are intentionally
-  protected.
-- Apply timeouts and rate limits at the edge as appropriate.
-
-### 2. Verify authorization and error handling
-
-- Test that every sensitive endpoint denies anonymous requests and users without the exact required permission.
-- Ensure privileged roles, permission management, impersonation, API-key operations, and audit access follow least
-  privilege.
-- Avoid returning parser, database, or internal exception details to clients. Keep detailed diagnostics in
-  access-controlled logs with secrets and personal data redacted.
-
-### 3. Protect the logs
-
-- Send the log of the application to another place, which who administers the database cannot change. It has what
-  proves, every night, that nobody wrote another audit log.
-- IP addresses, user agents and the reasons of refused logins are personal data. Only give `audit:read` and
-  `audit:export` to who needs them, and choose how long to keep them (`KEEP_AUDIT_LOG_FOR`, `KEEP_ACCESS_RECORDS_FOR`).
-- Never log passwords, tokens, private keys or authorization headers, neither here nor in the proxy.
-
-### 4. Test and maintain the security boundary
-
-Before release, include automated tests for at least:
-
-- Missing, malformed, expired, incorrectly signed, and wrong-issuer JWTs.
-- Authentication and authorization failures, including cross-user access and privilege escalation.
-- Spoofed forwarding headers and database failure behavior.
-- Idempotency-key reuse and concurrent duplicate requests.
-
-Run dependency and secret scanning in CI, keep Quarkus and dependencies patched, review security advisories, and avoid
-disabling TLS or certificate verification to make local development work.
-
-## Deployment Checklist
-
-Before exposing a deployment to untrusted clients, confirm all of the following:
-
-- [ ] All bootstrap and database credentials are supplied securely outside source control and have been rotated from
-  development defaults.
-- [ ] `JANUS_ISSUER` is the public HTTPS address and `JANUS_ENCRYPTION_KEY` comes from a secret manager.
-- [ ] HTTPS, trusted proxy handling, CORS allowlists, and edge-level rate limits are configured.
-- [ ] Administrative endpoints and sensitive permissions follow least privilege.
-- [ ] Logs, audit data, backups, and telemetry do not expose credentials or unnecessary personal information.
-- [ ] Automated security tests and dependency/secret scans pass for the release commit.
-
-## Scope
-
-This file documents the project's security-reporting process and security concerns identified during code review. It is
-not a complete penetration test, formal threat model, or guarantee that all vulnerabilities have been found.
+- [ ] `JANUS_ISSUER` is the public address, with HTTPS. Something in front of Janus ends the TLS, and its address is in
+  `TRUSTED_PROXIES`. The headers of anybody else about where a request comes from do not count.
+- [ ] `JANUS_ENCRYPTION_KEY`, the password of the first operator and the ones of the database, of Redis and of Kafka come
+  from a secret manager, and none of them was in a repository.
+- [ ] The way to the database is encrypted, and Janus knows who answers: add
+  `?sslmode=verify-full&sslrootcert=/path/to/ca.crt` to `QUARKUS_DATASOURCE_JDBC_URL`, and use `rediss://` for Redis.
+- [ ] Nobody outside reaches the port 9000, which has the health and the metrics, nor the ones of the database, Redis and
+  Kafka.
+- [ ] `FRONT_URL` only has the sites that need the API.
+- [ ] Operators have a second factor (`MFA_REQUIRED_ROLES`), and each of them only the permissions for their work.
+  `audit:read`, `audit:export` and `request-log:read` show personal data.
+- [ ] The log goes to another place, which who administers the database cannot change. It has what proves, every night,
+  that nobody wrote another [audit log](AUDIT.md).
+- [ ] There is a backup, somebody has tried to use it, and it is as well protected as the database.
+- [ ] Somebody hears about the [alerts](OBSERVABILITY.md#hear-about-it).
+- [ ] The time that [records](RETENTION.md) and [personal data](PERSONAL_DATA.md) stay is right for your country.
+- [ ] Somebody from outside of the project tested it.
