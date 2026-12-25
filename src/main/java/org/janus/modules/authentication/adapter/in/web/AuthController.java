@@ -27,6 +27,7 @@ import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.CurrentClient;
@@ -54,6 +55,7 @@ public class AuthController {
     @Path("/register")
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response register(@NotNull @Valid CreateUserDTO dto) {
 
         Result<LoginOutcome> result = register.execute(dto, client.info());
@@ -64,6 +66,7 @@ public class AuthController {
     @Path("/login")
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response login(@NotNull @Valid LoginUserDTO dto) {
 
         Result<LoginOutcome> result = login.execute(dto, client.info());
@@ -76,6 +79,7 @@ public class AuthController {
     @Path("/login/mfa")
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response completeLogin(@NotNull @Valid CompleteLoginDTO dto) {
         return Responses.of(completeLogin.execute(dto, client.info()), issueTokens::execute, "User logged!");
     }

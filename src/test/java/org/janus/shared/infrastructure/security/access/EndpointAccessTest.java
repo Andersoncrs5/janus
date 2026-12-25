@@ -17,6 +17,7 @@ import org.janus.modules.apikey.domain.key.ApiKeySecret;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
@@ -65,7 +66,8 @@ class EndpointAccessTest extends BaseTest {
                 .that(JavaClass.Predicates.simpleNameEndingWith("Controller"))) {
             Class<?> type = controller.reflect();
             for (Method handler : type.getDeclaredMethods()) {
-                httpMethodOf(handler).ifPresent(method -> endpoints.add(new Endpoint(method, pathOf(type, handler), handler)));
+                httpMethodOf(handler).ifPresent(method ->
+                        endpoints.add(new Endpoint(method, pathOf(type, handler), handler)));
             }
         }
         return endpoints;
@@ -176,6 +178,31 @@ class EndpointAccessTest extends BaseTest {
                         "OAuthClientController.delete",
                         "ClientSecretController.add",
                         "SigningKeyController.revoke");
+    }
+
+    @Test
+    @DisplayName("lets nobody flood what everybody may write to, but for what costs little and cannot be guessed")
+    void openEndpoints() {
+        assertThat(endpoints())
+                .filteredOn(endpoint -> endpoint.handler().isAnnotationPresent(PermitAll.class))
+                .filteredOn(endpoint -> !endpoint.method().equals("GET"))
+                .filteredOn(endpoint -> !endpoint.handler().isAnnotationPresent(StrictlyLimited.class))
+                .extracting(endpoint -> endpoint.handler().getDeclaringClass().getSimpleName()
+                        + "." + endpoint.handler().getName())
+                .containsExactlyInAnyOrder(
+                        "AccessController.check",
+                        "AuthController.refresh",
+                        "ConnectedApplicationsPageController.remove",
+                        "LogoutPageController.logOut",
+                        "ApplicationLogoutController.open",
+                        "ApplicationLogoutPageController.logOut",
+                        "AuthorizationController.open",
+                        "ConsentPageController.decide",
+                        "OAuthTokenController.give",
+                        "TokenIntrospectionController.introspect",
+                        "TokenRevocationController.revoke",
+                        "UserInfoController.findWithPost",
+                        "UserInfoController.findWithForm");
     }
 
     @TestFactory

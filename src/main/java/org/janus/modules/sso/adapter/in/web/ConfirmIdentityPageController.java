@@ -26,6 +26,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
 import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
@@ -88,6 +89,7 @@ public class ConfirmIdentityPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response withPassword(
             @RestForm("continue") String next,
             @RestForm @NotBlank @Size(max = 128) String password,
@@ -113,6 +115,7 @@ public class ConfirmIdentityPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response passkeyOptions() {
         return browser.session()
                 .map(opened -> stepUp.passkeyOptions(opened.user().getId()))
@@ -130,6 +133,7 @@ public class ConfirmIdentityPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response withPasskey(@NotNull @Valid AuthenticationCredentialDTO credential) {
         OpenedSession opened = browser.session().orElse(null);
         if (opened == null) {

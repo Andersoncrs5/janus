@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.port.in.credential.IRecoverPasswordUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.properties.PasswordProperties;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
@@ -63,6 +64,7 @@ public class PasswordPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response askForLink(@RestForm @NotBlank @Email @Size(max = 320) String email) {
         Result<Void> result = recoverPassword.request(email, client.info());
         return result.isSuccess()
@@ -84,6 +86,7 @@ public class PasswordPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response reset(@RestForm @NotNull String token, @RestForm @NotNull String password) {
         Result<Void> result = recoverPassword.complete(token, password);
         if (result.isSuccess()) {

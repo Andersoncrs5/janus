@@ -21,6 +21,7 @@ import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.properties.PasswordProperties;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
@@ -76,6 +77,7 @@ public class RegisterPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response create(
             @RestForm("continue") String next,
             @RestForm @NotBlank @Size(max = 150) String fullName,

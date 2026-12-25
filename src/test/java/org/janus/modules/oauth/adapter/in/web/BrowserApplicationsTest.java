@@ -50,7 +50,7 @@ class BrowserApplicationsTest extends BaseTest {
                 .when().get("/oauth2/userinfo").then()
                 .statusCode(401)
                 .header("Access-Control-Allow-Origin", "*")
-                .header("Access-Control-Expose-Headers", "WWW-Authenticate");
+                .header("Access-Control-Expose-Headers", "RateLimit, RateLimit-Policy, Retry-After, WWW-Authenticate");
     }
 
     @Test

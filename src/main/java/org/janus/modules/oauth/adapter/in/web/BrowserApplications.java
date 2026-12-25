@@ -45,7 +45,8 @@ public class BrowserApplications {
             context.response().setStatusCode(204).end();
             return;
         }
-        answer.set(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "WWW-Authenticate");
+        answer.set(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+                "RateLimit, RateLimit-Policy, Retry-After, WWW-Authenticate");
         context.next();
     }
 }

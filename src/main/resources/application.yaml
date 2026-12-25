@@ -19,7 +19,7 @@ quarkus:
       methods: GET,POST,PUT,PATCH,DELETE
       # Not X-API-Key: a key in a page is no secret
       headers: Accept,Authorization,Content-Type,Idempotency-Key,traceparent,tracestate
-      exposed-headers: Retry-After,WWW-Authenticate
+      exposed-headers: RateLimit,RateLimit-Policy,Retry-After,WWW-Authenticate
       access-control-max-age: PT1H
       # The API takes tokens, never cookies
       access-control-allow-credentials: false
@@ -130,6 +130,19 @@ janus:
       forget-audit-records: 0 0 4 * * ?
       check-audit-log: 0 10 4 * * ?
       warn-of-expiring-api-keys: 0 0 12 * * ?
+
+  # How many requests each instance takes, whatever becomes of them
+  rate-limits:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # Addresses that may send as much as they want, such as a gateway or the server of an application
+    exempt: ${RATE_LIMIT_EXEMPT:}
+    address:
+      limit: ${RATE_LIMIT_PER_ADDRESS:1200}
+    # Passwords, codes, passkeys, links by e-mail and new accounts. Each password takes 64 MB and a tenth of a second
+    sign-in:
+      limit: ${RATE_LIMIT_SIGN_IN:120}
+    caller:
+      limit: ${RATE_LIMIT_PER_CALLER:1200}
 
   events:
     # Whether other systems are told, through Kafka, about what happens here
@@ -841,6 +854,11 @@ janus:
   janus:
     events:
       enabled: true
+    rate-limits:
+      # The tests. The ones about the limits say that they come from somewhere else
+      exempt: 127.0.0.1
+      caller:
+        limit: 100000
     bootstrap:
       master:
         password: MasterPassword123!

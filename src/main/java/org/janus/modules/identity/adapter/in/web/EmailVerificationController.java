@@ -15,6 +15,7 @@ import org.janus.modules.identity.application.dto.user.ConfirmEmailDTO;
 import org.janus.modules.identity.application.dto.user.EmailDTO;
 import org.janus.modules.identity.port.in.user.IConfirmEmailUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -32,6 +33,7 @@ public class EmailVerificationController {
     @Idempotent
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response request(@NotNull @Valid EmailDTO dto) {
         Result<Void> result = confirmEmail.request(dto.email(), client.info());
         return Responses.of(result, "If this e-mail waits for a confirmation, a link is on its way!");
@@ -42,6 +44,7 @@ public class EmailVerificationController {
     @Path("/complete")
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response complete(@NotNull @Valid ConfirmEmailDTO dto) {
         Result<Void> result = confirmEmail.complete(dto.token());
         return Responses.of(result, "E-mail confirmed!");

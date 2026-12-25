@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.port.in.user.IConfirmEmailUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
@@ -60,6 +61,7 @@ public class EmailConfirmationPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response confirm(@RestForm @NotNull String token) {
         Result<Void> result = confirmEmail.complete(token);
         return result.isSuccess()
@@ -73,6 +75,7 @@ public class EmailConfirmationPageController {
     @FromOwnPages
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response askForLink(@RestForm @NotBlank @Email @Size(max = 320) String email) {
         Result<Void> result = confirmEmail.request(email, client.info());
         return result.isSuccess()

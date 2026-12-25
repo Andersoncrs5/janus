@@ -15,6 +15,7 @@ import org.janus.modules.identity.application.dto.user.EmailDTO;
 import org.janus.modules.identity.application.dto.user.ResetPasswordDTO;
 import org.janus.modules.identity.port.in.credential.IRecoverPasswordUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -32,6 +33,7 @@ public class PasswordResetController {
     @Idempotent
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response request(@NotNull @Valid EmailDTO dto) {
         Result<Void> result = recoverPassword.request(dto.email(), client.info());
         return Responses.of(result, "If there is an account with this e-mail, a link is on its way!");
@@ -42,6 +44,7 @@ public class PasswordResetController {
     @Path("/complete")
     @RunOnVirtualThread
     @PermitAll
+    @StrictlyLimited
     public Response complete(@NotNull @Valid ResetPasswordDTO dto) {
         Result<Void> result = recoverPassword.complete(dto.token(), dto.password());
         return Responses.of(result, "Password changed!");

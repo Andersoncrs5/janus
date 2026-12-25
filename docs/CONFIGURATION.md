@@ -40,6 +40,18 @@ The application does not start without these.
 | `MFA_REQUIRED_ROLES`     |                        | Slugs of the roles that only work after a login with a second factor or a passkey. `admin,master` is a good choice                                      |
 | `PASSKEY_DOMAIN`         | host of `JANUS_ISSUER` | The domain that the passkeys belong to, for example `example.com` to use them in `app.example.com` too. **All the passkeys stop working if it changes** |
 
+## How much Janus takes
+
+[Resilience](RESILIENCE.md) has the whole story.
+
+| Variable                 | Default | What it is                                                                                                                                                                           |
+|--------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `RATE_LIMIT_ENABLED`     | `true`  | Whether Janus counts requests. Turn it off if something in front of it does                                                                                                          |
+| `RATE_LIMIT_PER_ADDRESS` | `1200`  | Requests that one address may send in a minute                                                                                                                                       |
+| `RATE_LIMIT_SIGN_IN`     | `120`   | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                     |
+| `RATE_LIMIT_PER_CALLER`  | `1200`  | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                         |
+| `RATE_LIMIT_EXEMPT`      |         | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in |
+
 ## E-mails
 
 | Variable                   | Default                             | What it is                                                                                                  |
@@ -171,6 +183,14 @@ seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 | `janus.security.oauth.offline-lifetime`     | `P180D` | How long an application goes on without the user (`offline_access`), however much it is used. After that the user logs in again       |
 | `janus.security.oauth.offline-idle-timeout` | `P30D`  | How long it goes on when it does not ask for new tokens                                                                               |
 | `janus.security.oauth.reuse-leeway`         | `PT30S` | For how long an application may use a refresh token again, because the answer got lost. Later, that ends the login of the application |
+
+### Requests
+
+| Property                           | Default | What it is                                        |
+|------------------------------------|---------|---------------------------------------------------|
+| `janus.rate-limits.address.window` | `PT1M`  | The time in which `RATE_LIMIT_PER_ADDRESS` counts |
+| `janus.rate-limits.sign-in.window` | `PT1M`  | The time in which `RATE_LIMIT_SIGN_IN` counts     |
+| `janus.rate-limits.caller.window`  | `PT1M`  | The time in which `RATE_LIMIT_PER_CALLER` counts  |
 
 ### Limits for who guesses
 

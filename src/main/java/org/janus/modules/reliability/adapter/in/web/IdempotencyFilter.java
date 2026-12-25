@@ -33,7 +33,7 @@ import java.util.UUID;
  */
 @Provider
 @Idempotent
-@Priority(Priorities.AUTHORIZATION + 1)
+@Priority(Priorities.AUTHORIZATION + 2)
 @RequiredArgsConstructor
 public class IdempotencyFilter implements ContainerRequestFilter, ContainerResponseFilter {
 

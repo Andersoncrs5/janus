@@ -11,6 +11,8 @@ public class StrictProfile implements QuarkusTestProfile {
 
     @Override
     public Map<String, String> getConfigOverrides() {
-        return Map.of("janus.security.login.require-verified-email", "true");
+        return Map.of(
+                "janus.security.login.require-verified-email", "true",
+                "janus.rate-limits.caller.limit", "30");
     }
 }
