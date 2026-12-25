@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files: [ alerts.yml ]
+
+alerting:
+  alertmanagers:
+    - static_configs: [ { targets: [ alertmanager:9093 ] } ]
+
+scrape_configs:
+  # The alerts look for this name. In Kubernetes a PodMonitor called janus gives it too
+  - job_name: janus
+    metrics_path: /q/metrics
+    static_configs: [ { targets: [ janus:9000 ] } ]

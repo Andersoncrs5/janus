@@ -6,6 +6,7 @@
 #
 # The settings are the ones of the development mode, with passwords that everybody knows. Nothing here is for production.
 # Is one of the ports taken? POSTGRES_PORT, KAFKA_PORT and REDIS_PORT choose others.
+# With dashboards, traces, logs and alerts: docker compose -f compose.yaml -f compose.observability.yaml up --build
 
 name: janus
 

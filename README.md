@@ -176,6 +176,9 @@ docker compose up --build
 | <http://localhost:8025>          | The e-mails that Janus sends                                       |
 | <http://localhost:9000/q/health> | How it is                                                          |
 
+With `-f compose.yaml -f compose.observability.yaml` there are also dashboards, traces, logs and alerts. See
+[Observability](docs/OBSERVABILITY.md#see-it).
+
 ## Getting Started
 
 ### 1. Clone the repository

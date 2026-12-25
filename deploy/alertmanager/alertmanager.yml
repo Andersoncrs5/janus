@@ -1,0 +1,24 @@
+# Here every alert becomes an e-mail in Mailpit. Yours should go to who is on call:
+# https://prometheus.io/docs/alerting/latest/configuration/#receiver
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alerts@janus.local
+  smtp_require_tls: false
+
+route:
+  receiver: operators
+  group_by: [ alertname ]
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+
+# While Janus is out, everything else that is wrong with it is a consequence
+inhibit_rules:
+  - source_matchers: [ alertname = "JanusDown" ]
+    target_matchers: [ alertname != "JanusDown", service = "janus" ]
+
+receivers:
+  - name: operators
+    email_configs:
+      - to: operators@janus.local
+        send_resolved: true

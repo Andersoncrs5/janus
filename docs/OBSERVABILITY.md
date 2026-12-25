@@ -30,4 +30,69 @@ there are:
 | `janus_outbound_requests_seconds`             | `system`, `outcome` | How long requests to other systems take, such as `application` for the logouts, and their status, or `failed` when there was no answer                                                                                                                                                                |
 | `janus_request_records_lost_total`            |                     | How many [requests](AUDIT.md#every-request) are only in the log of the application, because the database was out for long                                                                                                                                                                             |
 | `janus_audit_problems`                        |                     | How many places of the audit log somebody changed, by the last check, which one of the instances makes every night                                                                                                                                                                                    |
-| `janus_job_runs_seconds`                      | `name`, `outcome`    | How often each [job](JOBS.md) ran, how long it took, and whether it `succeeded` or `failed`                                                                                                                                                                                                           |
+| `janus_job_runs_seconds`                      | `name`, `outcome`   | How often each [job](JOBS.md) ran, how long it took, and whether it `succeeded` or `failed`                                                                                                                                                                                                           |
+
+The steps of `http_server_requests_seconds_bucket` add up over many instances, so that *95 % of the requests take less
+than this* is true for all of them together. Prometheus also gets the trace of one request for each step: a point on the
+graph leads to what happened in it. It has to ask for that, with `--enable-feature=exemplar-storage`.
+
+## Traces
+
+Janus tells its traces to an OpenTelemetry collector, when `OTEL_EXPORTER_OTLP_ENDPOINT` says where it is. A trace
+begins with the request, or goes on with the one of who asks (`traceparent`), and has:
+
+- Each statement for the database and each command for Redis. A statement never shows its values.
+- Each request to another system, and the attempts after the first.
+- What happens later because of the request: the events in Kafka, the e-mails and the logouts. The ones who read the
+  events get the trace in their headers, and go on with it.
+- Who asked, in `janus.actor`, and the operator behind them in `janus.actor.acting_as`.
+
+Each run of a job is a trace, too. `OTEL_TRACES_SAMPLER_ARG=0.1` keeps one of ten when there are too many.
+
+The answer to a request that failed has a `traceId`, and so do the [audit log](AUDIT.md) and the
+[request log](AUDIT.md#every-request). Each leads to the others.
+
+## Logs
+
+Each line says which trace it belongs to and who asked:
+
+```text
+2030-01-01 10:00:00,135 INFO  [or.ja.mo.id…] [0af7…319c] [USER:9b2e…] The user 4f1c… changed their name
+```
+
+`LOG_JSON=true` writes one JSON object for each line instead. When there is a collector it gets the same lines, with the
+trace and the user as fields of their own. No password, token or code is in the log, but ids and addresses are:
+[Protect the logs](SECURITY.md#3-protect-the-logs).
+
+## See it
+
+This starts Janus with a collector, Prometheus, Tempo, Loki, Alertmanager and Grafana, already connected:
+
+```bash
+docker compose -f compose.yaml -f compose.observability.yaml up --build
+```
+
+At <http://localhost:3001> there are three dashboards:
+
+| Dashboard          | What it answers                                                                     |
+|--------------------|-------------------------------------------------------------------------------------|
+| Janus: Service     | Does it work, how fast is it, which endpoint is slow, and what does the log say?    |
+| Janus: Who gets in | Who logs in, who is refused and why, and does it look like an attack?               |
+| Janus: Background  | What waits in the queues, did the jobs run, and do the systems around Janus answer? |
+
+They take any Prometheus and any Loki, so you can import the files of
+[`deploy/grafana/dashboards`](../deploy/grafana/dashboards) into your own Grafana.
+
+## Hear about it
+
+[`deploy/prometheus/alerts.yml`](../deploy/prometheus/alerts.yml) has the alerts. They look for the scrape job `janus`.
+Each one links to its chapter in the [Runbooks](RUNBOOKS.md), which says what to look at and what to do.
+
+Who gets them is up to Alertmanager. In the example each alert is an e-mail in Mailpit, at <http://localhost:8025>.
+
+What they do is tested, too:
+
+```bash
+docker run --rm --entrypoint promtool -v "$PWD/deploy/prometheus:/rules:ro" -w /rules \
+  prom/prometheus:v3.17.0 test rules alerts.test.yml
+```
