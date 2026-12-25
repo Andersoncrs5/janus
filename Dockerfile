@@ -10,6 +10,9 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -q package -DskipTests
 
 FROM eclipse-temurin:25-jre-noble
+# What was fixed since the base image was built
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /janus
 
 # What changes seldom comes first, so that a new version only brings its own classes
