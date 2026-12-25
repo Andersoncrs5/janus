@@ -1,7 +1,6 @@
 package org.janus.modules.reliability.adapter.in.messaging;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Application;
@@ -17,6 +16,7 @@ import org.janus.modules.reliability.domain.inbox.InboxMessage;
 import org.janus.modules.reliability.domain.inbox.InboxStatus;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +40,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.janus.modules.reliability.CommandSamples.TRACEPARENT;
 import static org.janus.modules.reliability.CommandSamples.message;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
  * An application that never calls the API, except to get its token.
@@ -60,7 +59,7 @@ class CommandsFromKafkaTest extends BaseTest {
     OutboxRepository outbox;
 
     @Inject
-    ObjectMapper objectMapper;
+    JsonCodec json;
 
     private Application shop;
     private String token;
@@ -93,7 +92,7 @@ class CommandsFromKafkaTest extends BaseTest {
     private JsonNode heard(String type, String commandId) {
         return outbox.findOldest(Integer.MAX_VALUE, Set.of()).stream()
                 .filter(event -> event.type().equals(type) && event.subject().equals(commandId))
-                .map(event -> assertDoesNotThrow(() -> objectMapper.readTree(event.data())))
+                .map(event -> json.read(event.data(), JsonNode.class))
                 .reduce((_, _) -> {
                     throw new AssertionError("The application hears it twice");
                 }).orElseThrow(() -> new AssertionError("The application does not hear " + type));

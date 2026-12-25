@@ -1,7 +1,6 @@
 package org.janus.modules.reliability.adapter.in.event;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
@@ -9,6 +8,7 @@ import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
 import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -19,7 +19,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
  * An application keeps a copy of users, roles and permissions with nothing but these messages.
@@ -33,13 +32,13 @@ class StateOfEventsTest extends BaseTest {
     OutboxRepository outbox;
 
     @Inject
-    ObjectMapper objectMapper;
+    JsonCodec json;
 
     private JsonNode last(String type, UUID subject) {
         return outbox.findOldest(Integer.MAX_VALUE, Set.of()).stream()
                 .filter(event -> event.type().equals(type) && event.subject().equals(subject.toString()))
                 .reduce((_, later) -> later)
-                .map(event -> assertDoesNotThrow(() -> objectMapper.readTree(event.data())))
+                .map(event -> json.read(event.data(), JsonNode.class))
                 .orElseThrow(() -> new AssertionError("There is no " + type));
     }
 
