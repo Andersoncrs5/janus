@@ -43,6 +43,10 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("logins that wait for a code", "login_challenges", "token_hash", Duration.ZERO,
                         "user_id, token_hash, first_factor, expires_at, created_at",
                         USER + ", mark, 'PASSWORD', at, before"),
+                argumentSet("people who went to a provider", "social_visits", "state_hash", Duration.ZERO,
+                        "state_hash, browser_hash, provider, nonce, code_verifier, destination, stays_logged_in,"
+                                + " expires_at",
+                        "mark, 'browser', 'google', 'nonce', 'verifier', '/account', false, at"),
                 argumentSet("challenges for passkeys", "passkey_challenges", "challenge_hash", Duration.ZERO,
                         "ceremony, challenge_hash, expires_at, created_at", "'AUTHENTICATION', mark, at, before"),
                 argumentSet("links that went by e-mail", "email_links", "token_hash", Duration.ZERO,
