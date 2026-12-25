@@ -39,6 +39,7 @@ import static java.util.stream.Collectors.toSet;
  * Keeps the module graph and the hexagonal layers described in docs/ARCHITECTURE.md true.
  */
 @Tag("unit")
+@Tag("architecture")
 @DisplayName("Architecture")
 class ArchitectureTest {
 
@@ -84,6 +85,7 @@ class ArchitectureTest {
                 "retention      | nothing",
                 "access         | identity authorization oauth",
         })
+        @DisplayName("depend only on the modules that they may depend on: ")
         void onlyDependOnAllowedModules(String module, String allowed) {
             Stream<String> others = allowed == null ? Stream.empty() : Arrays.stream(allowed.split(" "));
             String[] permitted = Stream.concat(Stream.of(module), others)

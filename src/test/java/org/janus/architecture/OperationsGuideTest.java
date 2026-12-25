@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * What the alerts do is in {@code alerts.test.yml}, for {@code promtool}.
  */
 @Tag("unit")
+@Tag("architecture")
 @DisplayName("Who operates Janus")
 class OperationsGuideTest {
 

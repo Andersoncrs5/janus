@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("/docs")
 class ApiReferencePageControllerTest {
 
     @Test

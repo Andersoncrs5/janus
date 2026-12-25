@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Other systems depend on the names of the events, so docs/EVENTS.md has all of them.
  */
 @Tag("unit")
+@Tag("contract")
 @DisplayName("Events")
 class EventsTest {
 

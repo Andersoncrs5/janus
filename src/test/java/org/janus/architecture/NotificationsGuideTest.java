@@ -46,6 +46,7 @@ import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("unit")
+@Tag("architecture")
 @DisplayName("The guide of the notifications")
 class NotificationsGuideTest {
 

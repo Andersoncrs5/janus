@@ -27,6 +27,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * Whoever runs the application has one place to look at, docs/CONFIGURATION.md, which tells the truth.
  */
 @Tag("unit")
+@Tag("architecture")
 @DisplayName("Settings")
 class SettingsTest {
 

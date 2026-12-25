@@ -19,6 +19,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("unit")
+@Tag("architecture")
 @DisplayName("A guide")
 class GuideLinksTest {
 

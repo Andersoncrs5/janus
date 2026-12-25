@@ -20,6 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @QuarkusTest
 @Tag("integration")
+@Tag("contract")
+@DisplayName("The description of the API")
 class ApiDescriptionTest {
 
     private static final String JSON = "application/json";

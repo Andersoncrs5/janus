@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @Tag("integration")
+@Tag("architecture")
 @DisplayName("The guide of the personal data")
 class PersonalDataGuideTest {
 

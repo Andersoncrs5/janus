@@ -47,6 +47,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
  * The document that other systems generate their code from says the same as the code of Janus.
  */
 @Tag("unit")
+@Tag("contract")
 @DisplayName("docs/asyncapi.yaml")
 class AsyncApiTest {
 

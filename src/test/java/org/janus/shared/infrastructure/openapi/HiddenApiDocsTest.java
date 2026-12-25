@@ -13,6 +13,7 @@ import static io.restassured.RestAssured.when;
 @QuarkusTest
 @TestProfile(StrictProfile.class)
 @Tag("integration")
+@DisplayName("The documentation of an API that shows none")
 class HiddenApiDocsTest {
 
     @ParameterizedTest
