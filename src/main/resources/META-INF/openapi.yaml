@@ -45,6 +45,8 @@ info:
 
     Each address and each account has a number of requests for a while. The header `RateLimit` says how many are left, and
     `429` comes with `Retry-After`, in seconds. `503` also comes with it when Janus protects itself: wait and try again.
+servers:
+  - { url: /, description: The Janus that this description came from }
 tags:
   - name: Authentication
     description: Log in, renew the tokens and log out
@@ -122,7 +124,9 @@ paths:
         '303': { description: 'Back to the application, or to the login first' }
         '400':
           description: Nobody here knows the application or the address to go back to
-          content: { text/html: { schema: { type: string } } }
+          content:
+            text/html: { schema: { type: string } }
+            application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } }
   /oauth2/logout:
     get:
       operationId: ApplicationLogout_open
