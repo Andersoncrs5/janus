@@ -6,12 +6,27 @@ What is only for operators has a port of its own, 9000. Nobody else should reach
 
 ## Health
 
-| Address           | What it says                                    | What it is for                   |
-|-------------------|-------------------------------------------------|----------------------------------|
-| `/q/health/live`  | Whether the process works                       | Start it again when it does not  |
-| `/q/health/ready` | Whether it can answer, which needs the database | Send no requests while it cannot |
+| Address           | What it says                                    | What it is for                                     |
+|-------------------|-------------------------------------------------|----------------------------------------------------|
+| `/q/health/live`  | Whether the process works                       | Start it again when it does not                    |
+| `/q/health/ready` | Whether it can answer, which needs the database | Send no requests while it cannot                   |
+| `/q/health/well`  | How Redis, Kafka and the mail server are        | Find out what is wrong. Nothing has to stop for it |
+| `/q/health`       | All of it, and is bad when one part is          | Look at it yourself                                |
 
-Mail servers, Kafka and applications that are out do not count: what is for them waits in the database.
+Redis, Kafka, mail servers and applications that are out do not make Janus unready: what is for them waits in the
+database. So never let a load balancer or an orchestrator look at anything but `live` and `ready`. `well` also says what
+Janus does meanwhile:
+
+```json
+{
+  "status": "DOWN",
+  "checks": [
+    { "name": "Kafka", "status": "DOWN", "data": { "state": "Does not answer. The messages wait in the database" } },
+    { "name": "Mail server", "status": "UP", "data": { "state": "Gets the e-mails" } },
+    { "name": "Redis", "status": "UP", "data": { "state": "Counts requests for all instances together" } }
+  ]
+}
+```
 
 ## Metrics
 

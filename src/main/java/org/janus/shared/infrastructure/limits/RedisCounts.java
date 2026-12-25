@@ -48,6 +48,13 @@ class RedisCounts {
     }
 
     /**
+     * Fails when Redis does not answer.
+     */
+    Uni<Void> ping() {
+        return redis.execute("PING").replaceWithVoid();
+    }
+
+    /**
      * Redis forgets the scripts when it starts again.
      */
     private static boolean doesNotKnowTheScript(Throwable problem) {

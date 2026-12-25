@@ -11,15 +11,20 @@ import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -155,5 +160,31 @@ class RequestCounterTest {
         when(redis.count("test", "ana", LIMIT)).thenThrow(new IllegalStateException("The pool is closed"));
 
         assertThat(count(counter(redis)).remaining()).isEqualTo(9);
+    }
+
+    static Stream<Arguments> redis() {
+        return Stream.of(
+                argumentSet("answers", Uni.createFrom().voidItem(), true),
+                argumentSet("refuses", Uni.createFrom().failure(new IOException("Connection refused")), false),
+                argumentSet("does not answer in time", Uni.createFrom().nothing(), false));
+    }
+
+    @ParameterizedTest
+    @MethodSource("redis")
+    @DisplayName("knows whether Redis works when it ")
+    void reachesRedis(Uni<Void> answer, boolean works) {
+        when(redis.ping()).thenReturn(answer);
+
+        assertThat(counter(redis))
+                .returns(true, RequestCounter::isShared)
+                .returns(works, RequestCounter::reachesRedis);
+    }
+
+    @Test
+    @DisplayName("does not reach a Redis that nobody gave it")
+    void noRedis() {
+        assertThat(counter(null))
+                .returns(false, RequestCounter::isShared)
+                .returns(false, RequestCounter::reachesRedis);
     }
 }

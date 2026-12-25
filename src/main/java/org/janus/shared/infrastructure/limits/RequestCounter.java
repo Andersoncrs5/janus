@@ -83,6 +83,29 @@ public class RequestCounter {
         });
     }
 
+    /**
+     * @return whether all instances count together, or would do so if Redis worked
+     */
+    boolean isShared() {
+        return redis != null;
+    }
+
+    /**
+     * Does not wait for longer than a request does.
+     */
+    boolean reachesRedis() {
+        if (redis == null) {
+            return false;
+        }
+        try {
+            redis.ping().await().atMost(settings.timeout());
+            return true;
+        } catch (RuntimeException problem) {
+            log.debug("Redis does not answer: {}", String.valueOf(problem));
+            return false;
+        }
+    }
+
     private static CompletionStage<RequestUsage> askRedis(
             RedisCounts redis, Guard guard, String name, String who, RateLimit limit) {
         try {
