@@ -69,7 +69,7 @@ public class MfaController {
     @Path("/authenticator/confirm")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Finish to add an authenticator app")
     @APIResponse(responseCode = "200", description = "The recovery codes. Nobody can show them again")
     @APIResponse(responseCode = "403", description = "The code is wrong (`invalid_code`)")

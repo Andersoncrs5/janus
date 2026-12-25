@@ -632,6 +632,7 @@ components:
               - org.janus.session.started
               - org.janus.session.ended
               - org.janus.session.unusual
+              - org.janus.session.impersonated
               - org.janus.session.refresh-token-reused
           subject:
             type: string
@@ -662,6 +663,9 @@ components:
                     - NEW_PROGRAM
                     - MANY_FAILURES
                 description: What was not as always. Only in org.janus.session.unusual
+              reason:
+                type: string
+                description: Why an operator acts as the user. Only in org.janus.session.impersonated
               actor:
                 $ref: '#/components/schemas/Actor'
     ApiKeyEvent:
@@ -1565,6 +1569,7 @@ components:
             - API_KEY
             - APPLICATION
             - DELEGATED
+            - OPERATOR
             - ANONYMOUS
             - SYSTEM
         id:
@@ -1572,6 +1577,10 @@ components:
             - string
             - 'null'
           format: uuid
+        actingAs:
+          type: string
+          format: uuid
+          description: The user in whose place an operator did it. Only when the type is OPERATOR
     FieldChanges:
       type: array
       description: What changed in an update. There is no such list when something is new or gone.

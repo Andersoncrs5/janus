@@ -87,7 +87,7 @@ public class PasskeyController {
     @Path("/{id}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Give another name to a passkey")
     @APIResponse(responseCode = "200", description = "The passkey as it is now")
     @APIResponse(responseCode = "404", description = "You have no such passkey")

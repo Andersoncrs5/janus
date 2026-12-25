@@ -133,4 +133,13 @@ class AuditStoriesTest {
         assertThat(tell(Actor.Type.USER, ANA, "door.opened", "7", "{}"))
                 .isEqualTo("The user " + ANA + " caused door.opened about 7.");
     }
+
+    @Test
+    @DisplayName("tells who really did it when an operator acts as a user")
+    void operator() {
+        assertThat(stories.tell(AuditSamples.record()
+                .actor(new Actor(Actor.Type.OPERATOR, ANA, KEY, BOB)).event("user.updated")
+                .subject(BOB.toString()).data("{\"fields\":[\"name\"]}").build()))
+                .isEqualTo("The user %s, acting as the user %s, changed the user %s: name.".formatted(ANA, BOB, BOB));
+    }
 }

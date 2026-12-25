@@ -28,6 +28,8 @@ separating web adapters, application use cases, domain entities, and persistence
   ([guide](docs/EVENTS.md)).
 - **Audit log** — who changed what, when and from where, and what was refused, in signed records that nobody changes
   without leaving a trace ([guide](docs/AUDIT.md)).
+- **Support without passwords** — an operator sees what a user sees for fifteen minutes, with a reason, a message to the
+  user and the name of the operator in every record ([guide](docs/IMPERSONATION.md)).
 - **Personal data** — users take a copy of everything that Janus knows about them, or have it erased, as the LGPD and the
   GDPR ask ([guide](docs/PERSONAL_DATA.md)).
 - **Log of the requests** — who asked for what, from where and with what result, in the database, in every line of the log

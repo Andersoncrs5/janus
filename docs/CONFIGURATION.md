@@ -36,13 +36,16 @@ the one of the application only needs to read and write the tables.
 
 ## Who gets in
 
-| Variable                 | Default                | What it is                                                                                                                                              |
-|--------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `REGISTRATION_ENABLED`   | `true`                 | Whether anybody can create an account for themselves. Operators always can create users                                                                 |
-| `UNUSUAL_LOGIN_ALERTS`   | `true`                 | Whether the users hear about [logins that are not as always](SECURITY.md#logins)                                                                        |
-| `REQUIRE_VERIFIED_EMAIL` | `false`                | Whether only who confirmed the e-mail may log in. Turn it on once the mail server works, and confirm your own e-mail before                             |
-| `MFA_REQUIRED_ROLES`     |                        | Slugs of the roles that only work after a login with a second factor or a passkey. `admin,master` is a good choice                                      |
-| `PASSKEY_DOMAIN`         | host of `JANUS_ISSUER` | The domain that the passkeys belong to, for example `example.com` to use them in `app.example.com` too. **All the passkeys stop working if it changes** |
+| Variable                   | Default                | What it is                                                                                                                                              |
+|----------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `REGISTRATION_ENABLED`     | `true`                 | Whether anybody can create an account for themselves. Operators always can create users                                                                 |
+| `UNUSUAL_LOGIN_ALERTS`     | `true`                 | Whether the users hear about [logins that are not as always](SECURITY.md)                                                                               |
+| `IMPERSONATION_ENABLED`    | `true`                 | Whether an operator with `users:impersonate` may [act as a user](IMPERSONATION.md)                                                                      |
+| `IMPERSONATION_LIFETIME`   | `PT15M`                | How long at a time                                                                                                                                      |
+| `IMPERSONATION_TELLS_USER` | `true`                 | Whether the user hears about it, with the reason                                                                                                        |
+| `REQUIRE_VERIFIED_EMAIL`   | `false`                | Whether only who confirmed the e-mail may log in. Turn it on once the mail server works, and confirm your own e-mail before                             |
+| `MFA_REQUIRED_ROLES`       |                        | Slugs of the roles that only work after a login with a second factor or a passkey. `admin,master` is a good choice                                      |
+| `PASSKEY_DOMAIN`           | host of `JANUS_ISSUER` | The domain that the passkeys belong to, for example `example.com` to use them in `app.example.com` too. **All the passkeys stop working if it changes** |
 
 ## Logins at other systems
 

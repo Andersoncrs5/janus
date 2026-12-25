@@ -64,6 +64,11 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
     List<UUID> revokeAllByUserId(UUID userId);
 
     /**
+     * Ends the sessions in which this operator acts as somebody.
+     */
+    List<SessionEntity> revokeAllByOperatorId(UUID operatorId);
+
+    /**
      * Ends the active sessions of the user, except the ones used most recently.
      *
      * @param kept how many go on

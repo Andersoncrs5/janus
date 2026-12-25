@@ -12,9 +12,12 @@ import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
+import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -29,6 +32,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,14 +56,21 @@ class AccessTokenIssuerTest {
             "janus.security.token.issuer", "https://id.janus.org",
             "janus.security.token.access-lifetime", "PT5M"));
 
+    @Spy
+    TestClock clock = new TestClock();
+
     @InjectMocks
     AccessTokenIssuer issuer;
+
+    @Captor
+    ArgumentCaptor<Map<String, Object>> claims;
 
     @Test
     @DisplayName("writes who the user is, how they proved it, in which session and what they may do")
     void issues() {
         SessionEntity session = SessionEntity.builder()
                 .id(UUID.randomUUID())
+                .expiresAt(clock.now().plusDays(30))
                 .authentication(new Authentication(OffsetDateTime.parse("2030-01-01T00:00:00Z"),
                         Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE)))
                 .build();
@@ -82,5 +93,24 @@ class AccessTokenIssuerTest {
                         "groups", List.of("admin", "support"),
                         "permissions", List.of("audit:read", "users:read")),
                 Duration.ofMinutes(5));
+    }
+
+    @Test
+    @DisplayName("says who acts as the user, in a token that does not outlive the session")
+    void operator() {
+        UUID operator = UUID.randomUUID();
+        SessionEntity session = SessionEntity.builder()
+                .id(UUID.randomUUID())
+                .operatorId(operator)
+                .expiresAt(clock.now().plusMinutes(2))
+                .authentication(new Authentication(clock.now(), Set.of(AuthenticationMethod.PASSWORD)))
+                .build();
+
+        issuer.issue(USER, session, ACCESS);
+
+        verify(tokenSigner).sign(eq(TokenType.ACCESS), claims.capture(), eq(Duration.ofMinutes(2)));
+        assertThat(claims.getValue())
+                .containsEntry("sub", USER.getId().toString())
+                .containsEntry("act", Map.of("sub", operator.toString()));
     }
 }

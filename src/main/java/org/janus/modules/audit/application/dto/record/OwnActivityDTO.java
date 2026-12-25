@@ -59,6 +59,7 @@ public record OwnActivityDTO(
         return switch (actor.type()) {
             case USER -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
             case API_KEY -> userId.equals(actor.id()) ? By.YOUR_KEY : By.OPERATOR;
+            case OPERATOR -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
             case APPLICATION, DELEGATED -> By.APPLICATION;
             case SYSTEM -> By.SYSTEM;
             case ANONYMOUS -> By.UNKNOWN;

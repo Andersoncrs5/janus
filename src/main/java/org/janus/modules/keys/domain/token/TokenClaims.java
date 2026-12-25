@@ -36,6 +36,11 @@ public final class TokenClaims {
     public static final String SESSION_ID = "sid";
 
     /**
+     * Who really has the token, when it is not the user that it is about (RFC 8693).
+     */
+    public static final String ACTOR = "act";
+
+    /**
      * The slugs of the roles of the user.
      */
     public static final String ROLES = "roles";

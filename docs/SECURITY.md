@@ -77,6 +77,9 @@ a deployment:
   another part of the network or with another browser. Both at once, or five wrong passwords or codes right before, are
   suspicious: that message is urgent, and may go by SMS too. The message says the browser in words of Janus, never in
   those of the program, which could be a message of who got in. No other system is asked where an address is.
+- **Operators who act as a user:** it needs a permission of its own and a reason, lasts fifteen minutes, and does not
+  open passwords, second factors, keys or anything else about how the user gets in. The records have the operator and not
+  the user, who gets a message ([guide](IMPERSONATION.md)).
 - **Personal data:** the users get a copy of what Janus knows about them, and have it erased, without an operator. Janus
   forgets a deleted account after thirty days by itself ([guide](PERSONAL_DATA.md)).
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7

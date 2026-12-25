@@ -38,6 +38,7 @@ public final class AuditText {
         put(text, "actorType", record.actor().type());
         put(text, "actorId", record.actor().id());
         put(text, "credentialId", record.actor().credentialId());
+        put(text, "actingAs", record.actor().actingAs());
         put(text, "subject", record.subject());
         if (record.client() != null) {
             put(text, "ipAddress", record.client().ipAddress());

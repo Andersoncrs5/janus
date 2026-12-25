@@ -110,6 +110,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     public List<ClientInfo> findPlaces(UUID userId, OffsetDateTime usedSince) {
         Select places = select().columns("DISTINCT ip_address, user_agent")
                 .where("user_id", userId)
+                .and("operator_id IS NULL")
                 .and("last_used_at > ?", usedSince);
         return jdbc.list(places.toSql(), rs -> new ClientInfo(rs.getString("ip_address"), rs.getString("user_agent")));
     }
@@ -140,9 +141,14 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     public List<UUID> revokeLeastUsed(UUID userId, int kept, OffsetDateTime now) {
         return idsOf(revoke().and("""
                 id IN (SELECT id FROM sessions
-                       WHERE user_id = ? AND NOT is_revoked AND expires_at > ?
+                       WHERE user_id = ? AND operator_id IS NULL AND NOT is_revoked AND expires_at > ?
                        ORDER BY last_used_at DESC, id
                        OFFSET ?)""", userId, now, kept));
+    }
+
+    @Override
+    public List<SessionEntity> revokeAllByOperatorId(UUID operatorId) {
+        return jdbc.list(revoke().where("operator_id", operatorId).returning("*").toSql(), this::mapRow);
     }
 
     private Update revoke() {
@@ -156,8 +162,11 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     @Override
     public PersonalData personalData() {
         return PersonalData.kept(getTableName(), "Who logged in, when and from where: KEEP_ACCESS_RECORDS_FOR")
-                .copying("created_at", "ip_address", "user_agent", "authentication_methods", "last_used_at",
-                        "expires_at", "is_revoked AS is_over");
+                .copying("created_at",
+                        "CASE WHEN operator_id IS NULL THEN ip_address END AS ip_address",
+                        "CASE WHEN operator_id IS NULL THEN user_agent END AS user_agent",
+                        "operator_id IS NOT NULL AS by_operator", "operator_reason", "authentication_methods",
+                        "last_used_at", "expires_at", "is_revoked AS is_over");
     }
 
     @Override
@@ -173,6 +182,8 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     @Override
     protected void writeColumns(SessionEntity session, Columns columns) {
         columns.setOnInsert("user_id", session.getUserId())
+                .setOnInsert("operator_id", session.getOperatorId())
+                .setOnInsert("operator_reason", session.getOperatorReason())
                 .set("ip_address", session.getIpAddress())
                 .set("user_agent", session.getUserAgent())
                 .set("authenticated_at", session.getAuthentication().at())
@@ -187,6 +198,8 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
         SessionEntity session = new SessionEntity();
         mapBaseFields(session, rs);
         session.setUserId(rs.getObject("user_id", UUID.class));
+        session.setOperatorId(rs.getObject("operator_id", UUID.class));
+        session.setOperatorReason(rs.getString("operator_reason"));
         session.setIpAddress(rs.getString("ip_address"));
         session.setUserAgent(rs.getString("user_agent"));
         session.setAuthentication(new Authentication(

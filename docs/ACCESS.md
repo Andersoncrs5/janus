@@ -50,6 +50,7 @@ Without `permission` and `role` it only checks the token. The answer 204 says wh
 | `X-Janus-Subject`      | The user, or the application that acts for itself                                                   |
 | `X-Janus-Subject-Type` | `SESSION` (a person), `API_KEY`, `APPLICATION` or `DELEGATED` (an application that acts for a user) |
 | `X-Janus-Application`  | The application, if there is one                                                                    |
+| `X-Janus-Operator`     | The operator who [acts as the user](IMPERSONATION.md), if there is one                              |
 | `X-Janus-Roles`        | The roles, separated by commas                                                                      |
 
 Let only the gateway reach the application. Otherwise anybody could write these headers. The gateway sends the requests of
@@ -104,6 +105,7 @@ curl https://id.example.com/v1/access/me -H "Authorization: Bearer $TOKEN"
     "id": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
     "applicationId": null,
     "credentialId": "8d2c0b1e-3f0d-4b52-9d6e-2a1f3f7f9c55",
+    "operatorId": null,
     "roles": ["support", "user"],
     "permissions": ["orders:read"],
     "secondFactorMissing": false,

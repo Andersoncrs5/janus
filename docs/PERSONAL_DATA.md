@@ -74,7 +74,8 @@ happened to the account is at `GET /v1/audit-log/me`, page by page.
   Civil da Internet (law 12.965, article 15) wants six, and the LGPD lets a system keep what a law wants it to keep. The
   row of the account goes away with the last of them.
 - **The audit log** is a chain, where each record proves the one before. That is why it never had names or e-mails: to
-  take one out would break the proof. It ends after `KEEP_AUDIT_LOG_FOR`.
+  take one out would break the proof. Tell your operators the same: the reason that they give when they
+  [act as a user](IMPERSONATION.md) stays there, so the number of a ticket is better than a story. It ends after `KEEP_AUDIT_LOG_FOR`.
 - **E-mails that wait** are encrypted, and go away when they are sent or after a few hours. What counts mistakes, such as
   the ones with a password, is forgotten within a day.
 - **Backups** of the database are yours: a backup brings back who was forgotten. Keep them for a shorter time than what

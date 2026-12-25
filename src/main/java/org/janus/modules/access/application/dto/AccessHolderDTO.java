@@ -15,6 +15,7 @@ import java.util.UUID;
  * @param id                  the user, or the application that acts for itself
  * @param applicationId       the application, if there is one
  * @param credentialId        the session, the key, the secret or the login in an application
+ * @param operatorId          who really makes the request, when an operator acts as the user
  * @param secondFactorMissing whether they have more roles, which wait for a login with a second factor
  */
 public record AccessHolderDTO(
@@ -22,6 +23,7 @@ public record AccessHolderDTO(
         UUID id,
         @Nullable UUID applicationId,
         @Nullable UUID credentialId,
+        @Nullable UUID operatorId,
         SortedSet<String> roles,
         SortedSet<String> permissions,
         boolean secondFactorMissing,
@@ -35,6 +37,7 @@ public record AccessHolderDTO(
                 holder.id(),
                 holder.applicationId(),
                 holder.credentialId(),
+                holder.operatorId(),
                 new TreeSet<>(holder.roles()),
                 new TreeSet<>(holder.permissions()),
                 holder.secondFactorMissing(),

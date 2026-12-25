@@ -15,6 +15,7 @@ import java.util.UUID;
  *                            application that cannot keep a secret, and only says who it is
  * @param userId              the user, or the user that a key acts for. {@code null} for an application
  * @param applicationId       the application that acts for itself or for the user, {@code null} when there is none
+ * @param operatorId          who really makes the request, when an operator acts as the user. {@code null} otherwise
  * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user
  *                            has none
  * @param permissions         slugs of the permissions in force right now
@@ -28,6 +29,7 @@ public record Caller(
         @Nullable UUID credentialId,
         @Nullable UUID userId,
         @Nullable UUID applicationId,
+        @Nullable UUID operatorId,
         Set<String> roles,
         Set<String> permissions,
         boolean secondFactorMissing,

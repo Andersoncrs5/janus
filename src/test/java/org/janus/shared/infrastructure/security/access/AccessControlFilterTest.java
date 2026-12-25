@@ -40,6 +40,9 @@ class AccessControlFilterTest {
         @RequiresSession
         void own();
 
+        @RequiresSession(personal = true)
+        void personal();
+
         @RequiresSession(recent = true)
         void sensitive();
 
@@ -171,5 +174,18 @@ class AccessControlFilterTest {
 
         assertThatThrownBy(() -> visit("own")).isInstanceOf(ForbiddenException.class)
                 .hasMessage("Only a person who logged in may do this");
+    }
+
+    @Test
+    @DisplayName("keeps operators who act as the user away from what is personal, and only from that")
+    void operator() throws Exception {
+        givenCaller("users:read");
+        doThrow(new ForbiddenException("Not you")).when(currentUser).requireNoOperator();
+
+        assertThatThrownBy(() -> visit("personal")).isInstanceOf(ForbiddenException.class).hasMessage("Not you");
+
+        assertThatCode(() -> visit("own")).doesNotThrowAnyException();
+        assertThatCode(() -> visit("admin")).doesNotThrowAnyException();
+        verify(currentUser).requireNoOperator();
     }
 }

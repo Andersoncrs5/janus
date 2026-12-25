@@ -34,7 +34,8 @@ final class AuditRows {
                 .actor(new Actor(
                         Actor.Type.valueOf(rs.getString("actor_type")),
                         rs.getObject("actor_id", UUID.class),
-                        rs.getObject("credential_id", UUID.class)))
+                        rs.getObject("credential_id", UUID.class),
+                        rs.getObject("acting_as", UUID.class)))
                 .subject(rs.getString("subject"))
                 .client(ipAddress == null && userAgent == null ? null : new ClientInfo(ipAddress, userAgent))
                 .traceId(rs.getString("trace_id"))

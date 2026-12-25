@@ -23,6 +23,12 @@ public class RequestFilterDTO {
     @QueryParam("credentialId")
     private UUID credentialId;
 
+    /**
+     * The user in whose place an operator asked for it.
+     */
+    @QueryParam("actingAs")
+    private UUID actingAs;
+
     @QueryParam("method")
     private String method;
 
@@ -65,6 +71,7 @@ public class RequestFilterDTO {
         return RequestRecordFilter.builder()
                 .actorId(actorId)
                 .credentialId(credentialId)
+                .actingAs(actingAs)
                 .method(method)
                 .path(path)
                 .minStatus(status == null ? null : Integer.valueOf(status.replace("x", "0")))

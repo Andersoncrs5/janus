@@ -38,5 +38,8 @@ public class RequestCaller {
         Span.current()
                 .setAttribute("enduser.id", String.valueOf(actor.id()))
                 .setAttribute("janus.actor.type", actor.type().name());
+        if (actor.actingAs() != null) {
+            Span.current().setAttribute("janus.actor.acting_as", actor.actingAs().toString());
+        }
     }
 }

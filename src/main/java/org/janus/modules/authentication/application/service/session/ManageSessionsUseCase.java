@@ -53,6 +53,8 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
     @Transactional
     public int endAll(UUID userId) {
         logins.deleteByUserId(userId);
+        repository.revokeAllByOperatorId(userId).forEach(session ->
+                events.fire(new SessionEnded(session.getUserId(), session.getId())));
         return announce(userId, repository.revokeAllByUserId(userId));
     }
 

@@ -25,6 +25,12 @@ public class AuditFilterDTO {
     @QueryParam("actorId")
     private UUID actorId;
 
+    /**
+     * The user in whose place an operator did it.
+     */
+    @QueryParam("actingAs")
+    private UUID actingAs;
+
     @QueryParam("subject")
     private String subject;
 
@@ -42,6 +48,7 @@ public class AuditFilterDTO {
                 .event(event)
                 .outcome(outcome)
                 .actorId(actorId)
+                .actingAs(actingAs)
                 .subject(subject)
                 .ipAddress(ipAddress)
                 .from(from)

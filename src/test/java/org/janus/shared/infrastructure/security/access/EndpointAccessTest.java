@@ -160,6 +160,7 @@ class EndpointAccessTest extends BaseTest {
                 .extracting(endpoint -> endpoint.handler().getDeclaringClass().getSimpleName()
                         + "." + endpoint.handler().getName())
                 .containsExactlyInAnyOrder(
+                        "ImpersonationController.start",
                         "UserController.delete",
                         "UserController.setPassword",
                         "UserController.changeEmail",
@@ -184,6 +185,35 @@ class EndpointAccessTest extends BaseTest {
                         "OAuthClientController.delete",
                         "ClientSecretController.add",
                         "SigningKeyController.revoke");
+    }
+
+    @TestFactory
+    @DisplayName("that is about how the user gets in refuses an operator who acts as the user")
+    Stream<DynamicTest> refusesOperators() {
+        String token = as(createOperatorHTTP("users:impersonate")).body(Map.of("reason", "Ticket 4512"))
+                .post("/v1/user/" + createUserHTTP().user().getId() + "/impersonation")
+                .then().statusCode(201).extract().path("data.token");
+        return endpoints().stream()
+                .filter(endpoint -> isSensitive(endpoint) || isPersonal(endpoint))
+                .map(endpoint -> dynamicTest(endpoint.toString(),
+                        () -> assertThat(call(endpoint, token).statusCode()).isEqualTo(403)));
+    }
+
+    private static boolean isPersonal(Endpoint endpoint) {
+        RequiresSession session = endpoint.handler().getAnnotation(RequiresSession.class);
+        return session != null && session.personal();
+    }
+
+    @Test
+    @DisplayName("that only asks for a session is open to an operator who acts as the user when it changes little")
+    void endpointsForOperators() {
+        assertThat(endpoints())
+                .filteredOn(endpoint -> endpoint.handler().isAnnotationPresent(RequiresSession.class))
+                .filteredOn(endpoint -> !endpoint.method().equals("GET"))
+                .filteredOn(endpoint -> !isSensitive(endpoint) && !isPersonal(endpoint))
+                .extracting(endpoint -> endpoint.handler().getDeclaringClass().getSimpleName()
+                        + "." + endpoint.handler().getName())
+                .containsExactlyInAnyOrder("AuthController.logout", "UserController.update");
     }
 
     @Test

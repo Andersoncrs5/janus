@@ -8,6 +8,7 @@ import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCa
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
+import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
@@ -18,6 +19,8 @@ import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -33,6 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +57,9 @@ class AuthenticateAccessTokenUseCaseTest {
 
     @Mock
     IResolveSessionAccessUseCase resolveAccess;
+
+    @Mock
+    IResolveUserAccessUseCase resolveUserAccess;
 
     @Spy
     TokenProperties properties =
@@ -93,6 +100,28 @@ class AuthenticateAccessTokenUseCaseTest {
                 .loggedInAt(LOGIN)
                 .expiresAt(NOW.plusMinutes(9))
                 .build());
+        verifyNoInteractions(resolveUserAccess);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("tells who acts as the user, for as long as they have the permission")
+    void operator(boolean allowed) {
+        tokenIsValid();
+        UUID operator = UUID.randomUUID();
+        SessionEntity session = SessionEntity.builder()
+                .id(SESSION).operatorId(operator)
+                .authentication(new Authentication(LOGIN, Set.of(AuthenticationMethod.PASSWORD))).build();
+        when(sessions.findActive(SESSION, USER, NOW)).thenReturn(Optional.of(session));
+        lenient().when(resolveAccess.execute(USER, session.getAuthentication()))
+                .thenReturn(new SessionAccess(UserAccess.NONE, false));
+        when(resolveUserAccess.execute(operator)).thenReturn(new UserAccess(Set.of("support"), List.of(new Grant(
+                "support", "users:impersonate", allowed ? PermissionEffectEnum.ALLOW : PermissionEffectEnum.DENY, null))));
+
+        Optional<Caller> caller = useCase.execute("token");
+
+        assertThat(caller.map(Caller::operatorId)).isEqualTo(allowed ? Optional.of(operator) : Optional.empty());
+        assertThat(caller.map(Caller::userId)).isEqualTo(allowed ? Optional.of(USER) : Optional.empty());
     }
 
     @Test

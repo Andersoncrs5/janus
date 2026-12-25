@@ -32,13 +32,14 @@ public enum AuditExportFormat {
      * For a spreadsheet.
      */
     CSV("text/csv; charset=utf-8", Csv.line("position", "occurredAt", "event", "outcome", "actorType", "actorId",
-            "credentialId", "subject", "ipAddress", "userAgent", "traceId", "data")) {
+            "credentialId", "actingAs", "subject", "ipAddress", "userAgent", "traceId", "data")) {
         @Override
         public String line(ChainedRecord chained) {
             AuditRecord record = chained.signed().record();
             ClientInfo client = requireNonNullElse(record.client(), new ClientInfo(null, null));
             return Csv.line(chained.place().position(), record.occurredAt().toInstant(), record.event(), record.outcome(),
-                    record.actor().type(), record.actor().id(), record.actor().credentialId(), record.subject(),
+                    record.actor().type(), record.actor().id(), record.actor().credentialId(),
+                    record.actor().actingAs(), record.subject(),
                     client.ipAddress(), client.userAgent(), record.traceId(), record.data());
         }
     };

@@ -952,6 +952,13 @@ janus:
     login:
       # Only who confirmed the e-mail may log in
       require-verified-email: ${REQUIRE_VERIFIED_EMAIL:false}
+    impersonation:
+      # Whether an operator may act as a user, to see what the user sees
+      enabled: ${IMPERSONATION_ENABLED:true}
+      # How long at a time. There is no refresh token
+      lifetime: ${IMPERSONATION_LIFETIME:PT15M}
+      # Whether the user hears about it, with the reason, when it happens
+      tell-user: ${IMPERSONATION_TELLS_USER:true}
     unusual-login:
       # Whether the users hear about logins that are not as always
       enabled: ${UNUSUAL_LOGIN_ALERTS:true}

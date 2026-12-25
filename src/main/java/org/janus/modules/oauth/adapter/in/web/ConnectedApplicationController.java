@@ -51,7 +51,7 @@ public class ConnectedApplicationController {
     @Path("/{id}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Take an application out of your account", description = "Its tokens stop working.")
     @APIResponse(responseCode = "200", description = "The application has to ask again")
     @APIResponse(responseCode = "404", description = "No such application uses your account")

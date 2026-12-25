@@ -364,4 +364,24 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             assertThat(isActive(ofAnotherUser)).isTrue();
         }
     }
+
+    @Test
+    @DisplayName("keeps who acts as the user apart: it is no place of the user, and ends with the operator")
+    void operators() {
+        UUID user = initUser().getId();
+        UUID operator = initUser().getId();
+        SessionEntity acting = createSampleSession(user);
+        acting.setOperatorId(operator);
+        acting.setOperatorReason("Ticket 4512");
+        acting = sessionRepository.insert(acting);
+        SessionEntity own = initSession(operator);
+
+        assertThat(sessionRepository.findById(acting.getId())).get()
+                .returns(operator, SessionEntity::getOperatorId)
+                .returns("Ticket 4512", SessionEntity::getOperatorReason);
+        assertThat(sessionRepository.findPlaces(user, OffsetDateTime.now().minusDays(1))).isEmpty();
+        assertThat(sessionRepository.revokeAllByOperatorId(operator)).extracting(SessionEntity::getId)
+                .containsExactly(acting.getId());
+        assertThat(sessionRepository.findById(own.getId())).get().returns(false, SessionEntity::getIsRevoked);
+    }
 }

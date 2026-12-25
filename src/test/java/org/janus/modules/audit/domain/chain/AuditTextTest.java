@@ -52,4 +52,18 @@ class AuditTextTest {
         assertThat(AuditText.of(minimum, new ChainPlace(41, "the-hash"))).startsWith("""
                 {"position":42,"previousHash":"the-hash","occurredAt":""");
     }
+
+    @Test
+    @DisplayName("says in whose place an operator did it, right after who the operator is")
+    void operator() {
+        UUID operator = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID session = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        UUID user = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
+        assertThat(AuditText.of(AuditSamples.record()
+                .actor(new Actor(Actor.Type.OPERATOR, operator, session, user)).build())).endsWith("""
+                "actorType":"OPERATOR","actorId":"00000000-0000-0000-0000-000000000001",\
+                "credentialId":"00000000-0000-0000-0000-000000000002",\
+                "actingAs":"00000000-0000-0000-0000-000000000003","data":{}}""");
+    }
 }

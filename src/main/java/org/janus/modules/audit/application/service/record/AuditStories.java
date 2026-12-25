@@ -73,6 +73,7 @@ public class AuditStories {
             entry("api-key.refused",
                     "a program with the API key {keyId} of {user} came from where the key does not work: {reason}"),
             entry("session.started", "{user} logged in, with the session {sessionId}"),
+            entry("session.impersonated", "{actor} started to act as {user}, with the session {sessionId}: {reason}"),
             entry("session.unusual", "{user} logged in with the session {sessionId}, but not as always: {oddities}"),
             entry("session.ended", "{actor} ended the session {sessionId} of {account}"),
             entry("session.refresh-token-reused",
@@ -142,6 +143,7 @@ public class AuditStories {
             case API_KEY -> "a program with the key " + actor.credentialId() + " of the user " + actor.id();
             case APPLICATION -> "the application " + actor.id();
             case DELEGATED -> "an application for the user " + actor.id();
+            case OPERATOR -> "the user " + actor.id() + ", acting as the user " + actor.actingAs() + ",";
             case ANONYMOUS -> "somebody who had not logged in";
             case SYSTEM -> "Janus";
         };

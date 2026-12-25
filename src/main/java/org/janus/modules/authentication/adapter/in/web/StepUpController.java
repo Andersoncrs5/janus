@@ -45,7 +45,7 @@ public class StepUpController {
 
     @POST
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Prove who you are with the password")
     @APIResponse(responseCode = "200", description =
             "A token that is good for a while for the endpoints that ask for a recent login")
@@ -59,7 +59,7 @@ public class StepUpController {
     @POST
     @Path("/passkey/options")
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Start to prove who you are with a passkey")
     @APIResponse(responseCode = "200", description = "What to give to `navigator.credentials.get`")
     public RestResponse<Answer<RequestOptionsDTO>> passkeyOptions() {
@@ -69,7 +69,7 @@ public class StepUpController {
     @POST
     @Path("/passkey")
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Prove who you are with a passkey")
     @APIResponse(responseCode = "200", description =
             "A token that is good for a while for the endpoints that ask for a recent login")

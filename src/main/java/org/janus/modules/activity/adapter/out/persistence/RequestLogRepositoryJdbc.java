@@ -33,8 +33,8 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
     private static final String TABLE = "request_records";
     private static final String INSERT = """
             INSERT INTO request_records (occurred_at, method, route, path, status, duration_ms, actor_type, actor_id,
-                credential_id, ip_address, user_agent, trace_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
+                credential_id, acting_as, ip_address, user_agent, trace_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
 
     private final JdbcExecutor jdbc;
     private final HousekeepingProperties housekeeping;
@@ -56,6 +56,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
                 request.actor().type().name(),
                 request.actor().id(),
                 request.actor().credentialId(),
+                request.actor().actingAs(),
                 client.ipAddress(),
                 client.userAgent(),
                 request.traceId()));
@@ -66,6 +67,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
         Select select = withPath(new Select(TABLE), filter.path())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("credential_id", filter.credentialId())
+                .filterEqual("acting_as", filter.actingAs())
                 .filterEqual("method", filter.method())
                 .filterFrom("status", filter.minStatus())
                 .filterTo("status", filter.maxStatus())
@@ -112,7 +114,8 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
                 .actor(new Actor(
                         Actor.Type.valueOf(rs.getString("actor_type")),
                         rs.getObject("actor_id", UUID.class),
-                        rs.getObject("credential_id", UUID.class)))
+                        rs.getObject("credential_id", UUID.class),
+                        rs.getObject("acting_as", UUID.class)))
                 .client(ipAddress == null && userAgent == null ? null : new ClientInfo(ipAddress, userAgent))
                 .traceId(rs.getString("trace_id"))
                 .build();

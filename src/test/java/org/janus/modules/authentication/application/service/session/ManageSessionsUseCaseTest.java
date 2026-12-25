@@ -111,4 +111,19 @@ class ManageSessionsUseCaseTest {
         assertThat(event.getAllValues())
                 .containsExactlyElementsOf(ended.stream().map(session -> new SessionEnded(USER, session)).toList());
     }
+
+    @Test
+    @DisplayName("ends the sessions in which the user acts as somebody else too, without counting them")
+    void endsWhatTheOperatorOpened() {
+        UUID ana = UUID.randomUUID();
+        when(repository.revokeAllByUserId(USER)).thenReturn(List.of(SESSION));
+        SessionEntity asAna = SessionEntity.builder().id(UUID.randomUUID()).userId(ana).build();
+        when(repository.revokeAllByOperatorId(USER)).thenReturn(List.of(asAna));
+
+        assertThat(useCase.endAll(USER)).isEqualTo(1);
+
+        verify(events, times(2)).fire(event.capture());
+        assertThat(event.getAllValues()).containsExactlyInAnyOrder(
+                new SessionEnded(ana, asAna.getId()), new SessionEnded(USER, SESSION));
+    }
 }

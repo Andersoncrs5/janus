@@ -58,7 +58,7 @@ class SessionControllerTest extends BaseTest {
                 .body("data[0].authenticationMethods", contains("pwd"))
                 .body("data[0].keySet()", containsInAnyOrder(
                         "id", "ipAddress", "userAgent", "createdAt", "lastUsedAt", "expiresAt", "current",
-                        "authenticationMethods"));
+                        "authenticationMethods", "operatorReason"));
     }
 
     @Test

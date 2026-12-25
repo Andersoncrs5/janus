@@ -82,9 +82,9 @@ class AuditExportTest extends BaseTest {
 
         assertThat(text.lines()).hasSize(2);
         assertThat(text.lines()).first().isEqualTo("position,occurredAt,event,outcome,actorType,actorId,credentialId,"
-                + "subject,ipAddress,userAgent,traceId,data");
+                + "actingAs,subject,ipAddress,userAgent,traceId,data");
         assertThat(text.lines()).last().asString()
-                .contains(",user.created,SUCCESS,ANONYMOUS,,," + user + ",127.0.0.1,")
+                .contains(",user.created,SUCCESS,ANONYMOUS,,,," + user + ",127.0.0.1,")
                 .endsWith(",\"{\"\"userId\"\":\"\"" + user + "\"\"}\"");
     }
 

@@ -11,6 +11,9 @@ import org.janus.modules.keys.domain.token.TokenType;
 import org.janus.modules.keys.port.in.token.ITokenSigner;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +29,7 @@ public class AccessTokenIssuer {
 
     private final ITokenSigner tokenSigner;
     private final TokenProperties properties;
+    private final Clock clock;
 
     public SignedToken issue(UserEntity user, SessionEntity session, UserAccess access) {
         Map<String, Object> claims = new HashMap<>(session.getAuthentication().toClaims());
@@ -36,7 +40,18 @@ public class AccessTokenIssuer {
         claims.put("nickname", user.getUsername());
         claims.put("groups", sorted(access.roles()));
         claims.put("permissions", sorted(access.permissions()));
-        return tokenSigner.sign(TokenType.ACCESS, claims, properties.accessLifetime());
+        if (session.getOperatorId() != null) {
+            claims.put(TokenClaims.ACTOR, Map.of(TokenClaims.SUBJECT, session.getOperatorId().toString()));
+        }
+        return tokenSigner.sign(TokenType.ACCESS, claims, lifetimeIn(session));
+    }
+
+    /**
+     * No token outlives its session.
+     */
+    private Duration lifetimeIn(SessionEntity session) {
+        Duration left = Duration.between(OffsetDateTime.now(clock), session.getExpiresAt());
+        return left.compareTo(properties.accessLifetime()) < 0 ? left : properties.accessLifetime();
     }
 
     private static List<String> sorted(Set<String> slugs) {

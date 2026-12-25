@@ -22,6 +22,17 @@ public class SessionEntity extends BaseEntity {
     private UUID userId;
     private String ipAddress;
     private String userAgent;
+
+    /**
+     * Who really is in the session, {@code null} when it is the user.
+     */
+    private UUID operatorId;
+
+    /**
+     * Why the operator acts as the user, in words of the operator.
+     */
+    private String operatorReason;
+
     private Authentication authentication;
 
     @Builder.Default

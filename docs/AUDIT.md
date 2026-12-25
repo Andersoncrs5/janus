@@ -21,6 +21,7 @@ There are two logs, which both say who, what, when, from where, and which trace 
 | `summary`                 | The rest in a sentence: `The user 9b2e… gave the role 5d0a… to the user 4f1c….`                                                                                                                                      |
 | `actorType`               | `USER`, `API_KEY` (a program with a key of the user), `APPLICATION` (one that acts for itself), `DELEGATED` (one that acts for a user), `ANONYMOUS` (nobody had logged in, as in a login) or `SYSTEM` (Janus itself) |
 | `actorId`, `credentialId` | The user or the application that did it, and the session, the key or the secret                                                                                                                                      |
+| `actingAs`                | The user in whose place an [operator](IMPERSONATION.md) did it. `actorId` is the operator then, and `actorType` is `OPERATOR`                                                                                        |
 | `subject`                 | The id of who or what it is about                                                                                                                                                                                    |
 | `ipAddress`, `userAgent`  | Where the request came from                                                                                                                                                                                          |
 | `traceId`                 | The request in the traces and in the log of the application                                                                                                                                                          |
@@ -36,7 +37,8 @@ Three things are only here, because no other system needs them:
 
 An update of a role, a permission, an application or a job has `changes`, with what each field was and what it is:
 `{"field": "name", "from": "Support", "to": "Help desk"}`. The one of a user only has the names of the `fields`, because
-a record never has a name, an e-mail, a password, a code or a token. A `PATCH` that changes nothing leaves no record.
+a record never has a name, an e-mail, a password, a code or a token. The one text that a person writes is the `reason` in
+`session.impersonated`. A `PATCH` that changes nothing leaves no record.
 Who reads data is only in the log of the [requests](#every-request), except who exports this log.
 
 The log of the application has the same sentences, as `INFO` for what happened and as `WARN` for what was refused:
@@ -58,7 +60,7 @@ something that did not happen.
 | `GET /v1/audit-log/integrity` | `audit:read`   | Whether somebody changed the log                                                        |
 
 The first one and the export have the filters `event` (`user.created`, or `user.*` for all that start like that),
-`outcome`, `actorId`, `subject`, `ipAddress`, `from` and `to`. A page has the field `next` while there is more: send it
+`outcome`, `actorId`, `actingAs`, `subject`, `ipAddress`, `from` and `to`. A page has the field `next` while there is more: send it
 back in `before`.
 
 ```bash
@@ -87,6 +89,7 @@ has all requests that Janus answered, the newest first: the endpoints, the pages
 | Filter                         | What it finds                                                                                     |
 |--------------------------------|---------------------------------------------------------------------------------------------------|
 | `actorId`, `credentialId`      | What a user or an application did, or what somebody did with one session or key                   |
+| `actingAs`                     | What operators asked for in the place of a user                                                   |
 | `path`                         | One path, or all that start like that: `/v1/user/*`                                               |
 | `method`, `status`             | `POST`, `404`, or `5xx` for all that start like that. 499 means that nobody waited for the answer |
 | `ipAddress`, `traceId`         | Where it came from, or the one request that an error names in `traceId`                           |

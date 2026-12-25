@@ -17,6 +17,7 @@ public record AuditFilter(
         @Nullable String event,
         @Nullable Outcome outcome,
         @Nullable UUID actorId,
+        @Nullable UUID actingAs,
         @Nullable String subject,
         @Nullable UUID involving,
         @Nullable String ipAddress,

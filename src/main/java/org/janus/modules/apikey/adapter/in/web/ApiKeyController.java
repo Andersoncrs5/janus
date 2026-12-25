@@ -98,7 +98,7 @@ public class ApiKeyController {
     @Path("/me/{id}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Revoke one of your API keys")
     @APIResponse(responseCode = "200", description = "The key does not work anymore")
     @APIResponse(responseCode = "404", description = "You have no such key")

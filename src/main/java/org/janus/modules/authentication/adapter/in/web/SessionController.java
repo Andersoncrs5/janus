@@ -96,7 +96,7 @@ public class SessionController {
     @Path("/me")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "End all your sessions but this one")
     @APIResponse(responseCode = "200", description = "How many sessions ended")
     public RestResponse<Answer<Integer>> endOthers() {
@@ -109,7 +109,7 @@ public class SessionController {
     @Path("/me/{id}")
     @Idempotent
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "End one of your sessions")
     @APIResponse(responseCode = "200", description = "The session ended")
     @APIResponse(responseCode = "404", description = "You have no such session")

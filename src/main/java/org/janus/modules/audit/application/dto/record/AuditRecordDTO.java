@@ -1,6 +1,7 @@
 package org.janus.modules.audit.application.dto.record;
 
 import com.fasterxml.jackson.annotation.JsonRawValue;
+import jakarta.annotation.Nullable;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.janus.modules.audit.domain.record.AuditRecord;
@@ -23,6 +24,7 @@ public record AuditRecordDTO(
         Actor.Type actorType,
         UUID actorId,
         UUID credentialId,
+        @Nullable UUID actingAs,
         String subject,
         String ipAddress,
         String userAgent,
@@ -43,6 +45,7 @@ public record AuditRecordDTO(
                 record.actor().type(),
                 record.actor().id(),
                 record.actor().credentialId(),
+                record.actor().actingAs(),
                 record.subject(),
                 client == null ? null : client.ipAddress(),
                 client == null ? null : client.userAgent(),

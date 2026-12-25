@@ -15,6 +15,7 @@ import java.util.UUID;
 public record RequestRecordFilter(
         @Nullable UUID actorId,
         @Nullable UUID credentialId,
+        @Nullable UUID actingAs,
         @Nullable String method,
         @Nullable String path,
         @Nullable Integer minStatus,

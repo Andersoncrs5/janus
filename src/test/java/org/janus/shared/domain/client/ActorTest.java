@@ -51,4 +51,17 @@ class ActorTest {
         assertThat(new Actor(Actor.Type.API_KEY, ana, UUID.randomUUID()).name()).isEqualTo("API_KEY:" + ana);
         assertThat(new Actor(Actor.Type.SYSTEM, null, null).name()).isEqualTo("SYSTEM");
     }
+
+    @Test
+    @DisplayName("is the operator, and not the user in whose place they act")
+    void operator() {
+        Caller caller = Caller.builder().type(Caller.Type.SESSION).userId(UUID.randomUUID())
+                .operatorId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();
+
+        Actor actor = Actor.of(new Provenance(caller, CLIENT, null));
+
+        assertThat(actor).isEqualTo(new Actor(
+                Actor.Type.OPERATOR, caller.operatorId(), caller.credentialId(), caller.userId()));
+        assertThat(actor.name()).isEqualTo("OPERATOR:%s as USER:%s".formatted(caller.operatorId(), caller.userId()));
+    }
 }

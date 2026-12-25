@@ -16,6 +16,7 @@ import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.util.List;
+import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.json;
@@ -37,6 +38,7 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
                 .set("actor_type", record.actor().type().name())
                 .set("actor_id", record.actor().id())
                 .set("credential_id", record.actor().credentialId())
+                .set("acting_as", record.actor().actingAs())
                 .set("subject", record.subject())
                 .set("ip_address", client.ipAddress())
                 .set("user_agent", client.userAgent())
@@ -64,11 +66,13 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
     private static Select select(AuditFilter filter) {
         Select select = withEvent(new Select(AuditRows.TABLE), filter.event());
         if (filter.involving() != null) {
-            select.and("(actor_id = ? OR subject = ?)", filter.involving(), filter.involving().toString());
+            UUID user = filter.involving();
+            select.and("(actor_id = ? OR acting_as = ? OR subject = ?)", user, user, user.toString());
         }
         return select
                 .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
                 .filterEqual("actor_id", filter.actorId())
+                .filterEqual("acting_as", filter.actingAs())
                 .filterEqual("subject", filter.subject())
                 .filterEqual("ip_address", filter.ipAddress())
                 .filterFrom("occurred_at", filter.from())
@@ -85,7 +89,7 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
     public PersonalData personalData() {
         return PersonalData.kept(AuditRows.TABLE, "What happened, without names: KEEP_AUDIT_LOG_FOR")
                 .withName("activity")
-                .withWhose("(actor_id = me OR subject = CAST(me AS TEXT))")
+                .withWhose("(actor_id = me OR acting_as = me OR subject = CAST(me AS TEXT))")
                 .copying("occurred_at", "event", "outcome",
                         "COALESCE(actor_id = me, FALSE) AS by_you",
                         "CASE WHEN actor_id = me OR actor_type = 'ANONYMOUS' THEN ip_address END AS ip_address");

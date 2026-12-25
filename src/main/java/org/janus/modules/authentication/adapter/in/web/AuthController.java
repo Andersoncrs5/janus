@@ -126,7 +126,7 @@ public class AuthController {
     @Idempotent
     @Path("/password")
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "Change your password",
             description = "Ends every session, this one included, and opens a new one.")
     @APIResponse(responseCode = "200", description = "The tokens of the new session")
@@ -159,7 +159,7 @@ public class AuthController {
     @Idempotent
     @Path("/logout-all")
     @RunOnVirtualThread
-    @RequiresSession
+    @RequiresSession(personal = true)
     @Operation(summary = "End all your sessions")
     @APIResponse(responseCode = "200", description = "How many sessions ended")
     public RestResponse<Answer<Integer>> logoutAll() {

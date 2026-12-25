@@ -20,6 +20,7 @@ final class HolderHeaders {
                 .header(PREFIX + "Subject", holder.id())
                 .header(PREFIX + "Subject-Type", holder.type())
                 .header(PREFIX + "Application", holder.applicationId())
+                .header(PREFIX + "Operator", holder.operatorId())
                 .header(PREFIX + "Roles", String.join(",", new TreeSet<>(holder.roles())))
                 .build();
     }

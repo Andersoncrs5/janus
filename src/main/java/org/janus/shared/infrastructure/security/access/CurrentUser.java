@@ -21,6 +21,7 @@ import java.util.UUID;
 public class CurrentUser {
 
     static final String PEOPLE_ONLY = "Only a person who logged in may do this";
+    static final String NO_OPERATORS = "Only the user may do this, and you act as the user";
 
     private final SecurityIdentity identity;
     private final SessionProperties properties;
@@ -50,9 +51,11 @@ public class CurrentUser {
 
     /**
      * @throws StepUpRequiredException when the user logged in too long ago to make a sensitive change
-     * @throws ForbiddenException      when it is a program, which cannot log in again
+     * @throws ForbiddenException      when it is a program, which cannot log in again, or an operator who acts as the
+     *                                 user
      */
     public void requireRecentLogin() {
+        requireNoOperator();
         OffsetDateTime loggedInAt = caller().loggedInAt();
         if (loggedInAt == null) {
             throw new ForbiddenException(PEOPLE_ONLY);
@@ -60,6 +63,15 @@ public class CurrentUser {
         Duration maxAge = properties.recentLogin();
         if (loggedInAt.plus(maxAge).isBefore(OffsetDateTime.now(clock))) {
             throw StepUpRequiredException.recentLogin(maxAge);
+        }
+    }
+
+    /**
+     * @throws ForbiddenException when an operator acts as the user
+     */
+    public void requireNoOperator() {
+        if (caller().operatorId() != null) {
+            throw new ForbiddenException(NO_OPERATORS);
         }
     }
 }

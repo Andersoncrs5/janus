@@ -20,4 +20,10 @@ public @interface RequiresSession {
      * that was left open or with a stolen token.
      */
     boolean recent() default false;
+
+    /**
+     * Whether it is about how the user gets in, or who else may, so that an operator who acts as the user may not do
+     * it. What needs a recent login always is.
+     */
+    boolean personal() default false;
 }

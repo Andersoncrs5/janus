@@ -65,4 +65,22 @@ class RequestCallerTest {
         assertThat(attributes.get(AttributeKey.stringKey("enduser.id"))).isEqualTo(ana.userId().toString());
         assertThat(attributes.get(AttributeKey.stringKey("janus.actor.type"))).isEqualTo("API_KEY");
     }
+
+    @Test
+    @DisplayName("is the operator, in the log and in the trace, when one acts as the user")
+    void operator() {
+        UUID operator = UUID.randomUUID();
+        Caller acting = Caller.builder().type(Caller.Type.SESSION)
+                .userId(ana.userId()).operatorId(operator).credentialId(UUID.randomUUID()).build();
+        Span span = tracer.spanBuilder("help").startSpan();
+        try (Scope _ = span.makeCurrent()) {
+            requestCaller.setCaller(acting);
+        }
+        span.end();
+
+        assertThat(MDC.get("actor")).isEqualTo("OPERATOR:" + operator + " as USER:" + ana.userId());
+        Attributes attributes = spans.find(recorded -> recorded.getName().equals("help")).getAttributes();
+        assertThat(attributes.get(AttributeKey.stringKey("enduser.id"))).isEqualTo(operator.toString());
+        assertThat(attributes.get(AttributeKey.stringKey("janus.actor.acting_as"))).isEqualTo(ana.userId().toString());
+    }
 }

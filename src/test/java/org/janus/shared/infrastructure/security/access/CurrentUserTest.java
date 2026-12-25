@@ -83,4 +83,17 @@ class CurrentUserTest {
         assertThatThrownBy(() -> currentUser(application).id()).isInstanceOf(ForbiddenException.class)
                 .hasMessage("Only a person who logged in may do this");
     }
+
+    @Test
+    @DisplayName("is not the user when an operator acts as them, not even after a recent login")
+    void operator() {
+        Caller operator = loggedIn(Duration.ZERO);
+        Caller acting = Caller.builder()
+                .userId(UUID.randomUUID()).operatorId(operator.userId()).loggedInAt(operator.loggedInAt()).build();
+
+        assertThatThrownBy(() -> currentUser(acting).requireNoOperator()).isInstanceOf(ForbiddenException.class)
+                .hasMessage("Only the user may do this, and you act as the user");
+        assertThatThrownBy(() -> currentUser(acting).requireRecentLogin()).isInstanceOf(ForbiddenException.class);
+        assertThatCode(() -> currentUser(operator).requireNoOperator()).doesNotThrowAnyException();
+    }
 }

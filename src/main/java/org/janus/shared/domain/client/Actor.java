@@ -10,8 +10,9 @@ import java.util.UUID;
  *
  * @param id           the user or the application, {@code null} when nobody was authenticated
  * @param credentialId what they proved it with, such as the session
+ * @param actingAs     the user in whose place an operator did it, {@code null} for all the others
  */
-public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
+public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId, @Nullable UUID actingAs) {
 
     public enum Type {
         /** A person who logged in. */
@@ -22,10 +23,16 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
         APPLICATION,
         /** An application that acts for a user. */
         DELEGATED,
+        /** A person who acts as a user, in a session that only they have. */
+        OPERATOR,
         /** Whoever made a request to a public endpoint, such as the login. */
         ANONYMOUS,
         /** Janus itself, in a job or when it starts. */
         SYSTEM
+    }
+
+    public Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
+        this(type, id, credentialId, null);
     }
 
     public static Actor of(Provenance provenance) {
@@ -36,14 +43,17 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
     }
 
     public static Actor of(Caller caller) {
-        return new Actor(typeOf(caller), caller.id(), caller.credentialId());
+        return caller.operatorId() == null
+                ? new Actor(typeOf(caller), caller.id(), caller.credentialId())
+                : new Actor(Type.OPERATOR, caller.operatorId(), caller.credentialId(), caller.userId());
     }
 
     /**
      * The same in one word, for the log.
      */
     public String name() {
-        return id == null ? type.name() : type + ":" + id;
+        String name = id == null ? type.name() : type + ":" + id;
+        return actingAs == null ? name : name + " as " + Type.USER + ":" + actingAs;
     }
 
     private static Type typeOf(Caller caller) {
