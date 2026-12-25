@@ -14,12 +14,12 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.EmailDTO;
 import org.janus.modules.identity.application.dto.user.SetPasswordDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
+import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.application.mapper.UserMapper;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -35,8 +35,10 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -59,7 +61,7 @@ public class UserController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("users:read")
-    public Response findAll(@Valid @BeanParam UserFilterDTO dto) {
+    public RestResponse<Page<UserDTO>> findAll(@Valid @BeanParam UserFilterDTO dto) {
         Result<Page<UserEntity>> result = findAllUsers.execute(dto);
 
         return Responses.page(result, userMapper::toDTO);
@@ -69,7 +71,7 @@ public class UserController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
-    public Response getMe() {
+    public RestResponse<Answer<UserDTO>> getMe() {
         Result<UserEntity> result = findUserById.execute(currentUser.id());
 
         return Responses.of(result, userMapper::toDTO, "User found!");
@@ -79,7 +81,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
-    public Response delete() {
+    public RestResponse<Answer<Void>> delete() {
         var result = deleteUserById.execute(currentUser.id());
 
         return Responses.of(result, "User deleted!");
@@ -89,7 +91,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
-    public Response update(@NotNull @Valid UpdateUserDTO dto) {
+    public RestResponse<Answer<UserDTO>> update(@NotNull @Valid UpdateUserDTO dto) {
         Result<UserEntity> result = updateUser.execute(currentUser.id(), dto);
 
         return Responses.of(result, userMapper::toDTO, "User updated!");
@@ -100,7 +102,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
-    public Response changeEmail(@NotNull @Valid EmailDTO dto) {
+    public RestResponse<Answer<Void>> changeEmail(@NotNull @Valid EmailDTO dto) {
         Result<Void> result = changeEmail.execute(currentUser.id(), dto.email());
         return Responses.of(result, "A link is on its way to the new e-mail!");
     }
@@ -109,7 +111,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:create")
-    public Response create(@NotNull @Valid CreateUserDTO dto) {
+    public RestResponse<Answer<UserDTO>> create(@NotNull @Valid CreateUserDTO dto) {
         Result<UserEntity> result = createUser.execute(dto);
 
         return Responses.of(result, userMapper::toDTO, "User created!");
@@ -119,7 +121,7 @@ public class UserController {
     @Path("/{userId}")
     @RunOnVirtualThread
     @RequiresPermission("users:read")
-    public Response findById(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<UserDTO>> findById(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = findUserById.execute(userId);
 
         return Responses.of(result, userMapper::toDTO, "User found!");
@@ -130,7 +132,8 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
-    public Response updateById(@PathParam("userId") UUID userId, @NotNull @Valid UpdateUserDTO dto) {
+    public RestResponse<Answer<UserDTO>> updateById(
+            @PathParam("userId") UUID userId, @NotNull @Valid UpdateUserDTO dto) {
         Result<UserEntity> result = administration.update(userId, dto, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User updated!");
@@ -141,7 +144,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:delete")
-    public Response deleteById(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<Void>> deleteById(@PathParam("userId") UUID userId) {
         Result<Void> result = administration.delete(userId, currentUser.caller());
 
         return Responses.of(result, "User deleted!");
@@ -152,7 +155,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
-    public Response activate(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<UserDTO>> activate(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = administration.activate(userId, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User activated!");
@@ -163,7 +166,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
-    public Response deactivate(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<UserDTO>> deactivate(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = administration.deactivate(userId, currentUser.caller());
 
         return Responses.of(result, userMapper::toDTO, "User deactivated!");
@@ -174,7 +177,8 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
-    public Response setPassword(@PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
+    public RestResponse<Answer<Void>> setPassword(
+            @PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
         Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.caller());
 
         return Responses.of(result, "Password changed!");
@@ -185,7 +189,7 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
-    public Response changeEmailById(@PathParam("userId") UUID userId, @NotNull @Valid EmailDTO dto) {
+    public RestResponse<Answer<Void>> changeEmailById(@PathParam("userId") UUID userId, @NotNull @Valid EmailDTO dto) {
         Result<Void> result = administration.changeEmail(userId, dto.email(), currentUser.caller());
         return Responses.of(result, "A link is on its way to the new e-mail!");
     }

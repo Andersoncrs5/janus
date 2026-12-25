@@ -17,6 +17,7 @@ import jakarta.ws.rs.core.UriInfo;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.access.application.dto.AccessHolderDTO;
 import org.janus.modules.access.application.dto.AccessQuestionDTO;
+import org.janus.modules.access.application.dto.UserAccessDTO;
 import org.janus.modules.access.domain.AccessAnswer;
 import org.janus.modules.access.domain.AccessQuestion;
 import org.janus.modules.access.port.in.IFindUserAccessUseCase;
@@ -24,10 +25,12 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Problem;
 import org.janus.shared.infrastructure.web.Responses;
 import org.jboss.resteasy.reactive.RestPath;
 import org.jboss.resteasy.reactive.RestQuery;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -49,7 +52,7 @@ public class AccessController {
     @Path("/me")
     @PermitAll
     @RunOnVirtualThread
-    public Response me(@RestQuery String audience) {
+    public RestResponse<Answer<AccessHolderDTO>> me(@RestQuery String audience) {
         return Responses.of(Result.ok(tokenHolder.find(audience)), AccessHolderDTO::of, "OK!");
     }
 
@@ -87,7 +90,8 @@ public class AccessController {
     @PermitAll
     @RunOnVirtualThread
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response check(@RestQuery String audience, @NotNull @Valid AccessQuestionDTO question) {
+    public RestResponse<Answer<AccessAnswer>> check(
+            @RestQuery String audience, @NotNull @Valid AccessQuestionDTO question) {
         Caller holder = tokenHolder.find(audience);
         return Responses.of(Result.ok(question.toQuestion().ask(holder.roles(), holder.permissions())), "OK!");
     }
@@ -96,7 +100,7 @@ public class AccessController {
     @Path("/user/{userId}")
     @RunOnVirtualThread
     @RequiresPermission("access:read")
-    public Response ofUser(@RestPath UUID userId) {
+    public RestResponse<Answer<UserAccessDTO>> ofUser(@RestPath UUID userId) {
         return Responses.of(findUserAccess.execute(userId), "OK!");
     }
 
@@ -105,7 +109,8 @@ public class AccessController {
     @RunOnVirtualThread
     @RequiresPermission("access:read")
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response checkUser(@RestPath UUID userId, @NotNull @Valid AccessQuestionDTO question) {
+    public RestResponse<Answer<AccessAnswer>> checkUser(
+            @RestPath UUID userId, @NotNull @Valid AccessQuestionDTO question) {
         return Responses.of(findUserAccess.execute(userId),
                 access -> question.toQuestion().ask(access.roles(), access.permissions()), "OK!");
     }

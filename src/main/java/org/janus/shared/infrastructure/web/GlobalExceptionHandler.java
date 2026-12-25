@@ -52,7 +52,7 @@ public class GlobalExceptionHandler {
     public Response authenticationFailed(AuthenticationFailedException ex) {
         LOG.debug("Rejected credentials", ex);
         return RefusedCredential.reasonOf(ex)
-                .map(reason -> Responses.of(reason, null))
+                .map(Responses::problem)
                 .orElseGet(() -> Responses.problem(401, "The credentials are not valid"));
     }
 
@@ -75,8 +75,8 @@ public class GlobalExceptionHandler {
         if (field.isEmpty()) {
             return Responses.problem(400, "The request body does not have the expected format");
         }
-        return Responses.of(Result.invalid("The request body has an invalid value",
-                List.of(new FieldError(field, "Invalid value"))), null);
+        return Responses.problem(Result.invalid("The request body has an invalid value",
+                List.of(new FieldError(field, "Invalid value"))));
     }
 
     @ServerExceptionMapper
@@ -86,7 +86,7 @@ public class GlobalExceptionHandler {
                         new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
                 .sorted(Comparator.comparing(FieldError::field))
                 .toList();
-        return Responses.of(Result.invalid("The request has invalid fields", errors), null);
+        return Responses.problem(Result.invalid("The request has invalid fields", errors));
     }
 
     @ServerExceptionMapper
@@ -105,7 +105,7 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response violatedConstraint(DataIntegrityViolationException ex) {
         LOG.warn("A database constraint nobody mapped was violated", ex);
-        return Responses.of(ConstraintErrors.explain(ex), null);
+        return Responses.problem(ConstraintErrors.explain(ex));
     }
 
     /**

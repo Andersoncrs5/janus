@@ -8,7 +8,6 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.application.dto.key.SigningKeyDTO;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
@@ -16,8 +15,12 @@ import org.janus.modules.keys.port.in.key.IFindSigningKeysUseCase;
 import org.janus.modules.keys.port.in.key.IManageSigningKeysUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
+
+import java.util.List;
 
 @Path("/v1/signing-key")
 @Produces(MediaType.APPLICATION_JSON)
@@ -30,7 +33,7 @@ public class SigningKeyController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("signing-keys:read")
-    public Response findAll() {
+    public RestResponse<Answer<List<SigningKeyDTO>>> findAll() {
         return Responses.of(Result.ok(findKeys.execute()), "Signing keys");
     }
 
@@ -38,7 +41,7 @@ public class SigningKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("signing-keys:rotate")
-    public Response rotate() {
+    public RestResponse<Answer<SigningKeyDTO>> rotate() {
         Result<SigningKeyEntity> result = manageKeys.rotate();
 
         return Responses.of(result, key -> find(key.getKid()), "New signing key published!");
@@ -49,7 +52,7 @@ public class SigningKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "signing-keys:revoke", recent = true)
-    public Response revoke(@PathParam("kid") String kid) {
+    public RestResponse<Answer<Void>> revoke(@PathParam("kid") String kid) {
         return Responses.of(manageKeys.revoke(kid), "Signing key revoked!");
     }
 

@@ -25,9 +25,11 @@ import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
 import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.domain.page.Slice;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.io.BufferedWriter;
 import java.io.OutputStreamWriter;
@@ -50,13 +52,13 @@ public class AuditLogController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("audit:read")
-    public Response find(
+    public RestResponse<Slice<AuditRecordDTO>> find(
             @BeanParam AuditFilterDTO filter,
             @QueryParam("before") Long before,
             @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
     ) {
-        return Response.ok(findRecords.execute(filter.toFilter(), before, size)
-                .map(record -> AuditRecordDTO.of(record, stories.tell(record)))).build();
+        return RestResponse.ok(findRecords.execute(filter.toFilter(), before, size)
+                .map(record -> AuditRecordDTO.of(record, stories.tell(record))));
     }
 
     /**
@@ -66,15 +68,15 @@ public class AuditLogController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
-    public Response findMine(
+    public RestResponse<Slice<OwnActivityDTO>> findMine(
             @QueryParam("event") String event,
             @QueryParam("before") Long before,
             @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
     ) {
         UUID me = currentUser.id();
         AuditFilter mine = AuditFilter.builder().involving(me).event(event).build();
-        return Response.ok(findRecords.execute(mine, before, size)
-                .map(record -> OwnActivityDTO.of(record, me))).build();
+        return RestResponse.ok(findRecords.execute(mine, before, size)
+                .map(record -> OwnActivityDTO.of(record, me)));
     }
 
     /**
@@ -84,8 +86,8 @@ public class AuditLogController {
     @Path("/integrity")
     @RunOnVirtualThread
     @RequiresPermission("audit:read")
-    public Response check() {
-        return Response.ok(AuditIntegrityDTO.of(checkLog.execute())).build();
+    public RestResponse<AuditIntegrityDTO> check() {
+        return RestResponse.ok(AuditIntegrityDTO.of(checkLog.execute()));
     }
 
     /**

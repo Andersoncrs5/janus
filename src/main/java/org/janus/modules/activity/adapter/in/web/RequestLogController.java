@@ -7,12 +7,13 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.activity.application.dto.request.RequestFilterDTO;
 import org.janus.modules.activity.application.dto.request.RequestRecordDTO;
 import org.janus.modules.activity.port.in.request.IFindRequestsUseCase;
+import org.janus.shared.domain.page.Slice;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/v1/request-log")
 @Produces(MediaType.APPLICATION_JSON)
@@ -24,8 +25,8 @@ public class RequestLogController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("request-log:read")
-    public Response find(@Valid @BeanParam RequestFilterDTO filter) {
-        return Response.ok(findRequests.execute(filter.toFilter(), filter.getBefore(), filter.getSize())
-                .map(RequestRecordDTO::of)).build();
+    public RestResponse<Slice<RequestRecordDTO>> find(@Valid @BeanParam RequestFilterDTO filter) {
+        return RestResponse.ok(findRequests.execute(filter.toFilter(), filter.getBefore(), filter.getSize())
+                .map(RequestRecordDTO::of));
     }
 }

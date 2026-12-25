@@ -10,7 +10,6 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
@@ -30,9 +29,11 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/v1/auth")
 @Produces(MediaType.APPLICATION_JSON)
@@ -56,7 +57,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
-    public Response register(@NotNull @Valid CreateUserDTO dto) {
+    public RestResponse<Answer<LoginResponse>> register(@NotNull @Valid CreateUserDTO dto) {
 
         Result<LoginOutcome> result = register.execute(dto, client.info());
         return Responses.of(result, outcome -> LoginResponse.of(outcome, issueTokens), "User created!");
@@ -67,7 +68,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
-    public Response login(@NotNull @Valid LoginUserDTO dto) {
+    public RestResponse<Answer<LoginResponse>> login(@NotNull @Valid LoginUserDTO dto) {
 
         Result<LoginOutcome> result = login.execute(dto, client.info());
         boolean waits = result.getData() instanceof LoginOutcome.SecondFactorRequired;
@@ -80,7 +81,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
-    public Response completeLogin(@NotNull @Valid CompleteLoginDTO dto) {
+    public RestResponse<Answer<TokenResponse>> completeLogin(@NotNull @Valid CompleteLoginDTO dto) {
         return Responses.of(completeLogin.execute(dto, client.info()), issueTokens::execute, "User logged!");
     }
 
@@ -89,7 +90,7 @@ public class AuthController {
     @Path("/refresh")
     @RunOnVirtualThread
     @PermitAll
-    public Response refresh(@NotNull @Valid RefreshSessionDTO dto) {
+    public RestResponse<Answer<TokenResponse>> refresh(@NotNull @Valid RefreshSessionDTO dto) {
         Result<TokenResponse> result = refreshSession.execute(dto.refreshToken(), client.info());
 
         return Responses.of(result, "Session renewed!");
@@ -100,7 +101,7 @@ public class AuthController {
     @Path("/password")
     @RunOnVirtualThread
     @RequiresSession
-    public Response changePassword(@NotNull @Valid ChangePasswordDTO dto) {
+    public RestResponse<Answer<TokenResponse>> changePassword(@NotNull @Valid ChangePasswordDTO dto) {
         Result<TokenResponse> result = changePassword.execute(currentUser.id(), dto, client.info());
 
         return Responses.of(result, "Password changed!");
@@ -111,7 +112,7 @@ public class AuthController {
     @Path("/logout")
     @RunOnVirtualThread
     @RequiresSession
-    public Response logout() {
+    public RestResponse<Answer<Void>> logout() {
         Result<Void> result = sessions.end(currentUser.id(), currentUser.caller().credentialId());
 
         return Responses.of(result, "User logged out!");
@@ -122,7 +123,7 @@ public class AuthController {
     @Path("/logout-all")
     @RunOnVirtualThread
     @RequiresSession
-    public Response logoutAll() {
+    public RestResponse<Answer<Integer>> logoutAll() {
         int ended = sessions.endAll(currentUser.id());
 
         return Responses.of(Result.ok(ended), "All sessions ended!");

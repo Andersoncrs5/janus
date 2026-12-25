@@ -12,9 +12,9 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
+import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.application.mapper.RolePermissionMapper;
@@ -28,8 +28,10 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -51,7 +53,7 @@ public class RolePermissionController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:read")
-    public Response findAll(
+    public RestResponse<Page<RolePermissionDTO>> findAll(
             @Valid @BeanParam RolePermissionFilterDTO dto
     ) {
         Result<Page<RolePermissionEntity>> result = findAllRolePermissionsByRoleIdUseCase.execute(dto);
@@ -63,7 +65,7 @@ public class RolePermissionController {
     @RunOnVirtualThread
     @Path("/exists/role/permission/{roleId}/{permissionId}")
     @RequiresPermission("role-permissions:read")
-    public Response exists(
+    public RestResponse<Answer<Boolean>> exists(
             UUID roleId,
             UUID permissionId) {
         Result<Boolean> result = existsRolePermissionByRoleIdAndPermissionId.execute(roleId, permissionId);
@@ -75,7 +77,7 @@ public class RolePermissionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:assign")
-    public Response create(@NotNull @Valid CreateRolePermissionDTO dto) {
+    public RestResponse<Answer<RolePermissionDTO>> create(@NotNull @Valid CreateRolePermissionDTO dto) {
         Result<RolePermissionEntity> result = createRolePermissionUse.execute(dto, currentUser.caller());
 
         return Responses.of(result, mapper::toDTO, "Permission added to role!");
@@ -86,7 +88,7 @@ public class RolePermissionController {
     @Path("/{id}")
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:update")
-    public Response update(
+    public RestResponse<Answer<RolePermissionDTO>> update(
             UUID id,
             @NotNull @Valid UpdateRolePermissionDTO dto) {
         Result<RolePermissionEntity> result = updateRolePermission.execute(dto, id, currentUser.caller());
@@ -99,7 +101,7 @@ public class RolePermissionController {
     @Path("/{id}")
     @RunOnVirtualThread
     @RequiresPermission("role-permissions:revoke")
-    public Response delete(UUID id) {
+    public RestResponse<Answer<Void>> delete(UUID id) {
         Result<Void> result = deleteRolePermissionById.execute(id, currentUser.caller());
 
         return Responses.of(result, "Removed!!");

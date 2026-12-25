@@ -8,16 +8,19 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.application.dto.session.AccessTokenDTO;
 import org.janus.modules.authentication.application.dto.session.StepUpDTO;
 import org.janus.modules.authentication.port.in.session.IStepUpUseCase;
 import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
+import org.janus.modules.passkey.application.dto.passkey.RequestOptionsDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -39,7 +42,7 @@ public class StepUpController {
     @POST
     @RunOnVirtualThread
     @RequiresSession
-    public Response withPassword(@NotNull @Valid StepUpDTO dto) {
+    public RestResponse<Answer<AccessTokenDTO>> withPassword(@NotNull @Valid StepUpDTO dto) {
         return Responses.of(stepUp.withPassword(currentUser.id(), sessionId(), dto, client.info()), CONFIRMED);
     }
 
@@ -47,7 +50,7 @@ public class StepUpController {
     @Path("/passkey/options")
     @RunOnVirtualThread
     @RequiresSession
-    public Response passkeyOptions() {
+    public RestResponse<Answer<RequestOptionsDTO>> passkeyOptions() {
         return Responses.of(Result.ok(stepUp.passkeyOptions(currentUser.id())), "Give the options to the browser!");
     }
 
@@ -55,7 +58,7 @@ public class StepUpController {
     @Path("/passkey")
     @RunOnVirtualThread
     @RequiresSession
-    public Response withPasskey(@NotNull @Valid AuthenticationCredentialDTO credential) {
+    public RestResponse<Answer<AccessTokenDTO>> withPasskey(@NotNull @Valid AuthenticationCredentialDTO credential) {
         return Responses.of(stepUp.withPasskey(currentUser.id(), sessionId(), credential), CONFIRMED);
     }
 

@@ -12,11 +12,12 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.passkey.application.dto.passkey.AddPasskeyDTO;
+import org.janus.modules.passkey.application.dto.passkey.CreationOptionsDTO;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.RenamePasskeyDTO;
+import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
 import org.janus.modules.passkey.port.in.passkey.IAddPasskeyUseCase;
 import org.janus.modules.passkey.port.in.passkey.IAdministerPasskeysUseCase;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
@@ -24,8 +25,10 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -43,7 +46,7 @@ public class PasskeyController {
     @GET
     @RunOnVirtualThread
     @RequiresSession
-    public Response find() {
+    public RestResponse<Answer<UserPasskeysDTO>> find() {
         return Responses.of(Result.ok(passkeys.find(currentUser.id())), "Passkeys found!");
     }
 
@@ -51,7 +54,7 @@ public class PasskeyController {
     @Path("/options")
     @RunOnVirtualThread
     @RequiresSession(recent = true)
-    public Response options() {
+    public RestResponse<Answer<CreationOptionsDTO>> options() {
         return Responses.of(addPasskey.options(currentUser.id()), "Give the options to the browser!");
     }
 
@@ -59,7 +62,7 @@ public class PasskeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
-    public Response add(@NotNull @Valid AddPasskeyDTO dto) {
+    public RestResponse<Answer<PasskeyDTO>> add(@NotNull @Valid AddPasskeyDTO dto) {
         return Responses.of(addPasskey.add(currentUser.id(), dto).map(PasskeyDTO::of), "Passkey added!");
     }
 
@@ -68,7 +71,7 @@ public class PasskeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
-    public Response rename(@PathParam("id") UUID id, @NotNull @Valid RenamePasskeyDTO dto) {
+    public RestResponse<Answer<PasskeyDTO>> rename(@PathParam("id") UUID id, @NotNull @Valid RenamePasskeyDTO dto) {
         return Responses.of(passkeys.rename(currentUser.id(), id, dto.name()).map(PasskeyDTO::of), "Passkey renamed!");
     }
 
@@ -77,7 +80,7 @@ public class PasskeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
-    public Response remove(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> remove(@PathParam("id") UUID id) {
         return Responses.of(passkeys.remove(currentUser.id(), id), "Passkey removed!");
     }
 
@@ -85,7 +88,7 @@ public class PasskeyController {
     @Path("/user/{userId}")
     @RunOnVirtualThread
     @RequiresPermission("passkeys:read")
-    public Response findOf(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<UserPasskeysDTO>> findOf(@PathParam("userId") UUID userId) {
         return Responses.of(administration.find(userId), "Passkeys found!");
     }
 
@@ -94,7 +97,7 @@ public class PasskeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "passkeys:revoke", recent = true)
-    public Response revoke(@PathParam("userId") UUID userId, @PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> revoke(@PathParam("userId") UUID userId, @PathParam("id") UUID id) {
         return Responses.of(administration.remove(userId, id, currentUser.caller()), "Passkey of the user removed!");
     }
 }

@@ -81,6 +81,6 @@ public class EmailConfirmationPageController {
         return result.isSuccess()
                 ? pages.notice(200, "Look at your mailbox",
                         "If this e-mail waits for a confirmation, a link is on its way.", null)
-                : Responses.of(result, null);
+                : Responses.problem(result);
     }
 }

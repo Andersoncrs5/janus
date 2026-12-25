@@ -13,17 +13,20 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterDTO;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilterDTO;
+import org.janus.modules.reliability.application.dto.deadletter.ResentLettersDTO;
 import org.janus.modules.reliability.port.in.deadletter.IManageDeadLettersUseCase;
 import org.janus.modules.reliability.port.in.deadletter.IResendDeadLettersUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -40,7 +43,7 @@ public class DeadLetterController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:read")
-    public Response findAll(@Valid @BeanParam DeadLetterFilterDTO filter) {
+    public RestResponse<Page<DeadLetterDTO>> findAll(@Valid @BeanParam DeadLetterFilterDTO filter) {
         return Responses.page(Result.ok(deadLetters.findAll(filter)), DeadLetterDTO::withoutPayload);
     }
 
@@ -48,7 +51,7 @@ public class DeadLetterController {
     @Path("/{id}")
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:read")
-    public Response findById(@PathParam("id") UUID id) {
+    public RestResponse<Answer<DeadLetterDTO>> findById(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.findById(id), "Dead letter found!");
     }
 
@@ -57,7 +60,7 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
-    public Response resendAll(@NotBlank @QueryParam("queue") String queue) {
+    public RestResponse<Answer<ResentLettersDTO>> resendAll(@NotBlank @QueryParam("queue") String queue) {
         return Responses.of(
                 Result.ok(resendDeadLetters.execute(queue, currentUser.caller())), "Dead letters sent again!");
     }
@@ -67,7 +70,7 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
-    public Response resend(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> resend(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.resend(id, currentUser.caller()), "Dead letter sent again!");
     }
 
@@ -76,7 +79,7 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:discard")
-    public Response discard(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> discard(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.discard(id), "Dead letter thrown away!");
     }
 }

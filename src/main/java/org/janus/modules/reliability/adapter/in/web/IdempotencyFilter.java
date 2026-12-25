@@ -62,7 +62,7 @@ public class IdempotencyFilter implements ContainerRequestFilter, ContainerRespo
         IdempotentRequest request = new IdempotentRequest(caller(), key, fingerprintOf(context));
         Result<Idempotency> result = idempotentRequests.begin(request);
         if (result.isFailure()) {
-            context.abortWith(Responses.of(result, null));
+            context.abortWith(Responses.problem(result));
             return;
         }
         switch (result.getData()) {

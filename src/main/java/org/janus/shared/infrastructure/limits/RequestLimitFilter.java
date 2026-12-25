@@ -67,8 +67,8 @@ public class RequestLimitFilter {
         if (usage.get().isAllowed()) {
             return null;
         }
-        return Responses.of(Result.tooManyRequests(
-                "Too many requests. Try again in a moment", usage.get().retryIn()), null);
+        return Responses.problem(Result.tooManyRequests(
+                "Too many requests. Try again in a moment", usage.get().retryIn()));
     }
 
     @SuppressWarnings("unchecked")

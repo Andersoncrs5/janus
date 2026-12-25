@@ -20,9 +20,9 @@ class ResponsesTest {
     @Test
     @DisplayName("wraps the converted value of a success and keeps its status")
     void wrapsSuccess() {
-        try (Response response = Responses.of(Result.created(20), n -> "number " + n, "Created")) {
+        try (Response response = Responses.of(Result.created(20), n -> "number " + n, "Created").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(201);
-            assertThat(response.getEntity()).isInstanceOfSatisfying(ResponseHTTP.class, body -> {
+            assertThat(response.getEntity()).isInstanceOfSatisfying(Answer.class, body -> {
                 assertThat(body.data()).isEqualTo("number 20");
                 assertThat(body.message()).isEqualTo("Created");
                 assertThat(body.success()).isTrue();
@@ -36,16 +36,16 @@ class ResponsesTest {
     void skipsConverterWithoutValue() {
         Result<Integer> empty = Result.ok();
 
-        try (Response response = Responses.of(empty, n -> n.toString(), "Done")) {
+        try (Response response = Responses.of(empty, n -> n.toString(), "Done").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(200);
-            assertThat(((ResponseHTTP<?>) response.getEntity()).data()).isNull();
+            assertThat(((Answer<?>) response.getEntity()).data()).isNull();
         }
     }
 
     @Test
     @DisplayName("sends no body with 204")
     void sendsNoBodyWithNoContent() {
-        try (Response response = Responses.of(Result.noContent(), "Removed")) {
+        try (Response response = Responses.of(Result.noContent(), "Removed").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(204);
             assertThat(response.hasEntity()).isFalse();
         }
@@ -56,7 +56,7 @@ class ResponsesTest {
     void returnsPage() {
         Result<Page<Integer>> page = Result.ok(Page.of(List.of(1, 2), 7, 0, 2));
 
-        try (Response response = Responses.page(page, n -> n * 10)) {
+        try (Response response = Responses.page(page, n -> n * 10).toResponse()) {
             assertThat(response.getStatus()).isEqualTo(200);
             assertThat(response.getEntity()).isInstanceOfSatisfying(Page.class, body -> {
                 assertThat(body.getContent()).isEqualTo(List.of(10, 20));
@@ -76,7 +76,7 @@ class ResponsesTest {
     })
     @DisplayName("answers a failure as problem+json")
     void answersFailureAsProblem(int status, String title, String code) {
-        try (Response response = Responses.of(Result.failure("what went wrong", status), "never used")) {
+        try (Response response = Responses.of(Result.failure("what went wrong", status), "never used").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(status);
             assertThat(response.getMediaType()).hasToString("application/problem+json");
             assertThat(response.getEntity()).isInstanceOfSatisfying(Problem.class, problem -> {
@@ -94,8 +94,8 @@ class ResponsesTest {
     void namedFailure() {
         Result<Integer> failure = Result.<Integer>forbidden("why").withCode("account_not_active");
 
-        try (Response response = Responses.of(failure, "never used");
-             Response page = Responses.page(failure.asFailure(), item -> item)) {
+        try (Response response = Responses.of(failure, "never used").toResponse();
+             Response page = Responses.page(failure.<Page<Integer>>asFailure(), item -> item).toResponse()) {
             assertThat(List.of(response, page)).extracting(Response::getEntity).allSatisfy(problem ->
                     assertThat(problem).isInstanceOfSatisfying(Problem.class,
                             named -> assertThat(named.code()).isEqualTo("account_not_active")));
@@ -107,7 +107,7 @@ class ResponsesTest {
     void invalidFields() {
         List<FieldError> fields = List.of(new FieldError("password", "is too short"));
 
-        try (Response response = Responses.of(Result.invalid("Weak password", fields), "never used")) {
+        try (Response response = Responses.of(Result.invalid("Weak password", fields), "never used").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(400);
             assertThat(response.getEntity()).isInstanceOfSatisfying(Problem.class, problem -> {
                 assertThat(problem.detail()).isEqualTo("Weak password");
@@ -120,7 +120,7 @@ class ResponsesTest {
     @CsvSource({"PT30S, 30", "PT29.001S, 30", "PT0.000001S, 1", "PT2M, 120"})
     @DisplayName("tells how many seconds to wait, never less than needed")
     void retryAfter(Duration wait, String header) {
-        try (Response response = Responses.of(Result.tooManyRequests("why", wait), "never used")) {
+        try (Response response = Responses.of(Result.tooManyRequests("why", wait), "never used").toResponse()) {
             assertThat(response.getStatus()).isEqualTo(429);
             assertThat(response.getHeaderString("Retry-After")).isEqualTo(header);
         }
@@ -129,8 +129,8 @@ class ResponsesTest {
     @Test
     @DisplayName("tells how to authenticate with every 401, and only with them")
     void challenge() {
-        try (Response unauthorized = Responses.of(Result.unauthorized("why"), "never used");
-             Response forbidden = Responses.of(Result.forbidden("why"), "never used")) {
+        try (Response unauthorized = Responses.of(Result.unauthorized("why"), "never used").toResponse();
+             Response forbidden = Responses.of(Result.forbidden("why"), "never used").toResponse()) {
             assertThat(unauthorized.getHeaderString("WWW-Authenticate")).isEqualTo("Bearer realm=\"janus\"");
             assertThat(forbidden.getHeaderString("WWW-Authenticate")).isNull();
         }

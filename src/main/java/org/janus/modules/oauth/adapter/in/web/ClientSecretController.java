@@ -11,16 +11,19 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.oauth.application.dto.client.ClientSecretDTO;
 import org.janus.modules.oauth.application.dto.client.CreateClientSecretDTO;
+import org.janus.modules.oauth.application.dto.client.NewClientSecretDTO;
 import org.janus.modules.oauth.port.in.client.IManageClientSecretsUseCase;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 @Path("/v1/oauth-client/{id}/secret")
@@ -35,7 +38,7 @@ public class ClientSecretController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("oauth-clients:read")
-    public Response findAll(@PathParam("id") UUID id) {
+    public RestResponse<Answer<List<ClientSecretDTO>>> findAll(@PathParam("id") UUID id) {
         return Responses.of(
                 secrets.find(id),
                 found -> found.stream().map(ClientSecretDTO::of).toList(),
@@ -46,7 +49,8 @@ public class ClientSecretController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "oauth-clients:update", recent = true)
-    public Response add(@PathParam("id") UUID id, @NotNull @Valid CreateClientSecretDTO dto) {
+    public RestResponse<Answer<NewClientSecretDTO>> add(
+            @PathParam("id") UUID id, @NotNull @Valid CreateClientSecretDTO dto) {
         return Responses.of(
                 secrets.add(id, dto, currentUser.caller()), "Keep the secret now: nobody can show it again!");
     }
@@ -56,7 +60,7 @@ public class ClientSecretController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("oauth-clients:update")
-    public Response remove(@PathParam("id") UUID id, @PathParam("secretId") UUID secretId) {
+    public RestResponse<Answer<Void>> remove(@PathParam("id") UUID id, @PathParam("secretId") UUID secretId) {
         return Responses.of(secrets.remove(id, secretId, currentUser.caller()), "Secret removed!");
     }
 }

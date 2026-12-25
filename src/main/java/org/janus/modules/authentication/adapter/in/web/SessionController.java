@@ -10,19 +10,21 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.session.SessionDTO;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.application.dto.session.UserSessionDTO;
 import org.janus.modules.authentication.port.in.session.IAdministerSessionsUseCase;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -40,7 +42,7 @@ public class SessionController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("sessions:read")
-    public Response findAll(@Valid @BeanParam SessionFilterDTO filter) {
+    public RestResponse<Page<SessionDTO>> findAll(@Valid @BeanParam SessionFilterDTO filter) {
         return Responses.page(Result.ok(administration.find(filter)), SessionDTO::of);
     }
 
@@ -49,7 +51,7 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
-    public Response end(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> end(@PathParam("id") UUID id) {
         return Responses.of(administration.end(id, currentUser.caller()), "Session ended!");
     }
 
@@ -58,7 +60,7 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
-    public Response endAll(@PathParam("userId") UUID userId) {
+    public RestResponse<Answer<Integer>> endAll(@PathParam("userId") UUID userId) {
         return Responses.of(administration.endAll(userId, currentUser.caller()), "All sessions of the user ended!");
     }
 
@@ -66,7 +68,7 @@ public class SessionController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
-    public Response findMine() {
+    public RestResponse<Answer<List<UserSessionDTO>>> findMine() {
         UUID current = currentUser.caller().credentialId();
         List<UserSessionDTO> mine = sessions.findActive(currentUser.id()).stream()
                 .map(session -> UserSessionDTO.of(session, current))
@@ -80,7 +82,7 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
-    public Response endOthers() {
+    public RestResponse<Answer<Integer>> endOthers() {
         int ended = sessions.endOthers(currentUser.id(), currentUser.caller().credentialId());
 
         return Responses.of(Result.ok(ended), "Other sessions ended!");
@@ -91,7 +93,7 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
-    public Response endMine(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> endMine(@PathParam("id") UUID id) {
         return Responses.of(sessions.end(currentUser.id(), id), "Session ended!");
     }
 }

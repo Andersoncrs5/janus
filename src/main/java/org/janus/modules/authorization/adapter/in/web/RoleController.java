@@ -13,9 +13,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
+import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
 import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
@@ -26,10 +26,13 @@ import org.janus.modules.authorization.port.in.role.IExistsRoleByNameUseCase;
 import org.janus.modules.authorization.port.in.role.IFindAllRolesUseCase;
 import org.janus.modules.authorization.port.in.role.IFindRoleByIdUseCase;
 import org.janus.modules.authorization.port.in.role.IUpdateRoleUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -51,7 +54,7 @@ public class RoleController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("roles:create")
-    public Response create(@NotNull @Valid CreateRoleDTO dto) {
+    public RestResponse<Answer<RoleDTO>> create(@NotNull @Valid CreateRoleDTO dto) {
         Result<RoleEntity> result = createRole.execute(dto);
 
         return Responses.of(result, roleMapper::toDTO, "Role created!");
@@ -61,7 +64,7 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
-    public Response get(UUID id) {
+    public RestResponse<Answer<RoleDTO>> get(UUID id) {
         Result<RoleEntity> result = findRoleById.execute(id);
 
         return Responses.of(result, roleMapper::toDTO, "OK!");
@@ -72,7 +75,7 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:delete")
-    public Response delete(UUID id) {
+    public RestResponse<Answer<Void>> delete(UUID id) {
         Result<Void> result = roleByIdUseCase.execute(id);
 
         return Responses.of(result, "OK!");
@@ -83,7 +86,7 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:update")
-    public Response update(
+    public RestResponse<Answer<RoleDTO>> update(
             UUID id,
             @NotNull @Valid UpdateRoleDTO dto) {
         Result<RoleEntity> result = updateRole.execute(id, dto);
@@ -94,17 +97,17 @@ public class RoleController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
-    public Response findAll(
+    public RestResponse<Page<RoleDTO>> findAll(
             @Valid @BeanParam RoleFilterDTO dto
     ) {
-        return Response.ok(findAllRole.execute(dto).map(roleMapper::toDTO)).build();
+        return RestResponse.ok(findAllRole.execute(dto).map(roleMapper::toDTO));
     }
 
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
-    public Response existsByName(@QueryParam("name") String name) {
+    public RestResponse<Answer<Boolean>> existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsRoleByName.execute(name);
 
         return Responses.of(result, "OK!");

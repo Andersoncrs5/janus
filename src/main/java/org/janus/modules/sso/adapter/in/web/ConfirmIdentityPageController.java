@@ -126,7 +126,7 @@ public class ConfirmIdentityPageController {
     public Response passkeyOptions() {
         return browser.session()
                 .map(opened -> stepUp.passkeyOptions(opened.user().getId()))
-                .map(options -> Responses.of(Result.ok(options), "Give the options to the browser!"))
+                .map(options -> Responses.of(Result.ok(options), "Give the options to the browser!").toResponse())
                 .orElseGet(ConfirmIdentityPageController::notLoggedIn);
     }
 
@@ -149,7 +149,7 @@ public class ConfirmIdentityPageController {
         Result<?> result = stepUp.withPasskey(opened.user().getId(), opened.session().getId(), credential);
         return result.isSuccess()
                 ? Response.noContent().cookie(browser.renew(opened)).build()
-                : Responses.of(result, null);
+                : Responses.problem(result);
     }
 
     /**

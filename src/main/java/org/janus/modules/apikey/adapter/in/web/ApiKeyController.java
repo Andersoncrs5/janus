@@ -12,20 +12,23 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.apikey.application.dto.key.ApiKeyDTO;
 import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.application.dto.key.CreateApiKeyDTO;
+import org.janus.modules.apikey.application.dto.key.NewApiKeyDTO;
 import org.janus.modules.apikey.port.in.key.IAdministerApiKeysUseCase;
 import org.janus.modules.apikey.port.in.key.ICreateApiKeyUseCase;
 import org.janus.modules.apikey.port.in.key.IManageApiKeysUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,14 +48,14 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "api-keys:create", recent = true)
-    public Response create(@NotNull @Valid CreateApiKeyDTO dto) {
+    public RestResponse<Answer<NewApiKeyDTO>> create(@NotNull @Valid CreateApiKeyDTO dto) {
         return Responses.of(createApiKey.execute(dto, currentUser.caller()), "Keep the key now: nobody can show it again!");
     }
 
     @GET
     @RunOnVirtualThread
     @RequiresPermission("api-keys:read")
-    public Response findAll(@Valid @BeanParam ApiKeyFilterDTO filter) {
+    public RestResponse<Page<ApiKeyDTO>> findAll(@Valid @BeanParam ApiKeyFilterDTO filter) {
         return Responses.page(Result.ok(administration.find(filter)), ApiKeyDTO::of);
     }
 
@@ -61,7 +64,7 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("api-keys:revoke")
-    public Response revoke(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> revoke(@PathParam("id") UUID id) {
         return Responses.of(administration.revoke(id, currentUser.caller()), "API key revoked!");
     }
 
@@ -69,7 +72,7 @@ public class ApiKeyController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
-    public Response findMine() {
+    public RestResponse<Answer<List<ApiKeyDTO>>> findMine() {
         List<ApiKeyDTO> mine = apiKeys.find(currentUser.id()).stream().map(ApiKeyDTO::of).toList();
         return Responses.of(Result.ok(mine), "API keys found!");
     }
@@ -79,7 +82,7 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
-    public Response revokeMine(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> revokeMine(@PathParam("id") UUID id) {
         return Responses.of(apiKeys.revoke(currentUser.id(), id), "API key revoked!");
     }
 }

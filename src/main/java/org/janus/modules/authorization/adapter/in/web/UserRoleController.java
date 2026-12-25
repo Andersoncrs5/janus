@@ -12,9 +12,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.UserRoleFilterDTO;
 import org.janus.modules.authorization.application.mapper.UserRoleMapper;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
@@ -27,8 +27,10 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -48,7 +50,7 @@ public class UserRoleController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("user-roles:read")
-    public Response findAll(@Valid @BeanParam UserRoleFilterDTO filter) {
+    public RestResponse<Page<UserRoleDTO>> findAll(@Valid @BeanParam UserRoleFilterDTO filter) {
         Result<Page<UserRoleEntity>> result = findAllUserRoles.execute(filter);
 
         return Responses.page(result, mapper::toDTO);
@@ -58,7 +60,7 @@ public class UserRoleController {
     @Path("/exists/{userId}/{roleId}")
     @RunOnVirtualThread
     @RequiresPermission("user-roles:read")
-    public Response exists(
+    public RestResponse<Answer<Boolean>> exists(
             @PathParam("userId") UUID userId,
             @PathParam("roleId") UUID roleId) {
         Result<Boolean> result =
@@ -71,7 +73,7 @@ public class UserRoleController {
     @Path("/exists/active/{userId}/{roleId}")
     @RunOnVirtualThread
     @RequiresPermission("user-roles:read")
-    public Response existsActive(
+    public RestResponse<Answer<Boolean>> existsActive(
             @PathParam("userId") UUID userId,
             @PathParam("roleId") UUID roleId) {
         Result<Boolean> result =
@@ -85,7 +87,7 @@ public class UserRoleController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("user-roles:revoke")
-    public Response delete(UUID id) {
+    public RestResponse<Answer<Void>> delete(UUID id) {
         Result<Void> result = deleteRoleById.execute(id, currentUser.caller());
 
         return Responses.of(result, "Role removed of user");
@@ -95,7 +97,7 @@ public class UserRoleController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("user-roles:assign")
-    public Response create(@NotNull @Valid CreateUserRoleDTO dto) {
+    public RestResponse<Answer<UserRoleDTO>> create(@NotNull @Valid CreateUserRoleDTO dto) {
         Result<UserRoleEntity> result = createUserRole.execute(dto, currentUser.caller());
 
         return Responses.of(result, mapper::toDTO, "Role to user!");

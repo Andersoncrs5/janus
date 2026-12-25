@@ -14,9 +14,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
+import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
 import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.mapper.PermissionMapper;
@@ -28,11 +28,14 @@ import org.janus.modules.authorization.port.in.permission.IExistsPermissionBySlu
 import org.janus.modules.authorization.port.in.permission.IFindAllPermissionsUseCase;
 import org.janus.modules.authorization.port.in.permission.IFindPermissionByIdUseCase;
 import org.janus.modules.authorization.port.in.permission.IUpdatePermissionUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
@@ -56,7 +59,7 @@ public class PermissionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("permissions:create")
-    public Response create(@NotNull @Valid CreatePermissionDTO dto) {
+    public RestResponse<Answer<PermissionDTO>> create(@NotNull @Valid CreatePermissionDTO dto) {
         Result<PermissionEntity> result = createPermission.execute(dto, currentUser.caller().userId());
 
         return Responses.of(result, permissionMapper::toDTO, "Permission created!");
@@ -66,7 +69,7 @@ public class PermissionController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
-    public Response get(@PathParam("id") UUID id) {
+    public RestResponse<Answer<PermissionDTO>> get(@PathParam("id") UUID id) {
         Result<PermissionEntity> result = findPermissionById.execute(id);
 
         return Responses.of(result, permissionMapper::toDTO, "OK!");
@@ -77,7 +80,7 @@ public class PermissionController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("permissions:delete")
-    public Response delete(@PathParam("id") UUID id) {
+    public RestResponse<Answer<Void>> delete(@PathParam("id") UUID id) {
         Result<Void> result = permissionByIdUseCase.execute(id);
 
         return Responses.of(result, "OK!");
@@ -88,7 +91,7 @@ public class PermissionController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("permissions:update")
-    public Response update(
+    public RestResponse<Answer<PermissionDTO>> update(
             @PathParam("id") UUID id,
             @NotNull @Valid UpdatePermissionDTO dto) {
         Result<PermissionEntity> result = updatePermission.execute(dto, id);
@@ -99,17 +102,17 @@ public class PermissionController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
-    public Response findAll(
+    public RestResponse<Page<PermissionDTO>> findAll(
             @Valid @BeanParam PermissionFilterDTO dto
     ) {
-        return Response.ok(findAllPermission.execute(dto).map(permissionMapper::toDTO)).build();
+        return RestResponse.ok(findAllPermission.execute(dto).map(permissionMapper::toDTO));
     }
 
     @GET
     @Path("/exists/name")
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
-    public Response existsByName(@QueryParam("name") String name) {
+    public RestResponse<Answer<Boolean>> existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsPermissionByName.execute(name);
 
         return Responses.of(result, "OK!");
@@ -119,7 +122,7 @@ public class PermissionController {
     @Path("/exists/slug")
     @RunOnVirtualThread
     @RequiresPermission("permissions:read")
-    public Response existsBySlug(@QueryParam("slug") String slug) {
+    public RestResponse<Answer<Boolean>> existsBySlug(@QueryParam("slug") String slug) {
         Result<Boolean> result = existsPermissionBySlug.execute(slug);
 
         return Responses.of(result, "OK!");

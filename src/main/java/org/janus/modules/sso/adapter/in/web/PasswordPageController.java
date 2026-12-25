@@ -70,7 +70,7 @@ public class PasswordPageController {
         return result.isSuccess()
                 ? pages.notice(200, "Look at your mailbox",
                         "If there is an account with this e-mail, a link is on its way.", null)
-                : Responses.of(result, null);
+                : Responses.problem(result);
     }
 
     @GET

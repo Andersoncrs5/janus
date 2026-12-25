@@ -150,7 +150,7 @@ public class LoginPageController {
         Result<OpenedSession> result = loginWithPasskey.execute(credential, client.info());
         return result.isSuccess()
                 ? Response.noContent().cookie(browser.keep(result.getData(), stay)).build()
-                : Responses.of(result, null);
+                : Responses.problem(result);
     }
 
     private Response refuse(Result<?> result, Visit visit, @Nullable String email) {

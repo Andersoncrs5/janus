@@ -13,18 +13,21 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.job.application.dto.JobDTO;
 import org.janus.modules.job.application.dto.JobRunDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.application.dto.ScheduleDTO;
 import org.janus.modules.job.port.in.IManageJobsUseCase;
+import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
+import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
+import org.jboss.resteasy.reactive.RestResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 @Path("/v1/job")
@@ -38,7 +41,7 @@ public class JobController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("jobs:read")
-    public Response findAll() {
+    public RestResponse<Answer<List<JobDTO>>> findAll() {
         return Responses.of(Result.ok(jobs.findAll().stream().map(JobDTO::of).toList()), "Jobs found!");
     }
 
@@ -46,7 +49,7 @@ public class JobController {
     @Path("/{name}")
     @RunOnVirtualThread
     @RequiresPermission("jobs:read")
-    public Response findByName(@PathParam("name") String name) {
+    public RestResponse<Answer<JobDTO>> findByName(@PathParam("name") String name) {
         return Responses.of(jobs.findByName(name), JobDTO::of, "Job found!");
     }
 
@@ -54,7 +57,8 @@ public class JobController {
     @Path("/{name}/run")
     @RunOnVirtualThread
     @RequiresPermission("jobs:read")
-    public Response findRuns(@PathParam("name") String name, @Valid @BeanParam JobRunFilterDTO filter) {
+    public RestResponse<Page<JobRunDTO>> findRuns(
+            @PathParam("name") String name, @Valid @BeanParam JobRunFilterDTO filter) {
         return Responses.page(jobs.findRuns(name, filter), JobRunDTO::of);
     }
 
@@ -62,7 +66,7 @@ public class JobController {
     @Path("/{name}/run/{id}")
     @RunOnVirtualThread
     @RequiresPermission("jobs:read")
-    public Response findRun(@PathParam("name") String name, @PathParam("id") UUID id) {
+    public RestResponse<Answer<JobRunDTO>> findRun(@PathParam("name") String name, @PathParam("id") UUID id) {
         return Responses.of(jobs.findRun(name, id), JobRunDTO::of, "Run found!");
     }
 
@@ -71,7 +75,7 @@ public class JobController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("jobs:run")
-    public Response run(@PathParam("name") String name) {
+    public RestResponse<Answer<JobRunDTO>> run(@PathParam("name") String name) {
         return Responses.of(jobs.run(name), JobRunDTO::of, "Job started!");
     }
 
@@ -80,7 +84,8 @@ public class JobController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("jobs:update")
-    public Response reschedule(@PathParam("name") String name, @NotNull @Valid ScheduleDTO schedule) {
+    public RestResponse<Answer<JobDTO>> reschedule(
+            @PathParam("name") String name, @NotNull @Valid ScheduleDTO schedule) {
         return Responses.of(jobs.reschedule(name, schedule.cron()), JobDTO::of, "Schedule changed!");
     }
 
@@ -89,7 +94,7 @@ public class JobController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("jobs:update")
-    public Response resetSchedule(@PathParam("name") String name) {
+    public RestResponse<Answer<JobDTO>> resetSchedule(@PathParam("name") String name) {
         return Responses.of(jobs.resetSchedule(name), JobDTO::of, "The settings say when the job runs!");
     }
 
@@ -98,7 +103,7 @@ public class JobController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("jobs:update")
-    public Response pause(@PathParam("name") String name) {
+    public RestResponse<Answer<JobDTO>> pause(@PathParam("name") String name) {
         return Responses.of(jobs.pause(name), JobDTO::of, "Job paused!");
     }
 
@@ -107,7 +112,7 @@ public class JobController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("jobs:update")
-    public Response resume(@PathParam("name") String name) {
+    public RestResponse<Answer<JobDTO>> resume(@PathParam("name") String name) {
         return Responses.of(jobs.resume(name), JobDTO::of, "The job runs by itself again!");
     }
 }
