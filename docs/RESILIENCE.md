@@ -2,12 +2,14 @@
 
 What Janus does so that one client, one busy minute or one broken neighbour does not take it down.
 
-| When                                     | Janus                                                               |
-|------------------------------------------|---------------------------------------------------------------------|
-| A client sends too much                  | [Answers 429](#limits-of-requests), and serves the others           |
-| Too many people log in at once           | [Hashes a few passwords at a time](#passwords), and the others wait |
-| The database is out, or too slow         | [Answers 503](#the-database), and says when to come back            |
-| Two changes get in the way of each other | [Runs one of them again](#the-database)                             |
+| When                                              | Janus                                                               |
+|---------------------------------------------------|---------------------------------------------------------------------|
+| A client sends too much                           | [Answers 429](#limits-of-requests), and serves the others           |
+| Too many people log in at once                    | [Hashes a few passwords at a time](#passwords), and the others wait |
+| The database is out, or too slow                  | [Answers 503](#the-database), and says when to come back            |
+| Two changes get in the way of each other          | [Runs one of them again](#the-database)                             |
+| An application or another service does not answer | [Stops asking it for a while](#other-systems)                       |
+| Kafka or the mail server is out                   | [Keeps the messages](#what-waits), and goes on                      |
 
 ## Limits of requests
 
@@ -79,3 +81,39 @@ moment would take 64 GB. So only as many passwords as there are processors are h
 password.
 
 Give Janus at least `PASSWORDS_AT_ONCE` x 64 MB of memory beyond the heap.
+
+## Other systems
+
+Janus asks other systems for something too: it tells the [applications](OAUTH.md) about logouts, for example. Each
+request has these guards, one set for each host:
+
+| Guard           | What it does                                                                                                                                         |
+|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Timeout         | No request takes longer than 10 seconds, with all of its answer (`janus.outbound.timeout`)                                                           |
+| Bulkhead        | 20 requests at the same time and 100 that wait. The others fail at once                                                                              |
+| Circuit breaker | When 5 of the last 10 requests fail, nobody asks the host for 30 seconds (`janus.outbound.pause`). Then one request finds out whether it works again |
+| Retry           | What only reads goes again up to twice, after about 200 ms. What may change something never does                                                     |
+
+No answer counts as a failure, and so does a status of 500 or more. Redirects are not followed, and nobody reads more
+than 1 MB.
+
+## What waits
+
+Nothing of this is lost while the other side is out. It waits in the database and goes again later:
+
+| What waits                         | How long until the next attempt    | When Janus gives up                                       |
+|------------------------------------|------------------------------------|-----------------------------------------------------------|
+| [Events for Kafka](EVENTS.md)      | 30 seconds, for each topic alone   | Never                                                     |
+| E-mails                            | 30 seconds, doubling up to an hour | When the link in it does not work anymore                 |
+| Logouts for the applications       | 30 seconds, doubling up to an hour | After a day                                               |
+| [Commands from Kafka](COMMANDS.md) | A second, doubling                 | After the fifth attempt. While the database is out: never |
+
+What Janus gives up is a [dead letter](DEAD_LETTERS.md), which an operator can send again.
+
+## What your application should do
+
+- **Send a request again after a 429, a 503 or no answer at all**, with the same `Idempotency-Key`: Janus does the work
+  once. Wait as long as `Retry-After` says. Without the header, wait twice as long each time, plus a bit by chance.
+- **Do not send again what got any other 4xx.** The answer will be the same.
+- **Verify the tokens yourself** with the [public keys](OAUTH.md), and keep the keys. Then your application goes on
+  while Janus is out, as long as the access tokens of its users last.

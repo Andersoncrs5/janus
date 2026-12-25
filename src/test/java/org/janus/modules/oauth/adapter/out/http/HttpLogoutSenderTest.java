@@ -1,142 +1,106 @@
 package org.janus.modules.oauth.adapter.out.http;
 
-import com.sun.net.httpserver.HttpHandler;
-import com.sun.net.httpserver.HttpServer;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
+import org.janus.shared.infrastructure.http.OutboundHttp;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.URL;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodySubscriber;
+import java.net.http.HttpResponse.BodySubscribers;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Flow;
 
-import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 @DisplayName("HttpLogoutSender")
 class HttpLogoutSenderTest {
 
-    private static final Duration PATIENCE = Duration.ofSeconds(2);
+    private static final String URL = "https://shop.example.com/logged-out";
 
-    private final HttpLogoutSender sender = new HttpLogoutSender(PATIENCE);
-    private final CountDownLatch end = new CountDownLatch(1);
-    private HttpServer application;
+    @Mock
+    OutboundHttp http;
 
-    @BeforeEach
-    void start() throws IOException {
-        application = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        application.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
-        application.start();
-    }
+    @InjectMocks
+    HttpLogoutSender sender;
 
-    @AfterEach
-    void stop() {
-        end.countDown();
-        application.stop(0);
-    }
-
-    private String url(String path) {
-        return "http://localhost:" + application.getAddress().getPort() + path;
-    }
-
-    private void answers(String path, HttpHandler handler) {
-        application.createContext(path, handler);
-    }
-
-    private static HttpHandler status(int status) {
-        return exchange -> {
-            exchange.sendResponseHeaders(status, -1);
-            exchange.close();
-        };
-    }
+    @Captor
+    ArgumentCaptor<HttpRequest> request;
 
     @Test
     @DisplayName("sends the token in a form")
-    void sends() {
-        List<String> received = new CopyOnWriteArrayList<>();
-        answers("/logged-out", exchange -> {
-            received.add(exchange.getRequestMethod());
-            received.add(exchange.getRequestHeaders().getFirst("Content-Type"));
-            received.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            status(200).handle(exchange);
+    void sends() throws IOException {
+        when(http.tell(any(), any())).thenReturn(200);
+
+        assertThat(sender.send(URL, "ey.J+/=")).isEmpty();
+
+        verify(http).tell(eq("application"), request.capture());
+        assertThat(request.getValue())
+                .returns("POST", HttpRequest::method)
+                .returns(URI.create(URL), HttpRequest::uri)
+                .returns(Optional.of("application/x-www-form-urlencoded"),
+                        sent -> sent.headers().firstValue("Content-Type"));
+        assertThat(bodyOf(request.getValue())).isEqualTo("logout_token=ey.J%2B%2F%3D");
+    }
+
+    private static String bodyOf(HttpRequest request) {
+        BodySubscriber<String> body = BodySubscribers.ofString(StandardCharsets.UTF_8);
+        request.bodyPublisher().orElseThrow().subscribe(new Flow.Subscriber<>() {
+            @Override
+            public void onSubscribe(Flow.Subscription subscription) {
+                body.onSubscribe(subscription);
+            }
+
+            @Override
+            public void onNext(ByteBuffer item) {
+                body.onNext(List.of(item));
+            }
+
+            @Override
+            public void onError(Throwable problem) {
+                body.onError(problem);
+            }
+
+            @Override
+            public void onComplete() {
+                body.onComplete();
+            }
         });
-
-        assertThat(sender.send(url("/logged-out"), "ey.J+/=")).isEmpty();
-
-        assertThat(received).containsExactly(
-                "POST", "application/x-www-form-urlencoded", "logout_token=ey.J%2B%2F%3D");
+        return body.getBody().toCompletableFuture().join();
     }
 
     @ParameterizedTest
-    @CsvSource({"204, true", "400, false", "404, false", "503, false"})
+    @CsvSource({"200, true", "204, true", "307, false", "400, false", "404, false", "503, false"})
     @DisplayName("believes only an application that says that it took the token")
-    void answers(int status, boolean taken) {
-        answers("/logged-out", status(status));
+    void answers(int status, boolean taken) throws IOException {
+        when(http.tell(any(), any())).thenReturn(status);
 
-        assertThat(sender.send(url("/logged-out"), "token"))
-                .isEqualTo(taken ? Optional.empty() : Optional.of("HTTP " + status));
+        assertThat(sender.send(URL, "token")).isEqualTo(taken ? Optional.empty() : Optional.of("HTTP " + status));
     }
 
     @Test
-    @DisplayName("sends the token to nobody else")
-    void redirect() {
-        AtomicBoolean followed = new AtomicBoolean();
-        answers("/elsewhere", exchange -> {
-            followed.set(true);
-            status(200).handle(exchange);
-        });
-        answers("/logged-out", exchange -> {
-            exchange.getResponseHeaders().set("Location", url("/elsewhere"));
-            status(307).handle(exchange);
-        });
+    @DisplayName("tells when nobody is there")
+    void silence() throws IOException {
+        when(http.tell(any(), any())).thenThrow(new IOException("shop.example.com did not answer in 10 seconds"));
 
-        assertThat(sender.send(url("/logged-out"), "token")).contains("HTTP 307");
-        assertThat(followed).isFalse();
-    }
-
-    @Test
-    @DisplayName("tells when nobody is there, or nobody answers")
-    void silence() {
-        answers("/logged-out", exchange -> await());
-
-        assertThat(sender.send(url("/logged-out"), "token")).get(as(STRING)).contains("timed out");
-
-        application.stop(0);
-        assertThat(sender.send(url("/logged-out"), "token")).get(as(STRING)).contains("ConnectException");
-    }
-
-    @Test
-    @DisplayName("does not wait for the end of an answer that it does not need")
-    void endlessAnswer() {
-        answers("/logged-out", exchange -> {
-            exchange.sendResponseHeaders(200, 0);
-            exchange.getResponseBody().write('x');
-            exchange.getResponseBody().flush();
-            await();
-        });
-
-        assertThat(CompletableFuture.supplyAsync(() -> sender.send(url("/logged-out"), "token")))
-                .succeedsWithin(PATIENCE).isEqualTo(Optional.empty());
-    }
-
-    private void await() {
-        try {
-            end.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
+        assertThat(sender.send(URL, "token")).contains("shop.example.com did not answer in 10 seconds");
     }
 }
