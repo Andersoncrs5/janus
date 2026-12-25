@@ -9,6 +9,6 @@ UPDATE role_permissions SET deleted_at = CURRENT_TIMESTAMP
 WHERE deleted_at IS NULL
   AND permission_id IN (SELECT id FROM permissions WHERE slug IN ('refresh-tokens:revoke', 'refresh-tokens:delete'));
 
-UPDATE permissions SET deleted_at = CURRENT_TIMESTAMP
+UPDATE permissions SET deleted_at = CURRENT_TIMESTAMP, is_system = FALSE
 WHERE deleted_at IS NULL
   AND slug IN ('refresh-tokens:revoke', 'refresh-tokens:delete');
