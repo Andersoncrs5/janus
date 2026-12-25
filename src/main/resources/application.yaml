@@ -31,11 +31,21 @@ quarkus:
   # Health and metrics have a port of their own, 9000, which only the operators should reach
   management:
     enabled: true
+  micrometer:
+    binder:
+      http-server:
+        # More than there are endpoints. Requests beyond it are not measured
+        max-uri-tags: 300
+  scheduler:
+    metrics:
+      enabled: true
   banner:
     enabled: false
 
   datasource:
     db-kind: postgresql
+    metrics:
+      enabled: true
     jdbc:
       # The traces show what each request asked
       telemetry: true

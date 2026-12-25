@@ -89,6 +89,15 @@ class QueueMetricsTest extends BaseTest {
         assertThat(gauge("janus.queue.size", "audit-records")).isPositive();
     }
 
+    @Test
+    @DisplayName("are taken by a job, which is measured itself like all the others")
+    void measuredJob() {
+        metrics.measure();
+
+        assertThat(meters.get("scheduled.methods").tags("class", QueueMetrics.class.getName(), "exception", "none")
+                .timer().count()).isPositive();
+    }
+
     private double gauge(String name, String queue) {
         return meters.get(name).tag("queue", queue).gauge().value();
     }
