@@ -18,6 +18,8 @@ import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
 import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
 import org.janus.modules.passkey.domain.event.PasskeyAdded;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
+import org.janus.modules.social.domain.event.SocialLoginAdded;
+import org.janus.modules.social.domain.event.SocialLoginRemoved;
 
 /**
  * Runs in the transaction of who caused the event, so nobody hears about something that did not happen.
@@ -50,6 +52,8 @@ public class SecurityEvents {
             case RecoveryCodeUsed _ -> SecurityNotice.RECOVERY_CODE_USED;
             case PasskeyAdded _ -> SecurityNotice.PASSKEY_ADDED;
             case PasskeyRemoved _ -> SecurityNotice.PASSKEY_REMOVED;
+            case SocialLoginAdded _ -> SecurityNotice.SOCIAL_LOGIN_ADDED;
+            case SocialLoginRemoved _ -> SecurityNotice.SOCIAL_LOGIN_REMOVED;
             case ApiKeyCreated _ -> SecurityNotice.API_KEY_CREATED;
             case RefreshTokenReused _ -> SecurityNotice.SESSION_COPIED;
             default -> null;

@@ -21,6 +21,8 @@ import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
 import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
 import org.janus.modules.passkey.domain.event.PasskeyAdded;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
+import org.janus.modules.social.domain.event.SocialLoginAdded;
+import org.janus.modules.social.domain.event.SocialLoginRemoved;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.junit.jupiter.api.DisplayName;
@@ -64,6 +66,8 @@ class SecurityEventsTest {
                 arguments(new RecoveryCodeUsed(USER), SecurityNotice.RECOVERY_CODE_USED),
                 arguments(new PasskeyAdded(USER, OTHER), SecurityNotice.PASSKEY_ADDED),
                 arguments(new PasskeyRemoved(USER, OTHER), SecurityNotice.PASSKEY_REMOVED),
+                arguments(new SocialLoginAdded(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_ADDED),
+                arguments(new SocialLoginRemoved(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_REMOVED),
                 arguments(new ApiKeyCreated(USER, OTHER), SecurityNotice.API_KEY_CREATED),
                 arguments(new RefreshTokenReused(USER, OTHER), SecurityNotice.SESSION_COPIED));
     }
