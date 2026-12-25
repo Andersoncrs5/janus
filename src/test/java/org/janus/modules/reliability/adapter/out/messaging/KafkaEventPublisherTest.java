@@ -5,10 +5,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectSpy;
 import jakarta.inject.Inject;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.clients.consumer.KafkaConsumer;
-import org.apache.kafka.common.serialization.StringDeserializer;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
@@ -17,13 +14,13 @@ import org.janus.modules.reliability.port.out.EventPublisher.Answer;
 import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.BaseTest;
+import org.janus.support.KafkaTopics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +30,6 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 
@@ -57,24 +53,7 @@ class KafkaEventPublisherTest extends BaseTest {
     String servers;
 
     private List<ConsumerRecord<String, String>> recordsAbout(String topic, String subject, int count) {
-        Map<String, Object> settings = Map.of(
-                ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, servers,
-                ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
-                ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        List<ConsumerRecord<String, String>> found = new ArrayList<>();
-        try (KafkaConsumer<String, String> consumer =
-                     new KafkaConsumer<>(settings, new StringDeserializer(), new StringDeserializer())) {
-            consumer.subscribe(List.of(topic));
-            await().atMost(Duration.ofSeconds(20)).until(() -> {
-                consumer.poll(Duration.ofMillis(200)).forEach(it -> {
-                    if (subject.equals(it.key())) {
-                        found.add(it);
-                    }
-                });
-                return found.size() >= count;
-            });
-        }
-        return found;
+        return KafkaTopics.recordsAbout(servers, topic, subject, count);
     }
 
     private static OutboxEvent event(String topic, String subject, int times) {

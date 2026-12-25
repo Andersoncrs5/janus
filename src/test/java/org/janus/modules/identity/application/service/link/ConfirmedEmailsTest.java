@@ -109,7 +109,7 @@ class ConfirmedEmailsTest {
         InOrder order = inOrder(repository, links, mail, events);
         order.verify(repository).save(user);
         order.verify(links).keepOnly(ID, "new@janus.org");
-        order.verify(mail).emailChanged("ana@janus.org");
+        order.verify(mail).emailChanged(ID, "ana@janus.org");
         order.verify(events).fire(new EmailChanged(ID));
     }
 

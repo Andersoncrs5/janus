@@ -3,11 +3,14 @@ package org.janus.modules.reliability.adapter.in.schedule;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
 import org.janus.shared.infrastructure.properties.EventProperties;
+import org.janus.shared.infrastructure.properties.NotifyProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -32,17 +35,20 @@ class OutboxJobsTest {
 
     TestClock clock = new TestClock();
 
-    private OutboxJobs jobs(boolean enabled) {
-        return new OutboxJobs(ConfigMappings.of(EventProperties.class,
-                Map.of("janus.events.enabled", String.valueOf(enabled))), publishEvents, clock);
+    private OutboxJobs jobs(boolean events, boolean notifications) {
+        return new OutboxJobs(
+                ConfigMappings.of(EventProperties.class, Map.of("janus.events.enabled", String.valueOf(events))),
+                ConfigMappings.of(NotifyProperties.class, Map.of("janus.notify.enabled", String.valueOf(notifications))),
+                publishEvents, clock);
     }
 
-    @Test
-    @DisplayName("goes on until nothing waits")
-    void untilNothingWaits() {
+    @ParameterizedTest
+    @CsvSource({"true, true", "true, false", "false, true"})
+    @DisplayName("goes on until nothing waits, for who listens to events or to notifications")
+    void untilNothingWaits(boolean events, boolean notifications) {
         when(publishEvents.execute(Set.of())).thenReturn(MORE, MORE, Published.NOTHING);
 
-        jobs(true).publish();
+        jobs(events, notifications).publish();
 
         verify(publishEvents, times(3)).execute(Set.of());
     }
@@ -52,7 +58,7 @@ class OutboxJobsTest {
     void waitsForTheTopic() {
         when(publishEvents.execute(any())).thenReturn(Published.NOTHING);
         when(publishEvents.execute(Set.of())).thenReturn(new Published(true, Set.of("janus.user")));
-        OutboxJobs jobs = jobs(true);
+        OutboxJobs jobs = jobs(true, false);
 
         jobs.publish();
         clock.advance(Duration.ofSeconds(29));
@@ -66,9 +72,9 @@ class OutboxJobsTest {
     }
 
     @Test
-    @DisplayName("does nothing where nobody wants the events")
+    @DisplayName("does nothing where nobody listens")
     void turnedOff() {
-        jobs(false).publish();
+        jobs(false, false).publish();
 
         verifyNoInteractions(publishEvents);
     }

@@ -11,6 +11,8 @@ import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.identity.adapter.in.messaging.UserCommands;
 import org.janus.modules.identity.application.dto.user.UserDTO;
+import org.janus.modules.notification.application.dto.message.NotificationMessageDTO;
+import org.janus.modules.notification.domain.message.Channel;
 import org.janus.modules.oauth.application.dto.client.OAuthClientDTO;
 import org.janus.shared.domain.command.CommandHandler;
 import org.janus.shared.domain.event.DomainEvent;
@@ -21,15 +23,18 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -108,9 +113,11 @@ class AsyncApiTest {
     @Test
     @DisplayName("has no event that never comes")
     void noDeadEvents() {
-        Set<String> real = Stream.concat(
+        Set<String> real = Stream.of(
                 EveryEvent.typesOf(DomainEvent.class),
-                states().map(state -> state.get()[0] + ".snapshot")).map("org.janus."::concat).collect(toSet());
+                states().map(state -> state.get()[0] + ".snapshot"),
+                Arrays.stream(Channel.values()).map(Channel::type))
+                .flatMap(Function.identity()).map("org.janus."::concat).collect(toSet());
 
         Set<String> described = valuesOf(document.get("channels"))
                 .filter(channel -> !channel.get("address").asText().equals("janus.commands"))
@@ -138,6 +145,22 @@ class AsyncApiTest {
         JsonNode data = payloadOf("janus." + kind, kind + ".snapshot").at("/properties/data");
 
         assertThat(fieldsOf(data.at("/properties/state/oneOf/0"))).isEqualTo(fieldsOf(state));
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @DisplayName("has everything that a notification says, in the topic of each channel: ")
+    void notification(Channel channel) {
+        String topic = "janus." + channel.type().substring("notification.".length()) + ".notify";
+
+        JsonNode data = resolve(payloadOf(topic, channel.type()).at("/properties/data"));
+
+        assertThat(fieldsOf(data)).isEqualTo(fieldsOf(NotificationMessageDTO.class));
+        assertThat(fieldsOf(data.at("/properties/recipient")))
+                .isEqualTo(fieldsOf(NotificationMessageDTO.Recipient.class));
+        assertThat(fieldsOf(data.at("/properties/content"))).isEqualTo(fieldsOf(NotificationMessageDTO.Content.class));
+        assertThat(fieldsOf(data.at("/properties/content/properties/action")))
+                .isEqualTo(fieldsOf(NotificationMessageDTO.Link.class));
     }
 
     static Stream<Arguments> commands() {

@@ -3,6 +3,7 @@ package org.janus.modules.notification.application.service.email;
 import io.opentelemetry.context.Scope;
 import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.domain.email.QueuedEmail;
+import org.janus.modules.notification.domain.message.Notification;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
@@ -28,13 +29,17 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("QueueEmailUseCase")
-class QueueEmailUseCaseTest {
+@DisplayName("EmailQueue")
+class EmailQueueTest {
 
     private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
     private static final EmailMessage EMAIL = new EmailMessage(
             "ana@example.org", "Reset your password", List.of("Somebody asked."),
             new EmailMessage.Action("Choose a new password", "https://id.janus.org/reset?token=secret"), List.of("Bye."));
+    private static final Notification NOTIFICATION = Notification.builder()
+            .email("ana@example.org").subject("Reset your password").text(List.of("Somebody asked."))
+            .action(new Notification.Action("Choose a new password", "https://id.janus.org/reset?token=secret", true))
+            .advice(List.of("Bye.")).usefulFor(Duration.ofMinutes(30)).build();
 
     @Mock
     EmailRepository repository;
@@ -46,7 +51,7 @@ class QueueEmailUseCaseTest {
     TestClock clock = new TestClock();
 
     @InjectMocks
-    QueueEmailUseCase useCase;
+    EmailQueue queue;
 
     @Captor
     ArgumentCaptor<UUID> sealedFor;
@@ -60,7 +65,7 @@ class QueueEmailUseCaseTest {
         when(contents.seal(any(), eq(EMAIL))).thenReturn("sealed");
 
         try (Scope _ = RequestTrace.resume(TRACEPARENT)) {
-            useCase.execute(EMAIL, Duration.ofMinutes(30));
+            queue.add(NOTIFICATION);
         }
 
         InOrder order = inOrder(contents, repository);

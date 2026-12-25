@@ -9,6 +9,7 @@ import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.EventProperties;
+import org.janus.shared.infrastructure.properties.NotifyProperties;
 
 import java.time.OffsetDateTime;
 
@@ -22,7 +23,8 @@ public class EventLetters implements DeadLetterQueue {
 
     static final String QUEUE = "events";
 
-    private final EventProperties properties;
+    private final EventProperties events;
+    private final NotifyProperties notifications;
     private final OutboxRepository repository;
 
     static DeadLetter of(OutboxEvent event, String reason, OffsetDateTime now) {
@@ -37,10 +39,10 @@ public class EventLetters implements DeadLetterQueue {
 
     @Override
     public Result<Void> resend(DeadLetter letter, Caller operator) {
-        return properties.topicOf(letter.type()).map(topic -> {
+        return events.topicOf(letter.type()).or(() -> notifications.topicOf(letter.type())).map(topic -> {
             repository.insert(new OutboxEvent(letter.id(), topic, letter.type(), letter.subject(), letter.payload(),
                     letter.createdAt(), letter.traceparent()));
             return Result.<Void>ok();
-        }).orElseGet(() -> Result.conflict("The events of this kind are turned off"));
+        }).orElseGet(() -> Result.conflict("The messages of this kind are turned off"));
     }
 }

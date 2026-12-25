@@ -220,6 +220,27 @@ janus:
     caller:
       limit: ${RATE_LIMIT_PER_CALLER:1200}
 
+  notify:
+    # Whether another system reaches the users, instead of Janus sending the e-mails itself
+    enabled: ${NOTIFY_ENABLED:false}
+    # Each way to reach them has a topic, and may be turned off alone. Janus goes on sending the e-mails that are off
+    channels:
+      email:
+        enabled: ${NOTIFY_EMAIL_ENABLED:true}
+        name: ${NOTIFY_EMAIL_TOPIC:janus.email.notify}
+      email-link:
+        enabled: ${NOTIFY_EMAIL_LINK_ENABLED:true}
+        name: ${NOTIFY_EMAIL_LINK_TOPIC:janus.email-link.notify}
+      sms:
+        enabled: ${NOTIFY_SMS_ENABLED:true}
+        name: ${NOTIFY_SMS_TOPIC:janus.sms.notify}
+      push:
+        enabled: ${NOTIFY_PUSH_ENABLED:true}
+        name: ${NOTIFY_PUSH_TOPIC:janus.push.notify}
+      in-app:
+        enabled: ${NOTIFY_IN_APP_ENABLED:true}
+        name: ${NOTIFY_IN_APP_TOPIC:janus.in-app.notify}
+
   events:
     # Whether other systems are told, through Kafka, about what happens here
     enabled: ${EVENTS_ENABLED:false}

@@ -4,6 +4,10 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Set;
+
 /**
  * What the users get to know about their accounts, because somebody who got into one would do the same.
  */
@@ -51,6 +55,9 @@ public enum SecurityNotice {
                     + "copied it from your device.",
             "Look for programs that you do not know on your device, and then choose another password.");
 
+    private static final Set<SecurityNotice> URGENT = EnumSet.of(PASSWORD_CHANGED, SECOND_FACTOR_DISABLED,
+            RECOVERY_CODE_USED, PASSKEY_ADDED, SOCIAL_LOGIN_ADDED, SESSION_COPIED);
+
     private final String subject;
     private final String text;
     private final String advice;
@@ -58,5 +65,19 @@ public enum SecurityNotice {
     SecurityNotice(String subject, String text) {
         this(subject, text,
                 "If it was not you, choose another password now, and tell the people who run this service.");
+    }
+
+    /**
+     * @return its name for programs, such as {@code password-changed}
+     */
+    public String template() {
+        return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    /**
+     * @return whether somebody else may be in the account now, or have a new way into it
+     */
+    public boolean isUrgent() {
+        return URGENT.contains(this);
     }
 }

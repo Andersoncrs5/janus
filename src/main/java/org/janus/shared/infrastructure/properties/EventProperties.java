@@ -25,20 +25,11 @@ public interface EventProperties {
      */
     Map<String, Topic> topics();
 
-    interface Topic {
-
-        boolean enabled();
-
-        String name();
-    }
-
     /**
      * @param type of an event, such as {@code user.created}
      * @return empty when nobody wants the events like this
      */
     default Optional<String> topicOf(String type) {
-        return Optional.ofNullable(topics().get(type.substring(0, type.indexOf('.'))))
-                .filter(topic -> enabled() && topic.enabled())
-                .map(Topic::name);
+        return Topic.of(topics(), type.substring(0, type.indexOf('.'))).filter(_ -> enabled());
     }
 }

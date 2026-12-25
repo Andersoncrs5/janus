@@ -5,8 +5,8 @@ import io.quarkus.mailer.MockMailbox;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
-import org.janus.modules.notification.domain.email.EmailMessage;
-import org.janus.modules.notification.port.in.email.IQueueEmailUseCase;
+import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.notification.port.in.message.INotifyUseCase;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EmailsTest {
 
     @Inject
-    IQueueEmailUseCase queueEmail;
+    INotifyUseCase notifyUser;
 
     @Inject
     EmailJobs jobs;
@@ -35,8 +35,9 @@ class EmailsTest {
     @Inject
     JdbcExecutor jdbc;
 
-    private static EmailMessage emailTo(String recipient) {
-        return new EmailMessage(recipient, "Hello", List.of("Hi."), null, List.of());
+    private static Notification emailTo(String recipient) {
+        return Notification.builder().userId(UUID.randomUUID()).email(recipient).subject("Hello")
+                .text(List.of("Hi.")).advice(List.of()).usefulFor(Duration.ofHours(1)).build();
     }
 
     private static String somebody() {
@@ -49,7 +50,7 @@ class EmailsTest {
         String recipient = somebody();
 
         QuarkusTransaction.requiringNew().run(() -> {
-            queueEmail.execute(emailTo(recipient), Duration.ofHours(1));
+            notifyUser.execute(emailTo(recipient));
 
             QuarkusTransaction.suspendingExisting().run(jobs::sendEmails);
             assertThat(mailbox.getMailsSentTo(recipient)).isEmpty();
@@ -69,7 +70,7 @@ class EmailsTest {
         String recipient = somebody();
 
         assertThatThrownBy(() -> QuarkusTransaction.requiringNew().run(() -> {
-            queueEmail.execute(emailTo(recipient), Duration.ofHours(1));
+            notifyUser.execute(emailTo(recipient));
             throw new IllegalStateException("something else goes wrong");
         })).hasMessageContaining("something else goes wrong");
         jobs.sendEmails();

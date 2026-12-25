@@ -4,6 +4,9 @@ Janus tells other systems what happens to users, roles, permissions, sessions an
 application can use them to welcome a new user, to delete the data of one who is gone, or to forget what it knows about
 the permissions of somebody.
 
+Who has to reach the users, by e-mail, SMS or push, finds what to tell them in topics of its own:
+[Notifications](NOTIFICATIONS.md).
+
 ## Turn them on
 
 | Variable                  | Default          | What it is                                   |

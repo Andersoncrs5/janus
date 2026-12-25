@@ -34,7 +34,7 @@ public class EmailLinks {
     @Transactional
     public void sendPasswordReset(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
-        mail.resetPassword(user.getEmail(), create(link, properties.resetPasswordLifetime()));
+        mail.resetPassword(user.getId(), user.getEmail(), create(link, properties.resetPasswordLifetime()));
     }
 
     /**
@@ -43,13 +43,13 @@ public class EmailLinks {
     @Transactional
     public void sendInvitation(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
-        mail.invite(user.getEmail(), create(link, properties.invitationLifetime()));
+        mail.invite(user.getId(), user.getEmail(), create(link, properties.invitationLifetime()));
     }
 
     @Transactional
     public void sendConfirmation(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, user.getEmail());
-        mail.confirmEmail(user.getEmail(), create(link, properties.confirmEmailLifetime()));
+        mail.confirmEmail(user.getId(), user.getEmail(), create(link, properties.confirmEmailLifetime()));
     }
 
     /**
@@ -58,7 +58,7 @@ public class EmailLinks {
     @Transactional
     public void sendEmailChange(UserEntity user, String email) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, email);
-        mail.confirmNewEmail(email, create(link, properties.confirmEmailLifetime()));
+        mail.confirmNewEmail(user.getId(), email, create(link, properties.confirmEmailLifetime()));
     }
 
     /**

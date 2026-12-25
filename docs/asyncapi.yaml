@@ -3,7 +3,8 @@ info:
   title: Janus events and commands
   version: '1.0.0'
   description: |
-    What Janus tells other systems through Kafka, and what they can ask it for. The guides are EVENTS.md and COMMANDS.md.
+    What Janus tells other systems through Kafka, and what they can ask it for. The guides are EVENTS.md,
+    NOTIFICATIONS.md and COMMANDS.md.
     Every message is a CloudEvent 1.0 in structured mode. New types and new fields may come at any time, so ignore the
     ones that you do not know.
   license:
@@ -75,6 +76,36 @@ channels:
     messages:
       SigningKeyEvent:
         $ref: '#/components/messages/SigningKeyEvent'
+  emailNotify:
+    address: janus.email.notify
+    description: E-mails with news. NOTIFY_EMAIL_TOPIC gives it another name.
+    messages:
+      EmailNotification:
+        $ref: '#/components/messages/EmailNotification'
+  emailLinkNotify:
+    address: janus.email-link.notify
+    description: E-mails whose link lets in whoever has it. NOTIFY_EMAIL_LINK_TOPIC gives it another name.
+    messages:
+      EmailLinkNotification:
+        $ref: '#/components/messages/EmailLinkNotification'
+  smsNotify:
+    address: janus.sms.notify
+    description: Text messages, only for what is urgent. NOTIFY_SMS_TOPIC gives it another name.
+    messages:
+      SmsNotification:
+        $ref: '#/components/messages/SmsNotification'
+  pushNotify:
+    address: janus.push.notify
+    description: Push notifications for the devices of the user. NOTIFY_PUSH_TOPIC gives it another name.
+    messages:
+      PushNotification:
+        $ref: '#/components/messages/PushNotification'
+  inAppNotify:
+    address: janus.in-app.notify
+    description: What the applications show inside of them. NOTIFY_IN_APP_TOPIC gives it another name.
+    messages:
+      InAppNotification:
+        $ref: '#/components/messages/InAppNotification'
   commands:
     address: janus.commands
     description: What applications ask for. COMMANDS_TOPIC gives it another name.
@@ -150,6 +181,31 @@ operations:
     summary: What happened to a key that signs tokens
     channel:
       $ref: '#/channels/signingKey'
+  emailNotify:
+    action: send
+    summary: Hand over a notification to the system that reaches the users, by email
+    channel:
+      $ref: '#/channels/emailNotify'
+  emailLinkNotify:
+    action: send
+    summary: Hand over a notification to the system that reaches the users, by email-link
+    channel:
+      $ref: '#/channels/emailLinkNotify'
+  smsNotify:
+    action: send
+    summary: Hand over a notification to the system that reaches the users, by sms
+    channel:
+      $ref: '#/channels/smsNotify'
+  pushNotify:
+    action: send
+    summary: Hand over a notification to the system that reaches the users, by push
+    channel:
+      $ref: '#/channels/pushNotify'
+  inAppNotify:
+    action: send
+    summary: Hand over a notification to the system that reaches the users, by in-app
+    channel:
+      $ref: '#/channels/inAppNotify'
   takeCommands:
     action: receive
     summary: Does what an application asks for, once
@@ -845,6 +901,221 @@ components:
                 type: string
               actor:
                 $ref: '#/components/schemas/Actor'
+    EmailNotification:
+      name: EmailNotification
+      title: E-mails with news
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the message comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.notification.email
+          subject:
+            type: string
+            format: uuid
+            description: The id of the user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/Notification'
+    EmailLinkNotification:
+      name: EmailLinkNotification
+      title: E-mails whose link lets in whoever has it
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the message comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.notification.email-link
+          subject:
+            type: string
+            format: uuid
+            description: The id of the user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/Notification'
+    SmsNotification:
+      name: SmsNotification
+      title: Text messages, only for what is urgent
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the message comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.notification.sms
+          subject:
+            type: string
+            format: uuid
+            description: The id of the user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/Notification'
+    PushNotification:
+      name: PushNotification
+      title: Push notifications for the devices of the user
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the message comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.notification.push
+          subject:
+            type: string
+            format: uuid
+            description: The id of the user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/Notification'
+    InAppNotification:
+      name: InAppNotification
+      title: What the applications show inside of them
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the message comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.notification.in-app
+          subject:
+            type: string
+            format: uuid
+            description: The id of the user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/Notification'
     UserCreateCommand:
       name: UserCreateCommand
       title: Creates a user, who chooses a password with the link in an e-mail
@@ -1196,6 +1467,78 @@ components:
         traceparent:
           type: string
           description: The trace of the request, as in the W3C trace context
+    Notification:
+      type: object
+      description: Something that a user has to know. NOTIFICATIONS.md has the templates
+      required:
+        - template
+        - recipient
+        - urgent
+        - expiresAt
+        - content
+        - facts
+      properties:
+        template:
+          type: string
+          description: What it is about, for who has texts of their own
+          examples:
+            - password-changed
+        recipient:
+          type: object
+          required:
+            - userId
+          properties:
+            userId:
+              type: string
+              format: uuid
+            email:
+              type: string
+              format: email
+              description: Only for who sends e-mails
+        urgent:
+          type: boolean
+          description: Whether somebody else may be in the account, or has a new way into it
+        expiresAt:
+          type: string
+          format: date-time
+          description: When it stops being of use. Throw it away after that
+        content:
+          type: object
+          description: A text that is ready to send
+          required:
+            - subject
+            - text
+            - advice
+          properties:
+            subject:
+              type: string
+            text:
+              type: array
+              items:
+                type: string
+              description: Why the user gets it, in paragraphs
+            action:
+              type: object
+              description: What the user can do now
+              required:
+                - label
+                - link
+              properties:
+                label:
+                  type: string
+                link:
+                  type: string
+                  format: uri
+                  description: It may let in whoever has it. Never write it to a log
+            advice:
+              type: array
+              items:
+                type: string
+              description: What else the user should know, in paragraphs
+        facts:
+          type: object
+          description: What the text says, for programs. Each template has its own
+          additionalProperties: true
     Actor:
       type: object
       description: Who did it. ANONYMOUS and SYSTEM have no id.

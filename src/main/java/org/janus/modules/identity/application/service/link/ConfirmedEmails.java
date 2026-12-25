@@ -51,7 +51,7 @@ public class ConfirmedEmails {
         user.setIsEmailVerified(true);
         return guard(() -> Result.ok(repository.save(user)), UserConstraints.ERRORS).onSuccess(saved -> {
             links.keepOnly(user.getId(), email);
-            mail.emailChanged(previous);
+            mail.emailChanged(user.getId(), previous);
             events.fire(new EmailChanged(user.getId()));
         });
     }

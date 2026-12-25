@@ -4,11 +4,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
-import org.janus.modules.notification.domain.email.EmailMessage;
-import org.janus.modules.notification.port.in.email.IQueueEmailUseCase;
+import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
+import org.janus.modules.notification.port.in.message.INotifyUseCase;
 
 import java.time.Duration;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -17,7 +16,7 @@ import java.util.UUID;
  */
 @ApplicationScoped
 @RequiredArgsConstructor
-public class ConfirmedMailboxes {
+public class Notifier {
 
     /**
      * How long it makes sense to tell somebody the news.
@@ -25,12 +24,16 @@ public class ConfirmedMailboxes {
     private static final Duration NEWS = Duration.ofDays(1);
 
     private final IFindUserByIdUseCase findUser;
-    private final IQueueEmailUseCase queueEmail;
+    private final INotifyUseCase notifyUser;
 
-    public void write(UUID userId, String subject, List<String> news, String advice) {
+    public void tell(UUID userId, NotificationBuilder news) {
         UserEntity user = findUser.execute(userId).getData();
-        if (user != null && user.getIsEmailVerified()) {
-            queueEmail.execute(new EmailMessage(user.getEmail(), subject, news, null, List.of(advice)), NEWS);
+        if (user != null) {
+            notifyUser.execute(news
+                    .userId(userId)
+                    .email(user.getIsEmailVerified() ? user.getEmail() : null)
+                    .usefulFor(NEWS)
+                    .build());
         }
     }
 }

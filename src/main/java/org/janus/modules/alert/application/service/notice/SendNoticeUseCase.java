@@ -5,23 +5,31 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.notification.domain.message.Notification;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 public class SendNoticeUseCase implements ISendNoticeUseCase {
 
-    private final ConfirmedMailboxes mailboxes;
+    private final Notifier notifier;
     private final Clock clock;
 
     @Override
     @Transactional
     public void execute(UUID userId, SecurityNotice notice) {
-        String when = "It happened on " + Moments.describe(OffsetDateTime.now(clock)) + ".";
-        mailboxes.write(userId, notice.subject(), List.of(notice.text(), when), notice.advice());
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        notifier.tell(userId, Notification.builder()
+                .template(notice.template())
+                .urgent(notice.isUrgent())
+                .subject(notice.subject())
+                .text(List.of(notice.text(), "It happened on " + Moments.describe(now) + "."))
+                .advice(List.of(notice.advice()))
+                .facts(Map.of("occurredAt", now)));
     }
 }

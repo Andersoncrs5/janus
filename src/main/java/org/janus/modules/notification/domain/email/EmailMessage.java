@@ -1,6 +1,7 @@
 package org.janus.modules.notification.domain.email;
 
 import jakarta.annotation.Nullable;
+import org.janus.modules.notification.domain.message.Notification;
 
 import java.util.List;
 
@@ -14,6 +15,12 @@ import java.util.List;
 public record EmailMessage(String recipient, String subject, List<String> intro, @Nullable Action action, List<String> outro) {
 
     public record Action(String label, String link) {
+    }
+
+    public static EmailMessage of(Notification notification) {
+        Notification.Action action = notification.action();
+        return new EmailMessage(notification.email(), notification.subject(), notification.text(),
+                action == null ? null : new Action(action.label(), action.link()), notification.advice());
     }
 
     /**

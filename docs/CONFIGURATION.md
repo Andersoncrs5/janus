@@ -159,6 +159,24 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 | `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
 | `KEEP_REQUEST_LOG_FOR`    | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
 
+### Another system that reaches the users
+
+[Notifications](NOTIFICATIONS.md) has the whole story.
+
+| Variable                    | Default                   | What it is                                                                                     |
+|-----------------------------|---------------------------|------------------------------------------------------------------------------------------------|
+| `NOTIFY_ENABLED`            | `false`                   | Whether another system reaches the users, through Kafka. Janus sends the e-mails itself if not |
+| `NOTIFY_EMAIL_ENABLED`      | `true`                    | Whether the other system gets the e-mails with news                                            |
+| `NOTIFY_EMAIL_TOPIC`        | `janus.email.notify`      | Where they go                                                                                  |
+| `NOTIFY_EMAIL_LINK_ENABLED` | `true`                    | Whether the other system gets the e-mails whose link lets in whoever has it                    |
+| `NOTIFY_EMAIL_LINK_TOPIC`   | `janus.email-link.notify` | Where they go                                                                                  |
+| `NOTIFY_SMS_ENABLED`        | `true`                    | Whether the other system gets the text messages                                                |
+| `NOTIFY_SMS_TOPIC`          | `janus.sms.notify`        | Where they go                                                                                  |
+| `NOTIFY_PUSH_ENABLED`       | `true`                    | Whether the other system gets the push notifications                                           |
+| `NOTIFY_PUSH_TOPIC`         | `janus.push.notify`       | Where they go                                                                                  |
+| `NOTIFY_IN_APP_ENABLED`     | `true`                    | Whether the other system gets what the applications show inside of them                        |
+| `NOTIFY_IN_APP_TOPIC`       | `janus.in-app.notify`     | Where they go                                                                                  |
+
 ## Description of the API
 
 | Variable           | Default | What it is                                                                                             |

@@ -21,8 +21,9 @@ separating web adapters, application use cases, domain entities, and persistence
   consent, refresh tokens, tokens for systems, and logout everywhere ([guide](docs/OAUTH.md)).
 - **Login with other accounts** — Google, Microsoft, Apple, Facebook, GitHub, GitLab, LinkedIn, Discord, X and any other
   OpenID provider, each one on when its settings are there ([guide](docs/SOCIAL_LOGIN.md)).
-- **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
-  database while the mail server is out.
+- **Notifications** — confirmation of addresses, forgotten passwords, invitations and security notices. Janus sends the
+  e-mails, or hands everything over to another system in a Kafka topic for each channel: e-mail, SMS, push and in-app
+  ([guide](docs/NOTIFICATIONS.md)).
 - **Events** — other systems hear about users, roles, permissions and sessions through Kafka
   ([guide](docs/EVENTS.md)).
 - **Audit log** — who changed what, when and from where, and what was refused, in signed records that nobody changes

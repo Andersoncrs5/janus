@@ -5,21 +5,27 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
+import org.janus.modules.notification.domain.message.Notification;
 
 import java.util.List;
+import java.util.Map;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 public class RemindOfExpiringKeyUseCase implements IRemindOfExpiringKeyUseCase {
 
-    private final ConfirmedMailboxes mailboxes;
+    private final Notifier notifier;
 
     @Override
     @Transactional
     public void execute(ApiKeyExpiring key) {
-        mailboxes.write(key.userId(), "One of your API keys stops working soon",
-                List.of("The API key that starts with %s works until %s."
-                        .formatted(key.start(), Moments.describe(key.expiresAt()))),
-                "Create another one, put it in the program that uses this one, and then revoke this one.");
+        notifier.tell(key.userId(), Notification.builder()
+                .template("api-key-expiring")
+                .subject("One of your API keys stops working soon")
+                .text(List.of("The API key that starts with %s works until %s."
+                        .formatted(key.start(), Moments.describe(key.expiresAt()))))
+                .advice(List.of("Create another one, put it in the program that uses this one, and then revoke this "
+                        + "one."))
+                .facts(Map.of("keyId", key.keyId(), "start", key.start(), "worksUntil", key.expiresAt())));
     }
 }

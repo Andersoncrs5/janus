@@ -53,7 +53,7 @@ class ArchitectureTest {
                 "identity       | notification",
                 "authorization  | identity.domain.event",
                 "reliability    | nothing",
-                "notification   | nothing",
+                "notification   | reliability",
                 "keys           | nothing",
                 "mfa            | identity",
                 "passkey        | identity",

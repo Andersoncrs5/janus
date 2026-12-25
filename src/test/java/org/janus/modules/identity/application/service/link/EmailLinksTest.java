@@ -79,7 +79,7 @@ class EmailLinksTest {
                 eq(new EmailLink(USER.getId(), LinkPurpose.CHOOSE_PASSWORD, "ana@janus.org")),
                 hash.capture(),
                 eq(expiresAt));
-        order.verify(mail).resetPassword(eq("ana@janus.org"), token.capture());
+        order.verify(mail).resetPassword(eq(USER.getId()), eq("ana@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
 
@@ -134,7 +134,7 @@ class EmailLinksTest {
                 eq(new EmailLink(USER.getId(), LinkPurpose.CONFIRM_EMAIL, "ana@janus.org")),
                 hash.capture(),
                 eq(expiresAt));
-        order.verify(mail).confirmEmail(eq("ana@janus.org"), token.capture());
+        order.verify(mail).confirmEmail(eq(USER.getId()), eq("ana@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
 
@@ -150,7 +150,7 @@ class EmailLinksTest {
                 eq(new EmailLink(USER.getId(), LinkPurpose.CHOOSE_PASSWORD, "ana@janus.org")),
                 hash.capture(),
                 eq(expiresAt));
-        order.verify(mail).invite(eq("ana@janus.org"), token.capture());
+        order.verify(mail).invite(eq(USER.getId()), eq("ana@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
 
@@ -166,7 +166,7 @@ class EmailLinksTest {
                 eq(new EmailLink(USER.getId(), LinkPurpose.CONFIRM_EMAIL, "new@janus.org")),
                 hash.capture(),
                 eq(expiresAt));
-        order.verify(mail).confirmNewEmail(eq("new@janus.org"), token.capture());
+        order.verify(mail).confirmNewEmail(eq(USER.getId()), eq("new@janus.org"), token.capture());
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(token.getValue()));
     }
 

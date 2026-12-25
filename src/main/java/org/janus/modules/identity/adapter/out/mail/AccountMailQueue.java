@@ -4,13 +4,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.UriBuilder;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.port.out.AccountMail;
-import org.janus.modules.notification.domain.email.EmailMessage;
-import org.janus.modules.notification.port.in.email.IQueueEmailUseCase;
+import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.notification.port.in.message.INotifyUseCase;
 import org.janus.shared.infrastructure.properties.LinkProperties;
 
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Says nothing that a user wrote, such as a name: anybody can create an account with the address of somebody else, and
@@ -25,69 +26,80 @@ public class AccountMailQueue implements AccountMail {
      */
     private static final Duration NEWS = Duration.ofDays(1);
 
-    private final IQueueEmailUseCase queueEmail;
+    private final INotifyUseCase notifyUser;
     private final LinkProperties properties;
 
     @Override
-    public void resetPassword(String email, String token) {
+    public void resetPassword(UUID userId, String email, String token) {
         Duration lifetime = properties.resetPasswordLifetime();
-        queueEmail.execute(new EmailMessage(
-                email,
-                "Reset your password",
-                List.of("Somebody asked to reset the password of your account. If it was you, go on here:"),
-                new EmailMessage.Action("Choose another password", link(properties.resetPasswordPage(), token)),
-                List.of("The link works once, for " + Words.of(lifetime) + ".",
-                        "If it was not you, ignore this message. Your password stays the same.")), lifetime);
+        notifyUser.execute(link("reset-password", userId, email, lifetime)
+                .subject("Reset your password")
+                .text(List.of("Somebody asked to reset the password of your account. If it was you, go on here:"))
+                .action(action("Choose another password", properties.resetPasswordPage(), token))
+                .advice(List.of("The link works once, for " + Words.of(lifetime) + ".",
+                        "If it was not you, ignore this message. Your password stays the same."))
+                .build());
     }
 
     @Override
-    public void invite(String email, String token) {
+    public void invite(UUID userId, String email, String token) {
         Duration lifetime = properties.invitationLifetime();
-        queueEmail.execute(new EmailMessage(
-                email,
-                "Choose your password",
-                List.of("There is a new account with this address. Choose a password to start using it:"),
-                new EmailMessage.Action("Choose a password", link(properties.resetPasswordPage(), token)),
-                List.of("The link works once, for " + Words.of(lifetime) + ".",
-                        "If you do not know what this is about, ignore this message.")), lifetime);
+        notifyUser.execute(link("invitation", userId, email, lifetime)
+                .subject("Choose your password")
+                .text(List.of("There is a new account with this address. Choose a password to start using it:"))
+                .action(action("Choose a password", properties.resetPasswordPage(), token))
+                .advice(List.of("The link works once, for " + Words.of(lifetime) + ".",
+                        "If you do not know what this is about, ignore this message."))
+                .build());
     }
 
     @Override
-    public void confirmEmail(String email, String token) {
+    public void confirmEmail(UUID userId, String email, String token) {
         Duration lifetime = properties.confirmEmailLifetime();
-        queueEmail.execute(new EmailMessage(
-                email,
-                "Confirm your e-mail",
-                List.of("There is a new account with this address. If it is yours, confirm the address:"),
-                new EmailMessage.Action("Confirm e-mail", link(properties.confirmEmailPage(), token)),
-                List.of("The link works for " + Words.of(lifetime) + ".",
-                        "If it was not you, ignore this message.")), lifetime);
+        notifyUser.execute(link("confirm-email", userId, email, lifetime)
+                .subject("Confirm your e-mail")
+                .text(List.of("There is a new account with this address. If it is yours, confirm the address:"))
+                .action(action("Confirm e-mail", properties.confirmEmailPage(), token))
+                .advice(List.of("The link works for " + Words.of(lifetime) + ".",
+                        "If it was not you, ignore this message."))
+                .build());
     }
 
     @Override
-    public void confirmNewEmail(String email, String token) {
+    public void confirmNewEmail(UUID userId, String email, String token) {
         Duration lifetime = properties.confirmEmailLifetime();
-        queueEmail.execute(new EmailMessage(
-                email,
-                "Confirm your new e-mail",
-                List.of("Somebody asked to use this address in their account. If it was you, confirm it:"),
-                new EmailMessage.Action("Confirm e-mail", link(properties.confirmEmailPage(), token)),
-                List.of("The link works for " + Words.of(lifetime) + ". The account keeps the old address until then.",
-                        "If it was not you, ignore this message.")), lifetime);
+        notifyUser.execute(link("confirm-new-email", userId, email, lifetime)
+                .subject("Confirm your new e-mail")
+                .text(List.of("Somebody asked to use this address in their account. If it was you, confirm it:"))
+                .action(action("Confirm e-mail", properties.confirmEmailPage(), token))
+                .advice(List.of("The link works for " + Words.of(lifetime)
+                                + ". The account keeps the old address until then.",
+                        "If it was not you, ignore this message."))
+                .build());
     }
 
     @Override
-    public void emailChanged(String previousEmail) {
-        queueEmail.execute(new EmailMessage(
-                previousEmail,
-                "The e-mail of your account changed",
-                List.of("Your account has another e-mail now. This one does not work anymore to log in or to reset the "
-                        + "password."),
-                null,
-                List.of("If it was not you, tell the people who run this service.")), NEWS);
+    public void emailChanged(UUID userId, String previousEmail) {
+        notifyUser.execute(Notification.builder()
+                .template("email-changed")
+                .userId(userId)
+                .email(previousEmail)
+                .urgent(true)
+                .subject("The e-mail of your account changed")
+                .text(List.of("Your account has another e-mail now. The one before does not work anymore to log in or "
+                        + "to reset the password."))
+                .advice(List.of("If it was not you, tell the people who run this service."))
+                .usefulFor(NEWS)
+                .build());
     }
 
-    private static String link(URI page, String token) {
-        return UriBuilder.fromUri(page).queryParam("token", token).build().toString();
+    private static Notification.NotificationBuilder link(
+            String template, UUID userId, String email, Duration lifetime) {
+        return Notification.builder().template(template).userId(userId).email(email).usefulFor(lifetime);
+    }
+
+    private static Notification.Action action(String label, URI page, String token) {
+        return new Notification.Action(
+                label, UriBuilder.fromUri(page).queryParam("token", token).build().toString(), true);
     }
 }
