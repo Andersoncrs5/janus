@@ -40,7 +40,7 @@ public class EventLetters implements DeadLetterQueue {
     @Override
     public Result<Void> resend(DeadLetter letter, Caller operator) {
         return events.topicOf(letter.type()).or(() -> notifications.topicOf(letter.type())).map(topic -> {
-            repository.insert(new OutboxEvent(letter.id(), topic, letter.type(), letter.subject(), letter.payload(),
+            repository.insertAgain(new OutboxEvent(letter.id(), topic, letter.type(), letter.subject(), letter.payload(),
                     letter.createdAt(), letter.traceparent()));
             return Result.<Void>ok();
         }).orElseGet(() -> Result.conflict("The messages of this kind are turned off"));

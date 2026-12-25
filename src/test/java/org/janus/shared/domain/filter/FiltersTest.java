@@ -21,6 +21,7 @@ import org.janus.modules.job.application.dto.JobRunColumn;
 import org.janus.modules.oauth.application.dto.client.OAuthClientColumn;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterColumn;
 import org.janus.modules.reliability.application.dto.inbox.InboxColumn;
+import org.janus.modules.reliability.application.dto.outbox.OutboxColumn;
 import org.janus.shared.domain.page.SortColumn;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,6 +74,7 @@ class FiltersTest extends BaseTest {
             entry("/v1/oauth-client", OAuthClientColumn.class),
             entry("/v1/inbox", InboxColumn.class),
             entry("/v1/dead-letter", DeadLetterColumn.class),
+            entry("/v1/outbox", OutboxColumn.class),
             entry("/v1/job/run", JobRunColumn.class),
             entry("/v1/job/delete-old-rows/run", JobRunColumn.class));
 

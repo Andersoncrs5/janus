@@ -96,6 +96,8 @@ tags:
     description: Messages that nobody took after many tries
   - name: Inbox
     description: Commands that came from other systems through Kafka
+  - name: Outbox
+    description: Events that go to other systems through Kafka, and what became of them
 paths:
   /oauth2/authorize:
     get:

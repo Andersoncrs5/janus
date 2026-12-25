@@ -9,14 +9,11 @@ import org.janus.shared.infrastructure.json.JsonCodec;
 import java.util.UUID;
 
 /**
- * Keeps what the messages say from who reads the database. In JSON, an event is an object, and a sealed message is a
- * text.
+ * Keeps what the messages say from who reads the database.
  */
 @ApplicationScoped
 @RequiredArgsConstructor
 public class SealedMessages {
-
-    private static final String TEXT = "\"";
 
     private final SecretCipherPort cipher;
     private final JsonCodec json;
@@ -30,7 +27,7 @@ public class SealedMessages {
      * @throws IllegalStateException when nobody can read it anymore
      */
     OutboxEvent open(OutboxEvent event) {
-        return event.data().startsWith(TEXT) ? event.toBuilder().data(read(event)).build() : event;
+        return event.isSealed() ? event.toBuilder().data(read(event)).build() : event;
     }
 
     private String read(OutboxEvent event) {

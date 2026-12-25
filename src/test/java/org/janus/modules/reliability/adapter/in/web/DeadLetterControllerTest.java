@@ -5,6 +5,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
+import org.janus.modules.reliability.domain.outbox.OutboxStatus;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
@@ -12,9 +13,11 @@ import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
@@ -65,6 +68,12 @@ class DeadLetterControllerTest extends BaseTest {
     void resends() {
         DeadLetter letter = died("events", "user.updated");
         String operator = token(createOperatorHTTP("dead-letters:resend"));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            outbox.insert(new OutboxEvent(letter.id(), "janus.user", letter.type(), letter.subject(), letter.payload(),
+                    letter.createdAt(), letter.traceparent()));
+            outbox.settle(List.of(letter.id()), OutboxStatus.REFUSED, letter.diedAt());
+        });
 
         as(operator).post("/v1/dead-letter/" + letter.id() + "/resend").then().statusCode(200);
 

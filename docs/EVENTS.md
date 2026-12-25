@@ -186,15 +186,15 @@ is.
 
 These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
 
-| Type                              | Subject | What happened                                                                 |
-|-----------------------------------|---------|-------------------------------------------------------------------------------|
-| `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                                   |
-| `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again                  |
-| `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away                  |
-| `org.janus.retention.updated`     | history | An operator changed [how long](RETENTION.md) Janus remembers something        |
-| `org.janus.job.updated`           | job     | An operator paused a [job](JOBS.md), went on with it, or changed when it runs |
-| `org.janus.job.requested`         | job     | An operator started a job                                                     |
-| `org.janus.job.failed`            | job     | A job failed, or the instance that ran it is gone                             |
+| Type                              | Subject | What happened                                                                                     |
+|-----------------------------------|---------|---------------------------------------------------------------------------------------------------|
+| `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                                                       |
+| `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again                                      |
+| `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away                                      |
+| `org.janus.retention.updated`     | history | An operator changed [how long](RETENTION.md) Janus remembers something                            |
+| `org.janus.job.updated`           | job     | An operator paused a [job](JOBS.md), went on with it, or changed when it runs                     |
+| `org.janus.job.requested`         | job     | An operator started a job                                                                         |
+| `org.janus.job.failed`            | job     | A job failed, or the instance that ran it is gone                                                 |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.
@@ -203,7 +203,7 @@ permissions for a while should keep them for minutes, not for days.
 
 - **No event is lost.** An event is written in the same transaction as the change that it tells about. While Kafka is
   out the events wait in the database, and everything else goes on.
-- **An event may come twice.** It is deleted after Kafka confirms it, and the application may stop between the two. Keep
+- **An event may come twice.** Janus notes that it went after Kafka confirms it, and the application may stop between the two. Keep
   the `id` of the events that you handled for a while, or do things that give the same result when they happen twice.
 - **The events about a subject come in order** in each topic. They have the same key, so they are in the same partition.
   There is no order between topics: the role that a user got may come before the user.
@@ -211,7 +211,23 @@ permissions for a while should keep them for minutes, not for days.
 - **New types will come.** Ignore the ones that you do not know. The names and the fields of the ones above only change
   in a new major version.
 
-## See them
+## See what went
+
+`GET /v1/outbox` lists the events for who has the permission `outbox:read`: the ones that wait (`status=WAITING`), the
+ones that Kafka took (`SENT`), and the ones that it never will (`REFUSED`), which also are
+[dead letters](DEAD_LETTERS.md). They stay for 30 days, or [as long as you say](RETENTION.md).
+
+| Request                                                             | What it finds                                      |
+|---------------------------------------------------------------------|----------------------------------------------------|
+| `GET /v1/outbox?subject=4f1c…&orders=occurredAt:asc`                | Everything that other systems heard about somebody |
+| `GET /v1/outbox?type=user.&type_match=STARTS_WITH`                  | The events about users. [All filters](LISTS.md)    |
+| `GET /v1/outbox?status=WAITING&occurredAt_max=2030-01-01T10:00:00Z` | What waits for longer than it should               |
+| `GET /v1/outbox/{id}`                                               | One event with what it says                        |
+
+What Janus tells the [system that reaches the users](NOTIFICATIONS.md) is here too, but never what it says: it has links
+that reset passwords. Janus keeps that encrypted, and only until Kafka has it.
+
+## See them in Kafka
 
 ```bash
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic janus.user --from-beginning

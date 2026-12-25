@@ -828,13 +828,28 @@ CREATE TABLE outbox (
     id UUID NOT NULL,
     type VARCHAR(150) NOT NULL,
     subject VARCHAR(255) NOT NULL,
-    data JSONB NOT NULL,
+    -- A message for a user is encrypted, and loses what it says when it does not wait anymore
+    data JSONB,
     occurred_at TIMESTAMPTZ NOT NULL,
     traceparent VARCHAR(55),
     topic VARCHAR(249) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'waiting',
+    settled_at TIMESTAMPTZ,
 
-    CONSTRAINT uk_outbox_id UNIQUE (id)
+    CONSTRAINT uk_outbox_id UNIQUE (id),
+    CONSTRAINT ck_outbox_status CHECK (status IN ('waiting', 'sent', 'refused')),
+    CONSTRAINT ck_outbox_waiting CHECK (
+        CASE status WHEN 'waiting' THEN data IS NOT NULL AND settled_at IS NULL ELSE settled_at IS NOT NULL END
+    )
 );
+
+-- The ones that wait, in their order. They are few, and the others many
+CREATE INDEX idx_outbox_waiting ON outbox (position) WHERE status = 'waiting';
+-- For the job that deletes the old ones
+CREATE INDEX idx_outbox_settled_at ON outbox (settled_at);
+-- For who looks for them
+CREATE INDEX idx_outbox_occurred_at ON outbox (occurred_at);
+CREATE INDEX idx_outbox_subject ON outbox (subject);
 
 -- What applications asked for in messages, and what became of it. A message that comes again does nothing
 CREATE TABLE inbox (

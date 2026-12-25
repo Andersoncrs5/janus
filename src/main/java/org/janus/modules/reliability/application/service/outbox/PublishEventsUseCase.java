@@ -3,6 +3,7 @@ package org.janus.modules.reliability.application.service.outbox;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
+import org.janus.modules.reliability.domain.outbox.OutboxStatus;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
 import org.janus.modules.reliability.port.out.EventPublisher;
@@ -18,7 +19,6 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -59,23 +59,28 @@ public class PublishEventsUseCase implements IPublishEventsUseCase {
                 .filter(event -> refused.containsKey(event.id()))
                 .forEach(event -> deadLetters.keep(EventLetters.of(event, refused.get(event.id()), now)));
 
-        Set<UUID> done = new HashSet<>(refused.keySet());
-        answer.taken().forEach(event -> done.add(event.id()));
-        if (!done.isEmpty()) {
-            // By id: an older event may only show up now, when its transaction ends
-            repository.delete(events.stream().map(OutboxEvent::id).filter(done::contains).toList());
-        }
+        // By id: an older event may only show up now, when its transaction ends
+        Set<UUID> taken = answer.taken().stream().map(OutboxEvent::id).collect(Collectors.toSet());
+        settle(events, taken, OutboxStatus.SENT, now);
+        settle(events, refused.keySet(), OutboxStatus.REFUSED, now);
         count(Outcome.DELIVERED, answer.taken().size());
         count(Outcome.REFUSED, refused.size());
 
         Set<String> stuckTopics = events.stream()
-                .filter(event -> !done.contains(event.id()))
+                .filter(event -> !taken.contains(event.id()) && !refused.containsKey(event.id()))
                 .map(OutboxEvent::topic)
                 .collect(Collectors.toSet());
         if (!stuckTopics.isEmpty()) {
             deliveries.count(EventLetters.QUEUE, Outcome.POSTPONED);
         }
         return new Published(events.size() == BATCH, stuckTopics);
+    }
+
+    private void settle(List<OutboxEvent> events, Set<UUID> settled, OutboxStatus status, OffsetDateTime now) {
+        List<UUID> ids = events.stream().map(OutboxEvent::id).filter(settled::contains).toList();
+        if (!ids.isEmpty()) {
+            repository.settle(ids, status, now);
+        }
     }
 
     /**

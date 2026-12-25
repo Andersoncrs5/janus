@@ -395,6 +395,7 @@ janus:
           - "system:settings:read"
           - "dead-letters:*"
           - "inbox:read"
+          - "outbox:read"
           - "jobs:*"
           - "retention:*"
 
@@ -803,6 +804,17 @@ janus:
         description: "View what applications asked for in messages, and what became of it"
         module: "reliability"
         resource: "inbox"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      # --- Outbox ---
+      - name: "View Outbox"
+        slug: "outbox:read"
+        description: "View the events that go to other systems, and what became of them"
+        module: "reliability"
+        resource: "outbox"
         action: "read"
         risk-level: "MEDIUM"
         is-system: true

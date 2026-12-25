@@ -1,6 +1,7 @@
 package org.janus.modules.reliability.application.service.outbox;
 
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
+import org.janus.modules.reliability.domain.outbox.OutboxStatus;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
@@ -36,7 +37,6 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -51,6 +51,7 @@ import static org.mockito.Mockito.when;
 class PublishEventsUseCaseTest {
 
     private static final Instant NOW = Instant.parse("2030-01-01T10:00:00Z");
+    private static final OffsetDateTime AT = OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC);
     private static final int BATCH = 100;
     private static final Set<String> PAUSED = Set.of("janus.roof");
 
@@ -97,7 +98,7 @@ class PublishEventsUseCaseTest {
 
     @ParameterizedTest
     @CsvSource({"3, false", "100, true"})
-    @DisplayName("publishes the events and only then deletes them, and says whether others may be waiting")
+    @DisplayName("publishes the events and only then notes that they went, and says whether others may be waiting")
     void publishes(int waiting, boolean more) {
         List<OutboxEvent> events = Stream.generate(() -> event("janus.door")).limit(waiting).toList();
         waiting(events);
@@ -109,7 +110,7 @@ class PublishEventsUseCaseTest {
         order.verify(lock).tryAcquire("janus.outbox");
         order.verify(repository).findOldest(BATCH, PAUSED);
         order.verify(publisher).publish(events);
-        order.verify(repository).delete(ids(events.toArray(OutboxEvent[]::new)));
+        order.verify(repository).settle(ids(events.toArray(OutboxEvent[]::new)), OutboxStatus.SENT, AT);
         order.verify(deliveries).count("events", Outcome.DELIVERED, waiting);
         order.verifyNoMoreInteractions();
     }
@@ -126,7 +127,7 @@ class PublishEventsUseCaseTest {
 
         assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.window")));
 
-        verify(repository).delete(ids(door, otherDoor));
+        verify(repository).settle(ids(door, otherDoor), OutboxStatus.SENT, AT);
         verify(deliveries).count("events", Outcome.DELIVERED, 2);
         verify(deliveries).count("events", Outcome.POSTPONED);
     }
@@ -145,8 +146,9 @@ class PublishEventsUseCaseTest {
 
         InOrder order = inOrder(deadLetters, repository);
         order.verify(deadLetters).keep(new DeadLetter(huge.id(), "events", "door.opened", "door", "{}",
-                "It is too large", huge.occurredAt(), OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC), null));
-        order.verify(repository).delete(argThat(ids -> Set.copyOf(ids).equals(Set.of(huge.id(), door.id()))));
+                "It is too large", huge.occurredAt(), AT, null));
+        order.verify(repository).settle(ids(door), OutboxStatus.SENT, AT);
+        order.verify(repository).settle(ids(huge), OutboxStatus.REFUSED, AT);
         verify(deliveries).count("events", Outcome.DELIVERED, 1);
         verify(deliveries).count("events", Outcome.REFUSED, 1);
         verifyNoMoreInteractions(deliveries);
@@ -167,7 +169,8 @@ class PublishEventsUseCaseTest {
 
         useCase.execute(PAUSED);
 
-        verify(repository).delete(ids(taken, huge));
+        verify(repository).settle(ids(taken), OutboxStatus.SENT, AT);
+        verify(repository).settle(ids(huge), OutboxStatus.REFUSED, AT);
         verify(deadLetters).keep(letter.capture());
         assertThat(letter.getValue()).returns(huge.id(), DeadLetter::id).returns("{}", DeadLetter::payload);
     }
@@ -186,12 +189,13 @@ class PublishEventsUseCaseTest {
         verify(deadLetters).keep(letter.capture());
         assertThat(letter.getValue())
                 .returns(broken.id(), DeadLetter::id).returns("The secret was changed", DeadLetter::reason);
-        verify(repository).delete(ids(broken, door));
+        verify(repository).settle(ids(door), OutboxStatus.SENT, AT);
+        verify(repository).settle(ids(broken), OutboxStatus.REFUSED, AT);
         verify(deliveries).count("events", Outcome.REFUSED, 1);
     }
 
     @Test
-    @DisplayName("deletes nothing when the broker does not answer")
+    @DisplayName("lets everything wait when the broker does not answer")
     void unavailable() {
         OutboxEvent door = event("janus.door");
         waiting(List.of(door));
@@ -199,7 +203,7 @@ class PublishEventsUseCaseTest {
 
         assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.door")));
 
-        verify(repository, never()).delete(any());
+        verify(repository, never()).settle(any(), any(), any());
         verify(deliveries, only()).count("events", Outcome.POSTPONED);
     }
 
@@ -211,7 +215,7 @@ class PublishEventsUseCaseTest {
         assertThat(useCase.execute(PAUSED)).isEqualTo(Published.NOTHING);
 
         verifyNoInteractions(publisher, deliveries);
-        verify(repository, never()).delete(any());
+        verify(repository, never()).settle(any(), any(), any());
     }
 
     @Test
