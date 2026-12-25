@@ -17,6 +17,7 @@ import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserDataCopied;
 import org.janus.modules.identity.domain.event.UserUpdated;
 import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
 import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
@@ -76,6 +77,7 @@ class SecurityEventsTest {
                 arguments(new SocialLoginAdded(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_ADDED),
                 arguments(new SocialLoginRemoved(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_REMOVED),
                 arguments(new ApiKeyCreated(USER, OTHER), SecurityNotice.API_KEY_CREATED),
+                arguments(new UserDataCopied(USER), SecurityNotice.DATA_COPIED),
                 arguments(new RefreshTokenReused(USER, OTHER), SecurityNotice.SESSION_COPIED));
     }
 

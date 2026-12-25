@@ -123,6 +123,7 @@ Urgent means that somebody else may be in the account, or has a new way into it.
 | `social-login-removed`   | no     | It does not anymore                                                            | `occurredAt`                                     |
 | `api-key-created`        | no     | The user has a new API key                                                     | `occurredAt`                                     |
 | `api-key-expiring`       | no     | An API key stops working soon                                                  | `keyId`, `start`, `worksUntil`                   |
+| `data-copied`            | yes    | Somebody got a copy of the data of the account                                 | `occurredAt`                                     |
 | `session-copied`         | yes    | The same login was used in two places, so Janus ended it in both               | `occurredAt`                                     |
 
 ## How it works inside

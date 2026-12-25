@@ -49,6 +49,10 @@ public enum SecurityNotice {
             "Your account has a new API key",
             "Whoever has the new key can act for you, without your password, until somebody revokes it or it expires.",
             "If it was not you, revoke the key and choose another password now, and tell the people who run this service."),
+    DATA_COPIED(
+            "Somebody got a copy of your data",
+            "Your account gave a file with everything that this service knows about you.",
+            "If you did not ask for it, choose another password now, and tell the people who run this service."),
     SESSION_COPIED(
             "One of your devices has to log in again",
             "The same login was used in two places, so it does not work in either of them anymore. Somebody may have "
@@ -56,7 +60,7 @@ public enum SecurityNotice {
             "Look for programs that you do not know on your device, and then choose another password.");
 
     private static final Set<SecurityNotice> URGENT = EnumSet.of(PASSWORD_CHANGED, SECOND_FACTOR_DISABLED,
-            RECOVERY_CODE_USED, PASSKEY_ADDED, SOCIAL_LOGIN_ADDED, SESSION_COPIED);
+            RECOVERY_CODE_USED, PASSKEY_ADDED, SOCIAL_LOGIN_ADDED, DATA_COPIED, SESSION_COPIED);
 
     private final String subject;
     private final String text;

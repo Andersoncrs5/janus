@@ -13,6 +13,7 @@ import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.identity.domain.event.PasswordChanged;
+import org.janus.modules.identity.domain.event.UserDataCopied;
 import org.janus.modules.identity.domain.event.UserEvent;
 import org.janus.modules.mfa.domain.event.RecoveryCodeUsed;
 import org.janus.modules.mfa.domain.event.RecoveryCodesRenewed;
@@ -62,6 +63,7 @@ public class SecurityEvents {
             case SocialLoginAdded _ -> SecurityNotice.SOCIAL_LOGIN_ADDED;
             case SocialLoginRemoved _ -> SecurityNotice.SOCIAL_LOGIN_REMOVED;
             case ApiKeyCreated _ -> SecurityNotice.API_KEY_CREATED;
+            case UserDataCopied _ -> SecurityNotice.DATA_COPIED;
             case RefreshTokenReused _ -> SecurityNotice.SESSION_COPIED;
             default -> null;
         };
