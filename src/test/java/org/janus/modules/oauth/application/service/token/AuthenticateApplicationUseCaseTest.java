@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -50,7 +51,7 @@ class AuthenticateApplicationUseCaseTest {
     @Test
     @DisplayName("tells which application the token is of, and what it may do now")
     void authenticates() {
-        Map<String, Object> claims = Map.of("sub", "payroll", "client_id", "payroll");
+        Map<String, Object> claims = Map.of("sub", "payroll", "client_id", "payroll", "exp", 1_893_456_000L);
         ActiveApplication payroll = new ActiveApplication(
                 OAuthClientSamples.service().id(UUID.randomUUID()).build(), UUID.randomUUID(), Set.of("users:read"));
         tokenSays(claims);
@@ -61,6 +62,7 @@ class AuthenticateApplicationUseCaseTest {
                 .credentialId(payroll.secretId())
                 .applicationId(payroll.client().getId())
                 .permissions(Set.of("users:read"))
+                .expiresAt(OffsetDateTime.parse("2030-01-01T00:00:00Z"))
                 .build());
     }
 

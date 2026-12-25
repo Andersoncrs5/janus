@@ -101,6 +101,7 @@ class AuthenticateApiKeyUseCaseTest {
                 .credentialId(key.getId())
                 .userId(OWNER)
                 .permissions(Set.of("users:read"))
+                .expiresAt(key.getExpiresAt())
                 .build());
 
         InOrder order = inOrder(repository, findUser, resolveAccess);

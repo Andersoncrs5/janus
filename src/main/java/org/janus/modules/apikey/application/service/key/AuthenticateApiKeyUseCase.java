@@ -83,6 +83,7 @@ public class AuthenticateApiKeyUseCase implements IAuthenticateApiKeyUseCase {
                 .credentialId(key.getId())
                 .userId(key.getUserId())
                 .permissions(permissions)
+                .expiresAt(key.getExpiresAt())
                 .build();
     }
 

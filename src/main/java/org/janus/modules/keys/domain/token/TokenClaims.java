@@ -1,5 +1,8 @@
 package org.janus.modules.keys.domain.token;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +55,11 @@ public final class TokenClaims {
         return claims.get(AUDIENCE) instanceof Collection<?> several
                 ? several.stream().map(String::valueOf).collect(Collectors.toSet())
                 : Set.of((String) claims.get(AUDIENCE));
+    }
+
+    public static OffsetDateTime expirationOf(Map<String, Object> claims) {
+        long seconds = ((Number) claims.get(EXPIRES_AT)).longValue();
+        return Instant.ofEpochSecond(seconds).atOffset(ZoneOffset.UTC);
     }
 
     /**

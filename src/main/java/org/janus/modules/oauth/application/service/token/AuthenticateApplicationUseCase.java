@@ -24,13 +24,13 @@ public class AuthenticateApplicationUseCase implements IAuthenticateApplicationU
     public Optional<Caller> execute(String token) {
         return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token)
                 .filter(AuthenticateApplicationUseCase::isOfApplication)
-                .flatMap(applications::find)
-                .map(application -> Caller.builder()
+                .flatMap(claims -> applications.find(claims).map(application -> Caller.builder()
                         .type(Caller.Type.APPLICATION)
                         .credentialId(application.secretId())
                         .applicationId(application.client().getId())
                         .permissions(application.scopes())
-                        .build());
+                        .expiresAt(TokenClaims.expirationOf(claims))
+                        .build()));
     }
 
     /**

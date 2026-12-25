@@ -66,7 +66,8 @@ class AuthenticateAccessTokenUseCaseTest {
 
     private void tokenIsValid() {
         when(tokenSigner.verify(TokenType.ACCESS, "janus", "token"))
-                .thenReturn(Optional.of(Map.of("sub", USER.toString(), "sid", SESSION.toString())));
+                .thenReturn(Optional.of(Map.of(
+                        "sub", USER.toString(), "sid", SESSION.toString(), "exp", NOW.plusMinutes(9).toEpochSecond())));
     }
 
     @Test
@@ -90,6 +91,7 @@ class AuthenticateAccessTokenUseCaseTest {
                 .permissions(Set.of("users:read"))
                 .secondFactorMissing(true)
                 .loggedInAt(LOGIN)
+                .expiresAt(NOW.plusMinutes(9))
                 .build());
     }
 
