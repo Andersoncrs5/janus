@@ -27,7 +27,8 @@ separating web adapters, application use cases, domain entities, and persistence
   without leaving a trace ([guide](docs/AUDIT.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
-- **Reliability data** — Inbox operations and database migrations for Inbox/Outbox, password history, and login attempts.
+- **Events and commands** — An outbox tells other systems through Kafka what changed, an inbox takes commands from them
+  once each, and what cannot be delivered waits as a dead letter for an operator.
 - **Database migrations** — Flyway migrations are configured to run when the application starts.
 - **Observability support** — Quarkus health checks, Micrometer/Prometheus metrics, and OpenTelemetry dependencies.
 - **Automated tests** — unit and HTTP-level tests using Quarkus testing utilities, REST Assured, Mockito, and AssertJ.
@@ -61,7 +62,7 @@ src/main/java/org/janus/
 │   ├── authorization/       # Roles, permissions, and their assignments
 │   ├── bootstrap/           # Initial roles, permissions, and master user setup
 │   ├── identity/            # Users and their credentials
-│   └── reliability/         # Idempotency-related support and Inbox operations
+│   └── reliability/         # Outbox, inbox, dead letters and idempotency
 └── shared/
     ├── domain/              # Shared models, results, paging, errors, and ports
     └── infrastructure/      # JDBC, transactions, security, and idempotency
@@ -104,6 +105,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Role-permission assignments  | `/v1/role-permission`               | Assign, list, update, and remove permissions for roles                                                                                                                                   |
 | Access                       | `/v1/access`                        | Check a token, a role or a permission, for the applications and the gateways that leave it to Janus ([guide](docs/ACCESS.md)); as an operator or a system, see what any user may do      |
 | Dead letters                 | `/v1/dead-letter`                   | See what could not be delivered, send it again, or throw it away ([guide](docs/DEAD_LETTERS.md))                                                                                         |
+| Inbox                        | `/v1/inbox`                         | See what applications asked for in messages, and what became of it ([guide](docs/COMMANDS.md))                                                                                           |
 | Signing keys                 | `/v1/signing-key`                   | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                                       |
 | Audit log                    | `/v1/audit-log`                     | See what you did and what happened to your account; as an operator, see who changed what, when and from where, export it, and check that nobody changed the log ([guide](docs/AUDIT.md)) |
 

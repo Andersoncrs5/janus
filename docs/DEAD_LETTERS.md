@@ -4,11 +4,12 @@ Janus delivers events to Kafka, e-mails to a mail server and logouts to applicat
 and goes again by itself when something is out. What still cannot be delivered becomes a **dead letter**: nobody tries it
 anymore, nothing waits behind it, and it stays in the table `dead_letters` until an operator decides.
 
-| Queue            | When it gives up                                                                                                                                 | Type              | About                          |
-|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|-------------------|--------------------------------|
-| `events`         | Kafka never takes the event as it is, for example because it is too large. When Kafka or a topic is out, the events wait for as long as it takes | Type of the event | Subject of the event           |
-| `emails`         | The mail server refuses the e-mail (codes 550 to 554), or its time is over: a link does not work anymore, or a day went by                       | Subject line      | Not shown                      |
-| `logout-notices` | The application did not take the logout in a day                                                                                                 | `logout`          | `client_id` of the application |
+| Queue            | When it gives up                                                                                                                                 | Type                | About                          |
+|------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|--------------------------------|
+| `events`         | Kafka never takes the event as it is, for example because it is too large. When Kafka or a topic is out, the events wait for as long as it takes | Type of the event   | Subject of the event           |
+| `emails`         | The mail server refuses the e-mail (codes 550 to 554), or its time is over: a link does not work anymore, or a day went by                       | Subject line        | Not shown                      |
+| `logout-notices` | The application did not take the logout in a day                                                                                                 | `logout`            | `client_id` of the application |
+| `commands`       | Janus did not do what an application asked for in a [message](COMMANDS.md): not allowed, wrong data, or five failures                            | Type of the command | `id` of the message            |
 
 ## Look at them
 
