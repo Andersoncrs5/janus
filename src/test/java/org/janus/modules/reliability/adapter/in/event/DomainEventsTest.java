@@ -47,7 +47,8 @@ class DomainEventsTest extends BaseTest {
         UUID user = createUser.execute(newUser()).getData().getId();
 
         assertThat(about(user)).extracting(OutboxEvent::type).containsExactly("user.created", "user-role.created");
-        assertThat(about(user).getFirst().data()).isEqualTo("{\"userId\": \"" + user + "\"}");
+        assertThat(about(user).getFirst().data()).contains(
+                "\"userId\": \"" + user + "\"", "\"actor\": {\"id\": null, \"type\": \"SYSTEM\"}");
     }
 
     @Test

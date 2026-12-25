@@ -2,7 +2,9 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.janus.modules.authorization.domain.access.AssignedRole;
 import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.access.GrantedPermission;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
@@ -20,7 +22,9 @@ import org.junit.jupiter.api.TestFactory;
 import java.time.OffsetDateTime;
 import java.util.stream.Stream;
 
+import static java.time.temporal.ChronoUnit.MILLIS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 @QuarkusTest
@@ -69,6 +73,32 @@ class AccessRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("finds what is assigned, even while the role or the permission is turned off")
+    void assignments() {
+        role.setIsActive(false);
+        roleRepository.save(role);
+        permission.setIsActive(false);
+        permissionRepository.save(permission);
+
+        assertThat(repository.findAssignedRoles(user.getId())).singleElement()
+                .returns(role.getId(), AssignedRole::id)
+                .returns(role.getSlug(), AssignedRole::slug)
+                .satisfies(it -> assertThat(it.expiresAt()).isCloseTo(assignment.getExpiresAt(), within(1, MILLIS)));
+        assertThat(repository.findGrantedPermissions(role.getId())).singleElement()
+                .returns(permission.getId(), GrantedPermission::id)
+                .returns(permission.getSlug(), GrantedPermission::slug)
+                .returns(PermissionEffectEnum.DENY, GrantedPermission::effect)
+                .returns("{\"scope\": \"all\"}", GrantedPermission::conditions)
+                .satisfies(it -> assertThat(it.expiresAt()).isCloseTo(grant.getExpiresAt(), within(1, MILLIS)));
+
+        userRoleRepository.deleteById(assignment.getId());
+        rolePermissionRepository.deleteById(grant.getId());
+
+        assertThat(repository.findAssignedRoles(user.getId())).isEmpty();
+        assertThat(repository.findGrantedPermissions(role.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("finds what a role allows, not what it denies or no longer grants")
     void permissionsOfRole() {
         PermissionEntity allowed = initPermission(null);
@@ -76,7 +106,8 @@ class AccessRepositoryJdbcTest extends BaseTest {
         rolePermissionRepository.insert(RolePermissionEntity.builder()
                 .roleId(role.getId()).permissionId(allowed.getId()).build());
         rolePermissionRepository.insert(RolePermissionEntity.builder()
-                .roleId(role.getId()).permissionId(expired.getId()).expiresAt(OffsetDateTime.now().plusDays(1)).build());
+                .roleId(role.getId()).permissionId(expired.getId())
+                .expiresAt(OffsetDateTime.now().plusDays(1)).build());
         assertThat(repository.findPermissionsOfRole(role.getId()))
                 .containsExactlyInAnyOrder(allowed.getSlug(), expired.getSlug());
 

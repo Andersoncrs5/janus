@@ -37,21 +37,36 @@ past.
 ## What a message looks like
 
 Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, with the header
-`content-type: application/cloudevents+json`:
+`content-type: application/cloudevents+json`. All of them have the same structure:
 
 ```json
 {
   "specversion": "1.0",
   "id": "0c4dbb9c-6b0f-4a0c-9d52-3f6c2f0c6a7e",
   "source": "https://id.example.com",
-  "type": "org.janus.user-role.created",
+  "type": "org.janus.user.created",
   "subject": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
   "time": "2026-12-24T14:32:05.123456Z",
   "datacontenttype": "application/json",
   "data": {
     "userId": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
-    "roleId": "9a1be0d2-2f0b-4a52-8a5e-7f3b1c1c9b3e",
-    "change": "CREATED"
+    "actor": {
+      "type": "USER",
+      "id": "8c1f7c1e-2d7a-4a55-8d53-0b6f3f3f5c10"
+    },
+    "state": {
+      "id": "5b0c2a34-6f51-4d1c-8f0e-0d4a0f7b7d11",
+      "version": 0,
+      "createdAt": "2026-12-24T14:32:05.12Z",
+      "updatedAt": "2026-12-24T14:32:05.12Z",
+      "deletedAt": null,
+      "email": "ana@example.com",
+      "username": "ana",
+      "fullName": "Ana Souza",
+      "isActive": true,
+      "isEmailVerified": false,
+      "lastLoginAt": null
+    }
   }
 }
 ```
@@ -59,9 +74,27 @@ Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, w
 - `id` is the same if the event comes twice.
 - `source` is the address of the installation (`JANUS_ISSUER`).
 - `subject` is who or what the event is about, and the key of the message.
-- `data` only has ids. Who needs more reads it from the API, and gets what is true at that moment. The e-mail of a user
-  never goes to the topic.
+- `data` has the ids, `actor` and `state`. No password and no secret ever goes to a topic.
+- `actor` is who did it: `USER`, `API_KEY`, `APPLICATION`, `DELEGATED` (an application for a user), `ANONYMOUS` (nobody had
+  logged in, as in a registration) or `SYSTEM` (Janus itself). The last two have no `id`.
 - The headers have the W3C trace context, so the trace of the request that caused the event goes on in the consumer.
+
+### The state
+
+`state` says how things are after the event. An application that keeps a copy replaces what it has with it, and needs to
+ask nothing else:
+
+| Topic                   | What `state` is                                                                                                                   |
+|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `janus.user`            | The user, as in `GET /v1/user/{userId}`. `EVENTS_PERSONAL_DATA=false` leaves the name and the e-mail out                          |
+| `janus.role`            | The role, as in `GET /v1/role/{id}`                                                                                               |
+| `janus.permission`      | The permission, as in `GET /v1/permission/{id}`                                                                                   |
+| `janus.user-role`       | `userId` and all the `roles` of the user: `id`, `slug`, `expiresAt`                                                               |
+| `janus.role-permission` | `roleId` and all the `permissions` of the role: `id`, `slug`, `effect` (`ALLOW` or `DENY`, which wins), `conditions`, `expiresAt` |
+| `janus.oauth-client`    | The application, as in `GET /v1/oauth-client/{id}`                                                                                |
+
+It is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is turned
+off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
 
 ## The events
 

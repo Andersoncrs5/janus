@@ -60,6 +60,7 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 | Variable                         | Default                 | What it is                                                             |
 |----------------------------------|-------------------------|------------------------------------------------------------------------|
 | `EVENTS_ENABLED`                 | `false`                 | Whether other systems are told, through Kafka, about what happens here |
+| `EVENTS_PERSONAL_DATA` | `true` | Whether the events say the name and the e-mail of the users |
 | `EVENTS_USER_ENABLED`            | `true`                  | Whether the events `user.*` are told                                   |
 | `EVENTS_USER_TOPIC`              | `janus.user`            | Their topic                                                            |
 | `EVENTS_USER_ROLE_ENABLED`       | `true`                  | Whether the events `user-role.*` are told                              |

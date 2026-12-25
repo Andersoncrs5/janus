@@ -124,6 +124,8 @@ janus:
   events:
     # Whether other systems are told, through Kafka, about what happens here
     enabled: ${EVENTS_ENABLED:false}
+    # Whether the events say the name and the e-mail of the users
+    personal-data: ${EVENTS_PERSONAL_DATA:true}
     # Each kind of event has a topic, and may be turned off alone
     topics:
       user:

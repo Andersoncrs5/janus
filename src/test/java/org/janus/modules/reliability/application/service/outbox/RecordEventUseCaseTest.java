@@ -8,7 +8,11 @@ import io.opentelemetry.api.trace.TraceState;
 import io.opentelemetry.context.Scope;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.StateSource;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.EventProperties;
 import org.janus.support.ConfigMappings;
@@ -17,16 +21,22 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -52,6 +62,13 @@ class RecordEventUseCaseTest {
     }
 
     private static final DoorOpened EVENT = new DoorOpened(UUID.randomUUID(), 3);
+    private static final Provenance BY_ANA = new Provenance(
+            Caller.builder().type(Caller.Type.SESSION)
+                    .userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build(),
+            new ClientInfo("203.0.113.9", "Firefox"), null);
+
+    private record Door(String colour) {
+    }
 
     @Mock
     OutboxRepository repository;
@@ -61,29 +78,51 @@ class RecordEventUseCaseTest {
 
     TestClock clock = new TestClock();
 
-    private RecordEventUseCase useCase(boolean enabled, boolean doors) {
+    private RecordEventUseCase useCase(boolean enabled, boolean doors, StateSource... sources) {
         EventProperties properties = ConfigMappings.of(EventProperties.class, Map.of(
                 "janus.events.enabled", String.valueOf(enabled),
                 "janus.events.topics.door.enabled", String.valueOf(doors),
                 "janus.events.topics.door.name", "house.doors"));
-        return new RecordEventUseCase(properties, repository, new JsonCodec(new ObjectMapper()), clock);
+        return new RecordEventUseCase(
+                properties, repository, List.of(sources), new JsonCodec(new ObjectMapper()), clock);
     }
 
     @Test
     @DisplayName("keeps what happened, when, and in which request")
     void keeps() {
         try (Scope ignored = Span.wrap(REQUEST).makeCurrent()) {
-            useCase(true, true).execute(EVENT);
+            useCase(true, true).execute(EVENT, BY_ANA);
         }
 
         verify(repository).insert(stored.capture());
+        String ana = BY_ANA.caller().userId().toString();
         assertThat(stored.getValue())
                 .returns("house.doors", OutboxEvent::topic)
                 .returns("door.opened", OutboxEvent::type)
                 .returns(EVENT.doorId().toString(), OutboxEvent::subject)
-                .returns("{\"doorId\":\"" + EVENT.doorId() + "\",\"times\":3}", OutboxEvent::data)
+                .returns("{\"doorId\":\"" + EVENT.doorId() + "\",\"times\":3,"
+                        + "\"actor\":{\"type\":\"USER\",\"id\":\"" + ana + "\"}}", OutboxEvent::data)
                 .returns(clock.now(), OutboxEvent::occurredAt)
                 .returns("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01", OutboxEvent::traceparent);
+    }
+
+    static Stream<Arguments> states() {
+        return Stream.of(
+                argumentSet("how it is now", Optional.of(new Door("blue")), "{\"colour\":\"blue\"}"),
+                argumentSet("nothing when it is gone", Optional.empty(), "null"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("states")
+    @DisplayName("says about what the event is about")
+    void state(Optional<?> state, String expected) {
+        StateSource windows = new StateSource("window", _ -> Optional.of(new Door("green")));
+        StateSource doors = new StateSource("door", id -> id.equals(EVENT.subject()) ? state : Optional.empty());
+
+        useCase(true, true, windows, doors).execute(EVENT, BY_ANA);
+
+        verify(repository).insert(stored.capture());
+        assertThat(stored.getValue().data()).endsWith(",\"state\":" + expected + "}");
     }
 
     @Test
@@ -91,8 +130,8 @@ class RecordEventUseCaseTest {
     void identifies() {
         RecordEventUseCase useCase = useCase(true, true);
 
-        useCase.execute(EVENT);
-        useCase.execute(EVENT);
+        useCase.execute(EVENT, BY_ANA);
+        useCase.execute(EVENT, BY_ANA);
 
         verify(repository, times(2)).insert(stored.capture());
         assertThat(stored.getAllValues()).extracting(OutboxEvent::id).doesNotContainNull().doesNotHaveDuplicates();
@@ -103,7 +142,7 @@ class RecordEventUseCaseTest {
     @CsvSource({"false, true", "true, false", "false, false"})
     @DisplayName("keeps nothing when nobody is going to publish it: neither the events at all, nor the ones like this")
     void turnedOff(boolean enabled, boolean doors) {
-        useCase(enabled, doors).execute(EVENT);
+        useCase(enabled, doors).execute(EVENT, BY_ANA);
 
         verifyNoInteractions(repository);
     }

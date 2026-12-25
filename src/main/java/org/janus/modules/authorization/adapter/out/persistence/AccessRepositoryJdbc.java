@@ -2,12 +2,15 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authorization.domain.access.AssignedRole;
 import org.janus.modules.authorization.domain.access.Grant;
+import org.janus.modules.authorization.domain.access.GrantedPermission;
 import org.janus.modules.authorization.port.out.AccessRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -48,22 +51,55 @@ public class AccessRepositoryJdbc implements AccessRepository {
         return Set.copyOf(jdbc.list(grants.toSql(), rs -> rs.getString("slug")));
     }
 
+    @Override
+    public List<AssignedRole> findAssignedRoles(UUID userId) {
+        Select roles = assignedRoles()
+                .columns("r.id, r.slug, ur.expires_at")
+                .where("ur.user_id", userId)
+                .orderBy("r.slug");
+        return jdbc.list(roles.toSql(), rs -> new AssignedRole(
+                rs.getObject("id", UUID.class),
+                rs.getString("slug"),
+                rs.getObject("expires_at", OffsetDateTime.class)));
+    }
+
+    @Override
+    public List<GrantedPermission> findGrantedPermissions(UUID roleId) {
+        Select permissions = permissionsOf(new Select("roles r").where("r.id", roleId).and("r.deleted_at IS NULL"))
+                .columns("p.id, p.slug, rp.effect, rp.conditions, rp.expires_at")
+                .orderBy("p.slug");
+        return jdbc.list(permissions.toSql(), rs -> new GrantedPermission(
+                rs.getObject("id", UUID.class),
+                rs.getString("slug"),
+                PermissionEffectEnum.valueOf(rs.getString("effect")),
+                rs.getString("conditions"),
+                rs.getObject("expires_at", OffsetDateTime.class)));
+    }
+
     private static Select rolesOf(UUID userId) {
         return rolesInForce().where("ur.user_id", userId);
     }
 
     private static Select rolesInForce() {
+        return assignedRoles().and("r.is_active");
+    }
+
+    private static Select assignedRoles() {
         return new Select("user_roles ur")
                 .join("roles r ON r.id = ur.role_id")
-                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL AND r.is_active")
+                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL")
                 .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
     }
 
     private static Select grantsOf(Select roles) {
+        return permissionsOf(roles).and("p.is_active");
+    }
+
+    private static Select permissionsOf(Select roles) {
         return roles
                 .join("role_permissions rp ON rp.role_id = r.id")
                 .join("permissions p ON p.id = rp.permission_id")
-                .and("rp.deleted_at IS NULL AND p.deleted_at IS NULL AND p.is_active")
+                .and("rp.deleted_at IS NULL AND p.deleted_at IS NULL")
                 .and("rp.expires_at IS NULL OR rp.expires_at > CURRENT_TIMESTAMP");
     }
 }
