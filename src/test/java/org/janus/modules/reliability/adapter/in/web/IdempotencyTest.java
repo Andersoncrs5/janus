@@ -100,6 +100,7 @@ class IdempotencyTest extends BaseTest {
 
         createRole(token, role(uniqueName()), key)
                 .then().statusCode(422)
+                .body("code", equalTo("idempotency_key_reused"))
                 .body("detail", equalTo("This Idempotency-Key was already used for another request"));
     }
 

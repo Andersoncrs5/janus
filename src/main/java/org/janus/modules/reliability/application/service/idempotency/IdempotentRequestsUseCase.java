@@ -45,10 +45,12 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
         }
         IdempotencyRecord first = repository.find(request).orElse(null);
         if (first != null && !cipher.decrypt(first.fingerprint(), purposeOf(request)).equals(request.fingerprint())) {
-            return Result.failure("This Idempotency-Key was already used for another request", 422);
+            return Result.<Idempotency>failure("This Idempotency-Key was already used for another request", 422)
+                    .withCode("idempotency_key_reused");
         }
         if (first == null || first.response() == null) {
-            return Result.conflict("The first request with this Idempotency-Key is still running");
+            return Result.<Idempotency>conflict("The first request with this Idempotency-Key is still running")
+                    .withCode("idempotency_key_in_use");
         }
         return Result.ok(new Idempotency.Repeated(json.read(
                 cipher.decrypt(first.response(), purposeOf(request)), StoredResponse.class)));

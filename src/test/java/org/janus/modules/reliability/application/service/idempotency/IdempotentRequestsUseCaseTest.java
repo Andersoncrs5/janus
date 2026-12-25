@@ -103,6 +103,7 @@ class IdempotentRequestsUseCaseTest {
         Result<Idempotency> result = useCase.begin(REQUEST);
 
         assertThat(result.getStatus()).isEqualTo(422);
+        assertThat(result.getCode()).isEqualTo("idempotency_key_reused");
     }
 
     @ParameterizedTest
@@ -117,6 +118,7 @@ class IdempotentRequestsUseCaseTest {
 
         assertThat(result.getStatus()).isEqualTo(409);
         assertThat(result.getError()).isEqualTo("The first request with this Idempotency-Key is still running");
+        assertThat(result.getCode()).isEqualTo("idempotency_key_in_use");
     }
 
     @Test

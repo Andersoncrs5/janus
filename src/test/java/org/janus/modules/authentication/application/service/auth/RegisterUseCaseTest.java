@@ -77,6 +77,7 @@ class RegisterUseCaseTest {
 
         assertThat(result.getStatus()).isEqualTo(403);
         assertThat(result.getError()).isEqualTo("Registration is closed");
+        assertThat(result.getCode()).isEqualTo("registration_closed");
         verifyNoInteractions(createUser, openSession);
     }
 

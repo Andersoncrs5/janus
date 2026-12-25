@@ -35,7 +35,7 @@ public class RegisterUseCase implements IRegisterUseCase {
     @ResultTransaction
     public Result<LoginOutcome> execute(CreateUserDTO dto, ClientInfo client) {
         if (!isOpen()) {
-            return Result.forbidden("Registration is closed");
+            return Result.<LoginOutcome>forbidden("Registration is closed").withCode("registration_closed");
         }
         return createUser.execute(dto).flatMap(user -> start(user, dto, client)).flatMap(Result::created);
     }
