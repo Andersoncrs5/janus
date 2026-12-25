@@ -160,6 +160,10 @@ janus:
       team-id: ${APPLE_TEAM_ID:}
       key-id: ${APPLE_KEY_ID:}
       private-key: ${APPLE_PRIVATE_KEY:}
+    github:
+      client-id: ${GITHUB_CLIENT_ID:}
+      client-secret: ${GITHUB_CLIENT_SECRET:}
+      address: ${GITHUB_ADDRESS:https://github.com}
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:

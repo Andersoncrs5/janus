@@ -23,6 +23,8 @@ public interface SocialProperties {
 
     Apple apple();
 
+    Github github();
+
     /**
      * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
      */
@@ -74,6 +76,15 @@ public interface SocialProperties {
          * The text of the .p8 file.
          */
         Optional<String> privateKey();
+    }
+
+    interface Github extends Client {
+
+        /**
+         * Another one for a GitHub Enterprise Server.
+         */
+        @WithDefault("https://github.com")
+        String address();
     }
 
     interface OpenId extends Client {

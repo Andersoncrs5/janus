@@ -40,6 +40,13 @@ final class Answers {
     }
 
     /**
+     * @return the code of RFC 6749, for the end of a message. The descriptions may have anything, so they stay out
+     */
+    static String error(Map<?, ?> answer) {
+        return answer.get("error") instanceof String code && code.matches("[\\w.-]{1,60}") ? " and " + code : "";
+    }
+
+    /**
      * Some providers write it as a text.
      */
     static boolean isTrue(Map<String, ?> answer, String field) {

@@ -1,7 +1,7 @@
 package org.janus.modules.social.adapter.out.provider;
 
 /**
- * What a provider does in another way than OpenID Connect says.
+ * What a provider does in another way than the standards say, or than most of the others do.
  */
 public enum Quirk {
     /**
@@ -20,6 +20,10 @@ public enum Quirk {
      * It wants the secret in the form, and does not say so.
      */
     SECRET_IN_FORM,
+    /**
+     * It wants the secret in a header, unlike the others that speak only OAuth 2.0.
+     */
+    SECRET_IN_HEADER,
     /**
      * Its metadata may name another issuer than the address where they are, with a place for the tenant when each one
      * is an issuer.

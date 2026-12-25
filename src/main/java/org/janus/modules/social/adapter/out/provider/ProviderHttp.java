@@ -47,8 +47,9 @@ public class ProviderHttp {
         String page = request.uri().getPath();
         if (!answer.isGood()) {
             boolean unavailable = answer.status() >= 500 || answer.status() == TOO_MANY_REQUESTS;
-            throw new ProviderException(unavailable ? UNAVAILABLE : REFUSED, "%s answered with %d%s".formatted(
-                    page, answer.status(), errorIn(answer.body())), null);
+            String error = json.tryRead(answer.body(), Map.class).map(Answers::error).orElse("");
+            throw new ProviderException(unavailable ? UNAVAILABLE : REFUSED,
+                    "%s answered with %d%s".formatted(page, answer.status(), error), null);
         }
         return json.tryRead(answer.body(), type)
                 .orElseThrow(() -> new ProviderException(REFUSED, page + " did not answer with JSON", null));
@@ -60,17 +61,6 @@ public class ProviderHttp {
         } catch (IOException problem) {
             throw new ProviderException(UNAVAILABLE, problem.getMessage(), null);
         }
-    }
-
-    /**
-     * @return the code of RFC 6749. The descriptions may have anything, so they do not go to the log
-     */
-    private String errorIn(String body) {
-        return json.tryRead(body, Map.class)
-                .map(answer -> answer.get("error"))
-                .filter(error -> error instanceof String code && code.matches("[\\w.-]{1,60}"))
-                .map(" and %s"::formatted)
-                .orElse("");
     }
 
     /**

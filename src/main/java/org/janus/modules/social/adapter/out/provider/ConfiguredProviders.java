@@ -29,7 +29,7 @@ public class ConfiguredProviders implements SocialProviders {
     /**
      * The ones that have settings of their own.
      */
-    private static final Set<String> KNOWN = Set.of("google", "microsoft", "apple", "gitlab", "linkedin");
+    private static final Set<String> KNOWN = Set.of("google", "microsoft", "apple", "github", "gitlab", "linkedin");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -47,6 +47,7 @@ public class ConfiguredProviders implements SocialProviders {
                 google(properties.google()),
                 microsoft(properties.microsoft()),
                 apple(properties.apple()),
+                github(properties.github()),
                 gitlab(properties.gitlab()),
                 linkedin(properties.linkedin()));
         Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
@@ -125,6 +126,17 @@ public class ConfiguredProviders implements SocialProviders {
         }
     }
 
+    private Optional<SocialProvider> github(SocialProperties.Github client) {
+        String address = secure("github.address", client.address());
+        String api = address.equals("https://github.com") ? "https://api.github.com" : address + "/api/v3";
+        return oauth("github", client, new GitHubAccounts(api, http), settings -> settings
+                .name("GitHub")
+                .loginPage(address + "/login/oauth/authorize")
+                .tokenPage(address + "/login/oauth/access_token")
+                .scope("read:user user:email")
+                .more(Map.of("prompt", "select_account")));
+    }
+
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {
         String key = "oidc." + id;
         if (KNOWN.contains(id)) {
@@ -146,6 +158,15 @@ public class ConfiguredProviders implements SocialProviders {
                 .id(id)
                 .clientId(credentials.id())
                 .clientSecret(credentials::secret)).build(), http, clock));
+    }
+
+    private Optional<SocialProvider> oauth(
+            String id, SocialProperties.Client client, Accounts accounts,
+            UnaryOperator<OAuthSettings.OAuthSettingsBuilder> about) {
+        return credentialsOf(id, client).map(credentials -> new OAuthProvider(about.apply(OAuthSettings.builder()
+                .id(id)
+                .clientId(credentials.id())
+                .clientSecret(credentials.secret())).build(), http, accounts));
     }
 
     private record Credentials(String id, String secret) {
