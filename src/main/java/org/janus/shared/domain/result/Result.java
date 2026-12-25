@@ -123,6 +123,13 @@ public final class Result<T> {
         return isFailure() ? asFailure() : success(data == null ? null : mapper.apply(data), status);
     }
 
+    /**
+     * @return the same outcome with something else to say, also when this one has nothing to say
+     */
+    public <R> Result<R> withData(R other) {
+        return isFailure() ? asFailure() : success(other, status);
+    }
+
     public <R> Result<R> flatMap(Function<? super T, Result<R>> next) {
         return isFailure() ? asFailure() : next.apply(data);
     }

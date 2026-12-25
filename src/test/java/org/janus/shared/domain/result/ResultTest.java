@@ -110,6 +110,18 @@ class ResultTest {
     }
 
     @Test
+    @DisplayName("can say something else after a success that had nothing to say, and leaves failures alone")
+    void saysSomethingElse() {
+        assertThat(Result.<Void>ok().withData("deleted")).returns("deleted", Result::getData);
+        assertThat(Result.created(4).withData("four"))
+                .returns("four", Result::getData)
+                .returns(201, Result::getStatus);
+        assertThat(Result.<Void>notFound("why").withData("deleted"))
+                .returns(null, Result::getData)
+                .returns("why", Result::getError);
+    }
+
+    @Test
     @DisplayName("flatMap runs the next operation only after a success")
     void chains() {
         assertThat(Result.ok(2).flatMap(value -> Result.created(value * 2)))
