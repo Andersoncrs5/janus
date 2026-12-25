@@ -198,6 +198,13 @@ everything else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSIO
 | `janus.rate-limits.sign-in.window` | `PT1M`  | The time in which `RATE_LIMIT_SIGN_IN` counts     |
 | `janus.rate-limits.caller.window`  | `PT1M`  | The time in which `RATE_LIMIT_PER_CALLER` counts  |
 
+### Starting and stopping
+
+| Variable           | Default | What it is                                                                                     |
+|--------------------|---------|------------------------------------------------------------------------------------------------|
+| `SHUTDOWN_DELAY`   | `5S`    | Outside development and tests: how long Janus still takes requests after it said that it stops |
+| `SHUTDOWN_TIMEOUT` | `30S`   | Outside development and tests: how long the requests that it already has may take after that   |
+
 ### Other systems
 
 | Property                 | Default | What it is                                                            |

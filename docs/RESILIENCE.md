@@ -9,6 +9,7 @@ What Janus does so that one client, one busy minute or one broken neighbour does
 | The database is out, or too slow                  | [Answers 503](#the-database), and says when to come back            |
 | Two changes get in the way of each other          | [Runs one of them again](#the-database)                             |
 | An application or another service does not answer | [Stops asking it for a while](#other-systems)                       |
+| An instance stops                                 | [Ends what it began](#when-janus-stops), and takes nothing new      |
 | Kafka or the mail server is out                   | [Keeps the messages](#what-waits), and goes on                      |
 
 ## Limits of requests
@@ -111,6 +112,19 @@ Nothing of this is lost while the other side is out. It waits in the database an
 E-mails and logouts wait up to a fifth longer, by chance, so that what failed together does not come back together.
 
 What Janus gives up is a [dead letter](DEAD_LETTERS.md), which an operator can send again.
+
+## When Janus stops
+
+A new version, or fewer instances, should cost nobody a request. After a `SIGTERM`:
+
+1. `/q/health/ready` on port 9000 answers 503, so the load balancer sends no more requests. For 5 seconds
+   (`SHUTDOWN_DELAY`) Janus still answers the ones that come, because it takes a moment until everybody knows.
+2. It takes no new requests, and what it already has may end, for up to 30 seconds (`SHUTDOWN_TIMEOUT`).
+3. What works in the background ends. Another instance goes on with the queues. What nobody finished goes again after a
+   minute or two.
+
+Give it the time: 40 seconds are `terminationGracePeriodSeconds: 40` in Kubernetes, and `stop_grace_period: 40s` in
+Compose. Without it Docker kills Janus after 10 seconds.
 
 ## What your application should do
 

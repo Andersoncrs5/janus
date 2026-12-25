@@ -814,6 +814,11 @@ janus:
 
 "%prod":
   quarkus:
+    # Who sends requests here has some seconds to hear that this instance goes away, and what it does may end
+    shutdown:
+      delay-enabled: true
+      delay: ${SHUTDOWN_DELAY:5S}
+      timeout: ${SHUTDOWN_TIMEOUT:30S}
     datasource:
       # QUARKUS_DATASOURCE_JDBC_URL, QUARKUS_DATASOURCE_USERNAME and QUARKUS_DATASOURCE_PASSWORD say where it is
       jdbc:
