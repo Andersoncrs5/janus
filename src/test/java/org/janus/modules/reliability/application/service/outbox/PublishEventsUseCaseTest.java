@@ -3,7 +3,10 @@ package org.janus.modules.reliability.application.service.outbox;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.modules.reliability.port.out.EventPublisher.Answer;
 import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
@@ -15,28 +18,36 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("PublishEventsUseCase")
 class PublishEventsUseCaseTest {
 
+    private static final Instant NOW = Instant.parse("2030-01-01T10:00:00Z");
     private static final int BATCH = 100;
     private static final Set<String> PAUSED = Set.of("janus.roof");
 
@@ -50,7 +61,13 @@ class PublishEventsUseCaseTest {
     EventPublisher publisher;
 
     @Mock
+    DeadLetters deadLetters;
+
+    @Mock
     DeliveryMetrics deliveries;
+
+    @Spy
+    Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
     @InjectMocks
     PublishEventsUseCase useCase;
@@ -74,7 +91,7 @@ class PublishEventsUseCaseTest {
     void publishes(int waiting, boolean more) {
         List<OutboxEvent> events = Stream.generate(() -> event("janus.door")).limit(waiting).toList();
         waiting(events);
-        when(publisher.publish(events)).thenReturn(events);
+        when(publisher.publish(events)).thenReturn(new Answer(events, Map.of()));
 
         assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(more, Set.of()));
 
@@ -94,7 +111,8 @@ class PublishEventsUseCaseTest {
         OutboxEvent window = event("janus.window");
         OutboxEvent otherDoor = event("janus.door");
         waiting(List.of(door, window, otherDoor));
-        when(publisher.publish(List.of(door, window, otherDoor))).thenReturn(List.of(door, otherDoor));
+        when(publisher.publish(List.of(door, window, otherDoor)))
+                .thenReturn(new Answer(List.of(door, otherDoor), Map.of()));
 
         assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.window")));
 
@@ -104,11 +122,32 @@ class PublishEventsUseCaseTest {
     }
 
     @Test
+    @DisplayName("gives up an event that the broker never takes, so that the ones after it can go")
+    void givesUp() {
+        OutboxEvent huge = event("janus.door");
+        OutboxEvent door = event("janus.door");
+        waiting(List.of(huge, door));
+        when(publisher.publish(List.of(huge, door)))
+                .thenReturn(new Answer(List.of(door), Map.of(huge, "It is too large")));
+
+        assertThat(useCase.execute(PAUSED)).as("no topic has a problem")
+                .isEqualTo(new Published(false, Set.of()));
+
+        InOrder order = inOrder(deadLetters, repository);
+        order.verify(deadLetters).keep(new DeadLetter(huge.id(), "events", "door.opened", "door", "{}",
+                "It is too large", huge.occurredAt(), OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC), null));
+        order.verify(repository).delete(argThat(ids -> Set.copyOf(ids).equals(Set.of(huge.id(), door.id()))));
+        verify(deliveries).count("events", Outcome.DELIVERED, 1);
+        verify(deliveries).count("events", Outcome.REFUSED, 1);
+        verifyNoMoreInteractions(deliveries);
+    }
+
+    @Test
     @DisplayName("deletes nothing when the broker does not answer")
     void unavailable() {
         OutboxEvent door = event("janus.door");
         waiting(List.of(door));
-        when(publisher.publish(List.of(door))).thenReturn(List.of());
+        when(publisher.publish(List.of(door))).thenReturn(new Answer(List.of(), Map.of()));
 
         assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.door")));
 

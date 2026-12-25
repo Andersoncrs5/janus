@@ -12,9 +12,12 @@ import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
 import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.modules.reliability.port.out.EventPublisher.Answer;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -78,7 +81,7 @@ class KafkaEventPublisherTest extends BaseTest {
         String door = UUID.randomUUID().toString();
         List<OutboxEvent> events = IntStream.range(0, 20).mapToObj(n -> event("janus.door", door, n)).toList();
 
-        assertThat(publisher.publish(events)).isEqualTo(events);
+        assertThat(publisher.publish(events)).isEqualTo(new Answer(events, Map.of()));
 
         List<ConsumerRecord<String, String>> records = recordsAbout("janus.door", door, 20);
         assertThat(records).extracting(it -> objectMapper.readTree(it.value()).at("/data/times").asInt())
@@ -108,8 +111,29 @@ class KafkaEventPublisherTest extends BaseTest {
         OutboxEvent alsoLost = event("this is no topic!", door, 3);
         OutboxEvent last = event("janus.door", door, 4);
 
-        assertThat(publisher.publish(List.of(lost, first, alsoLost, last))).containsExactly(first, last);
-        assertThat(publisher.publish(List.of())).isEmpty();
+        assertThat(publisher.publish(List.of(lost, first, alsoLost, last)))
+                .as("somebody may still fix the topic")
+                .isEqualTo(new Answer(List.of(first, last), Map.of()));
+        assertThat(publisher.publish(List.of())).isEqualTo(new Answer(List.of(), Map.of()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    @DisplayName("says which event Kafka never takes, and goes on with the ones after it")
+    void neverTaken(int position) {
+        String door = UUID.randomUUID().toString();
+        OutboxEvent huge = new OutboxEvent(UUID.randomUUID(), "janus.door", "door.opened", door,
+                "{\"noise\": \"" + "x".repeat(2_000_000) + "\"}", OffsetDateTime.parse("2030-01-01T10:00:00Z"), null);
+        List<OutboxEvent> events = new ArrayList<>(List.of(
+                event("janus.door", door, 1), event("janus.door", door, 2), event("janus.door", door, 3)));
+        events.add(position, huge);
+
+        Answer answer = publisher.publish(events);
+
+        assertThat(answer.taken()).hasSize(3).doesNotContain(huge);
+        assertThat(answer.refused()).containsOnlyKeys(huge)
+                .hasEntrySatisfying(huge, reason -> assertThat(reason).contains("larger than"));
+        assertThat(recordsAbout("janus.door", door, 3)).hasSize(3);
     }
 
     private static String header(ConsumerRecord<String, String> it, String name) {

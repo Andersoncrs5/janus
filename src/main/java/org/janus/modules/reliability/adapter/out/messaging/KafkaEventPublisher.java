@@ -9,12 +9,16 @@ import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.common.InvalidRecordException;
+import org.apache.kafka.common.errors.RecordTooLargeException;
+import org.apache.kafka.common.errors.SerializationException;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.eclipse.microprofile.reactive.messaging.Channel;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.eclipse.microprofile.reactive.messaging.Metadata;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.modules.reliability.port.out.EventPublisher.Answer;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
@@ -25,6 +29,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -36,6 +41,12 @@ import java.util.stream.Collectors;
 public class KafkaEventPublisher implements EventPublisher {
 
     private static final Duration PATIENCE = Duration.ofSeconds(25);
+
+    /**
+     * What is wrong with the event itself. Anything else, such as a topic that does not exist, may still get better.
+     */
+    private static final Set<Class<? extends Throwable>> HOPELESS =
+            Set.of(RecordTooLargeException.class, InvalidRecordException.class, SerializationException.class);
 
     private static final TextMapGetter<OutboxEvent> TRACE = new TextMapGetter<>() {
         @Override
@@ -64,32 +75,30 @@ public class KafkaEventPublisher implements EventPublisher {
      * for it in turns.
      */
     @Override
-    public List<OutboxEvent> publish(List<OutboxEvent> events) {
+    public Answer publish(List<OutboxEvent> events) {
         Map<String, List<OutboxEvent>> topics = events.stream()
                 .collect(Collectors.groupingBy(OutboxEvent::topic, LinkedHashMap::new, Collectors.toList()));
         Map<String, CompletableFuture<Void>> first = new HashMap<>();
         topics.forEach((topic, waiting) -> first.put(topic, send(waiting.getFirst())));
 
-        List<OutboxEvent> taken = new ArrayList<>();
+        Answer answer = new Answer(new ArrayList<>(), new HashMap<>());
         topics.forEach((topic, waiting) -> {
-            if (isSafe(topic, first.get(topic))) {
-                taken.add(waiting.getFirst());
-                taken.addAll(sendInOrder(topic, waiting.subList(1, waiting.size())));
+            if (isOver(waiting.getFirst(), first.get(topic), answer)) {
+                sendInOrder(waiting.subList(1, waiting.size()), answer);
             }
         });
-        return taken;
+        return answer;
     }
 
     /**
-     * @return the events before the first one that has to go again
+     * Goes on until the first event that has to go again.
      */
-    private List<OutboxEvent> sendInOrder(String topic, List<OutboxEvent> events) {
+    private void sendInOrder(List<OutboxEvent> events, Answer answer) {
         List<CompletableFuture<Void>> sending = events.stream().map(this::send).toList();
-        int safe = 0;
-        while (safe < sending.size() && isSafe(topic, sending.get(safe))) {
-            safe++;
+        int next = 0;
+        while (next < sending.size() && isOver(events.get(next), sending.get(next), answer)) {
+            next++;
         }
-        return events.subList(0, safe);
     }
 
     private CompletableFuture<Void> send(OutboxEvent event) {
@@ -104,18 +113,33 @@ public class KafkaEventPublisher implements EventPublisher {
                 .subscribeAsCompletionStage();
     }
 
-    private boolean isSafe(String topic, CompletableFuture<Void> sending) {
+    /**
+     * @return whether nobody has to send the event again
+     */
+    private static boolean isOver(OutboxEvent event, CompletableFuture<Void> sending, Answer answer) {
         try {
             sending.get(PATIENCE.toMillis(), TimeUnit.MILLISECONDS);
+            answer.taken().add(event);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return false;
-        } catch (ExecutionException | TimeoutException e) {
-            log.warn("Kafka did not take an event for {}, which goes again later: {}",
-                    topic, String.valueOf(e.getCause()));
-            return false;
+        } catch (ExecutionException e) {
+            Throwable problem = e.getCause();
+            if (HOPELESS.contains(problem.getClass())) {
+                answer.refused().put(event, problem.getMessage());
+                return true;
+            }
+            return waits(event, problem);
+        } catch (TimeoutException e) {
+            return waits(event, e);
         }
+    }
+
+    private static boolean waits(OutboxEvent event, Throwable problem) {
+        log.warn("Kafka did not take an event for {}, which goes again later: {}",
+                event.topic(), String.valueOf(problem));
+        return false;
     }
 
     /**
