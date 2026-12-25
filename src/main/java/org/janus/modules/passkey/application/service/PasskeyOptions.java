@@ -7,6 +7,7 @@ import org.janus.modules.passkey.application.dto.CreationOptionsDTO;
 import org.janus.modules.passkey.application.dto.CredentialDescriptorDTO;
 import org.janus.modules.passkey.application.dto.RequestOptionsDTO;
 import org.janus.modules.passkey.domain.ceremony.PasskeyAlgorithm;
+import org.janus.modules.passkey.domain.ceremony.RelyingParty;
 import org.janus.modules.passkey.domain.ceremony.UserHandle;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
@@ -35,7 +36,7 @@ public class PasskeyOptions {
      */
     public CreationOptionsDTO toCreate(UserEntity user, String challenge, List<PasskeyEntity> existing) {
         return new CreationOptionsDTO(
-                new CreationOptionsDTO.Party(relyingParty.getId(), relyingParty.getName()),
+                new CreationOptionsDTO.Party(relyingParty.id(), relyingParty.name()),
                 new CreationOptionsDTO.User(
                         UserHandle.of(user.getId()),
                         user.getEmail(),
@@ -57,7 +58,7 @@ public class PasskeyOptions {
         return new RequestOptionsDTO(
                 challenge,
                 properties.timeout().toMillis(),
-                relyingParty.getId(),
+                relyingParty.id(),
                 known.stream().map(CredentialDescriptorDTO::of).toList(),
                 REQUIRED);
     }

@@ -5,6 +5,7 @@ import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.passkey.application.dto.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.UserPasskeysDTO;
+import org.janus.modules.passkey.domain.ceremony.RelyingParty;
 import org.janus.modules.passkey.domain.ceremony.UserHandle;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
@@ -27,7 +28,7 @@ public class ManagePasskeysUseCase implements IManagePasskeysUseCase {
     @Override
     public UserPasskeysDTO find(UUID userId) {
         return new UserPasskeysDTO(
-                relyingParty.getId(),
+                relyingParty.id(),
                 UserHandle.of(userId),
                 repository.findByUserId(userId).stream().map(PasskeyDTO::of).toList());
     }

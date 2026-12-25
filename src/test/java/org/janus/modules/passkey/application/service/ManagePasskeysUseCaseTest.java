@@ -4,6 +4,7 @@ import jakarta.enterprise.event.Event;
 import org.janus.modules.passkey.PasskeySamples;
 import org.janus.modules.passkey.application.dto.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.UserPasskeysDTO;
+import org.janus.modules.passkey.domain.ceremony.RelyingParty;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 import org.janus.modules.passkey.port.out.PasskeyRepository;

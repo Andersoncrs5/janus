@@ -26,9 +26,9 @@ import jakarta.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.passkey.application.dto.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.application.dto.RegistrationCredentialDTO;
-import org.janus.modules.passkey.application.service.RelyingParty;
 import org.janus.modules.passkey.domain.ceremony.PasskeyAlgorithm;
 import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
+import org.janus.modules.passkey.domain.ceremony.RelyingParty;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyVerifier;
 
@@ -60,8 +60,8 @@ public class WebAuthnVerifier implements PasskeyVerifier {
 
     @Inject
     public WebAuthnVerifier(RelyingParty relyingParty) {
-        this.relyingPartyId = relyingParty.getId();
-        this.origins = relyingParty.getOrigins().stream().map(Origin::create).collect(Collectors.toSet());
+        this.relyingPartyId = relyingParty.id();
+        this.origins = relyingParty.origins().stream().map(Origin::create).collect(Collectors.toSet());
     }
 
     @Override
