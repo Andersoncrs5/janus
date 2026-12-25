@@ -43,8 +43,8 @@ with the [public keys](OAUTH.md) go on working until they expire, 15 minutes at 
    | `failed to map segment from shared object`           | `/tmp` does not let programs run, and Argon2 needs it. Mount it with `exec`                                           |
    | Nothing, and the process ends with 137               | It got more memory than it may have. See [JanusMemoryFull](#janusmemoryfull)                                          |
 
-4. Did it begin with a new version? Go back to the last one. Migrations only add to the database, so that the version
-   before still works with it. If the notes of the release say otherwise, follow them.
+4. Did it begin with a new version? Go back to the last one. The tables of a release also fit [the one
+   before](RELEASES.md#go-back), unless its notes say something else.
 
 ## JanusManyErrors
 
@@ -168,8 +168,8 @@ A job that runs for long does not make this alert, and a paused one does not eit
    curl -H "Authorization: Bearer $TOKEN" "$JANUS/v1/job/$JOB/run?status=FAILED"
    ```
 
-2. Most jobs do the rest the next time, so one failure while the database was out is nothing to repair. To be sure, run
-   it now: `POST /v1/job/$JOB/run`.
+2. Janus tries again by itself, [five times in half an hour](JOBS.md), and most jobs do the rest the next time. So one
+   failure while the database was out is nothing to repair. To be sure, run it now: `POST /v1/job/$JOB/run`.
 3. `check-audit-log` fails when somebody changed the audit log. That is [another matter](#janusauditlogchanged).
 
 ## JanusRequestRecordsLost
