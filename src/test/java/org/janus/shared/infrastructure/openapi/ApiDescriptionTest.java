@@ -37,6 +37,15 @@ class ApiDescriptionTest {
     }
 
     @Test
+    @DisplayName("has all the parts that it talks about")
+    void references() {
+        JsonNode document = ApiDocument.read().root();
+
+        assertThat(document.findValuesAsText("$ref")).hasSizeGreaterThan(100).allSatisfy(reference ->
+                assertThat(document.at(reference.substring(1)).isMissingNode()).as(reference).isFalse());
+    }
+
+    @Test
     @DisplayName("says of each endpoint what it does and what it answers when all goes well")
     void endpoints() {
         ApiDocument document = ApiDocument.read();
