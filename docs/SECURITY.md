@@ -106,6 +106,9 @@ a deployment:
   way, Janus tells it with a signed token to the applications that registered an address for that (OpenID Connect
   Back-Channel Logout), and tries for a day when one does not answer. A login that ends by itself, because nobody used it,
   tells nothing.
+- **Applications in a browser:** the pages of any site may read what describes Janus to applications and use the endpoints
+  for tokens (CORS), because none of them looks at cookies: who uses them has to show a code with its PKCE verifier, or a
+  token. The API of Janus itself only answers the sites in `FRONT_URL`.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
   application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
