@@ -49,7 +49,7 @@ separating web adapters, application use cases, domain entities, and persistence
 | Area                    | Technologies                                           |
 |-------------------------|--------------------------------------------------------|
 | Language and runtime    | Java 25                                                |
-| Framework               | Quarkus 3.38.x                                         |
+| Framework               | Quarkus 3.40.x                                         |
 | Build                   | Maven Wrapper                                          |
 | Database                | PostgreSQL, JDBC                                       |
 | Schema migrations       | Flyway                                                 |
