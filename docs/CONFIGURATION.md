@@ -159,6 +159,12 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 | `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
 | `KEEP_REQUEST_LOG_FOR`    | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
 
+## Description of the API
+
+| Variable           | Default | What it is                                                                                             |
+|--------------------|---------|--------------------------------------------------------------------------------------------------------|
+| `API_DOCS_ENABLED` | `true`  | Whether anybody may read `/docs` (Scalar), `/q/swagger-ui` and `/q/openapi`. They tell nothing of data |
+
 ## Telemetry
 
 Health and metrics are on port 9000 (`QUARKUS_MANAGEMENT_PORT`), which is only for operators. See

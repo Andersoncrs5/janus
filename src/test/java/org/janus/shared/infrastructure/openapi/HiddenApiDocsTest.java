@@ -1,0 +1,22 @@
+package org.janus.shared.infrastructure.openapi;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import org.janus.support.StrictProfile;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static io.restassured.RestAssured.when;
+
+@QuarkusTest
+@TestProfile(StrictProfile.class)
+class HiddenApiDocsTest {
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/docs", "/q/openapi", "/q/swagger-ui/"})
+    @DisplayName("shows nothing when the settings say no")
+    void hidden(String path) {
+        when().get(path).then().statusCode(404);
+    }
+}

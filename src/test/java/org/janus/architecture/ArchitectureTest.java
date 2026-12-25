@@ -169,7 +169,8 @@ class ArchitectureTest {
         @DisplayName("controllers and repositories live in their adapter package")
         void adaptersLiveInTheirPackage() {
             classes().that().haveSimpleNameEndingWith("Controller")
-                    .should().resideInAPackage("org.janus.modules.*.adapter.in.web..")
+                    .should().resideInAnyPackage(
+                            "org.janus.modules.*.adapter.in.web..", "org.janus.shared.infrastructure.openapi")
                     .check(production);
             classes().that().haveSimpleNameEndingWith("RepositoryJdbc")
                     .should().resideInAPackage("org.janus.modules.*.adapter.out.persistence..")

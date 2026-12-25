@@ -118,11 +118,16 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Audit log                    | `/v1/audit-log`                     | See what you did and what happened to your account; as an operator, see who changed what, when and from where, export it, and check that nobody changed the log ([guide](docs/AUDIT.md)) |
 | Request log                  | `/v1/request-log`                   | As an operator, see who asked for what, and what became of it ([guide](docs/AUDIT.md#every-request))                                                                                     |
 
-The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document
-and Swagger UI are typically available at:
+Every endpoint, field and refusal is in the description of the API. The tests compare the answers that they get with it,
+so it does not promise what Janus does not do.
 
-- OpenAPI: `http://localhost:8080/q/openapi`
-- Swagger UI: `http://localhost:8080/q/swagger-ui`
+| Where                                | What it is                                                                         |
+|--------------------------------------|------------------------------------------------------------------------------------|
+| `http://localhost:8080/docs`         | [Scalar](https://scalar.com), to read and to copy examples in many languages       |
+| `http://localhost:8080/q/swagger-ui` | [Swagger UI](https://swagger.io/tools/swagger-ui/), to try the endpoints           |
+| `http://localhost:8080/q/openapi`    | The document itself, for the tools that generate clients. JSON with `?format=json` |
+
+`API_DOCS_ENABLED=false` hides all of them.
 
 ### Pages
 

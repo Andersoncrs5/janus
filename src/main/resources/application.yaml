@@ -51,6 +51,15 @@ quarkus:
     auto-add-bad-request-response: false
     auto-add-security: false
     auto-add-security-requirement: false
+    enable: ${janus.api-docs.enabled}
+  swagger-ui:
+    # Also in production, where the settings may turn it off
+    always-include: true
+    enabled: ${janus.api-docs.enabled}
+    title: Janus API
+    doc-expansion: none
+    filter: true
+    display-request-duration: true
   micrometer:
     binder:
       http-server:
@@ -137,6 +146,10 @@ mp:
 janus:
   brand:
     name: ${BRAND_NAME:Janus}
+
+  # The description of the API at /docs, /q/swagger-ui and /q/openapi
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
 
   jobs:
     publish-events-every: 1s
