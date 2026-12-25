@@ -1,6 +1,7 @@
 package org.janus.modules.social.adapter.out.provider;
 
 import io.quarkus.runtime.Startup;
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.modules.social.port.out.SocialProvider;
@@ -126,7 +127,7 @@ public class ConfiguredProviders implements SocialProviders {
         try {
             return new AppleClientSecret(parts.get(0), parts.get(1), parts.get(2), parts.get(3), clock);
         } catch (IllegalArgumentException e) {
-            throw problem("apple.private-key", e.getMessage());
+            throw problem("apple.private-key", e.getMessage(), e);
         }
     }
 
@@ -230,6 +231,10 @@ public class ConfiguredProviders implements SocialProviders {
     }
 
     private static IllegalStateException problem(String key, String problem) {
-        return new IllegalStateException("janus.social.%s %s".formatted(key, problem));
+        return problem(key, problem, null);
+    }
+
+    private static IllegalStateException problem(String key, String problem, @Nullable Throwable cause) {
+        return new IllegalStateException("janus.social.%s %s".formatted(key, problem), cause);
     }
 }

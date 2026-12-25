@@ -47,7 +47,7 @@ final class AppleClientSecret implements Supplier<String> {
             return KeyFactory.getInstance("EC")
                     .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(body)));
         } catch (GeneralSecurityException | IllegalArgumentException problem) {
-            throw new IllegalArgumentException("must be the text of the .p8 file");
+            throw new IllegalArgumentException("must be the text of the .p8 file", problem);
         }
     }
 

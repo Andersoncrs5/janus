@@ -58,7 +58,7 @@ public class ProviderHttp {
         try {
             return http.send(provider, request);
         } catch (IOException problem) {
-            throw new ProviderException(UNAVAILABLE, problem.getMessage(), null);
+            throw new ProviderException(UNAVAILABLE, problem.getMessage(), problem);
         }
     }
 
