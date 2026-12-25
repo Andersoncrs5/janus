@@ -9,6 +9,8 @@ import org.janus.modules.activity.port.out.RequestLogRepository;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.enums.EnumValue;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -16,7 +18,6 @@ import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -38,7 +39,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""";
 
     private final JdbcExecutor jdbc;
-    private final HousekeepingProperties housekeeping;
+    private final Retentions retentions;
 
     @Override
     public void insertAll(List<RequestRecord> requests) {
@@ -93,7 +94,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(TABLE, "occurred_at", housekeeping.keepRequestLogFor());
+        return new OldRows(TABLE, "occurred_at", retentions.of(History.REQUEST_LOG));
     }
 
     private static RequestRecord mapRow(ResultSet rs) throws SQLException {

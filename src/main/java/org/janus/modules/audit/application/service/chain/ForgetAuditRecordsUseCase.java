@@ -7,8 +7,9 @@ import org.janus.modules.audit.domain.chain.ChainPlace;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.port.in.chain.IForgetAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditChainRepository;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -23,13 +24,16 @@ public class ForgetAuditRecordsUseCase implements IForgetAuditRecordsUseCase {
     private final AuditChainRepository repository;
     private final ChainEnds ends;
     private final RecordSignatures signatures;
-    private final HousekeepingProperties properties;
+    private final Retentions retentions;
     private final Clock clock;
 
     @Override
     @ResultTransaction
     public int execute() {
-        OffsetDateTime limit = OffsetDateTime.now(clock).minus(properties.keepAuditLogFor());
+        OffsetDateTime limit = retentions.of(History.AUDIT_LOG).limit(OffsetDateTime.now(clock)).orElse(null);
+        if (limit == null) {
+            return 0;
+        }
         ChainPlace last = ends.find(ChainEnd.FORGOTTEN).orElse(ChainPlace.START);
         List<ChainedRecord> old = repository.findChained(last.position(), Long.MAX_VALUE, BATCH).stream()
                 .takeWhile(record -> isOlderThan(limit, record) && isRight(record))

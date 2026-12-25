@@ -4,13 +4,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -24,7 +25,7 @@ public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttem
         implements LoginAttemptRepository, HasOldRows, HasPersonalData {
 
     @Inject
-    HousekeepingProperties housekeeping;
+    Retentions retentions;
 
     @Override
     public long countFailuresInARow(UUID userId, OffsetDateTime since) {
@@ -52,7 +53,7 @@ public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttem
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(getTableName(), "created_at", housekeeping.keepAccessRecordsFor());
+        return new OldRows(getTableName(), "created_at", retentions.of(History.ACCESS_RECORDS));
     }
 
     @Override

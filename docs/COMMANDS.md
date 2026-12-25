@@ -49,7 +49,7 @@ the commands with the same key are done in order. `COMMANDS_TOPIC` and `COMMANDS
 ```
 
 - `id` is yours, up to 200 characters. Janus does a command of your application with the same `id` only once in 30 days
-  (`KEEP_INBOX_FOR`), so send the same message again whenever you are not sure.
+  ([`KEEP_INBOX_FOR`](RETENTION.md)), so send the same message again whenever you are not sure.
 - The key of the message is what has to stay in order, such as the e-mail or the id of the user.
 - Janus looks at the token when it takes the message. A token lasts 15 minutes, so a command that waited for longer is
   refused with `invalid_token`: send it again, with a new `id` and a new token.

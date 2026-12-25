@@ -88,6 +88,8 @@ tags:
     description: Who did what, in records that show when somebody changed them
   - name: Request log
     description: Each request to the API, and who made it
+  - name: Retention
+    description: How long the logs and the other histories stay
   - name: Jobs
     description: Work that runs by the clock
   - name: Dead letters

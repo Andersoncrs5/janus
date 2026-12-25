@@ -7,6 +7,8 @@ import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilter
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -17,7 +19,6 @@ import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.queue.HasQueue;
 import org.janus.shared.infrastructure.persistence.queue.Queue;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -33,7 +34,7 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
     private static final String TABLE = "dead_letters";
 
     private final JdbcExecutor jdbc;
-    private final HousekeepingProperties housekeeping;
+    private final Retentions retentions;
 
     @Override
     public void insert(DeadLetter letter) {
@@ -88,7 +89,7 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(TABLE, "died_at", housekeeping.keepDeadLettersFor());
+        return new OldRows(TABLE, "died_at", retentions.of(History.DEAD_LETTERS));
     }
 
     @Override

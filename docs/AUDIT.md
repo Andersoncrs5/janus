@@ -110,9 +110,9 @@ caused it:
 2030-01-01 10:00:00,135 INFO  [or.ja.mo.ac.RecordRequestUseCase] [0af7…319c] [USER:9b2e…] GET /v1/user/4f1c… 200 in 12 ms, from 203.0.113.9
 ```
 
-Many requests need many rows: at 100 requests per second a month has 260 million of them. `KEEP_REQUEST_LOG_FOR=P7D`
-keeps a week, `REQUEST_LOG_SKIP` leaves out paths such as `/v1/access/`, and `REQUEST_LOG_SAVE=false` keeps only the
-lines in the log.
+Many requests need many rows: at 100 requests per second a month has 260 million of them, and the requests stay for half
+a year. `REQUEST_LOG_SKIP` leaves out paths such as `/v1/access/`, `REQUEST_LOG_SAVE=false` keeps only the lines in the
+log, and [RETENTION.md](RETENTION.md) says how to keep them for less.
 
 ## What makes a change visible
 
@@ -181,8 +181,8 @@ TRUNCATE audit_logs, audit_chain_ends;
 
 ## How long the records stay
 
-Two years, or what `KEEP_AUDIT_LOG_FOR` says. The older ones are deleted every night, at 04:00, and the check does not
-miss them. Export them before if you need them for longer.
+Two years, or what `KEEP_AUDIT_LOG_FOR` or [an operator](RETENTION.md) says. The older ones are deleted every night, at
+04:00, and the check does not miss them. Export them before if you need them for longer.
 
 The log has ids, IP addresses and the names of browsers, which are personal data while they lead to somebody. The
 Brazilian law asks who offers an application to keep who used it, when and from where for six months (Marco Civil da

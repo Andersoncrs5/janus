@@ -888,6 +888,25 @@ CREATE INDEX idx_dead_letters_died_at ON dead_letters (died_at);
 CREATE INDEX idx_dead_letters_queue ON dead_letters (queue, created_at);
 
 -- =====================================================================================================================
+-- Retention
+-- =====================================================================================================================
+
+-- How long each history stays, where an operator chose something else than the settings
+CREATE TABLE retention_rules (
+    history TEXT PRIMARY KEY,
+    deletes_old BOOLEAN NOT NULL,
+    keep_for_days INTEGER NOT NULL,
+    version BIGINT NOT NULL DEFAULT 1,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT ck_retention_rules_history CHECK (
+        history IN ('access-records', 'audit-log', 'request-log', 'job-runs', 'inbox', 'outbox', 'dead-letters')
+    ),
+    CONSTRAINT ck_retention_rules_keep_for_days CHECK (keep_for_days > 0)
+);
+
+-- =====================================================================================================================
 -- Scheduled jobs
 -- =====================================================================================================================
 

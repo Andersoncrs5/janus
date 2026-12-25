@@ -35,6 +35,13 @@ class HousekeepingTest extends BaseTest {
     JdbcExecutor jdbc;
 
     static Stream<Arguments> tables() {
+        return Stream.concat(whatEnds(), histories());
+    }
+
+    /**
+     * What is of no use after its time.
+     */
+    private static Stream<Arguments> whatEnds() {
         return Stream.of(
                 argumentSet("answers to repeated requests", "idempotency_keys", "idempotency_key", Duration.ZERO,
                         "caller, idempotency_key, fingerprint, expires_at", "'test', CAST(mark AS uuid), 'print', at"),
@@ -57,9 +64,6 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("refresh tokens", "refresh_tokens", "token_hash", Duration.ZERO,
                         "session_id, user_id, token_hash, expires_at, created_at",
                         "(SELECT id FROM sessions LIMIT 1), " + USER + ", mark, at, before"),
-                argumentSet("sessions", "sessions", "user_agent", HALF_A_YEAR,
-                        "user_id, user_agent, expires_at, created_at, authenticated_at, authentication_methods",
-                        USER + ", mark, at, before, before, '{pwd}'"),
                 argumentSet("sessions of browsers", "browser_sessions", "token_hash", Duration.ofDays(30),
                         "session_id, user_id, token_hash, stays_logged_in, created_at",
                         "(SELECT id FROM sessions LIMIT 1), " + USER + ", mark, true, at"),
@@ -77,7 +81,14 @@ class HousekeepingTest extends BaseTest {
                         "mark, (SELECT id FROM oauth_grants LIMIT 1), at"),
                 argumentSet("logouts that nobody could tell to applications", "oauth_logout_notices", "id",
                         Duration.ZERO, "id, oauth_client_id, user_id, next_attempt_at, expires_at",
-                        "CAST(mark AS uuid), (SELECT id FROM oauth_clients LIMIT 1), gen_random_uuid(), at, at"),
+                        "CAST(mark AS uuid), (SELECT id FROM oauth_clients LIMIT 1), gen_random_uuid(), at, at"));
+    }
+
+    private static Stream<Arguments> histories() {
+        return Stream.of(
+                argumentSet("sessions", "sessions", "user_agent", HALF_A_YEAR,
+                        "user_id, user_agent, expires_at, created_at, authenticated_at, authentication_methods",
+                        USER + ", mark, at, before, before, '{pwd}'"),
                 argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
                         "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
                         USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
@@ -90,6 +101,9 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("runs of jobs", "cron_job_runs", "job", Duration.ofDays(90),
                         "id, job, trigger, instance, status, started_at, last_seen_at",
                         "gen_random_uuid(), mark, 'schedule', 'janus-0', 'succeeded', at, at"),
+                argumentSet("requests", "request_records", "path", HALF_A_YEAR,
+                        "actor_type, method, path, status, duration_ms, occurred_at",
+                        "'anonymous', 'GET', mark, 200, 1, at"),
                 argumentSet("login attempts", "login_attempts", "user_agent", HALF_A_YEAR,
                         "email_attempted, user_agent, success, failure_reason, created_at",
                         "'someone@example.org', mark, false, 'test', at"));

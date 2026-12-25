@@ -8,6 +8,8 @@ import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
@@ -16,7 +18,6 @@ import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -33,7 +34,7 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity>
         implements ApiKeyRepository, HasOldRows, HasPersonalData {
 
     @Inject
-    HousekeepingProperties housekeeping;
+    Retentions retentions;
 
     @Override
     public Page<ApiKeyEntity> findAll(ApiKeyFilterDTO filter) {
@@ -96,7 +97,7 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity>
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(getTableName(), "expires_at", housekeeping.keepAccessRecordsFor());
+        return new OldRows(getTableName(), "expires_at", retentions.of(History.ACCESS_RECORDS));
     }
 
     @Override

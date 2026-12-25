@@ -106,6 +106,7 @@ public class AuditStories {
             entry("dead-letter.resent", "{actor} sent the {letterType} {subject} again, which had not been delivered"),
             entry("dead-letter.discarded",
                     "{actor} threw the {letterType} {subject} away, which had not been delivered"),
+            entry("retention.updated", "{actor} changed how long {subject} stays{changes}"),
             entry("job.updated", "{actor} changed the job {subject}{changes}"),
             entry("job.requested", "{actor} started the job {subject}"),
             entry("job.failed", "the job {subject} failed: {reason}"));

@@ -63,10 +63,14 @@ public class HousekeepingJob implements Job {
     }
 
     private long delete(OldRows rows) {
+        return rows.retention().limit(OffsetDateTime.now(clock)).map(limit -> deleteOlderThan(limit, rows)).orElse(0L);
+    }
+
+    private long deleteOlderThan(OffsetDateTime limit, OldRows rows) {
         SqlStatement statement = new SqlStatement(
                 "DELETE FROM %1$s WHERE ctid = ANY (ARRAY(SELECT ctid FROM %1$s WHERE %2$s < ? LIMIT %3$d))"
                         .formatted(rows.table(), rows.since(), BATCH),
-                List.of(OffsetDateTime.now(clock).minus(rows.keepFor())));
+                List.of(limit));
 
         long total = 0;
         int deleted;

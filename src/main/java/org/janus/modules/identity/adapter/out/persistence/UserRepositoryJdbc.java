@@ -7,6 +7,8 @@ import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
@@ -14,7 +16,6 @@ import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -30,7 +31,7 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity>
         implements UserRepository, HasOldRows, HasPersonalData {
 
     @Inject
-    HousekeepingProperties housekeeping;
+    Retentions retentions;
 
     @Override
     public Page<UserEntity> findAll(UserFilterDTO filter) {
@@ -79,7 +80,7 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity>
      */
     @Override
     public OldRows oldRows() {
-        return new OldRows(getTableName(), "erased_at", housekeeping.keepAccessRecordsFor());
+        return new OldRows(getTableName(), "erased_at", retentions.of(History.ACCESS_RECORDS));
     }
 
     @Override

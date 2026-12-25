@@ -9,8 +9,8 @@ runs.
 |-----------------------------|---------------|---------------------------------------------------------------------------------------------------------------|
 | `rotate-signing-keys`       | 03:20         | Makes a new key for the tokens when the current one signs for longer than 90 days                             |
 | `erase-deleted-users`       | 03:30         | Forgets who the users were that were deleted more than `ERASE_DELETED_USERS_AFTER` [ago](PERSONAL_DATA.md)    |
-| `delete-old-rows`           | 03:40         | Deletes sessions, codes, letters and others that are older than the [settings](CONFIGURATION.md#data) say     |
-| `forget-audit-records`      | 04:00         | Deletes the records of the audit log that are older than `KEEP_AUDIT_LOG_FOR`                                 |
+| `delete-old-rows`           | 03:40         | Deletes sessions, codes, letters and others that are [older than they may be](RETENTION.md)                   |
+| `forget-audit-records`      | 04:00         | Deletes the records of the audit log that are [older than they may be](RETENTION.md)                          |
 | `check-audit-log`           | 04:10         | Finds out whether somebody changed the [audit log](AUDIT.md)                                                  |
 | `warn-of-expiring-api-keys` | 12:00         | Sends an e-mail to who has an [API key](API_KEYS.md) that stops working soon                                  |
 | `send-snapshot`             | Never         | Tells other systems through Kafka [how everything is](EVENTS.md#start-to-listen-later). An operator starts it |
@@ -60,7 +60,7 @@ the two days is `?`. The second is one number, because no job runs more often th
   request.
 - The [audit log](AUDIT.md) knows who started, paused or changed a job (`job.requested`, `job.updated`), and which ones
   failed (`job.failed`).
-- `KEEP_JOB_RUNS_FOR` says how long the history goes back.
+- The history goes back 90 days, or [as long as you say](RETENTION.md).
 
 ## Add a job
 

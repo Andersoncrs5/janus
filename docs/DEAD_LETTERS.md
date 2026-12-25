@@ -56,7 +56,7 @@ An event that goes again comes after newer ones about the same subject. That is 
 [each message](EVENTS.md#the-state).
 
 The audit log says who sent what again (`dead-letter.resent`) and who threw it away (`dead-letter.discarded`). Letters
-that nobody touches are deleted after 90 days (`KEEP_DEAD_LETTERS_FOR`).
+that nobody touches are deleted after 90 days ([`KEEP_DEAD_LETTERS_FOR`](RETENTION.md)).
 
 ## Hear about them
 

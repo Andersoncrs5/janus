@@ -300,14 +300,33 @@ janus:
   telemetry:
     traced-requests: ${OTEL_TRACES_SAMPLER_ARG:1.0}
 
-  housekeeping:
-    # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
-    keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
-    keep-audit-log-for: ${KEEP_AUDIT_LOG_FOR:P730D}
-    keep-inbox-for: ${KEEP_INBOX_FOR:P30D}
-    keep-job-runs-for: ${KEEP_JOB_RUNS_FOR:P90D}
-    keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
-    keep-request-log-for: ${KEEP_REQUEST_LOG_FOR:P30D}
+  # How long Janus remembers, until an operator chooses something else at /v1/retention. With delete-old: false nothing
+  # of a history ever goes away, whatever keep-for says
+  retention:
+    # Six months, as the Brazilian law wants (Marco Civil da Internet, article 15). No log goes away before that
+    keep-logs-at-least: ${KEEP_LOGS_AT_LEAST:P184D}
+    histories:
+      access-records:
+        delete-old: ${DELETE_OLD_ACCESS_RECORDS:true}
+        keep-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
+      audit-log:
+        delete-old: ${DELETE_OLD_AUDIT_LOG:true}
+        keep-for: ${KEEP_AUDIT_LOG_FOR:P730D}
+      request-log:
+        delete-old: ${DELETE_OLD_REQUEST_LOG:true}
+        keep-for: ${KEEP_REQUEST_LOG_FOR:P185D}
+      job-runs:
+        delete-old: ${DELETE_OLD_JOB_RUNS:true}
+        keep-for: ${KEEP_JOB_RUNS_FOR:P90D}
+      inbox:
+        delete-old: ${DELETE_OLD_INBOX:true}
+        keep-for: ${KEEP_INBOX_FOR:P30D}
+      outbox:
+        delete-old: ${DELETE_OLD_OUTBOX:true}
+        keep-for: ${KEEP_OUTBOX_FOR:P30D}
+      dead-letters:
+        delete-old: ${DELETE_OLD_DEAD_LETTERS:true}
+        keep-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
 
   # What the users can do with what Janus knows about them
   personal-data:
@@ -377,6 +396,7 @@ janus:
           - "dead-letters:*"
           - "inbox:read"
           - "jobs:*"
+          - "retention:*"
 
       - name: USER
         slug: user
@@ -753,6 +773,27 @@ janus:
         resource: "job"
         action: "update"
         risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Retention ---
+      - name: "View Retention"
+        slug: "retention:read"
+        description: "View how long the logs and the other histories stay"
+        module: "retention"
+        resource: "retention"
+        action: "read"
+        risk-level: "LOW"
+        is-system: true
+        is-active: true
+
+      - name: "Change Retention"
+        slug: "retention:update"
+        description: "Choose how long the logs and the other histories stay, and whether they ever go away"
+        module: "retention"
+        resource: "retention"
+        action: "update"
+        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 

@@ -123,6 +123,7 @@ the same kinds of filters, orders and pages ([guide](docs/LISTS.md)).
 | Signing keys                 | `/v1/signing-key`                   | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                                       |
 | Audit log                    | `/v1/audit-log`                     | See what you did and what happened to your account; as an operator, see who changed what, when and from where, export it, and check that nobody changed the log ([guide](docs/AUDIT.md)) |
 | Request log                  | `/v1/request-log`                   | As an operator, see who asked for what, and what became of it ([guide](docs/AUDIT.md#every-request))                                                                                     |
+| Retention                    | `/v1/retention`                     | Choose how long the logs, the runs of the jobs and the messages stay, and whether they ever go away ([guide](docs/RETENTION.md))                                                         |
 
 Every endpoint, field and refusal is in the description of the API. The tests compare the answers that they get with it,
 so it does not promise what Janus does not do.

@@ -104,8 +104,8 @@ class RequestLogRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("lets the old ones go after a month")
+    @DisplayName("lets the old ones go after half a year")
     void forgets() {
-        assertThat(rows.oldRows()).isEqualTo(new OldRows("request_records", "occurred_at", Duration.ofDays(30)));
+        assertThat(rows.oldRows()).isEqualTo(new OldRows("request_records", "occurred_at", Duration.ofDays(185)));
     }
 }

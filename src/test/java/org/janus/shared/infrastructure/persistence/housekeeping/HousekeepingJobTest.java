@@ -1,6 +1,7 @@
 package org.janus.shared.infrastructure.persistence.housekeeping;
 
 import org.janus.shared.domain.job.JobReport;
+import org.janus.shared.domain.retention.Retention;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.TestClock;
@@ -30,6 +31,7 @@ import static org.mockito.Mockito.when;
 class HousekeepingJobTest {
 
     private static final OldRows CODES = new OldRows("codes", "expires_at", Duration.ZERO);
+    private static final OldRows FOREVER = new OldRows("letters", "died_at", new Retention(false, Duration.ZERO));
     private static final OldRows VISITS = new OldRows("visits", "created_at", Duration.ofDays(30));
 
     @Mock
@@ -43,11 +45,11 @@ class HousekeepingJobTest {
 
     @BeforeEach
     void setUp() {
-        job = new HousekeepingJob(List.of(() -> CODES, () -> VISITS), jdbc, clock);
+        job = new HousekeepingJob(List.of(() -> CODES, () -> FOREVER, () -> VISITS), jdbc, clock);
     }
 
     @Test
-    @DisplayName("deletes what is older than each table keeps, some rows at a time")
+    @DisplayName("deletes what is older than each table keeps, some rows at a time, and nothing of what stays for ever")
     void deletesInBatches() {
         when(jdbc.execute(any())).thenReturn(5_000, 5_000, 12, 0);
 

@@ -11,6 +11,8 @@ import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -18,7 +20,6 @@ import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.shared.infrastructure.persistence.query.Update;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,7 +36,7 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
     private static final String TABLE = "cron_job_runs";
 
     private final JdbcExecutor jdbc;
-    private final HousekeepingProperties housekeeping;
+    private final Retentions retentions;
 
     @Override
     public boolean start(JobRun run) {
@@ -109,7 +110,7 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(TABLE, "started_at", housekeeping.keepJobRunsFor());
+        return new OldRows(TABLE, "started_at", retentions.of(History.JOB_RUNS));
     }
 
     private static JobRun mapRow(ResultSet rs) throws SQLException {

@@ -9,13 +9,14 @@ import org.janus.modules.reliability.domain.inbox.InboxStatus;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.retention.History;
+import org.janus.shared.domain.retention.Retentions;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
-import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -30,7 +31,7 @@ public class InboxRepositoryJdbc implements InboxRepository, HasOldRows {
     private static final String TABLE = "inbox";
 
     private final JdbcExecutor jdbc;
-    private final HousekeepingProperties housekeeping;
+    private final Retentions retentions;
 
     @Override
     public boolean insert(InboxMessage message) {
@@ -81,7 +82,7 @@ public class InboxRepositoryJdbc implements InboxRepository, HasOldRows {
 
     @Override
     public OldRows oldRows() {
-        return new OldRows(TABLE, "received_at", housekeeping.keepInboxFor());
+        return new OldRows(TABLE, "received_at", retentions.of(History.INBOX));
     }
 
     private static InboxMessage mapRow(ResultSet rs) throws SQLException {

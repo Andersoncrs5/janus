@@ -191,6 +191,7 @@ These only concern Janus itself. They are in the [audit log](AUDIT.md) and in th
 | `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                                   |
 | `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again                  |
 | `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away                  |
+| `org.janus.retention.updated`     | history | An operator changed [how long](RETENTION.md) Janus remembers something        |
 | `org.janus.job.updated`           | job     | An operator paused a [job](JOBS.md), went on with it, or changed when it runs |
 | `org.janus.job.requested`         | job     | An operator started a job                                                     |
 | `org.janus.job.failed`            | job     | A job failed, or the instance that ran it is gone                             |

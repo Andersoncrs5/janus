@@ -159,15 +159,27 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 
 ## Data
 
-| Variable                    | Default | What it is                                                                                                                                                    |
-|-----------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `KEEP_ACCESS_RECORDS_FOR`   | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
-| `KEEP_AUDIT_LOG_FOR`        | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
-| `KEEP_INBOX_FOR`            | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
-| `KEEP_JOB_RUNS_FOR`         | `P90D`  | How long to know when each [job](JOBS.md) ran, and what it did                                                                                                |
-| `KEEP_DEAD_LETTERS_FOR`     | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
-| `ERASE_DELETED_USERS_AFTER` | `P30D`  | How long Janus still knows who a deleted user was, unless somebody [asks to be forgotten at once](PERSONAL_DATA.md)                                           |
-| `KEEP_REQUEST_LOG_FOR`      | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
+How long the histories stay. An operator can change all of it [at `/v1/retention`](RETENTION.md), but for the limit of
+the logs.
+
+| Variable                    | Default | What it is                                                                                                                          |
+|-----------------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------|
+| `KEEP_LOGS_AT_LEAST`        | `P184D` | No log goes away before this, and nobody can choose less: the six months of the Brazilian law (Marco Civil da Internet, article 15) |
+| `DELETE_OLD_ACCESS_RECORDS` | `true`  | Whether old access records go away. With `false` they stay for ever, as with all the ones below                                     |
+| `KEEP_ACCESS_RECORDS_FOR`   | `P185D` | How long to know who logged in, when and from where                                                                                 |
+| `DELETE_OLD_AUDIT_LOG`      | `true`  | Whether old records of the [audit log](AUDIT.md) go away                                                                            |
+| `KEEP_AUDIT_LOG_FOR`        | `P730D` | How long to know what happened and who did it                                                                                       |
+| `DELETE_OLD_REQUEST_LOG`    | `true`  | Whether old requests go away                                                                                                        |
+| `KEEP_REQUEST_LOG_FOR`      | `P185D` | How long to know [who asked for what](AUDIT.md#every-request)                                                                       |
+| `DELETE_OLD_JOB_RUNS`       | `true`  | Whether old runs of the [jobs](JOBS.md) go away                                                                                     |
+| `KEEP_JOB_RUNS_FOR`         | `P90D`  | How long to know when each job ran, and what it did                                                                                 |
+| `DELETE_OLD_INBOX`          | `true`  | Whether old commands go away                                                                                                        |
+| `KEEP_INBOX_FOR`            | `P30D`  | How long to know which [commands](COMMANDS.md) came through Kafka, so that none is done twice                                       |
+| `DELETE_OLD_OUTBOX`         | `true`  | Whether old events go away. The ones that wait never do                                                                             |
+| `KEEP_OUTBOX_FOR`           | `P30D`  | How long to know which [events](EVENTS.md) went to Kafka                                                                            |
+| `DELETE_OLD_DEAD_LETTERS`   | `true`  | Whether old dead letters go away                                                                                                    |
+| `KEEP_DEAD_LETTERS_FOR`     | `P90D`  | How long what [could not be delivered](DEAD_LETTERS.md) waits for an operator                                                       |
+| `ERASE_DELETED_USERS_AFTER` | `P30D`  | How long Janus still knows who a deleted user was, unless somebody [asks to be forgotten at once](PERSONAL_DATA.md)                 |
 
 ### Another system that reaches the users
 

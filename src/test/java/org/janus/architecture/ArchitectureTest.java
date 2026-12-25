@@ -79,6 +79,7 @@ class ArchitectureTest {
                 "audit          | nothing",
                 "activity       | nothing",
                 "job            | nothing",
+                "retention      | nothing",
                 "access         | identity authorization oauth",
         })
         void onlyDependOnAllowedModules(String module, String allowed) {

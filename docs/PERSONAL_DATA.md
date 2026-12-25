@@ -70,7 +70,7 @@ happened to the account is at `GET /v1/audit-log/me`, page by page.
 - **What changes** loses the person. The account becomes `erased-<id>@erased.invalid`, without a username or a name, and
   the login attempts lose the e-mail. The e-mail and the username are free for somebody else.
 - **What stays** has only the id of the user, and nothing says whose id it was. The access records, with the address and
-  the program, stay for as long as [the settings](CONFIGURATION.md#data) say: six months and a bit, because the Marco
+  the program, stay for as long as [you say](RETENTION.md): six months and a bit, because the Marco
   Civil da Internet (law 12.965, article 15) wants six, and the LGPD lets a system keep what a law wants it to keep. The
   row of the account goes away with the last of them.
 - **The audit log** is a chain, where each record proves the one before. That is why it never had names or e-mails: to
