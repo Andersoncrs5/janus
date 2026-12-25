@@ -55,6 +55,8 @@ public class AuditStories {
             entry("user.recovery-code-used", "{actor} used a recovery code of {account}"),
             entry("user.passkey-added", "{actor} added the passkey {passkeyId} to {account}"),
             entry("user.passkey-removed", "{actor} removed the passkey {passkeyId} of {account}"),
+            entry("user.social-login-added", "{actor} added the login with {provider} to {account}"),
+            entry("user.social-login-removed", "{actor} removed the login with {provider} of {account}"),
             entry("user.application-allowed", "{actor} let the application {clientId} have {scopes} of {account}"),
             entry("user.application-opened", "{actor} logged in to the application {clientId} with {account}"),
             entry("user.application-closed", "{actor} gave up what the application {clientId} had of {account}"),

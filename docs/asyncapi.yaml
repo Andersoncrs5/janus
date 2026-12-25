@@ -204,6 +204,8 @@ components:
               - org.janus.user.recovery-code-used
               - org.janus.user.passkey-added
               - org.janus.user.passkey-removed
+              - org.janus.user.social-login-added
+              - org.janus.user.social-login-removed
               - org.janus.user.application-allowed
               - org.janus.user.application-opened
               - org.janus.user.application-closed
@@ -237,6 +239,13 @@ components:
                 type: string
                 format: uuid
                 description: The passkey that came or went
+              socialLoginId:
+                type: string
+                format: uuid
+                description: The account at the provider that came or went
+              provider:
+                type: string
+                description: Where that account is, such as google
               clientId:
                 type: string
                 description: The application that it is about
