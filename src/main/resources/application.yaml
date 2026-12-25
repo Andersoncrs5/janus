@@ -43,6 +43,14 @@ quarkus:
   smallrye-openapi:
     management:
       enabled: false
+    info-version: ${quarkus.application.version}
+    # ApiDescription reads the endpoints and says better than these who gets in and what may go wrong
+    operation-id-strategy: class-method
+    auto-add-tags: false
+    auto-add-operation-summary: false
+    auto-add-bad-request-response: false
+    auto-add-security: false
+    auto-add-security-requirement: false
   micrometer:
     binder:
       http-server:

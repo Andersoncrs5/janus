@@ -1,0 +1,365 @@
+# What the code does not say by itself. The rest comes from the endpoints: see ApiDescription and openapi-fields.properties
+openapi: 3.1.0
+info:
+  title: Janus
+  license:
+    name: MIT
+    identifier: MIT
+  description: |
+    Janus is the identity and access management of your applications: who the users are, how they log in, and what each
+    one of them may do.
+
+    ## How to get in
+
+    | You are | Send |
+    |---|---|
+    | A person who logged in | `Authorization: Bearer <access token>`, from `POST /v1/auth/login` or from `/oauth2/token` |
+    | A program that acts for a person | `X-API-Key: <key>`, from `POST /v1/api-key` |
+    | An application that acts for itself | `Authorization: Bearer <access token>`, from `/oauth2/token` with `client_credentials` |
+
+    An access token lasts a few minutes. Change the refresh token for new ones at `POST /v1/auth/refresh`, and keep only
+    the last refresh token: one that comes back a second time ends the session.
+
+    ## Who may do what
+
+    Each endpoint names the permission that it needs. Some also ask again who the user is, because they open an account
+    to somebody else or break something for good (step-up): they answer `401` with the code
+    `insufficient_user_authentication` when the login is not recent, and `POST /v1/auth/step-up` gives a token that is
+    good for them.
+
+    ## Answers
+
+    A success comes as `{"success": true, "data": …, "message": …, "traceId": …, "timestamp": …}`. Lists come in pages,
+    without this envelope.
+
+    An error always comes as `application/problem+json` (RFC 9457). Look at its `code`, which does not change; the texts
+    are for people. The endpoints of `/oauth2` answer errors as OAuth 2.0 wants: `{"error": …, "error_description": …}`.
+
+    ## Requests that do not run twice
+
+    Endpoints that change something take an `Idempotency-Key`, a UUID that you make up for each operation. When the
+    connection breaks, send the same request with the same key: it does not run again, and you get the first answer with
+    the header `Idempotency-Replayed: true`.
+
+    ## Limits
+
+    Each address and each account has a number of requests for a while. The header `RateLimit` says how many are left, and
+    `429` comes with `Retry-After`, in seconds. `503` also comes with it when Janus protects itself: wait and try again.
+tags:
+  - name: Authentication
+    description: Log in, renew the tokens and log out
+  - name: Step-up
+    description: Prove again who you are, for the endpoints that open an account or break something for good
+  - name: Account recovery
+    description: Links by e-mail, for who forgot the password and for who has to confirm the e-mail
+  - name: Sessions
+    description: Where the users are logged in
+  - name: Second factor
+    description: Authenticator app and recovery codes
+  - name: Passkeys
+    description: Log in with the fingerprint, the face or a security key
+  - name: Social logins
+    description: Accounts at other systems, such as Google and GitHub, that log in as a user
+  - name: Users
+    description: The own account, and the accounts of everybody
+  - name: Roles
+    description: Names for what a kind of user may do
+  - name: Permissions
+    description: Each thing that somebody may do
+  - name: Permissions of roles
+    description: What each role gives or takes
+  - name: Roles of users
+    description: Who has each role
+  - name: Access
+    description: For the other systems, which ask here whether somebody may do something
+  - name: API keys
+    description: Keys of programs that act for a user
+  - name: Applications
+    description: Systems that let people in with Janus, their secrets, and which users let them
+  - name: OAuth 2.0 and OpenID Connect
+    description: The standard endpoints, which the libraries of any language know how to use
+  - name: Signing keys
+    description: The keys that sign the tokens
+  - name: Audit log
+    description: Who did what, in records that show when somebody changed them
+  - name: Request log
+    description: Each request to the API, and who made it
+  - name: Jobs
+    description: Work that runs by the clock
+  - name: Dead letters
+    description: Messages that nobody took after many tries
+  - name: Inbox
+    description: Commands that came from other systems through Kafka
+paths:
+  /oauth2/authorize:
+    get:
+      operationId: Authorization_open
+      tags: [ OAuth 2.0 and OpenID Connect ]
+      summary: Send somebody to log in
+      description: |
+        The browser goes there, not the application. It comes back to `redirect_uri` with a `code`, which
+        `POST /oauth2/token` changes for the tokens, or with an `error`. The same fields may come in a form, with `POST`.
+      security: [ ]
+      parameters:
+        - { name: client_id, in: query, required: true, schema: { type: string }, description: Who the application is }
+        - { name: response_type, in: query, required: true, schema: { type: string, const: code }, description: What comes back }
+        - { name: redirect_uri, in: query, schema: { type: string, format: uri }, description: 'Where to come back to: one of the addresses of the application. The only one, when it is missing' }
+        - { name: scope, in: query, schema: { type: string }, description: 'What the application wants, separated by spaces. `openid` asks who the user is', example: openid profile email }
+        - { name: state, in: query, schema: { type: string }, description: 'Comes back as it went, so that the application knows that it asked' }
+        - { name: nonce, in: query, schema: { type: string }, description: Comes back in the ID token }
+        - { name: code_challenge, in: query, schema: { type: string }, description: The hash of the secret of PKCE. Only an application that has a server may do without it }
+        - { name: code_challenge_method, in: query, schema: { type: string, const: S256 }, description: How the hash was made }
+        - { name: prompt, in: query, schema: { type: string }, description: '`none` never asks anything, `login` asks who the user is again, `consent` asks for the permission again, `select_account` offers another account, `create` starts at the registration' }
+        - { name: max_age, in: query, schema: { type: integer }, description: How old the login may be, in seconds }
+        - { name: login_hint, in: query, schema: { type: string }, description: 'The e-mail, when the application knows it' }
+        - { name: acr_values, in: query, schema: { type: string }, description: 'How well the user has to prove who they are, as in `acr_values_supported` of the metadata' }
+        - { name: resource, in: query, schema: { type: string }, description: The API that the access token is for (RFC 8707) }
+        - { name: response_mode, in: query, schema: { type: string, enum: [ query, fragment, form_post ] }, description: How it comes back }
+      responses:
+        '200':
+          description: The page that asks whether the application may know about the user
+          content: { text/html: { schema: { type: string } } }
+        '303': { description: 'Back to the application, or to the login first' }
+        '400':
+          description: Nobody here knows the application or the address to go back to
+          content: { text/html: { schema: { type: string } } }
+  /oauth2/logout:
+    get:
+      operationId: ApplicationLogout_open
+      tags: [ OAuth 2.0 and OpenID Connect ]
+      summary: Send somebody to log out
+      description: |
+        The browser goes there, not the application. The other applications of the same login hear about it. The same
+        fields may come in a form, with `POST`.
+      security: [ ]
+      parameters:
+        - { name: id_token_hint, in: query, schema: { type: string }, description: 'The ID token of the user, even if it expired. Without it Janus asks whether to log out' }
+        - { name: client_id, in: query, schema: { type: string }, description: Who the application is }
+        - { name: post_logout_redirect_uri, in: query, schema: { type: string, format: uri }, description: 'Where to go then: one of the addresses of the application' }
+        - { name: state, in: query, schema: { type: string }, description: Comes back as it went }
+      responses:
+        '200':
+          description: The page that asks whether to log out, or that says that it is done
+          content: { text/html: { schema: { type: string } } }
+        '303': { description: Back to the application }
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: The access token of a person or of an application
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: The key of a program that acts for a user
+    application:
+      type: http
+      scheme: basic
+      description: The id and the secret of an application, which may also come in the form
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A new UUID for each operation. The same one again gives the first answer again
+      schema:
+        type: string
+        format: uuid
+      example: 3f1c0a52-8d8f-4a56-9f0e-2a4f1f7c9b11
+  headers:
+    RetryAfter:
+      description: How many seconds to wait
+      schema:
+        type: integer
+        minimum: 1
+      example: 30
+    RateLimit:
+      description: How many requests are left, and in how many seconds there are more
+      schema:
+        type: string
+      example: '"address";r=0;t=30'
+    WwwAuthenticate:
+      description: How to authenticate, and what is wrong with the credential that came
+      schema:
+        type: string
+      example: Bearer realm="janus", error="invalid_token"
+  responses:
+    UnsupportedMediaType:
+      description: The body is of a kind that nobody here reads
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    IdempotencyKeyReused:
+      description: This `Idempotency-Key` was already used for another request (`idempotency_key_reused`)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Too many requests (`too_many_requests`), or too many wrong attempts (`too_many_attempts`)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit: { $ref: '#/components/headers/RateLimit' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          example:
+            title: Too Many Requests
+            status: 429
+            code: too_many_requests
+            detail: Too many requests. Try again in a moment
+            traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+            timestamp: '2026-01-31T12:00:00Z'
+    InternalServerError:
+      description: Something went wrong in Janus. The `traceId` finds it in the logs
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ServiceUnavailable:
+      description: Janus cannot do this right now (`service_unavailable`). The same request may work in a moment
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: What went wrong (RFC 9457)
+      required: [ title, status, code, timestamp ]
+      properties:
+        title: { type: string, description: The name of the HTTP status }
+        status: { type: integer, description: The HTTP status, again }
+        code: { type: string, description: 'What went wrong, in a name that does not change. Test this one' }
+        detail: { type: string, description: What happened to this request, for people }
+        errors:
+          type: array
+          description: What is wrong with each field, when the input is not valid
+          items: { $ref: '#/components/schemas/FieldError' }
+        traceId: { type: string, description: Finds the request in the logs and in the traces }
+        timestamp: { type: string, format: date-time, description: When it happened }
+      examples:
+        - title: Bad Request
+          status: 400
+          code: bad_request
+          detail: The request has invalid fields
+          errors: [ { field: email, message: must be a well-formed email address } ]
+          traceId: 4bf92f3577b34da6a3ce929d0e0e4736
+          timestamp: '2026-01-31T12:00:00Z'
+    FieldError:
+      type: object
+      required: [ field, message ]
+      properties:
+        field: { type: string, description: Where it is in the body }
+        message: { type: string, description: 'What is wrong with it, for people' }
+    OAuthProblem:
+      type: object
+      description: What went wrong (RFC 6749, section 5.2)
+      required: [ error ]
+      properties:
+        error: { type: string, description: What went wrong, examples: [ invalid_grant ] }
+        error_description: { type: string, description: 'The same, for who writes the application' }
+    ApplicationForm:
+      type: object
+      description: How the application says who it is, when it does not use the header Authorization
+      properties:
+        client_id: { type: string, description: The id of the application }
+        client_secret: { type: string, format: password, description: Its secret. A public application has none }
+    TokenForm:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationForm'
+        - type: object
+          required: [ grant_type ]
+          properties:
+            grant_type:
+              type: string
+              enum: [ authorization_code, refresh_token, client_credentials ]
+              description: What the application gives for the tokens
+            code: { type: string, description: From the login. Only with `authorization_code` }
+            redirect_uri: { type: string, description: The same address as in the login. Only with `authorization_code` }
+            code_verifier: { type: string, description: 'The secret of PKCE, whose hash went with the login' }
+            refresh_token: { type: string, description: The last one. Only with `refresh_token` }
+            scope: { type: string, description: 'What the tokens are for, separated by spaces. Everything that the application may have, when it is missing' }
+            resource: { type: string, description: The API that the access token is for (RFC 8707) }
+    TokenOfApplicationForm:
+      allOf:
+        - $ref: '#/components/schemas/ApplicationForm'
+        - type: object
+          required: [ token ]
+          properties:
+            token: { type: string, description: An access token or a refresh token }
+            token_type_hint: { type: string, description: 'Which one it is. Nobody here needs to know' }
+    OAuthTokens:
+      type: object
+      description: The tokens of an application (RFC 6749, section 5.1)
+      required: [ access_token, token_type, expires_in ]
+      properties:
+        access_token: { type: string, description: What to send to the APIs }
+        token_type: { type: string, const: Bearer, description: How to send it }
+        expires_in: { type: integer, description: In how many seconds it expires }
+        scope: { type: string, description: 'What the token is for, separated by spaces. It may be less than the application asked for' }
+        refresh_token: { type: string, description: What to change for new tokens. It works once }
+        id_token: { type: string, description: 'Who the user is, for the application itself (OpenID Connect)' }
+    TokenIntrospection:
+      type: object
+      description: What a token is worth now (RFC 7662). A token that is worth nothing says only that
+      required: [ active ]
+      additionalProperties: true
+      properties:
+        active: { type: boolean, description: Whether it works }
+    UserInfo:
+      type: object
+      description: 'What the application may know about the user, by the scopes that they let it have'
+      required: [ sub ]
+      properties:
+        sub: { type: string, format: uuid, description: The id of the user }
+        name: { type: string, description: With the scope `profile` }
+        preferred_username: { type: string, description: With the scope `profile` }
+        email: { type: string, format: email, description: With the scope `email` }
+        email_verified: { type: boolean, description: With the scope `email` }
+        roles: { type: array, items: { type: string }, description: With the scope `roles` }
+    ChainedAuditRecord:
+      type: object
+      description: A record of the audit log with its place in the chain, which shows when somebody changed the log
+      required: [ position, previousHash, hash, occurredAt, event, outcome, actorType ]
+      properties:
+        position: { type: integer, format: int64, description: The place in the chain }
+        previousHash: { type: string, description: The hash of the record before this one }
+        hash: { type: string, description: 'The hash of this record, which counts everything here and the hash before' }
+        occurredAt: { type: string, format: date-time, description: When it happened }
+        event: { type: string, description: 'What happened, such as `user.created`' }
+        outcome: { type: string, enum: [ SUCCESS, REFUSED ], description: Whether it worked }
+        actorType: { type: string, description: What kind of caller did it }
+        actorId: { type: string, format: uuid, description: Who did it }
+        credentialId: { type: string, format: uuid, description: 'The session, the key or the secret that they used' }
+        subject: { type: string, description: The id of what it happened to }
+        ipAddress: { type: string, description: From which address }
+        userAgent: { type: string, description: What the browser or the program said it is }
+        traceId: { type: string, description: Finds the request in the logs and in the traces }
+        data: { type: object, additionalProperties: true, description: More about it }
+    ServerMetadata:
+      type: object
+      description: Where the endpoints are and what they know how to do (OpenID Connect Discovery, RFC 8414)
+      required: [ issuer, authorization_endpoint, token_endpoint, jwks_uri ]
+      additionalProperties: true
+      properties:
+        issuer: { type: string, format: uri, description: Who signs the tokens }
+        authorization_endpoint: { type: string, format: uri, description: Where the browser goes to log in }
+        token_endpoint: { type: string, format: uri, description: Where the application gets its tokens }
+        jwks_uri: { type: string, format: uri, description: The public keys that check the tokens }
+    PublicKeys:
+      type: object
+      description: The public keys that check the tokens (RFC 7517)
+      required: [ keys ]
+      properties:
+        keys:
+          type: array
+          description: The one that signs now, the next one, and the ones whose tokens still count
+          items:
+            type: object
+            additionalProperties: true
+            required: [ kid, kty ]
+            properties:
+              kid: { type: string, description: The name of the key. The token has it in its header }
+              kty: { type: string, description: The family of the algorithm }
