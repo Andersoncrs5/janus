@@ -69,6 +69,8 @@ quarkus:
       http-server:
         # More than there are endpoints. Requests beyond it are not measured
         max-uri-tags: 300
+        # What a visitor writes into an address that leads nowhere would soon be the 300
+        suppress4xx-errors: true
   # Only for the limits of requests, and only when there is a QUARKUS_REDIS_HOSTS. Janus works without it, and so it says
   # nothing about whether Janus is well
   redis:

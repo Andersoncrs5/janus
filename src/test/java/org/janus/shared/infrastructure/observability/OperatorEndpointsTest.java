@@ -42,6 +42,15 @@ class OperatorEndpointsTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("do not repeat what a visitor writes into an address, which would take the place of the endpoints")
+    void visitors() {
+        given().urlEncodingEnabled(false).get("/written-by-a-visitor%5C").then().statusCode(400);
+        given().urlEncodingEnabled(false).get("/written-by-a-visitor").then().statusCode(404);
+
+        assertThat(metrics()).contains("http_server_requests_seconds_count").doesNotContain("written-by-a-visitor");
+    }
+
+    @Test
     @DisplayName("say how many connections to the database there are, and how many requests wait for one")
     void database() {
         assertThat(metrics()).contains("agroal_available_count", "agroal_awaiting_count");
