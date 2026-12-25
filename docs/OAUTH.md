@@ -7,6 +7,8 @@ at `https://id.example.com/.well-known/openid-configuration`.
 This guide shows how to register an application, log its users in, use tokens in an API, and log users out. `$TOKEN`
 is the access token of an operator, and `https://id.example.com` is the address of Janus.
 
+Do you start with a new application? [This guide](FIRST_APPLICATION.md) has one that runs.
+
 ## Which one to use
 
 | What you have                                      | Type           | Grant types                                        |

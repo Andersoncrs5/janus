@@ -1,7 +1,8 @@
 # Who May Do What
 
-An application that uses Janus has no tables of users, roles and permissions of its own. It asks Janus. There are three
-ways, from the simplest to the one with the most control:
+An application that uses Janus has no tables of users, roles and permissions of its own
+([this one](FIRST_APPLICATION.md), for example). It asks Janus. There are three ways, from the simplest to the one with
+the most control:
 
 | Way                                                        | Good for                                                        |
 |------------------------------------------------------------|-----------------------------------------------------------------|
