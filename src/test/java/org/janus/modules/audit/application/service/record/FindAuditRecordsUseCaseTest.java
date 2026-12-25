@@ -1,9 +1,9 @@
 package org.janus.modules.audit.application.service.record;
 
 import org.janus.modules.audit.domain.record.AuditFilter;
-import org.janus.modules.audit.domain.record.AuditPage;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.port.out.AuditLogRepository;
+import org.janus.shared.domain.page.Slice;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,8 +38,8 @@ class FindAuditRecordsUseCaseTest {
         when(repository.find(FILTER, 10L, 3)).thenReturn(List.of(record(9), record(8), record(6)));
 
         assertThat(useCase.execute(FILTER, 10L, 2))
-                .returns(List.of(record(9), record(8)), AuditPage::records)
-                .returns(8L, AuditPage::next);
+                .returns(List.of(record(9), record(8)), Slice::content)
+                .returns(8L, Slice::next);
     }
 
     @Test
@@ -48,7 +48,7 @@ class FindAuditRecordsUseCaseTest {
         when(repository.find(FILTER, null, 3)).thenReturn(List.of(record(9), record(8)));
 
         assertThat(useCase.execute(FILTER, null, 2))
-                .returns(List.of(record(9), record(8)), AuditPage::records)
-                .returns(null, AuditPage::next);
+                .returns(List.of(record(9), record(8)), Slice::content)
+                .returns(null, Slice::next);
     }
 }
