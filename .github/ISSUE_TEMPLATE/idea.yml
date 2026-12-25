@@ -1,0 +1,23 @@
+name: Something is missing
+description: Janus could do more, or do it better
+labels: [ enhancement ]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do, and what is in the way?
+      description: The problem, before the solution
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would help?
+      description: An example of the request, the event or the page, if you have an idea of it
+  - type: checkboxes
+    id: roadmap
+    attributes:
+      label: Before you send it
+      options:
+        - label: It is not in the [list of ideas](https://github.com/Andersoncrs5/janus/blob/master/docs/ROADMAP.md) yet
+          required: true

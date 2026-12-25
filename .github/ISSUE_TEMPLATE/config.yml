@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/Andersoncrs5/janus/security/advisories/new
+    about: Never in an issue, which everybody can read. Only the people of the project see it there
+  - name: How do I …?
+    url: https://github.com/Andersoncrs5/janus/tree/master/docs
+    about: There is a guide for each part of Janus, with examples

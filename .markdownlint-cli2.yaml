@@ -6,6 +6,8 @@ ignores:
   - target/**
   - e2e/test-results/**
   - e2e/playwright-report/**
+  # Becomes a part of a pull request, which has its title already
+  - .github/pull_request_template.md
 config:
   MD013:
     line_length: 120
