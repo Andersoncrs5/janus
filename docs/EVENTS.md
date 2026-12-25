@@ -25,7 +25,6 @@ as many partitions as you want. Each kind has two variables, with its name in ca
 | `janus.api-key`         | API keys                      | `EVENTS_API_KEY_ENABLED`, `EVENTS_API_KEY_TOPIC`                 |
 | `janus.oauth-client`    | Applications                  | `EVENTS_OAUTH_CLIENT_ENABLED`, `EVENTS_OAUTH_CLIENT_TOPIC`       |
 | `janus.signing-key`     | The keys that sign the tokens | `EVENTS_SIGNING_KEY_ENABLED`, `EVENTS_SIGNING_KEY_TOPIC`         |
-| `janus.audit-log`       | Who takes the audit log away  | `EVENTS_AUDIT_LOG_ENABLED`, `EVENTS_AUDIT_LOG_TOPIC`             |
 
 `..._ENABLED` is `true` when `EVENTS_ENABLED` is, and `false` turns off that kind alone. With the same name in several
 `..._TOPIC` everything goes to one topic, in the order in which it happened.
@@ -145,7 +144,12 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.oauth-client.secret-removed`   | application | `secretId`                        | A secret of the application does not work anymore                                                                                  |
 | `org.janus.signing-key.created`           | key (`kid`) |                                   | There is a new key, which does not sign yet: read the JWKS again                                                                   |
 | `org.janus.signing-key.revoked`           | key (`kid`) |                                   | Do not accept the tokens of this key anymore: read the JWKS again                                                                  |
-| `org.janus.audit-log.exported`            | user        |                                   | The user took records of the audit log away                                                                                        |
+
+These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
+
+| Type                           | Subject | What happened                               |
+|--------------------------------|---------|---------------------------------------------|
+| `org.janus.audit-log.exported` | user    | The user took records of the audit log away |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.

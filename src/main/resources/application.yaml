@@ -155,9 +155,6 @@ janus:
       signing-key:
         enabled: ${EVENTS_SIGNING_KEY_ENABLED:true}
         name: ${EVENTS_SIGNING_KEY_TOPIC:janus.signing-key}
-      audit-log:
-        enabled: ${EVENTS_AUDIT_LOG_ENABLED:true}
-        name: ${EVENTS_AUDIT_LOG_TOPIC:janus.audit-log}
 
   telemetry:
     traced-requests: ${OTEL_TRACES_SAMPLER_ARG:1.0}

@@ -11,6 +11,7 @@ import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.InternalEvent;
 import org.janus.shared.domain.event.StateSource;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
@@ -136,6 +137,24 @@ class RecordEventUseCaseTest {
         verify(repository, times(2)).insert(stored.capture());
         assertThat(stored.getAllValues()).extracting(OutboxEvent::id).doesNotContainNull().doesNotHaveDuplicates();
         assertThat(stored.getValue().traceparent()).as("there was no request").isNull();
+    }
+
+    @Test
+    @DisplayName("keeps nothing about what only concerns Janus itself")
+    void internal() {
+        useCase(true, true).execute(new InternalEvent() {
+            @Override
+            public String type() {
+                return "door.painted";
+            }
+
+            @Override
+            public String subject() {
+                return "door";
+            }
+        }, BY_ANA);
+
+        verifyNoInteractions(repository);
     }
 
     @ParameterizedTest

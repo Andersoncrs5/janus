@@ -13,6 +13,7 @@ import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.InternalEvent;
 import org.janus.shared.domain.event.StateSource;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.EventProperties;
@@ -62,6 +63,9 @@ public class RecordEventUseCase implements IRecordEventUseCase {
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public void execute(DomainEvent event, Provenance provenance) {
+        if (event instanceof InternalEvent) {
+            return;
+        }
         properties.topicOf(event.type()).ifPresent(topic -> repository.insert(new OutboxEvent(
                 UUID.randomUUID(), topic, event.type(), event.subject(), describe(event, Actor.of(provenance)),
                 OffsetDateTime.now(clock), traceparent())));

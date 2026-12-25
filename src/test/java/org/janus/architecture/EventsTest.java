@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.InternalEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,6 +16,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,10 +43,14 @@ class EventsTest {
     }
 
     static Stream<String> types() {
+        return typesOf(DomainEvent.class);
+    }
+
+    private static Stream<String> typesOf(Class<? extends DomainEvent> events) {
         return new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("org.janus").stream()
-                .filter(type -> type.isAssignableTo(DomainEvent.class) && !type.isInterface())
+                .filter(type -> type.isAssignableTo(events) && !type.isInterface())
                 .flatMap(type -> Arrays.stream(Change.values()).map(change -> create(type.reflect(), change).type()))
                 .distinct()
                 .filter(type -> !type.equals(NEVER_HAPPENS));
@@ -69,7 +76,11 @@ class EventsTest {
     }
 
     static Stream<String> kinds() {
-        return types().map(type -> type.substring(0, type.indexOf('.'))).distinct();
+        Set<String> internal = typesOf(InternalEvent.class).collect(Collectors.toSet());
+        return types()
+                .filter(type -> !internal.contains(type))
+                .map(type -> type.substring(0, type.indexOf('.')))
+                .distinct();
     }
 
     @ParameterizedTest
