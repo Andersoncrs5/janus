@@ -25,7 +25,8 @@ class UserEventTest {
                 arguments(new UserActivated(USER), "user.activated"),
                 arguments(new UserDeactivated(USER), "user.deactivated"),
                 arguments(new UserDeleted(USER), "user.deleted"),
-                arguments(new PasswordChanged(USER), "user.password-changed"));
+                arguments(new PasswordChanged(USER), "user.password-changed"),
+                arguments(new AccountClaimed(USER), "user.claimed"));
     }
 
     @ParameterizedTest(name = "{1}")

@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.adapter.in.event;
 
 import org.janus.modules.authentication.domain.event.SessionEnded;
+import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
@@ -38,7 +39,8 @@ class UserEventsTest {
         return Stream.of(
                 Named.of("deactivated", events -> events.endAccess(new UserDeactivated(USER))),
                 Named.of("deleted", events -> events.endAccess(new UserDeleted(USER))),
-                Named.of("with another password", events -> events.endAccess(new PasswordChanged(USER))));
+                Named.of("with another password", events -> events.endAccess(new PasswordChanged(USER))),
+                Named.of("claimed by its owner", events -> events.endAccess(new AccountClaimed(USER))));
     }
 
     @ParameterizedTest

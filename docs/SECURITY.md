@@ -56,6 +56,10 @@ a deployment:
   minutes, and only the hash of its token is stored. Whoever asks hears the same, and as fast, whether or not there is an
   account, and a user gets five links an hour at most. The new password ends all the sessions and all the links, and does
   not log in by itself: who has a second factor still needs it.
+- **Accounts of somebody else:** anybody can open an account with an e-mail that is not theirs, and leave there a passkey
+  or a login at another system to come back later. So when the first proof that the mailbox belongs to somebody is a link
+  to choose the password, everything that let people in before goes away: the passkeys, the second factor, the logins at
+  other systems, the API keys, the sessions and the access of applications.
 - **Invitations:** an operator creates a user without a password, which nobody but the user has to know: the user chooses it
   with a link that works once, for 7 days.
 - **Confirmed e-mails:** a new user gets a link that works for a day, and `isEmailVerified` tells whether they used it.

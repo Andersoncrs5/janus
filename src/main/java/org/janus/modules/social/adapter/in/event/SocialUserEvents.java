@@ -3,6 +3,7 @@ package org.janus.modules.social.adapter.in.event;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
 
@@ -19,6 +20,10 @@ public class SocialUserEvents {
      * The person may register again, with the same account at the provider.
      */
     void forget(@Observes UserDeleted event) {
+        socialLogins.removeAll(event.userId());
+    }
+
+    void forget(@Observes AccountClaimed event) {
         socialLogins.removeAll(event.userId());
     }
 }

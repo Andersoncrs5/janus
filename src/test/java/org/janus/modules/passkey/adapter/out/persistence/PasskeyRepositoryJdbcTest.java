@@ -65,6 +65,21 @@ class PasskeyRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("deletes the passkeys of a user, and of nobody else")
+    void deletesByUser() {
+        UUID user = initUser().getId();
+        stored(user);
+        stored(user);
+        UUID another = initUser().getId();
+        stored(another);
+
+        repository.deleteByUserId(user);
+
+        assertThat(repository.findByUserId(user)).isEmpty();
+        assertThat(repository.findByUserId(another)).hasSize(1);
+    }
+
+    @Test
     @DisplayName("finds a passkey by how the authenticator calls it")
     void findsByCredential() {
         PasskeyEntity passkey = stored(initUser().getId());

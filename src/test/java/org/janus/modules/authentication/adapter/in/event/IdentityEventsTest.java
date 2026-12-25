@@ -1,6 +1,7 @@
 package org.janus.modules.authentication.adapter.in.event;
 
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
+import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
@@ -35,7 +36,8 @@ class IdentityEventsTest {
         return Stream.of(
                 Named.of("deactivated", events -> events.endSessions(new UserDeactivated(USER))),
                 Named.of("deleted", events -> events.endSessions(new UserDeleted(USER))),
-                Named.of("with another password", events -> events.endSessions(new PasswordChanged(USER))));
+                Named.of("with another password", events -> events.endSessions(new PasswordChanged(USER))),
+                Named.of("claimed by its owner", events -> events.endSessions(new AccountClaimed(USER))));
     }
 
     @ParameterizedTest

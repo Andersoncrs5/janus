@@ -18,6 +18,8 @@ public interface PasskeyRepository extends GenericRepository<PasskeyEntity, UUID
 
     Optional<PasskeyEntity> findByCredentialId(String credentialId);
 
+    void deleteByUserId(UUID userId);
+
     /**
      * @return whether the passkey still exists
      */

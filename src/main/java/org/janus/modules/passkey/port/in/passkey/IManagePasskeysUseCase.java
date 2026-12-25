@@ -16,4 +16,6 @@ public interface IManagePasskeysUseCase {
     Result<PasskeyEntity> rename(UUID userId, UUID id, String name);
 
     Result<Void> remove(UUID userId, UUID id);
+
+    void removeAll(UUID userId);
 }

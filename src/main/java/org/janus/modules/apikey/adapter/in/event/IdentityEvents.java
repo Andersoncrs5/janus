@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.apikey.port.in.key.IManageApiKeysUseCase;
+import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
 
 /**
@@ -17,6 +18,10 @@ public class IdentityEvents {
     private final IManageApiKeysUseCase apiKeys;
 
     void revokeKeys(@Observes UserDeleted event) {
+        apiKeys.revokeAll(event.userId());
+    }
+
+    void revokeKeys(@Observes AccountClaimed event) {
         apiKeys.revokeAll(event.userId());
     }
 }

@@ -111,4 +111,13 @@ class ManagePasskeysUseCaseTest {
         verify(repository, never()).deleteForceById(any());
         verifyNoInteractions(events);
     }
+
+    @Test
+    @DisplayName("removes all of them without a word for each one, because something bigger happened to the user")
+    void removesAll() {
+        useCase.removeAll(USER);
+
+        verify(repository).deleteByUserId(USER);
+        verifyNoInteractions(events);
+    }
 }

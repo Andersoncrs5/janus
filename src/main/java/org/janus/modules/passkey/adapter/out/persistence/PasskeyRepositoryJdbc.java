@@ -6,6 +6,7 @@ import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Delete;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -27,6 +28,11 @@ public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> 
     @Override
     public Optional<PasskeyEntity> findByCredentialId(String credentialId) {
         return first(select().where("credential_id", credentialId));
+    }
+
+    @Override
+    public void deleteByUserId(UUID userId) {
+        jdbc.execute(new Delete(getTableName()).where("user_id", userId).toSql());
     }
 
     @Override

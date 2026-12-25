@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.interceptor.Interceptor;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.event.SessionEnded;
+import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
@@ -36,6 +37,10 @@ public class UserEvents {
     }
 
     void endAccess(@Observes @Priority(BEFORE_SESSIONS_END) PasswordChanged event) {
+        applications.endAll(event.userId());
+    }
+
+    void endAccess(@Observes @Priority(BEFORE_SESSIONS_END) AccountClaimed event) {
         applications.endAll(event.userId());
     }
 

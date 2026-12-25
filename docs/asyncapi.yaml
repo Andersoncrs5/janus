@@ -196,6 +196,7 @@ components:
               - org.janus.user.deactivated
               - org.janus.user.deleted
               - org.janus.user.password-changed
+              - org.janus.user.claimed
               - org.janus.user.email-verified
               - org.janus.user.email-changed
               - org.janus.user.mfa-enabled
