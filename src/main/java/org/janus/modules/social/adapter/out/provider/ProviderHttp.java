@@ -5,18 +5,17 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.social.domain.profile.ProviderException;
+import org.janus.shared.infrastructure.http.FormEncoding;
 import org.janus.shared.infrastructure.http.OutboundAnswer;
 import org.janus.shared.infrastructure.http.OutboundHttp;
 import org.janus.shared.infrastructure.json.JsonCodec;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 import static org.janus.modules.social.domain.profile.ProviderException.Kind.REFUSED;
 import static org.janus.modules.social.domain.profile.ProviderException.Kind.UNAVAILABLE;
@@ -67,14 +66,14 @@ public class ProviderHttp {
      * @param parameters what is {@code null} is left out
      */
     public static URI address(String page, Map<String, String> parameters) {
-        return URI.create(page + (page.contains("?") ? "&" : "?") + form(parameters));
+        return URI.create(FormEncoding.append(page, parameters));
     }
 
     public static HttpRequest.Builder post(String page, Map<String, String> form) {
         return HttpRequest.newBuilder(URI.create(page))
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED)
                 .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON)
-                .POST(HttpRequest.BodyPublishers.ofString(form(form)));
+                .POST(HttpRequest.BodyPublishers.ofString(FormEncoding.write(form)));
     }
 
     public static HttpRequest.Builder get(String page) {
@@ -92,18 +91,7 @@ public class ProviderHttp {
      * @return what proves in a header who asks, as RFC 6749 says in section 2.3.1
      */
     public static String basic(String clientId, String clientSecret) {
-        String credentials = encode(clientId) + ":" + encode(clientSecret);
+        String credentials = FormEncoding.encode(clientId) + ":" + FormEncoding.encode(clientSecret);
         return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String form(Map<String, String> parameters) {
-        return parameters.entrySet().stream()
-                .filter(parameter -> parameter.getValue() != null)
-                .map(parameter -> encode(parameter.getKey()) + "=" + encode(parameter.getValue()))
-                .collect(Collectors.joining("&"));
-    }
-
-    private static String encode(String text) {
-        return URLEncoder.encode(text, StandardCharsets.UTF_8);
     }
 }
