@@ -12,26 +12,25 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.port.in.auth.ILoginWithProviderUseCase;
+import org.janus.modules.social.domain.entity.SocialLoginEntity;
+import org.janus.modules.social.domain.profile.SocialProfile;
 import org.janus.modules.social.domain.visit.Arrival;
 import org.janus.modules.social.domain.visit.Errand;
 import org.janus.modules.social.domain.visit.ProviderAnswer;
-import org.janus.modules.social.port.in.login.IVisitProviderUseCase;
+import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.http.FormEncoding;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
-import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.Link;
 import org.janus.shared.infrastructure.web.page.Pages;
-import org.janus.shared.infrastructure.web.page.SiteCookies;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestPath;
 import org.jboss.resteasy.reactive.RestQuery;
 
-import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Where people log in with the account that they have at another system. They leave from here and come back here.
@@ -41,20 +40,13 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ProviderLoginController {
 
-    /**
-     * What tells this browser from any other when it comes back. All its tabs share it.
-     */
-    private static final String VISIT = "janus-visit";
+    private static final String LOG_IN = "Log in";
 
-    /**
-     * In seconds, and longer than a visit may take.
-     */
-    private static final int COOKIE_LIFETIME = 60 * 60;
-
-    private final IVisitProviderUseCase visitProvider;
     private final ILoginWithProviderUseCase login;
+    private final IManageSocialLoginsUseCase socialLogins;
+    private final ProviderVisits visits;
     private final LoginAnswers answers;
-    private final SiteCookies cookies;
+    private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
 
@@ -65,13 +57,7 @@ public class ProviderLoginController {
     public Response leave(
             @RestPath String provider, @RestQuery("continue") String next, @RestQuery String stay) {
         Visit visit = Visit.of(next, stay);
-        String secret = cookies.read(VISIT).orElseGet(SecretTokens::generate);
-        Result<URI> address = visitProvider.leave(provider, new Errand(visit.next(), visit.stay(), null), secret);
-        return address.isSuccess()
-                ? Response.fromResponse(pages.leave("One moment", address.getData().toString(), false))
-                        .cookie(cookies.write(VISIT, secret, COOKIE_LIFETIME))
-                        .build()
-                : refuse(address, visit.destination().after("/login"));
+        return visits.leave(provider, new Errand(visit.next(), visit.stay(), null), false, logInTo(visit));
     }
 
     @GET
@@ -86,18 +72,39 @@ public class ProviderLoginController {
             @RestQuery String error,
             @RestQuery String user
     ) {
-        Result<Arrival> arrival = visitProvider.comeBack(provider,
-                new ProviderAnswer(state, code, error, user), cookies.read(VISIT).orElse(null));
+        Result<Arrival> arrival = visits.comeBack(provider, new ProviderAnswer(state, code, error, user));
         if (arrival.isFailure()) {
-            return refuse(arrival, "/login");
+            return visits.refuse(arrival, new Link(LOG_IN, "/login"));
         }
         Errand errand = arrival.getData().errand();
-        Visit visit = new Visit(errand.destination(), errand.staysLoggedIn());
-        Result<LoginOutcome> outcome =
-                arrival.getData().profile().flatMap(profile -> login.execute(profile, client.info()));
+        Result<SocialProfile> profile = arrival.getData().profile();
+        return errand.linkTo() == null
+                ? logIn(profile, new Visit(errand.destination(), errand.staysLoggedIn()))
+                : link(profile, errand.linkTo());
+    }
+
+    private Response logIn(Result<SocialProfile> profile, Visit visit) {
+        Result<LoginOutcome> outcome = profile.flatMap(person -> login.execute(person, client.info()));
         return outcome.isSuccess()
                 ? answers.to(outcome.getData(), visit)
-                : refuse(outcome, visit.destination().after("/login"));
+                : visits.refuse(outcome, logInTo(visit));
+    }
+
+    /**
+     * Gives the user another way to log in, if it is still them who is in this browser.
+     */
+    private Response link(Result<SocialProfile> profile, UUID userId) {
+        boolean isUser = browser.session().filter(opened -> opened.user().getId().equals(userId)).isPresent();
+        Result<SocialLoginEntity> added = isUser
+                ? profile.flatMap(person -> socialLogins.add(userId, person))
+                : Result.forbidden("You are not logged in as the user who wanted to add this login");
+        return added.isSuccess()
+                ? pages.redirect(SocialLoginsPageController.PAGE.path())
+                : visits.refuse(added, SocialLoginsPageController.BACK);
+    }
+
+    private static Link logInTo(Visit visit) {
+        return new Link(LOG_IN, visit.destination().after("/login"));
     }
 
     /**
@@ -124,12 +131,5 @@ public class ProviderLoginController {
         answer.put("user", user);
         return pages.redirect(FormEncoding.append(
                 "/login/with/%s/callback".formatted(FormEncoding.encode(provider)), answer));
-    }
-
-    private Response refuse(Result<?> result, String loginPage) {
-        return result.getStatus() == 404
-                ? Responses.problem(404, result.getError())
-                : pages.notice(result.getStatus(), "That did not work", result.getError(),
-                        new Link("Log in", loginPage));
     }
 }

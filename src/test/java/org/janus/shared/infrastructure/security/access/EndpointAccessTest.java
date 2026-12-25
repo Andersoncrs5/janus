@@ -194,6 +194,7 @@ class EndpointAccessTest extends BaseTest {
                         "AuthController.refresh",
                         "ConnectedApplicationsPageController.remove",
                         "LogoutPageController.logOut",
+                        "SocialLoginsPageController.remove",
                         "ApplicationLogoutController.open",
                         "ApplicationLogoutPageController.logOut",
                         "AuthorizationController.open",

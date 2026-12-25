@@ -11,6 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.social.port.in.login.IFindProvidersUseCase;
 import org.janus.shared.infrastructure.web.page.Pages;
 
 /**
@@ -21,11 +22,12 @@ import org.janus.shared.infrastructure.web.page.Pages;
 @RequiredArgsConstructor
 public class AccountPageController {
 
+    private final IFindProvidersUseCase findProviders;
     private final CurrentBrowser browser;
     private final Pages pages;
 
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
-    record Account(String name, String email) implements TemplateInstance {
+    record Account(String name, String email, boolean hasProviders) implements TemplateInstance {
     }
 
     @GET
@@ -34,7 +36,8 @@ public class AccountPageController {
     public Response open() {
         return browser.session()
                 .map(OpenedSession::user)
-                .map(user -> pages.show(200, "Your account", new Account(user.getFullName(), user.getEmail())))
+                .map(user -> pages.show(200, "Your account",
+                        new Account(user.getFullName(), user.getEmail(), !findProviders.all().isEmpty())))
                 .orElseGet(() -> pages.redirect(Destination.ACCOUNT.after("/login")));
     }
 }

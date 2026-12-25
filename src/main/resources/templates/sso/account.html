@@ -1,5 +1,8 @@
 <p>{name}<br>{email}</p>
 <p><a href="/account/applications">Applications that use your account</a></p>
+{#if hasProviders}
+<p><a href="/account/logins">Logins at other systems</a></p>
+{/if}
 <form method="post" action="/logout">
   <button>Log out</button>
 </form>

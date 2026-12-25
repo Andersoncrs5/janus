@@ -22,8 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import java.net.Authenticator;
 import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -68,20 +66,8 @@ class ProviderLoginControllerTest extends BaseTest {
         fake.close();
     }
 
-    /**
-     * Logs in at the provider, which sends the browser back.
-     */
-    private String logInThere() {
-        return callback(fake.logIn(URI.create(browser.goesTo())));
-    }
-
-    private static String callback(Map<String, String> answer) {
-        return "/login/with/fake/callback?code=%s&state=%s".formatted(
-                URLEncoder.encode(answer.get("code"), StandardCharsets.UTF_8), answer.get("state"));
-    }
-
     private Browser comeBack() {
-        return browser.open(logInThere());
+        return browser.open(fake.comeBack(browser.goesTo()));
     }
 
     private String state() {
@@ -159,12 +145,11 @@ class ProviderLoginControllerTest extends BaseTest {
     @DisplayName("may go on in two tabs at once")
     void twoTabs() {
         userOfProvider();
-        String first = browser.open(LEAVE).goesTo();
+        String first = fake.comeBack(browser.open(LEAVE).goesTo());
         browser.open(LEAVE);
-        Map<String, String> answer = fake.logIn(URI.create(first));
 
         assertThat(comeBack().title()).isEqualTo("You are logged in");
-        assertThat(browser.open(callback(answer)).title()).isEqualTo("You are logged in");
+        assertThat(browser.open(first).title()).isEqualTo("You are logged in");
     }
 
     @Test
@@ -212,16 +197,16 @@ class ProviderLoginControllerTest extends BaseTest {
     void anotherBrowser() {
         userOfProvider();
         browser.open(LEAVE);
-        String back = logInThere();
+        String back = fake.comeBack(browser.goesTo());
 
         assertThat(new Browser().open(back).status()).as("no cookie").isEqualTo(400);
 
         browser.open(LEAVE);
-        String again = logInThere();
+        String again = fake.comeBack(browser.goesTo());
         assertThat(new Browser().open(LEAVE).open(again).status()).as("cookie of another browser").isEqualTo(400);
 
         browser.open(LEAVE);
-        String used = logInThere();
+        String used = fake.comeBack(browser.goesTo());
         assertThat(browser.open(used).status()).isEqualTo(200);
         assertThat(browser.open(used).status()).as("used").isEqualTo(400);
         assertThat(browser.text()).contains("The login took too long, or began in another browser");

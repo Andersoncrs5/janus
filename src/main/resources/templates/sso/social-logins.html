@@ -1,0 +1,19 @@
+<p>You always log in here with the password and the passkeys that you have. With an account below you can also do it at
+  another system.</p>
+{#for login in logins}
+<section>
+  <h2>{login.provider}</h2>
+  <p>{login.account}</p>
+  <p class="soft">Added on {login.addedOn}.{#if login.lastUsedOn} Last used on {login.lastUsedOn}.{/if}</p>
+  <form method="post" action="/account/logins">
+    <input type="hidden" name="id" value="{login.id}">
+    <button class="second" aria-label="Remove {login.provider}, {login.account}">Remove</button>
+  </form>
+</section>
+{/for}
+{#for provider in providers}
+<form method="post" action="/account/logins/{provider.id}">
+  <button class="second">Add {provider.name}</button>
+</form>
+{/for}
+<p><a href="/account">Back to your account</a></p>

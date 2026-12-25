@@ -141,11 +141,24 @@ public final class FakeIdentityProvider implements AutoCloseable {
      * @return where it goes afterwards, with what the provider says there
      */
     public Map<String, String> logIn(URI loginAddress) {
+        return new Received("GET", callback(loginAddress), new Headers(), "").query();
+    }
+
+    /**
+     * Logs in, and comes back to Janus.
+     *
+     * @return the page of Janus where the browser is then
+     */
+    public String comeBack(String loginAddress) {
+        URI callback = callback(URI.create(loginAddress));
+        return callback.getRawPath() + "?" + callback.getRawQuery();
+    }
+
+    private static URI callback(URI loginAddress) {
         try (HttpClient browser = HttpClient.newHttpClient()) {
-            String back = browser
+            return URI.create(browser
                     .send(HttpRequest.newBuilder(loginAddress).build(), HttpResponse.BodyHandlers.discarding())
-                    .headers().firstValue("Location").orElseThrow();
-            return new Received("GET", URI.create(back), new Headers(), "").query();
+                    .headers().firstValue("Location").orElseThrow());
         } catch (IOException | InterruptedException e) {
             throw new IllegalStateException(e);
         }

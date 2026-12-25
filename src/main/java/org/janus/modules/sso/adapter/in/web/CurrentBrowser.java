@@ -6,10 +6,13 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.sso.application.dto.session.BrowserToken;
 import org.janus.modules.sso.port.in.session.IManageBrowserSessionsUseCase;
+import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.page.SessionCookie;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 
 /**
@@ -23,6 +26,8 @@ public class CurrentBrowser {
     private final SessionCookie cookie;
     private final CurrentClient client;
     private final RequestCaller requestCaller;
+    private final SessionProperties properties;
+    private final Clock clock;
 
     /**
      * Finds the session of the browser. What the request does from then on is recorded as done by this user.
@@ -32,6 +37,14 @@ public class CurrentBrowser {
                 .flatMap(token -> browserSessions.resume(token, client.info()));
         session.ifPresent(opened -> requestCaller.setCaller(opened.toCaller()));
         return session;
+    }
+
+    /**
+     * @return whether the user logged in a short time ago, as a sensitive change needs
+     */
+    boolean isRecent(OpenedSession opened) {
+        return opened.session().getAuthentication().at().plus(properties.recentLogin())
+                .isAfter(OffsetDateTime.now(clock));
     }
 
     /**
