@@ -2,13 +2,13 @@ package org.janus.modules.job.application.service;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.job.domain.CronSchedule;
 import org.janus.modules.job.domain.JobState;
 import org.janus.modules.job.port.in.IRegisterJobsUseCase;
 import org.janus.modules.job.port.out.JobRepository;
 import org.janus.shared.domain.job.Job;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.CronJobProperties;
 
 import java.time.Clock;
@@ -25,7 +25,7 @@ public class RegisterJobsUseCase implements IRegisterJobsUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void execute() {
         catalog.all().forEach(job -> {
             JobState before = repository.find(job.name()).orElse(null);

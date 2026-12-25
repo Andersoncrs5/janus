@@ -1,7 +1,6 @@
 package org.janus.modules.audit.application.service.chain;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.domain.chain.ChainEnd;
 import org.janus.modules.audit.domain.chain.ChainPlace;
@@ -10,6 +9,7 @@ import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditChainRepository;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ public class ChainAuditRecordsUseCase implements IChainAuditRecordsUseCase {
     private final ChainEnds ends;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public boolean execute() {
         if (!lock.tryAcquire(LOCK)) {
             return false;

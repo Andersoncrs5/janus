@@ -3,7 +3,6 @@ package org.janus.modules.bootstrap;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.bootstrap.service.JobsBootstrap;
@@ -13,6 +12,7 @@ import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolesBootstrap;
 import org.janus.modules.bootstrap.service.SigningKeysBootstrap;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 /**
  * Creates the records that the application needs to work. Instances that start together take turns, and either all
@@ -31,7 +31,7 @@ public class ApplicationBootstrap {
     private final MasterUserBootstrap masterUser;
     private final JobsBootstrap jobs;
 
-    @Transactional
+    @ResultTransaction
     public void onStart(@Observes StartupEvent event) {
         lock.acquire("janus.bootstrap");
         signingKeys.execute();

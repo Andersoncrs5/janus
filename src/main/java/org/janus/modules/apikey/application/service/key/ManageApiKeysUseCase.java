@@ -2,7 +2,6 @@ package org.janus.modules.apikey.application.service.key;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.domain.event.ApiKeyRevoked;
@@ -39,7 +38,7 @@ public class ManageApiKeysUseCase implements IManageApiKeysUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void revokeAll(UUID userId) {
         List<UUID> ids = repository.findByUserId(userId).stream().map(ApiKeyEntity::getId).toList();
         repository.deleteAllById(ids);

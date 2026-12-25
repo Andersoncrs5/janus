@@ -1,11 +1,11 @@
 package org.janus.modules.alert.application.service.notice;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.port.in.notice.ITellOfImpersonationUseCase;
 import org.janus.modules.authentication.domain.event.UserImpersonated;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.ImpersonationProperties;
 
 import java.time.Clock;
@@ -25,7 +25,7 @@ public class TellOfImpersonationUseCase implements ITellOfImpersonationUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void execute(UserImpersonated impersonation) {
         if (!properties.tellUser()) {
             return;

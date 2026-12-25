@@ -3,7 +3,6 @@ package org.janus.modules.reliability.application.service.command;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.command.Command;
 import org.janus.modules.reliability.domain.event.CommandCompleted;
@@ -63,7 +62,7 @@ public class CommandDesk {
     /**
      * @param original what came, which an operator may send again
      */
-    @Transactional
+    @ResultTransaction
     public void refuse(Command command, String original, @Nullable Caller sender, Result<?> refusal) {
         String code = Refusals.codeOf(refusal);
         String reason = Refusals.reasonOf(refusal);

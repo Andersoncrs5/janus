@@ -2,7 +2,6 @@ package org.janus.modules.oauth.application.service.logout;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
@@ -14,6 +13,7 @@ import org.janus.modules.oauth.domain.client.ClientUris;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.port.in.logout.ILogOutUseCase;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.Map;
 import java.util.Optional;
@@ -42,7 +42,7 @@ public class LogOutUseCase implements ILogOutUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public LogoutOutcome execute(LogoutRequest request, @Nullable OpenedSession opened) {
         Origin origin = originOf(request);
         if (opened != null && !isOf(opened, origin.hint())) {
@@ -53,7 +53,7 @@ public class LogOutUseCase implements ILogOutUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public LogoutOutcome confirm(LogoutRequest request, @Nullable OpenedSession opened) {
         return end(originOf(request), opened);
     }

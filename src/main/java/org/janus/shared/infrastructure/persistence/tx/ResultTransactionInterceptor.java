@@ -73,12 +73,17 @@ public class ResultTransactionInterceptor {
             }
             throw problem;
         }
-        if (returned instanceof Result<?> result && result.isFailure()) {
+        if (returned instanceof Result<?> result && result.isFailure() && !keepsRefusals(context)) {
             transactionManager.rollback();
         } else {
             transactionManager.commit();
         }
         return returned;
+    }
+
+    private static boolean keepsRefusals(InvocationContext context) {
+        ResultTransaction transaction = context.getInterceptorBinding(ResultTransaction.class);
+        return transaction != null && transaction.keepsRefusals();
     }
 
     @SuppressWarnings("checkstyle:IllegalCatch") // Whatever goes wrong, the transaction must not stay

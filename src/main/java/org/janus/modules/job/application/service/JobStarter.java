@@ -3,7 +3,6 @@ package org.janus.modules.job.application.service;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.modules.job.domain.RunStatus;
@@ -41,7 +40,7 @@ public class JobStarter {
     /**
      * @return the run of a job that is due, which is for this instance. Nothing when there is none
      */
-    @Transactional
+    @ResultTransaction
     public Optional<JobRun> startNext() {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return jobs.takeDue(catalog.names(), now).flatMap(job -> {

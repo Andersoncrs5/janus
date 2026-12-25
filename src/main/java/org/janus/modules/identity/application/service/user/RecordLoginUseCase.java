@@ -1,10 +1,10 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.modules.identity.port.out.UserRepository;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -16,7 +16,7 @@ public class RecordLoginUseCase implements IRecordLoginUseCase {
     private final UserRepository repository;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public boolean execute(UUID userId, OffsetDateTime at) {
         return repository.recordLogin(userId, at);
     }

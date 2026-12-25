@@ -2,7 +2,6 @@ package org.janus.modules.passkey.application.service.passkey;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
 import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
@@ -56,7 +55,7 @@ public class ManagePasskeysUseCase implements IManagePasskeysUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void removeAll(UUID userId) {
         repository.deleteByUserId(userId);
     }

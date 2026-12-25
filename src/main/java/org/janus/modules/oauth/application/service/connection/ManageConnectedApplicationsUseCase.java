@@ -3,7 +3,6 @@ package org.janus.modules.oauth.application.service.connection;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
@@ -99,13 +98,13 @@ public class ManageConnectedApplicationsUseCase implements IManageConnectedAppli
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void endAll(UUID userId) {
         notices.tell(grants.revokeAllByUserId(userId));
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void logOut(UUID sessionId) {
         List<UserGrant> logins = grants.findActiveBySessionId(sessionId, OffsetDateTime.now(clock));
         grants.revokeBoundTo(sessionId);

@@ -2,7 +2,6 @@ package org.janus.modules.sso.application.service.session;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
@@ -14,6 +13,7 @@ import org.janus.modules.sso.port.in.session.IManageBrowserSessionsUseCase;
 import org.janus.modules.sso.port.out.BrowserSessionRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
@@ -32,7 +32,7 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public BrowserToken open(OpenedSession opened, boolean staysLoggedIn, @Nullable String replaced) {
         if (replaced != null) {
             repository.delete(SecretTokens.hash(replaced));
@@ -41,7 +41,7 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public BrowserToken renew(String token, OpenedSession opened) {
         boolean staysLoggedIn = repository.delete(SecretTokens.hash(token))
                 .map(BrowserSession::staysLoggedIn)
@@ -57,7 +57,7 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public Optional<OpenedSession> resume(String token, ClientInfo client) {
         String hash = SecretTokens.hash(token);
         OffsetDateTime now = OffsetDateTime.now(clock);
@@ -73,7 +73,7 @@ public class ManageBrowserSessionsUseCase implements IManageBrowserSessionsUseCa
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void end(String token) {
         repository.delete(SecretTokens.hash(token))
                 .ifPresent(browser -> sessions.end(browser.userId(), browser.sessionId()));

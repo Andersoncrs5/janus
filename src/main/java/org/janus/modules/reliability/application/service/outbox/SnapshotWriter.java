@@ -2,12 +2,12 @@ package org.janus.modules.reliability.application.service.outbox;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.event.StateSource;
 import org.janus.shared.infrastructure.json.JsonCodec;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -47,7 +47,7 @@ public class SnapshotWriter {
     /**
      * @param after where the last part ended, {@code null} for the first one
      */
-    @Transactional
+    @ResultTransaction
     public Part write(StateSource source, String topic, @Nullable UUID after) {
         OffsetDateTime time = OffsetDateTime.now(clock).minus(MARGIN);
         List<UUID> ids = source.ids().after(after, BATCH);

@@ -2,7 +2,6 @@ package org.janus.modules.oauth.application.service.token;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
@@ -19,6 +18,7 @@ import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.OAuthProperties;
 
 import java.time.Clock;
@@ -50,7 +50,7 @@ public class AuthorizationCodeGrant implements TokenGrant {
      * until the end: who comes at the same time waits to know that they are the second.
      */
     @Override
-    @Transactional
+    @ResultTransaction(keepsRefusals = true)
     public Result<OAuthTokens> give(AuthenticatedClient authenticated, TokenRequest request) {
         if (request.code() == null) {
             return OAuthError.INVALID_REQUEST.because("The parameter code is missing");

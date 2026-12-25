@@ -2,7 +2,6 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.SessionEnded;
@@ -44,13 +43,13 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public int endOthers(UUID userId, UUID keptSessionId) {
         return announce(userId, repository.revokeOthers(userId, keptSessionId));
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public int endAll(UUID userId) {
         logins.deleteByUserId(userId);
         repository.revokeAllByOperatorId(userId).forEach(session ->

@@ -1,7 +1,6 @@
 package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
@@ -10,6 +9,7 @@ import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
@@ -27,7 +27,7 @@ public class ResumeSessionUseCase implements IResumeSessionUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public Optional<OpenedSession> execute(UUID sessionId, ClientInfo client) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return sessions.renew(sessionId, client, now, now.minus(properties.idleTimeout())).flatMap(this::withUser);
@@ -40,7 +40,7 @@ public class ResumeSessionUseCase implements IResumeSessionUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void keepAlive(UUID sessionId) {
         sessions.use(sessionId, OffsetDateTime.now(clock));
     }

@@ -3,7 +3,6 @@ package org.janus.modules.oauth.application.service.login;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.token.IResolveSessionAccessUseCase;
@@ -27,6 +26,7 @@ import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.time.Clock;
@@ -57,13 +57,13 @@ public class AuthorizeUseCase implements IAuthorizeUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public AuthorizationOutcome execute(AuthorizationRequest request, @Nullable OpenedSession opened) {
         return withClient(request, client -> enter(client, request, opened, request.asks(Prompt.CONSENT)));
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public AuthorizationOutcome allow(AuthorizationRequest request, OpenedSession opened, ShownConsent consent) {
         return withClient(request, client -> {
             UUID user = opened.user().getId();

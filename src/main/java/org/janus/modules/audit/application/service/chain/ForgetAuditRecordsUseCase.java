@@ -1,13 +1,13 @@
 package org.janus.modules.audit.application.service.chain;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.domain.chain.ChainEnd;
 import org.janus.modules.audit.domain.chain.ChainPlace;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.port.in.chain.IForgetAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditChainRepository;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.time.Clock;
@@ -27,7 +27,7 @@ public class ForgetAuditRecordsUseCase implements IForgetAuditRecordsUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public int execute() {
         OffsetDateTime limit = OffsetDateTime.now(clock).minus(properties.keepAuditLogFor());
         ChainPlace last = ends.find(ChainEnd.FORGOTTEN).orElse(ChainPlace.START);

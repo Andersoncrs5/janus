@@ -2,13 +2,13 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 
 import java.time.Clock;
@@ -29,7 +29,7 @@ public class ReusedRefreshTokens {
     private final Event<DomainEvent> events;
     private final Clock clock;
 
-    @Transactional
+    @ResultTransaction
     public void check(String tokenHash) {
         OffsetDateTime accidentsSince = OffsetDateTime.now(clock).minus(properties.reuseLeeway());
         refreshTokens.findByTokenHash(tokenHash)

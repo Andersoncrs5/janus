@@ -1,7 +1,6 @@
 package org.janus.modules.reliability.application.service.outbox;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
@@ -13,6 +12,7 @@ import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -41,7 +41,7 @@ public class PublishEventsUseCase implements IPublishEventsUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public Published execute(Set<String> pausedTopics) {
         if (!lock.tryAcquire(LOCK)) {
             return Published.NOTHING;

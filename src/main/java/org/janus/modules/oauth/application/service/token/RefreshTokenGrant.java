@@ -1,7 +1,6 @@
 package org.janus.modules.oauth.application.service.token;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
@@ -14,6 +13,7 @@ import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.port.out.OAuthRefreshTokenRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.OAuthProperties;
 
 import java.time.Clock;
@@ -44,7 +44,7 @@ public class RefreshTokenGrant implements TokenGrant {
      * A token that comes back ends the grant although the answer is a failure, which must not undo it.
      */
     @Override
-    @Transactional
+    @ResultTransaction(keepsRefusals = true)
     public Result<OAuthTokens> give(AuthenticatedClient authenticated, TokenRequest request) {
         if (request.refreshToken() == null) {
             return OAuthError.INVALID_REQUEST.because("The parameter refresh_token is missing");

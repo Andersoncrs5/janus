@@ -2,7 +2,6 @@ package org.janus.modules.identity.application.service.link;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.PasswordChanged;
@@ -14,6 +13,7 @@ import org.janus.modules.identity.port.out.AccountMail;
 import org.janus.modules.identity.port.out.EmailLinkRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.LinkProperties;
 
 import java.time.Clock;
@@ -31,7 +31,7 @@ public class EmailLinks {
     private final LinkProperties properties;
     private final Clock clock;
 
-    @Transactional
+    @ResultTransaction
     public void sendPasswordReset(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
         mail.resetPassword(user.getId(), user.getEmail(), create(link, properties.resetPasswordLifetime()));
@@ -40,13 +40,13 @@ public class EmailLinks {
     /**
      * Lets a new user choose the first password.
      */
-    @Transactional
+    @ResultTransaction
     public void sendInvitation(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CHOOSE_PASSWORD, user.getEmail());
         mail.invite(user.getId(), user.getEmail(), create(link, properties.invitationLifetime()));
     }
 
-    @Transactional
+    @ResultTransaction
     public void sendConfirmation(UserEntity user) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, user.getEmail());
         mail.confirmEmail(user.getId(), user.getEmail(), create(link, properties.confirmEmailLifetime()));
@@ -55,7 +55,7 @@ public class EmailLinks {
     /**
      * The user keeps the old address until somebody uses the link.
      */
-    @Transactional
+    @ResultTransaction
     public void sendEmailChange(UserEntity user, String email) {
         EmailLink link = new EmailLink(user.getId(), LinkPurpose.CONFIRM_EMAIL, email);
         mail.confirmNewEmail(user.getId(), email, create(link, properties.confirmEmailLifetime()));

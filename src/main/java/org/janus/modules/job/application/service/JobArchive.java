@@ -2,13 +2,13 @@ package org.janus.modules.job.application.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.modules.job.domain.RunStatus;
 import org.janus.modules.job.domain.event.JobFailed;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -31,7 +31,7 @@ public class JobArchive {
     private final Event<DomainEvent> events;
     private final Clock clock;
 
-    @Transactional
+    @ResultTransaction
     public void finish(JobRun run) {
         runs.finish(run);
         if (run.status() == RunStatus.FAILED) {
@@ -42,7 +42,7 @@ public class JobArchive {
     /**
      * Otherwise their jobs would never run again.
      */
-    @Transactional
+    @ResultTransaction
     public void loseTheOnesOfTheGone() {
         OffsetDateTime now = OffsetDateTime.now(clock);
         runs.lose(now.minus(PATIENCE), now, GONE)

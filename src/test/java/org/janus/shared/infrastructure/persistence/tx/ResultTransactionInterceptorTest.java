@@ -39,6 +39,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("ResultTransactionInterceptor")
 class ResultTransactionInterceptorTest {
 
+    private static final ResultTransaction KEEPING = keeping();
+
     @Mock
     TransactionManager transactions;
 
@@ -53,6 +55,15 @@ class ResultTransactionInterceptorTest {
 
     @InjectMocks
     ResultTransactionInterceptor interceptor;
+
+    @ResultTransaction(keepsRefusals = true)
+    private static ResultTransaction keeping() {
+        try {
+            return ResultTransactionInterceptorTest.class.getDeclaredMethod("keeping").getAnnotation(ResultTransaction.class);
+        } catch (NoSuchMethodException problem) {
+            throw new AssertionError(problem);
+        }
+    }
 
     static Stream<Throwable> problems() {
         return Stream.of(new IllegalStateException("exception"), new AssertionError("error"),
@@ -100,6 +111,22 @@ class ResultTransactionInterceptorTest {
             order.verify(call).proceed();
             order.verify(transactions).rollback();
             verify(transactions, never()).commit();
+        }
+
+        @Test
+        @DisplayName("keeps what a refusal changed when the call asks for it")
+        void keepsRefusal() throws Exception {
+            Result<String> failure = Result.conflict("used before");
+            when(call.proceed()).thenReturn(failure);
+            when(call.getInterceptorBinding(ResultTransaction.class)).thenReturn(KEEPING);
+
+            assertThat(interceptor.invoke(call)).isSameAs(failure);
+
+            InOrder order = inOrder(transactions, call);
+            order.verify(transactions).begin();
+            order.verify(call).proceed();
+            order.verify(transactions).commit();
+            verify(transactions, never()).rollback();
         }
 
         @ParameterizedTest

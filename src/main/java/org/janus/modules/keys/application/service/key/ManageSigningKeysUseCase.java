@@ -2,7 +2,6 @@ package org.janus.modules.keys.application.service.key;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.keys.domain.entity.SigningKeyEntity;
@@ -36,7 +35,7 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void ensure() {
         lock.acquire(LOCK);
         List<SigningKeyEntity> published = repository.findPublished();
@@ -62,7 +61,7 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public boolean rotateWhenDue() {
         Duration maximumAge = properties.rotateEvery().orElse(null);
         if (maximumAge == null) {

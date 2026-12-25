@@ -1,11 +1,11 @@
 package org.janus.modules.alert.application.service.notice;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.List;
 import java.util.Map;
@@ -17,7 +17,7 @@ public class RemindOfExpiringKeyUseCase implements IRemindOfExpiringKeyUseCase {
     private final Notifier notifier;
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void execute(ApiKeyExpiring key) {
         notifier.tell(key.userId(), Notification.builder()
                 .template("api-key-expiring")

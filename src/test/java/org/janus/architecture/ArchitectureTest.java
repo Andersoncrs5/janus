@@ -1,9 +1,11 @@
 package org.janus.architecture;
 
+import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -14,9 +16,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
+import static com.tngtech.archunit.base.DescribedPredicate.describe;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
+import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
+import static com.tngtech.archunit.lang.conditions.ArchConditions.be;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -143,6 +149,21 @@ class ArchitectureTest {
                             "org.janus.modules.*.adapter.out.persistence..",
                             "org.janus.shared.infrastructure.persistence..")
                     .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "org.postgresql..")
+                    .check(production);
+        }
+    }
+
+    @Nested
+    @DisplayName("Changes in the database")
+    class Changes {
+
+        @Test
+        @DisplayName("are transactions that end with the Result, and start again when the database gives them up")
+        void endWithTheResult() {
+            methods().that().areAnnotatedWith(Transactional.class)
+                    .should(be(annotatedWith(describe("a TxType of its own", (JavaAnnotation<?> annotation) ->
+                            annotation.as(Transactional.class).value() != Transactional.TxType.REQUIRED))))
+                    .because("@ResultTransaction does the same, and more")
                     .check(production);
         }
     }

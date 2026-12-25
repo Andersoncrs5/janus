@@ -1,7 +1,6 @@
 package org.janus.modules.reliability.application.service.idempotency;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.idempotency.Idempotency;
 import org.janus.modules.reliability.domain.idempotency.IdempotencyRecord;
@@ -57,14 +56,14 @@ public class IdempotentRequestsUseCase implements IIdempotentRequestsUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void complete(IdempotentRequest request, UUID reservation, StoredResponse response) {
         repository.complete(reservation, cipher.encrypt(json.write(response), purposeOf(request)),
                 now().plus(properties.retention()));
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void abandon(UUID reservation) {
         repository.delete(reservation);
     }

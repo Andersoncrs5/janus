@@ -2,7 +2,6 @@ package org.janus.modules.social.application.service.login;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.social.domain.entity.SocialLoginEntity;
 import org.janus.modules.social.domain.event.SocialLoginAdded;
@@ -64,7 +63,7 @@ public class ManageSocialLoginsUseCase implements IManageSocialLoginsUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public Optional<UUID> recognize(SocialProfile profile) {
         return repository.findByIdentity(profile.provider(), profile.subject()).map(login -> {
             login.setLabel(profile.label());
@@ -91,7 +90,7 @@ public class ManageSocialLoginsUseCase implements IManageSocialLoginsUseCase {
     }
 
     @Override
-    @Transactional
+    @ResultTransaction
     public void removeAll(UUID userId) {
         repository.deleteByUserId(userId);
     }

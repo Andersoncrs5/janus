@@ -2,7 +2,6 @@ package org.janus.modules.audit.application.service.record;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.event.AuditLogExported;
@@ -11,6 +10,7 @@ import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -31,7 +31,7 @@ public class ExportAuditRecordsUseCase implements IExportAuditRecordsUseCase {
      * The transaction ends before the stream is read, so a slow reader does not keep it open.
      */
     @Override
-    @Transactional
+    @ResultTransaction
     public Stream<ChainedRecord> execute(AuditFilter filter, Caller operator) {
         events.fire(new AuditLogExported(operator.id()));
         AuditFilter untilNow = filter.to() == null
