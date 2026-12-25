@@ -14,7 +14,7 @@ workflows() { tool actionlint -color; }
 dockerfiles() { tool hadolint hadolint Dockerfile src/main/docker/Dockerfile.*; }
 scripts() { tool shellcheck tools/*.sh; }
 markdown() { tool markdownlint; }
-secrets() { tool gitleaks git --no-banner --redact --verbose .; }
+secrets() { tools/gitleaks.sh; }
 alerts() {
     tool promtool check config --syntax-only deploy/prometheus/prometheus.yml &&
         tool promtool check rules deploy/prometheus/alerts.yml &&
