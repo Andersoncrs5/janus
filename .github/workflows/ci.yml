@@ -1,12 +1,13 @@
-# Is this change good? Every branch with a feature and every pull request gets an answer.
-# Protect the branch master with the check "Good to merge", which waits for all of these
+# Is this change good? The main branch and the one of the development get an answer, and so does every pull request that
+# wants to get into them. Protect both with the check "Good to merge", which waits for all of these
 
 name: CI
 
 on:
   push:
-    branches: [ master, development, "feature/**" ]
+    branches: [ main, master, "[Dd]evelopment" ]
   pull_request:
+    branches: [ main, master, "[Dd]evelopment" ]
   workflow_dispatch:
 
 permissions:
@@ -14,8 +15,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # On master every commit has its own answer
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  # On a branch every commit has its own answer
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   MAVEN_ARGS: --batch-mode --no-transfer-progress
