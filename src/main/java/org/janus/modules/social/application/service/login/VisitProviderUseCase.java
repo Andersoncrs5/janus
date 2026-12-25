@@ -18,6 +18,7 @@ import org.janus.modules.social.port.out.SocialVisitRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretCipherPort;
 import org.janus.shared.domain.security.SecretTokens;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.properties.PublicAddress;
 
 import java.net.URI;
@@ -106,7 +107,8 @@ public class VisitProviderUseCase implements IVisitProviderUseCase {
         try {
             return Result.ok(question.get());
         } catch (ProviderException problem) {
-            log.warn("Nobody can log in with {}: {}", provider.name(), problem.getMessage(), problem.getCause());
+            log.warn("Nobody can log in with {}: {}", provider.name(), Texts.forLog(problem.getMessage()),
+                    problem.getCause());
             return switch (problem.getKind()) {
                 case UNAVAILABLE -> Result.<T>failure(
                                 "%s does not answer now. Try again later".formatted(provider.name()), 503)

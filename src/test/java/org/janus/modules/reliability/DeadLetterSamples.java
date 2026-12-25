@@ -13,8 +13,12 @@ public final class DeadLetterSamples {
     }
 
     public static DeadLetter letter(String queue) {
+        return letter(queue, "door", "It is too large");
+    }
+
+    public static DeadLetter letter(String queue, String subject, String reason) {
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        return new DeadLetter(UUID.randomUUID(), queue, "door.opened", "door", "{\"times\": 3}", "It is too large",
+        return new DeadLetter(UUID.randomUUID(), queue, "door.opened", subject, "{\"times\": 3}", reason,
                 now.minusHours(1), now, "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
     }
 }

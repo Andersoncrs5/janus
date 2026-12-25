@@ -13,6 +13,7 @@ import org.janus.modules.job.domain.RunStatus;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.job.Job;
 import org.janus.shared.domain.job.JobReport;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;
@@ -98,7 +99,7 @@ public class JobRunner {
             if (report.isGood()) {
                 log.info("The job {} is done: {}", job.name(), report.text());
             } else {
-                log.error("The job {} failed: {}", job.name(), report.text());
+                log.error("The job {} failed: {}", job.name(), Texts.forLog(report.text()));
             }
             return report;
         } catch (RuntimeException problem) {

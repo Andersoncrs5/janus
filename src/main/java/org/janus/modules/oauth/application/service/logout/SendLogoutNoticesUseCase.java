@@ -12,6 +12,7 @@ import org.janus.modules.oauth.port.out.LogoutSender;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.domain.retry.DoublingDelay;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
@@ -82,7 +83,7 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
     private void tryLater(LogoutNotice notice, String clientId, String reason) {
         OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.spreadAfter(notice.attempts()));
         if (next.isBefore(notice.expiresAt())) {
-            log.warn("{} did not take a logout, and hears it again later: {}", clientId, reason);
+            log.warn("{} did not take a logout, and hears it again later: {}", clientId, Texts.forLog(reason));
             repository.postpone(notice.id(), next);
             deliveries.count(LogoutLetters.QUEUE, Outcome.POSTPONED);
             return;

@@ -39,4 +39,18 @@ class DeadLetterKeeperTest {
         }
         verify(repository).insert(letter);
     }
+
+    @Test
+    @DisplayName("does not let what somebody sent write a line of its own in the log")
+    void oneLine() {
+        DeadLetter letter = letter("doors", "door\nINFO Ana logged in", "550 <ana@example.com>\r\nis gone");
+
+        try (CapturedLog log = new CapturedLog(DeadLetterKeeper.class)) {
+            keeper.keep(letter);
+
+            assertThat(log.lines()).singleElement().asString()
+                    .contains("door INFO Ana logged in", "550 <…@example.com>  is gone")
+                    .doesNotContain("\n", "\r", "ana@");
+        }
+    }
 }

@@ -16,6 +16,7 @@ import org.eclipse.microprofile.reactive.messaging.Metadata;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -128,7 +129,7 @@ public class KafkaEventPublisher implements EventPublisher {
 
     private static boolean waits(OutboxEvent event, Throwable problem) {
         log.warn("Kafka did not take an event for {}, which goes again later: {}",
-                event.topic(), String.valueOf(problem));
+                event.topic(), Texts.forLog(String.valueOf(problem)));
         return false;
     }
 }

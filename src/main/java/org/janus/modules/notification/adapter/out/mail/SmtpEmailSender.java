@@ -11,6 +11,7 @@ import org.eclipse.microprofile.faulttolerance.exceptions.CircuitBreakerOpenExce
 import org.janus.modules.notification.domain.email.Delivery;
 import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.properties.OutboundProperties;
 import org.janus.shared.infrastructure.properties.PublicAddress;
 
@@ -96,7 +97,7 @@ public class SmtpEmailSender implements EmailSender {
                 .addHeader("Auto-Submitted", "auto-generated");
         Delivery delivery = send(mail);
         if (delivery.status() != Delivery.Status.SENT) {
-            log.warn("E-mail {} was not sent: {}", id, delivery.problem());
+            log.warn("E-mail {} was not sent: {}", id, Texts.forLog(delivery.problem()));
         }
         return delivery;
     }

@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
+import org.janus.shared.domain.validations.Texts;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 @Slf4j
@@ -20,6 +21,7 @@ public class DeadLetterKeeper implements DeadLetters {
     public void keep(DeadLetter letter) {
         repository.insert(letter);
         log.error("Gave up {} {} of the queue {}, which waits for an operator at /v1/dead-letter/{}: {}",
-                letter.type(), letter.subject(), letter.queue(), letter.id(), letter.reason());
+                Texts.forLog(letter.type()), Texts.forLog(letter.subject()), letter.queue(), letter.id(),
+                Texts.forLog(letter.reason()));
     }
 }

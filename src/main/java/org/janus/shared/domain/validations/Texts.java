@@ -1,5 +1,7 @@
 package org.janus.shared.domain.validations;
 
+import jakarta.annotation.Nullable;
+
 import java.util.regex.Pattern;
 
 /**
@@ -14,11 +16,26 @@ public final class Texts {
     static final String MANY_LINES = "(?:[\\r\\n\\t]|" + READABLE + ")*+";
 
     private static final Pattern LINE = Pattern.compile(SINGLE_LINE);
+    private static final Pattern UNREADABLE = Pattern.compile("(?s)(?!" + READABLE + ").");
+    private static final Pattern PERSON_OF_AN_ADDRESS = Pattern.compile("[^\\s<>()\\[\\]:;,\"@]{1,64}+@");
+    private static final int LONGEST_IN_LOG = 500;
 
     private Texts() {
     }
 
     public static boolean isSingleLine(String text) {
         return LINE.matcher(text).matches();
+    }
+
+    /**
+     * For the answers of other systems, which may have anything in them: a line that looks like one of Janus, or whose
+     * e-mail it is about.
+     */
+    public static String forLog(@Nullable String said) {
+        if (said == null) {
+            return "nothing";
+        }
+        String text = said.length() > LONGEST_IN_LOG ? said.substring(0, LONGEST_IN_LOG) + "…" : said;
+        return PERSON_OF_AN_ADDRESS.matcher(UNREADABLE.matcher(text).replaceAll(" ")).replaceAll("…@");
     }
 }
