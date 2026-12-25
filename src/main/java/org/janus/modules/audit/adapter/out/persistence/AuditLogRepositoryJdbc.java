@@ -10,6 +10,8 @@ import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
@@ -20,7 +22,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.js
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class AuditLogRepositoryJdbc implements AuditLogRepository {
+public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalData {
 
     private final JdbcExecutor jdbc;
 
@@ -77,5 +79,15 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository {
         return event != null && event.endsWith("*")
                 ? select.filterStartsWith("event", event.substring(0, event.length() - 1))
                 : select.filterEqual("event", event);
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.kept(AuditRows.TABLE, "What happened, without names: KEEP_AUDIT_LOG_FOR")
+                .withName("activity")
+                .withWhose("(actor_id = me OR subject = CAST(me AS TEXT))")
+                .copying("occurred_at", "event", "outcome",
+                        "COALESCE(actor_id = me, FALSE) AS by_you",
+                        "CASE WHEN actor_id = me OR actor_type = 'ANONYMOUS' THEN ip_address END AS ip_address");
     }
 }

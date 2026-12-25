@@ -9,6 +9,8 @@ import org.janus.modules.reliability.port.out.IdempotencyKeyRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.time.Duration;
@@ -19,7 +21,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository, HasOldRows {
+public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository, HasOldRows, HasPersonalData {
 
     private static final String RESERVE = """
             INSERT INTO idempotency_keys (caller, idempotency_key, fingerprint, expires_at)
@@ -60,6 +62,12 @@ public class IdempotencyKeyRepositoryJdbc implements IdempotencyKeyRepository, H
     @Override
     public void delete(UUID reservation) {
         jdbc.execute(new SqlStatement(DELETE, List.of(reservation)));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.kept("idempotency_keys", "The answers of the last day, encrypted")
+                .withWhose("caller = CAST(me AS TEXT)");
     }
 
     @Override

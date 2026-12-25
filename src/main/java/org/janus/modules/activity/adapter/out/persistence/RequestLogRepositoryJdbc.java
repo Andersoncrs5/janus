@@ -11,6 +11,8 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.shared.infrastructure.properties.HousekeepingProperties;
@@ -26,7 +28,7 @@ import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRows {
+public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "request_records";
     private static final String INSERT = """
@@ -81,6 +83,14 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
         return path != null && path.endsWith("*")
                 ? select.filterStartsWith("path", path.substring(0, path.length() - 1))
                 : select.filterEqual("path", path);
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.kept("request_records", "Who asked for what: KEEP_REQUEST_LOG_FOR")
+                .withName("requests")
+                .withWhose("actor_id = me")
+                .copying("CAST(occurred_at AS DATE) AS day", "ip_address", "user_agent");
     }
 
     @Override

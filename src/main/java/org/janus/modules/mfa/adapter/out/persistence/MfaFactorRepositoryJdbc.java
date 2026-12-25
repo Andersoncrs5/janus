@@ -5,6 +5,8 @@ import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 
@@ -15,7 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEntity> implements MfaFactorRepository {
+public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEntity> implements MfaFactorRepository, HasPersonalData {
 
     @Override
     public Optional<MfaFactorEntity> findByUserId(UUID userId) {
@@ -33,6 +35,13 @@ public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEnti
     @Override
     public int deleteByUserId(UUID userId) {
         return jdbc.execute(new Delete(getTableName()).where("user_id", userId).toSql());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName())
+                .withName("secondFactors")
+                .copying("created_at", "type", "friendly_name AS name", "enabled_at", "deleted_at");
     }
 
     @Override

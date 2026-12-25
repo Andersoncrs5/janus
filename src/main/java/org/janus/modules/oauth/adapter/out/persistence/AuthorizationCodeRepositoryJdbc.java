@@ -9,6 +9,8 @@ import org.janus.modules.oauth.port.out.AuthorizationCodeRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Update;
 
@@ -23,7 +25,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.te
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class AuthorizationCodeRepositoryJdbc implements AuthorizationCodeRepository, HasOldRows {
+public class AuthorizationCodeRepositoryJdbc implements AuthorizationCodeRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "oauth_codes";
 
@@ -56,6 +58,12 @@ public class AuthorizationCodeRepositoryJdbc implements AuthorizationCodeReposit
     /**
      * Nobody gets anything for an old code, but until this deletes it, who shows it again ends what it gave.
      */
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("oauth_codes")
+                .withWhose("session_id IN (SELECT id FROM sessions WHERE user_id = me)");
+    }
+
     @Override
     public OldRows oldRows() {
         return new OldRows(TABLE, "expires_at", Duration.ofDays(1));

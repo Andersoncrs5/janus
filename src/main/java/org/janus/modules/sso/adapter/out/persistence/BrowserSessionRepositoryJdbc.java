@@ -7,6 +7,8 @@ import org.janus.modules.sso.port.out.BrowserSessionRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -21,7 +23,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, HasOldRows {
+public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "browser_sessions";
 
@@ -60,6 +62,11 @@ public class BrowserSessionRepositoryJdbc implements BrowserSessionRepository, H
     /**
      * No session lasts longer than this, so nobody can go on with it.
      */
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("browser_sessions");
+    }
+
     @Override
     public OldRows oldRows() {
         return new OldRows(TABLE, "created_at", properties.lifetime());

@@ -8,6 +8,8 @@ import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -19,7 +21,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, HasOldRows {
+public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "login_challenges";
 
@@ -52,6 +54,11 @@ public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, H
     @Override
     public void deleteByUserId(UUID userId) {
         jdbc.execute(new Delete(TABLE).where("user_id", userId).toSql());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("login_challenges");
     }
 
     @Override

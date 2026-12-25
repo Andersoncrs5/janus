@@ -12,6 +12,8 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
@@ -30,7 +32,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.na
 
 @ApplicationScoped
 public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
-        implements SessionRepository, HasOldRows {
+        implements SessionRepository, HasOldRows, HasPersonalData {
 
     @Inject
     HousekeepingProperties housekeeping;
@@ -149,6 +151,13 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
 
     private List<UUID> idsOf(Update update) {
         return jdbc.list(update.returning("id").toSql(), rs -> rs.getObject("id", UUID.class));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.kept(getTableName(), "Who logged in, when and from where: KEEP_ACCESS_RECORDS_FOR")
+                .copying("created_at", "ip_address", "user_agent", "authentication_methods", "last_used_at",
+                        "expires_at", "is_revoked AS is_over");
     }
 
     @Override

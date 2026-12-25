@@ -10,6 +10,8 @@ import org.janus.modules.oauth.port.out.UserGrantRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
@@ -28,7 +30,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.te
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows {
+public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "oauth_grants";
 
@@ -103,6 +105,14 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows 
 
     private static Update revoke() {
         return new Update(TABLE).set("is_revoked", true).where("is_revoked", false);
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("oauth_grants")
+                .withName("applicationLogins")
+                .copying("created_at", "(SELECT name FROM oauth_clients WHERE id = oauth_client_id) AS application",
+                        "scopes", "last_used_at", "expires_at", "is_revoked AS is_over");
     }
 
     @Override

@@ -8,6 +8,8 @@ import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.WaitingRows;
 import org.janus.shared.infrastructure.persistence.queue.HasQueue;
@@ -22,7 +24,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class LogoutNoticeRepositoryJdbc implements LogoutNoticeRepository, HasOldRows, HasQueue {
+public class LogoutNoticeRepositoryJdbc implements LogoutNoticeRepository, HasOldRows, HasQueue, HasPersonalData {
 
     private static final String TABLE = "oauth_logout_notices";
     private static final WaitingRows ROWS = new WaitingRows(TABLE);
@@ -57,6 +59,12 @@ public class LogoutNoticeRepositoryJdbc implements LogoutNoticeRepository, HasOl
     @Override
     public void delete(UUID id) {
         jdbc.execute(ROWS.delete(id));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.kept("oauth_logout_notices",
+                "The applications still have to hear that the user is out. It is over in a few hours");
     }
 
     @Override

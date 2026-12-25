@@ -8,6 +8,8 @@ import org.janus.modules.social.port.out.SocialVisitRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 
@@ -18,7 +20,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class SocialVisitRepositoryJdbc implements SocialVisitRepository, HasOldRows {
+public class SocialVisitRepositoryJdbc implements SocialVisitRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "social_visits";
 
@@ -52,6 +54,11 @@ public class SocialVisitRepositoryJdbc implements SocialVisitRepository, HasOldR
                                 rs.getString("destination"),
                                 rs.getBoolean("stays_logged_in"),
                                 rs.getObject("link_to", UUID.class))));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("social_visits").withWhose("link_to = me");
     }
 
     @Override

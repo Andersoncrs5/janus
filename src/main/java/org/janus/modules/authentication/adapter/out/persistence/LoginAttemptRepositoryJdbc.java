@@ -7,6 +7,8 @@ import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
@@ -18,7 +20,7 @@ import java.util.UUID;
 import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
-public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttemptEntity> implements LoginAttemptRepository, HasOldRows {
+public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttemptEntity> implements LoginAttemptRepository, HasOldRows, HasPersonalData {
 
     @Inject
     HousekeepingProperties housekeeping;
@@ -35,6 +37,16 @@ public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttem
                                     WHERE later.user_id = login_attempts.user_id AND later.success
                                       AND later.created_at > login_attempts.created_at)""")
                 .toCount());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.changed(getTableName(), "email_attempted = 'erased@erased.invalid'")
+                .withWhose("""
+                        (user_id = me
+                         OR user_id IS NULL AND email_attempted = (SELECT email FROM users WHERE id = me))""")
+                .copying("created_at", "email_attempted AS email", "success", "failure_reason AS reason", "ip_address",
+                        "user_agent");
     }
 
     @Override

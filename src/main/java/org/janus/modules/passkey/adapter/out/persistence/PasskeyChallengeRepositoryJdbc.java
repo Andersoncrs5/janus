@@ -8,6 +8,8 @@ import org.janus.modules.passkey.port.out.PasskeyChallengeRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 
@@ -17,7 +19,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepository, HasOldRows {
+public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "passkey_challenges";
 
@@ -41,6 +43,11 @@ public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepositor
                 .and("user_id IS NOT DISTINCT FROM ?", userId)
                 .and("expires_at > ?", now)
                 .toSql()) > 0;
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("passkey_challenges");
     }
 
     @Override

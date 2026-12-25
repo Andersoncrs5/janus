@@ -5,6 +5,8 @@ import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.out.PasskeyRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 
@@ -18,7 +20,7 @@ import java.util.UUID;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> implements PasskeyRepository {
+public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> implements PasskeyRepository, HasPersonalData {
 
     @Override
     public List<PasskeyEntity> findByUserId(UUID userId) {
@@ -42,6 +44,12 @@ public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> 
                 .set("is_backed_up", use.backedUp())
                 .set("last_used_at", at)
                 .where("id", id)) > 0;
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName())
+                .copying("created_at", "name", "is_backed_up", "last_used_at", "deleted_at");
     }
 
     @Override

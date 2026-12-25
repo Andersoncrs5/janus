@@ -6,6 +6,8 @@ import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
 
@@ -16,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity> implements UserRoleRepository {
+public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity> implements UserRoleRepository, HasPersonalData {
 
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP";
 
@@ -51,6 +53,14 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
 
     private Select link(UUID userId, UUID roleId) {
         return select().where("user_id", userId).where("role_id", roleId);
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName())
+                .withName("roles")
+                .copying("created_at AS since", "(SELECT slug FROM roles WHERE id = role_id) AS role", "expires_at",
+                        "deleted_at AS until");
     }
 
     @Override

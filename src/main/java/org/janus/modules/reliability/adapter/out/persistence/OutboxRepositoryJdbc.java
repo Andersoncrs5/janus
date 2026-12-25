@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -20,7 +22,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.js
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
+public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue, HasPersonalData {
 
     private static final String TABLE = "outbox";
 
@@ -68,5 +70,15 @@ public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
     @Override
     public Queue queue() {
         return new Queue("events", TABLE, "occurred_at", "TRUE");
+    }
+
+    /**
+     * What waits says who the user was. The others hear that the user is gone, and need nothing else.
+     */
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("outbox").withWhose("""
+                subject = CAST(me AS TEXT) AND type <> 'user.deleted'
+                AND (type LIKE 'user.%' OR type LIKE 'notification.%')""");
     }
 }

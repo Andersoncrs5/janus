@@ -8,6 +8,8 @@ import org.janus.modules.identity.port.out.EmailLinkRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -22,7 +24,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class EmailLinkRepositoryJdbc implements EmailLinkRepository, HasOldRows {
+public class EmailLinkRepositoryJdbc implements EmailLinkRepository, HasOldRows, HasPersonalData {
 
     private static final String TABLE = "email_links";
 
@@ -69,6 +71,11 @@ public class EmailLinkRepositoryJdbc implements EmailLinkRepository, HasOldRows 
                 .where("user_id", userId)
                 .and("email <> ?", email)
                 .toSql());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("email_links").copying("created_at", "purpose", "email", "expires_at");
     }
 
     @Override

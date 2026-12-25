@@ -6,6 +6,8 @@ import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 
 import java.sql.ResultSet;
@@ -16,7 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity> implements RefreshTokenRepository, HasOldRows {
+public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity> implements RefreshTokenRepository, HasOldRows, HasPersonalData {
 
     @Override
     public Optional<RefreshTokenEntity> findByTokenHash(String tokenHash) {
@@ -58,6 +60,11 @@ public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTok
         token.setReplacedByTokenId(rs.getObject("replaced_by_token_id", UUID.class));
         token.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         return token;
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName());
     }
 
     @Override

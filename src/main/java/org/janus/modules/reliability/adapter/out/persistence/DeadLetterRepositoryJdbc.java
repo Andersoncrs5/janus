@@ -9,6 +9,8 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -25,7 +27,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRows, HasQueue {
+public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRows, HasQueue, HasPersonalData {
 
     private static final String TABLE = "dead_letters";
 
@@ -80,6 +82,12 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
     public List<UUID> findOldest(String queue, int limit) {
         return jdbc.list(new Select(TABLE).columns("id").where("queue", queue)
                 .orderBy("created_at", "id").limit(limit).toSql(), rs -> rs.getObject("id", UUID.class));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("dead_letters")
+                .withWhose("subject = CAST(me AS TEXT) AND type <> 'user.deleted'");
     }
 
     @Override

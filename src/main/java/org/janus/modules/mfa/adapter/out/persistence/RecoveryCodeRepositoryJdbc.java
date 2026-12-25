@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.mfa.port.out.RecoveryCodeRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -15,7 +17,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class RecoveryCodeRepositoryJdbc implements RecoveryCodeRepository {
+public class RecoveryCodeRepositoryJdbc implements RecoveryCodeRepository, HasPersonalData {
 
     private static final String TABLE = "mfa_recovery_codes";
 
@@ -46,5 +48,12 @@ public class RecoveryCodeRepositoryJdbc implements RecoveryCodeRepository {
     @Override
     public void deleteByUserId(UUID userId) {
         jdbc.execute(new Delete(TABLE).where("user_id", userId).toSql());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("mfa_recovery_codes")
+                .withName("recoveryCodes")
+                .copying("created_at", "used_at");
     }
 }

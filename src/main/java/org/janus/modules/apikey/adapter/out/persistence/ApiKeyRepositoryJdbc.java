@@ -10,6 +10,8 @@ import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
@@ -26,7 +28,7 @@ import java.util.UUID;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository, HasOldRows {
+public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository, HasOldRows, HasPersonalData {
 
     @Inject
     HousekeepingProperties housekeeping;
@@ -81,6 +83,13 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> im
     @Override
     public long countActive(UUID userId, OffsetDateTime now) {
         return count(select().where("user_id", userId).and("expires_at > ?", now));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName())
+                .copying("created_at", "name", "key_start", "permissions", "networks", "expires_at", "last_used_at",
+                        "last_used_from", "deleted_at");
     }
 
     @Override

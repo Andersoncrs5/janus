@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.social.domain.entity.SocialLoginEntity;
 import org.janus.modules.social.port.out.SocialLoginRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 
@@ -16,7 +18,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 public class SocialLoginRepositoryJdbc extends GenericJdbcRepository<SocialLoginEntity>
-        implements SocialLoginRepository {
+        implements SocialLoginRepository, HasPersonalData {
 
     @Override
     public List<SocialLoginEntity> findByUserId(UUID userId) {
@@ -31,6 +33,13 @@ public class SocialLoginRepositoryJdbc extends GenericJdbcRepository<SocialLogin
     @Override
     public void deleteByUserId(UUID userId) {
         jdbc.execute(new Delete(getTableName()).where("user_id", userId).toSql());
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted(getTableName())
+                .copying("created_at", "provider", "subject AS id_at_provider", "label AS account", "last_used_at",
+                        "deleted_at");
     }
 
     @Override

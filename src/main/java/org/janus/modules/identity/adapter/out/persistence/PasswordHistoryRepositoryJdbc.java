@@ -4,6 +4,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.port.out.PasswordHistoryRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
+import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.util.List;
@@ -11,7 +13,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class PasswordHistoryRepositoryJdbc implements PasswordHistoryRepository {
+public class PasswordHistoryRepositoryJdbc implements PasswordHistoryRepository, HasPersonalData {
 
     private static final String INSERT = """
             INSERT INTO user_password_history (user_id, password_hash, created_at)
@@ -47,5 +49,12 @@ public class PasswordHistoryRepositoryJdbc implements PasswordHistoryRepository 
     @Override
     public void deleteAllButLast(UUID userId, int kept) {
         jdbc.execute(new SqlStatement(DELETE_ALL_BUT_LAST, List.of(userId, userId, kept)));
+    }
+
+    @Override
+    public PersonalData personalData() {
+        return PersonalData.deleted("user_password_history")
+                .withName("passwords")
+                .copying("created_at AS chosen_at");
     }
 }
