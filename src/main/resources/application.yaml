@@ -31,6 +31,10 @@ quarkus:
   # Health and metrics have a port of their own, 9000, which only the operators should reach
   management:
     enabled: true
+  # The description of the API is for the ones who use it
+  smallrye-openapi:
+    management:
+      enabled: false
   micrometer:
     binder:
       http-server:
