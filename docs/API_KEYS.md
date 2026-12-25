@@ -38,8 +38,8 @@ curl https://id.example.com/v1/api-key \
 | `networks`    | no     | Addresses, such as `203.0.113.7`, and networks, such as `203.0.113.0/24`, from which it works. Everywhere, without it |
 | `expiresAt`   | no     | When it stops working, within a year. 90 days from now, without it                                                    |
 
-The answer has the key in `data.key`. **It is there only once**: Janus keeps a hash, which is not enough to use the key or
-to get it back. Put it where the program keeps its secrets, never in the code.
+The answer has the key in `data.key`. **It is there only once**: Janus keeps a hash, which is not enough to use the key
+or to get it back. Put it where the program keeps its secrets, never in the code.
 
 ## Use a key
 
@@ -51,8 +51,8 @@ curl https://id.example.com/v1/user -H "X-API-Key: $KEY"
 
 - The key does what it and its owner may do **at that moment**. When the owner loses a permission, so does the key. When
   the account of the owner is not active, the key does not work until it is again.
-- A key never does what needs a person: change the password, the e-mail, the second factor, the passkeys or the sessions,
-  or create other keys. Those answer 403 too.
+- A key never does what needs a person: change the password, the e-mail, the second factor, the passkeys or the
+  sessions, or create other keys. Those answer 403 too.
 - A request that changes something needs its `Idempotency-Key`, as with a login.
 
 | Answer                    | What it means                                                                               |
@@ -82,8 +82,8 @@ Nobody can make a key last longer. A week before one expires its owner gets an e
 
 ## When somebody else gets a key
 
-1. **Revoke it now**, and only then create another one. A program that stops for a while costs less than a key in the wrong
-   hands.
+1. **Revoke it now**, and only then create another one. A program that stops for a while costs less than a key in the
+   wrong hands.
 2. See what it did: `GET /v1/audit-log?actorId={the user of the key}` has every change, with the key that made it. The
    [guide of the audit log](AUDIT.md) shows how to look for an address or a day.
 
@@ -101,6 +101,6 @@ keywords = ["janus_"]
 
 ## Limits
 
-A user has 25 keys that work at most, and a key lasts a year at most. [All the settings](CONFIGURATION.md#api-keys) of the
-keys can be changed. Expired and revoked keys stay in the database for 185 days, to say who they were and where they were
-used from, and then they go.
+A user has 25 keys that work at most, and a key lasts a year at most. [All the settings](CONFIGURATION.md#api-keys) of
+the keys can be changed. Expired and revoked keys stay in the database for 185 days, to say who they were and where they
+were used from, and then they go.

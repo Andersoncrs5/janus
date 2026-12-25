@@ -5,7 +5,7 @@ nobody waits for the answer: a shop that creates its customers, a system for emp
 The message waits in Kafka while Janus is out, Janus does it once however often it comes, and tells the application how
 it went in another topic.
 
-```
+```text
 application ── janus.commands ──▶ inbox ──▶ the same rules as the API ──▶ janus.command-result ──▶ application
                                     │
                                     └── what cannot be done ──▶ dead letters ──▶ an operator decides

@@ -1,8 +1,8 @@
 # What Could Not Be Delivered
 
 Janus delivers events to Kafka, e-mails to a mail server and logouts to applications. All of it waits in the database
-and goes again by itself when something is out. What still cannot be delivered becomes a **dead letter**: nobody tries it
-anymore, nothing waits behind it, and it stays in the table `dead_letters` until an operator decides.
+and goes again by itself when something is out. What still cannot be delivered becomes a **dead letter**: nobody tries
+it anymore, nothing waits behind it, and it stays in the table `dead_letters` until an operator decides.
 
 | Queue            | When it gives up                                                                                                                                                                         | Type                | About                          |
 |------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------|--------------------------------|
@@ -36,8 +36,8 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/v1/dead-letter?que
 
 - `queue`, `type`, `subject`, `id`, `diedAtFrom` and `diedAtTo` filter the list.
 - `traceId` finds the request that it comes from in the traces, in the logs and in the audit log.
-- `GET /v1/dead-letter/{id}` also has the `payload`. The one of an e-mail never shows up: it may have a link that resets a
-  password, and is encrypted.
+- `GET /v1/dead-letter/{id}` also has the `payload`. The one of an e-mail never shows up: it may have a link that resets
+  a password, and is encrypted.
 
 ## Decide
 
@@ -54,8 +54,8 @@ stays where it is then.
 An event that goes again comes after newer ones about the same subject. That is why consumers look at the `time` of
 [each message](EVENTS.md#the-state).
 
-The audit log says who sent what again (`dead-letter.resent`) and who threw it away (`dead-letter.discarded`). Letters that
-nobody touches are deleted after 90 days (`KEEP_DEAD_LETTERS_FOR`).
+The audit log says who sent what again (`dead-letter.resent`) and who threw it away (`dead-letter.discarded`). Letters
+that nobody touches are deleted after 90 days (`KEEP_DEAD_LETTERS_FOR`).
 
 ## Hear about them
 

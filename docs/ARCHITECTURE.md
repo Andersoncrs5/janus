@@ -323,10 +323,10 @@ A practical path forward would be to:
 
 1. Complete or remove placeholder endpoints so that the public API matches implemented behavior.
 2. Define and test the full Inbox idempotency lifecycle, including how processing failures and retries are handled.
-4. If Outbox is required, implement its persistence port, publisher/worker, retry policy, and observability as one
+3. If Outbox is required, implement its persistence port, publisher/worker, retry policy, and observability as one
    end-to-end feature.
-5. Standardize module package conventions and document cross-module dependencies.
-6. Add integration tests for login, token revocation, authorization decisions, and transactional failure scenarios.
+4. Standardize module package conventions and document cross-module dependencies.
+5. Add integration tests for login, token revocation, authorization decisions, and transactional failure scenarios.
 
 The goal is not to introduce extra architectural layers for their own sake; it is to make the existing boundaries
 explicit, testable, and useful as the project grows.

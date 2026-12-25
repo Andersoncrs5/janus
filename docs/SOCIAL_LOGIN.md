@@ -59,7 +59,7 @@ has `fed` in `amr` when the user came from another system.
 An application may also take its users straight to a provider, past the login page. `continue` is the address of the
 authorization request, without the host:
 
-```
+```text
 https://id.example.com/login/with/google?continue=%2Foauth2%2Fauthorize%3Fclient_id%3D…
 ```
 

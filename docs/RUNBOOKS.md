@@ -32,13 +32,13 @@ with the [public keys](OAUTH.md) go on working until they expire, 15 minutes at 
    the settings of Prometheus changed.
 3. If they do not start, the last lines of the log say why:
 
-   | What the log says                                   | What to do                                                                                                               |
-   |-----------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
-   | A setting that is not there, such as `JANUS_ISSUER` | Set it. [Configuration](CONFIGURATION.md) says which ones Janus needs                                                    |
-   | `Unable to obtain connection from database`         | Janus tries ten times, for some minutes. Look at the database, its address and its password                              |
+   | What the log says                                    | What to do                                                                                                            |
+   |------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------|
+   | A setting that is not there, such as `JANUS_ISSUER`  | Set it. [Configuration](CONFIGURATION.md) says which ones Janus needs                                                 |
+   | `Unable to obtain connection from database`          | Janus tries ten times, for some minutes. Look at the database, its address and its password                           |
    | `Validate failed: Migrations have failed validation` | The database has migrations of another version. Go back to the version that ran before, and do not touch the database |
-   | `failed to map segment from shared object`          | `/tmp` does not let programs run, and Argon2 needs it. Mount it with `exec`                                              |
-   | Nothing, and the process ends with 137              | It got more memory than it may have. See [JanusMemoryFull](#janusmemoryfull)                                             |
+   | `failed to map segment from shared object`           | `/tmp` does not let programs run, and Argon2 needs it. Mount it with `exec`                                           |
+   | Nothing, and the process ends with 137               | It got more memory than it may have. See [JanusMemoryFull](#janusmemoryfull)                                          |
 
 4. Did it begin with a new version? Go back to the last one. Migrations only add to the database, so that the version
    before still works with it. If the notes of the release say otherwise, follow them.

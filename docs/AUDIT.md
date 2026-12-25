@@ -37,9 +37,9 @@ Three things are only here, because no other system needs them:
 
 An update of a role, a permission, an application or a job has `changes`, with what each field was and what it is:
 `{"field": "name", "from": "Support", "to": "Help desk"}`. The one of a user only has the names of the `fields`, because
-a record never has a name, an e-mail, a password, a code or a token. The one text that a person writes is the `reason` in
-`session.impersonated`. A `PATCH` that changes nothing leaves no record.
-Who reads data is only in the log of the [requests](#every-request), except who exports this log.
+a record never has a name, an e-mail, a password, a code or a token. The one text that a person writes is the `reason`
+in `session.impersonated`. A `PATCH` that changes nothing leaves no record. Who reads data is only in the log of the
+[requests](#every-request), except who exports this log.
 
 The log of the application has the same sentences, as `INFO` for what happened and as `WARN` for what was refused:
 
@@ -60,8 +60,8 @@ something that did not happen.
 | `GET /v1/audit-log/integrity` | `audit:read`   | Whether somebody changed the log                                                        |
 
 The first one and the export have the filters `event` (`user.created`, or `user.*` for all that start like that),
-`outcome`, `actorId`, `actingAs`, `subject`, `ipAddress`, `from` and `to`. A page has the field `next` while there is more: send it
-back in `before`.
+`outcome`, `actorId`, `actingAs`, `subject`, `ipAddress`, `from` and `to`. A page has the field `next` while there is
+more: send it back in `before`.
 
 ```bash
 # Who tried to get in since yesterday, and did not

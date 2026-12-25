@@ -53,8 +53,8 @@ Without `permission` and `role` it only checks the token. The answer 204 says wh
 | `X-Janus-Operator`     | The operator who [acts as the user](IMPERSONATION.md), if there is one                              |
 | `X-Janus-Roles`        | The roles, separated by commas                                                                      |
 
-Let only the gateway reach the application. Otherwise anybody could write these headers. The gateway sends the requests of
-many people, so put its address in `RATE_LIMIT_EXEMPT` ([why](RESILIENCE.md#limits-of-requests)).
+Let only the gateway reach the application. Otherwise anybody could write these headers. The gateway sends the requests
+of many people, so put its address in `RATE_LIMIT_EXEMPT` ([why](RESILIENCE.md#limits-of-requests)).
 
 ### nginx
 

@@ -49,8 +49,9 @@ gets a 429 with the code `too_many_requests`, and `Retry-After` says how many se
 
 ### Many instances
 
-With `QUARKUS_REDIS_HOSTS=redis://redis:6379` all instances count together in a [Redis](https://redis.io), or in anything that
-speaks like one, such as [Valkey](https://valkey.io). Whichever instance a request comes to, the client has one limit.
+With `QUARKUS_REDIS_HOSTS=redis://redis:6379` all instances count together in a [Redis](https://redis.io), or in
+anything that speaks like one, such as [Valkey](https://valkey.io). Whichever instance a request comes to, the client
+has one limit.
 
 A script does each count in one step inside Redis, by the clock of Redis. So requests that come to different instances
 in the same moment do not get through together, and clocks that differ do not matter. A key has the address or the id of
@@ -66,9 +67,9 @@ A limit must never be the reason why Janus is out. So Redis has these guards:
 | Fails half of 20 requests | Does not ask for 10 seconds (`RATE_LIMIT_REDIS_PAUSE`), and then finds out with one request if it works again |
 | Starts again              | Gives it the script again. What it had counted is forgotten, which is a minute of requests                    |
 
-So a client may get a bit more while Redis is out, and nobody gets an error because of it. `janus_rate_limit_fallbacks_total`
-says how many requests an instance counted for itself, and the log says when the pause begins and when Redis is back.
-The [health](OBSERVABILITY.md#health) of Janus does not depend on Redis.
+So a client may get a bit more while Redis is out, and nobody gets an error because of it.
+`janus_rate_limit_fallbacks_total` says how many requests an instance counted for itself, and the log says when the
+pause begins and when Redis is back. The [health](OBSERVABILITY.md#health) of Janus does not depend on Redis.
 
 Redis needs no disk for this, and little memory: 100 MB are enough for half a million clients in the same minute. Let it
 forget the oldest keys when it is full (`maxmemory-policy volatile-ttl`), and let nobody but Janus reach it. A cluster
