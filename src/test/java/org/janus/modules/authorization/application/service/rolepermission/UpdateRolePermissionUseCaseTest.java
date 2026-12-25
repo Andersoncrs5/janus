@@ -14,8 +14,11 @@ import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.json.ChangeFinder;
+import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +30,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -64,6 +68,9 @@ class UpdateRolePermissionUseCaseTest {
     @Mock
     PrivilegeGuard privilegeGuard;
 
+    @Spy
+    ChangeFinder changes = Snapshots.changeFinder();
+
     @Mock
     Event<DomainEvent> events;
 
@@ -98,7 +105,8 @@ class UpdateRolePermissionUseCaseTest {
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(privilegeGuard).checkGrant(ROLE, PERMISSION, OPERATOR);
         order.verify(repository).save(grant);
-        order.verify(events).fire(new RolePermissionChanged(ROLE.getId(), PERMISSION.getId(), Change.UPDATED));
+        order.verify(events).fire(new RolePermissionChanged(ROLE.getId(), PERMISSION.getId(), Change.UPDATED,
+                List.of(new FieldChange("effect", "ALLOW", "DENY"))));
     }
 
     @Test

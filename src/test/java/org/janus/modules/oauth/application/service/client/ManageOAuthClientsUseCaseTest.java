@@ -11,13 +11,18 @@ import org.janus.modules.oauth.domain.event.OAuthClientChanged;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
+import org.janus.shared.infrastructure.json.ChangeFinder;
+import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -29,6 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.list;
 import static org.janus.modules.oauth.OAuthClientSamples.webApp;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -48,16 +54,22 @@ class ManageOAuthClientsUseCaseTest {
     OAuthClientRepository repository;
     @Mock
     ClientSettingsPolicy policy;
+    @Spy
+    ChangeFinder changes = Snapshots.changeFinder();
     @Mock
     Event<DomainEvent> events;
     @Spy
     OAuthClientMapper mapper = Mappers.getMapper(OAuthClientMapper.class);
 
+    @Captor
+    ArgumentCaptor<DomainEvent> fired;
+
     @InjectMocks
     ManageOAuthClientsUseCase useCase;
 
     private OAuthClientEntity stored() {
-        OAuthClientEntity client = webApp().id(ID).clientId("shop").homePage("https://example.com").isTrusted(true).build();
+        OAuthClientEntity client = webApp()
+                .id(ID).clientId("shop").homePage("https://example.com").isTrusted(true).build();
         when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(client));
         return client;
     }
@@ -84,7 +96,13 @@ class ManageOAuthClientsUseCaseTest {
         order.verify(policy).checkOperator(client, OPERATOR);
         order.verify(policy).check(client, OPERATOR);
         order.verify(repository).save(client);
-        order.verify(events).fire(new OAuthClientChanged(ID, "shop", Change.UPDATED));
+        order.verify(events).fire(fired.capture());
+        assertThat(fired.getValue()).isInstanceOfSatisfying(OAuthClientChanged.class, event -> assertThat(event)
+                .returns("oauth-client.updated", OAuthClientChanged::type)
+                .extracting(OAuthClientChanged::changes, list(FieldChange.class))
+                .contains(
+                        new FieldChange("homePage", "https://example.com", null),
+                        new FieldChange("isTrusted", true, false)));
         assertThat(client)
                 .returns("shop", OAuthClientEntity::getClientId)
                 .returns("Shop", OAuthClientEntity::getName)

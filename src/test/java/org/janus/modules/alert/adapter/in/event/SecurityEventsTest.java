@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -81,7 +82,7 @@ class SecurityEventsTest {
     @DisplayName("says nothing about what happens every day")
     void ignores() {
         events.fire(new SessionStarted(USER, OTHER));
-        events.fire(new UserUpdated(USER));
+        events.fire(new UserUpdated(USER, List.of("username")));
         events.fire(new RoleChanged(OTHER, Change.CREATED));
 
         verifyNoInteractions(sendNotice);

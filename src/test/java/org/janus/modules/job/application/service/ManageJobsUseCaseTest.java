@@ -10,12 +10,14 @@ import org.janus.modules.job.domain.event.JobUpdated;
 import org.janus.modules.job.port.out.JobRepository;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.job.JobReport;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.properties.CronJobProperties;
 import org.janus.support.ConfigMappings;
+import org.janus.support.Snapshots;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -79,13 +81,14 @@ class ManageJobsUseCaseTest {
         CronJobProperties properties = ConfigMappings.of(CronJobProperties.class,
                 Map.of("janus.cron-jobs.schedules.clean", CONFIGURED));
         useCase = new ManageJobsUseCase(new JobCatalog(List.of(job("clean", () -> JobReport.done("Clean")))), jobs,
-                runs, starter, runner, background, events, properties, clock);
+                runs, starter, runner, background, Snapshots.changeFinder(), events, properties, clock);
     }
 
-    private JobState saved() {
+    private JobState saved(FieldChange... changes) {
         verify(jobs).save(saved.capture());
-        verify(events).fire(new JobUpdated("clean", saved.getValue().cron(), saved.getValue().isEnabled()));
-        return saved.getValue();
+        JobState job = saved.getValue();
+        verify(events).fire(new JobUpdated("clean", job.cron(), job.isEnabled(), List.of(changes)));
+        return job;
     }
 
     @Nested
@@ -169,7 +172,9 @@ class ManageJobsUseCaseTest {
 
             JobState changed = useCase.reschedule("clean", "0 0 5 * * ?").getData();
 
-            assertThat(saved()).isEqualTo(changed)
+            assertThat(saved(
+                    new FieldChange("cron", CONFIGURED, "0 0 5 * * ?"), new FieldChange("isCustomized", false, true)))
+                    .isEqualTo(changed)
                     .returns("0 0 5 * * ?", JobState::cron)
                     .returns(true, JobState::isCustomized)
                     .returns(OffsetDateTime.parse("2030-01-01T05:00:00Z"), JobState::nextRunAt);
@@ -193,7 +198,8 @@ class ManageJobsUseCaseTest {
 
             useCase.resetSchedule("clean");
 
-            assertThat(saved())
+            assertThat(saved(
+                    new FieldChange("cron", "0 0 5 * * ?", CONFIGURED), new FieldChange("isCustomized", true, false)))
                     .returns(CONFIGURED, JobState::cron)
                     .returns(false, JobState::isCustomized)
                     .returns(OffsetDateTime.parse("2030-01-01T03:20:00Z"), JobState::nextRunAt);
@@ -206,7 +212,8 @@ class ManageJobsUseCaseTest {
 
             useCase.pause("clean");
 
-            assertThat(saved()).returns(false, JobState::isEnabled).returns(null, JobState::nextRunAt);
+            assertThat(saved(new FieldChange("isEnabled", true, false)))
+                    .returns(false, JobState::isEnabled).returns(null, JobState::nextRunAt);
         }
 
         @Test
@@ -217,7 +224,8 @@ class ManageJobsUseCaseTest {
 
             useCase.resume("clean");
 
-            assertThat(saved()).returns(true, JobState::isEnabled)
+            assertThat(saved(new FieldChange("isEnabled", false, true)))
+                    .returns(true, JobState::isEnabled)
                     .returns(OffsetDateTime.parse("2030-01-01T03:20:00Z"), JobState::nextRunAt);
         }
 

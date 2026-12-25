@@ -9,6 +9,8 @@ import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.json.ChangeFinder;
+import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,6 +46,9 @@ class UpdateUserUseCaseTest {
 
     @Spy
     UserMapper mapper = Mappers.getMapper(UserMapper.class);
+
+    @Spy
+    ChangeFinder changes = Snapshots.changeFinder();
 
     @Mock
     Event<DomainEvent> events;
@@ -71,7 +77,8 @@ class UpdateUserUseCaseTest {
         InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(user);
-        order.verify(events).fire(new UserUpdated(ID));
+        // The names of the fields are no personal data, but what is in them is
+        order.verify(events).fire(new UserUpdated(ID, List.of("fullName")));
     }
 
     @Test

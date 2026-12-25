@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -20,7 +21,7 @@ class UserEventTest {
     static Stream<Arguments> events() {
         return Stream.of(
                 arguments(new UserCreated(USER), "user.created"),
-                arguments(new UserUpdated(USER), "user.updated"),
+                arguments(new UserUpdated(USER, List.of("username")), "user.updated"),
                 arguments(new UserActivated(USER), "user.activated"),
                 arguments(new UserDeactivated(USER), "user.deactivated"),
                 arguments(new UserDeleted(USER), "user.deleted"),

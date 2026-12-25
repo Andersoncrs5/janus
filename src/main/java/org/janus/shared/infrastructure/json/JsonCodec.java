@@ -1,12 +1,14 @@
 package org.janus.shared.infrastructure.json;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -35,6 +37,14 @@ public class JsonCodec {
         ObjectNode object = mapper.valueToTree(value);
         fields.forEach((name, field) -> object.set(name, mapper.valueToTree(field)));
         return write(object);
+    }
+
+    /**
+     * @return the fields of an object as JSON has them: texts, numbers, booleans, lists and maps
+     */
+    public Map<String, Object> fieldsOf(Object value) {
+        return mapper.convertValue(value, new TypeReference<LinkedHashMap<String, Object>>() {
+        });
     }
 
     /**

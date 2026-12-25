@@ -9,8 +9,11 @@ import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.json.ChangeFinder;
+import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,6 +26,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -47,6 +51,9 @@ class UpdatePermissionUseCaseTest {
 
     @Spy
     PermissionMapper mapper = Mappers.getMapper(PermissionMapper.class);
+
+    @Spy
+    ChangeFinder changes = Snapshots.changeFinder();
 
     @Mock
     Event<DomainEvent> events;
@@ -83,7 +90,10 @@ class UpdatePermissionUseCaseTest {
         InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(permission);
-        order.verify(events).fire(new PermissionChanged(ID, Change.UPDATED));
+        order.verify(events).fire(new PermissionChanged(ID, Change.UPDATED, List.of(
+                new FieldChange("name", "Read reports", "Read all reports"),
+                new FieldChange("riskLevel", "LOW", "HIGH"),
+                new FieldChange("isActive", true, false))));
     }
 
     @Test

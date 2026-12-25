@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static java.util.Comparator.comparingInt;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -64,7 +65,8 @@ class EventsTest {
     }
 
     private static DomainEvent create(Class<?> event, Change change) {
-        Constructor<?> constructor = event.getDeclaredConstructors()[0];
+        Constructor<?> constructor = Arrays.stream(event.getDeclaredConstructors())
+                .max(comparingInt(Constructor::getParameterCount)).orElseThrow();
         Object[] arguments = Arrays.stream(constructor.getParameterTypes())
                 .map(type -> valueOf(type, change))
                 .toArray();

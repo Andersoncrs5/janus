@@ -13,10 +13,12 @@ import org.janus.modules.job.port.in.IManageJobsUseCase;
 import org.janus.modules.job.port.out.JobRepository;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.background.Background;
+import org.janus.shared.infrastructure.json.ChangeFinder;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.shared.infrastructure.properties.CronJobProperties;
 
@@ -41,6 +43,7 @@ public class ManageJobsUseCase implements IManageJobsUseCase {
     private final JobStarter starter;
     private final JobRunner runner;
     private final Background background;
+    private final ChangeFinder changes;
     private final Event<DomainEvent> events;
     private final CronJobProperties properties;
     private final Clock clock;
@@ -116,9 +119,10 @@ public class ManageJobsUseCase implements IManageJobsUseCase {
             if (after.equals(before)) {
                 return Result.ok(before);
             }
+            List<FieldChange> differences = changes.between(before, after);
             after = after.nextAfter(OffsetDateTime.now(clock), properties.timeZone());
             jobs.save(after);
-            events.fire(new JobUpdated(name, after.cron(), after.isEnabled()));
+            events.fire(new JobUpdated(name, after.cron(), after.isEnabled(), differences));
             return Result.ok(after);
         });
     }

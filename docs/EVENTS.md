@@ -11,8 +11,8 @@ the permissions of somebody.
 | `EVENTS_ENABLED`          | `false`          | Whether the events are written and published |
 | `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The brokers, separated by commas             |
 
-Each kind of event has a topic of its own, so an application only listens to what it needs. Create the topics before, with
-as many partitions as you want. Each kind has two variables, with its name in capital letters:
+Each kind of event has a topic of its own, so an application only listens to what it needs. Create the topics before,
+with as many partitions as you want. Each kind has two variables, with its name in capital letters:
 
 | Topic                   | What it tells about                                               | Variables                                                        |
 |-------------------------|-------------------------------------------------------------------|------------------------------------------------------------------|
@@ -31,13 +31,13 @@ as many partitions as you want. Each kind has two variables, with its name in ca
 `..._TOPIC` everything goes to one topic, in the order in which it happened.
 
 The other settings of a Kafka client work the same way: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`,
-`KAFKA_SASL_JAAS_CONFIG` and so on. While the events are off, nothing is written: turning them on does not tell about the
-past.
+`KAFKA_SASL_JAAS_CONFIG` and so on. While the events are off, nothing is written: turning them on does not tell about
+the past.
 
 ## What a message looks like
 
-[asyncapi.yaml](asyncapi.yaml) describes all topics and messages for programs, in [AsyncAPI](https://www.asyncapi.com) 3.
-Many tools show it as a page or generate code from it.
+[asyncapi.yaml](asyncapi.yaml) describes all topics and messages for programs, in [AsyncAPI](https://www.asyncapi.com)
+3. Many tools show it as a page or generate code from it.
 
 Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, with the header
 `content-type: application/cloudevents+json`. All of them have the same structure:
@@ -78,8 +78,10 @@ Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, w
 - `source` is the address of the installation (`JANUS_ISSUER`).
 - `subject` is who or what the event is about, and the key of the message.
 - `data` has the ids, `actor` and `state`. No password and no secret ever goes to a topic.
-- `actor` is who did it: `USER`, `API_KEY`, `APPLICATION`, `DELEGATED` (an application for a user), `ANONYMOUS` (nobody had
-  logged in, as in a registration) or `SYSTEM` (Janus itself). The last two have no `id`.
+- `changes` is in the events of updates and says what is not as it was: `[{"field": "name", "from": "Support", "to":
+  "Help desk"}]`. For a user there are only the names of the `fields`, because what is in them is personal data.
+- `actor` is who did it: `USER`, `API_KEY`, `APPLICATION`, `DELEGATED` (an application for a user), `ANONYMOUS` (nobody
+  had logged in, as in a registration) or `SYSTEM` (Janus itself). The last two have no `id`.
 - The headers have the W3C trace context, so the trace of the request that caused the event goes on in the consumer.
 
 ### The state
@@ -99,8 +101,8 @@ ask nothing else:
 Two messages about the same `subject` may come in the wrong order when an operator sends one of them again. Keep the
 `time` of the last one, and do not take the `state` of an older one.
 
-`state` is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is
-turned off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
+`state` is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that
+is turned off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
 
 ### Start to listen later
 
@@ -124,7 +126,7 @@ The `data` of all of them has the id of the subject. The third column has what e
 | Type                                      | Subject     | Data                                               | What happened                                                                                                                      |
 |-------------------------------------------|-------------|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
 | `org.janus.user.created`                  | user        |                                                    | There is a new user, who registered or was created                                                                                 |
-| `org.janus.user.updated`                  | user        |                                                    | The username or the name changed                                                                                                   |
+| `org.janus.user.updated`                  | user        | `fields`                                           | The username or the name changed                                                                                                   |
 | `org.janus.user.activated`                | user        |                                                    | The user may log in again                                                                                                          |
 | `org.janus.user.deactivated`              | user        |                                                    | The user cannot log in anymore, and all the sessions ended                                                                         |
 | `org.janus.user.deleted`                  | user        |                                                    | The user is gone                                                                                                                   |
@@ -149,18 +151,18 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.session.ended`                 | user        | `sessionId`                                        | Somebody or something ended a session. Nothing tells about one that expires                                                        |
 | `org.janus.session.refresh-token-reused`  | user        | `sessionId`                                        | The session seems to be copied, so it ended                                                                                        |
 | `org.janus.role.created`                  | role        | `change`                                           | There is a new role                                                                                                                |
-| `org.janus.role.updated`                  | role        | `change`                                           | The role changed, which includes to turn it on or off                                                                              |
+| `org.janus.role.updated`                  | role        | `change`, `changes`                                | The role changed, which includes to turn it on or off                                                                              |
 | `org.janus.role.deleted`                  | role        | `change`                                           | The role is gone, and nobody has it anymore                                                                                        |
 | `org.janus.permission.created`            | permission  | `change`                                           | There is a new permission                                                                                                          |
-| `org.janus.permission.updated`            | permission  | `change`                                           | The permission changed, which includes to turn it on or off                                                                        |
+| `org.janus.permission.updated`            | permission  | `change`, `changes`                                | The permission changed, which includes to turn it on or off                                                                        |
 | `org.janus.permission.deleted`            | permission  | `change`                                           | The permission is gone, and nobody has it anymore                                                                                  |
 | `org.janus.role-permission.created`       | role        | `permissionId`, `change`                           | The role has a permission more                                                                                                     |
-| `org.janus.role-permission.updated`       | role        | `permissionId`, `change`                           | The role has the permission in another way, for example until another date                                                         |
+| `org.janus.role-permission.updated`       | role        | `permissionId`, `change`, `changes`                | The role has the permission in another way, for example until another date                                                         |
 | `org.janus.role-permission.deleted`       | role        | `permissionId`, `change`                           | The role has a permission less                                                                                                     |
 | `org.janus.user-role.created`             | user        | `roleId`, `change`                                 | The user has a role more                                                                                                           |
 | `org.janus.user-role.deleted`             | user        | `roleId`, `change`                                 | The user has a role less                                                                                                           |
 | `org.janus.oauth-client.created`          | application | `clientId`, `change`                               | There is a new application                                                                                                         |
-| `org.janus.oauth-client.updated`          | application | `clientId`, `change`                               | The settings of the application changed, which includes to turn it on or off                                                       |
+| `org.janus.oauth-client.updated`          | application | `clientId`, `change`, `changes`                    | The settings of the application changed, which includes to turn it on or off                                                       |
 | `org.janus.oauth-client.deleted`          | application | `clientId`, `change`                               | The application is gone, and none of its tokens works anymore                                                                      |
 | `org.janus.oauth-client.secret-added`     | application | `secretId`                                         | The application has a new secret                                                                                                   |
 | `org.janus.oauth-client.secret-removed`   | application | `secretId`                                         | A secret of the application does not work anymore                                                                                  |
@@ -169,7 +171,8 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.signing-key.created`           | key (`kid`) |                                                    | There is a new key, which does not sign yet: read the JWKS again                                                                   |
 | `org.janus.signing-key.revoked`           | key (`kid`) |                                                    | Do not accept the tokens of this key anymore: read the JWKS again                                                                  |
 
-Each topic that has a `state` also has an event of the type `org.janus.<kind>.snapshot`, which only says how a record is.
+Each topic that has a `state` also has an event of the type `org.janus.<kind>.snapshot`, which only says how a record
+is.
 
 These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
 
@@ -187,15 +190,15 @@ permissions for a while should keep them for minutes, not for days.
 
 ## What you can count on
 
-- **No event is lost.** An event is written in the same transaction as the change that it tells about. While Kafka is out
-  the events wait in the database, and everything else goes on.
+- **No event is lost.** An event is written in the same transaction as the change that it tells about. While Kafka is
+  out the events wait in the database, and everything else goes on.
 - **An event may come twice.** It is deleted after Kafka confirms it, and the application may stop between the two. Keep
   the `id` of the events that you handled for a while, or do things that give the same result when they happen twice.
 - **The events about a subject come in order** in each topic. They have the same key, so they are in the same partition.
   There is no order between topics: the role that a user got may come before the user.
 - **A topic with a problem does not stop the others.** Its events wait, and go again every half a minute.
-- **New types will come.** Ignore the ones that you do not know. The names and the fields of the ones above only change in
-  a new major version.
+- **New types will come.** Ignore the ones that you do not know. The names and the fields of the ones above only change
+  in a new major version.
 
 ## See them
 

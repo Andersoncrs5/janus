@@ -228,6 +228,11 @@ components:
               userId:
                 type: string
                 format: uuid
+              fields:
+                type: array
+                items:
+                  type: string
+                description: What changed in an update, such as username
               passkeyId:
                 type: string
                 format: uuid
@@ -380,6 +385,8 @@ components:
                   - CREATED
                   - UPDATED
                   - DELETED
+              changes:
+                $ref: '#/components/schemas/FieldChanges'
               actor:
                 $ref: '#/components/schemas/Actor'
               state:
@@ -448,6 +455,8 @@ components:
                   - CREATED
                   - UPDATED
                   - DELETED
+              changes:
+                $ref: '#/components/schemas/FieldChanges'
               actor:
                 $ref: '#/components/schemas/Actor'
               state:
@@ -513,6 +522,8 @@ components:
                   - CREATED
                   - UPDATED
                   - DELETED
+              changes:
+                $ref: '#/components/schemas/FieldChanges'
               actor:
                 $ref: '#/components/schemas/Actor'
               state:
@@ -701,6 +712,8 @@ components:
                   - CREATED
                   - UPDATED
                   - DELETED
+              changes:
+                $ref: '#/components/schemas/FieldChanges'
               actor:
                 $ref: '#/components/schemas/Actor'
               state:
@@ -1194,6 +1207,23 @@ components:
             - string
             - 'null'
           format: uuid
+    FieldChanges:
+      type: array
+      description: What changed in an update. There is no such list when something is new or gone.
+      items:
+        type: object
+        required:
+          - field
+          - from
+          - to
+        properties:
+          field:
+            type: string
+            description: Its name, as in the state
+          from:
+            description: What it was, null when it was nothing
+          to:
+            description: What it is, null when it is nothing now
     User:
       type: object
       description: E-mail, username and full name are null when EVENTS_PERSONAL_DATA is false.

@@ -23,7 +23,7 @@ There are two logs, which both say who, what, when, from where, and which trace 
 | `subject`                 | The id of who or what it is about                                                                                                                                                                                    |
 | `ipAddress`, `userAgent`  | Where the request came from                                                                                                                                                                                          |
 | `traceId`                 | The request in the traces and in the log of the application                                                                                                                                                          |
-| `data`                    | The other ids of the event                                                                                                                                                                                           |
+| `data`                    | What else there is to say: the other ids of the event, and what an update changed                                                                                                                                    |
 
 Three things are only here, because no other system needs them:
 
@@ -33,8 +33,10 @@ Three things are only here, because no other system needs them:
 | `request.refused` | `method`, `path`, `permission`, `reason` | A user who had logged in may not do it, or tried too often              |
 | `api-key.refused` | `userId`, `keyId`, `reason`              | A program came with a key from an address where the key does not work   |
 
-A record never has a password, a code, a token, a name or an e-mail, and it does not say what a value was before. Who
-reads data is only in the log of the [requests](#every-request), except who exports this log.
+An update of a role, a permission, an application or a job has `changes`, with what each field was and what it is:
+`{"field": "name", "from": "Support", "to": "Help desk"}`. The one of a user only has the names of the `fields`, because
+a record never has a name, an e-mail, a password, a code or a token. A `PATCH` that changes nothing leaves no record.
+Who reads data is only in the log of the [requests](#every-request), except who exports this log.
 
 A record is written in the same transaction as the change, so there is no change without a record, and no record of
 something that did not happen.

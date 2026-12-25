@@ -8,7 +8,10 @@ import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.event.FieldChange;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.json.ChangeFinder;
+import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -45,6 +49,9 @@ class UpdateRoleUseCaseTest {
 
     @Spy
     RoleMapper mapper = Mappers.getMapper(RoleMapper.class);
+
+    @Spy
+    ChangeFinder changes = Snapshots.changeFinder();
 
     @Mock
     Event<DomainEvent> events;
@@ -80,7 +87,22 @@ class UpdateRoleUseCaseTest {
         InOrder order = inOrder(repository, events);
         order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).save(role);
-        order.verify(events).fire(new RoleChanged(ID, Change.UPDATED));
+        order.verify(events).fire(new RoleChanged(ID, Change.UPDATED, List.of(
+                new FieldChange("name", "Support", "Help desk"),
+                new FieldChange("isActive", true, false))));
+    }
+
+    @Test
+    @DisplayName("tells nobody when everything stays as it was")
+    void withoutChanges() {
+        RoleEntity role = supportRole();
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(role));
+        when(repository.save(role)).thenReturn(role);
+
+        Result<RoleEntity> result = useCase.execute(ID, new UpdateRoleDTO("Support", null, true, null));
+
+        assertThat(result.getStatus()).isEqualTo(200);
+        verifyNoInteractions(events);
     }
 
     @Test
