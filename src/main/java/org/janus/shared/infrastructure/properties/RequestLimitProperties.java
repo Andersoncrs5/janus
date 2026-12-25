@@ -9,7 +9,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * How many requests Janus takes. Each instance counts the ones that it gets.
+ * How many requests Janus takes. All instances count together when they have a Redis, and otherwise each one counts the
+ * ones that it gets.
  */
 @ConfigMapping(prefix = "janus.rate-limits")
 public interface RequestLimitProperties {
@@ -36,6 +37,39 @@ public interface RequestLimitProperties {
      * Addresses and networks that may send as much as they want, such as a gateway that asks for many others.
      */
     Optional<List<String>> exempt();
+
+    Shared shared();
+
+    /**
+     * How the instances count together. Where Redis is comes from {@code quarkus.redis}.
+     */
+    interface Shared {
+
+        /**
+         * How long a request waits for Redis, each time.
+         */
+        @WithDefault("PT0.1S")
+        Duration timeout();
+
+        /**
+         * How often to ask again when Redis did not answer.
+         */
+        @Min(0)
+        @WithDefault("1")
+        int retries();
+
+        /**
+         * How long nobody asks Redis when it does not work.
+         */
+        @WithDefault("PT10S")
+        Duration pause();
+
+        /**
+         * How the keys start. It needs another one when two systems share a Redis.
+         */
+        @WithDefault("janus:limits:")
+        String prefix();
+    }
 
     interface PerMinute {
 

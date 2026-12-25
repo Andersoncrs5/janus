@@ -13,6 +13,12 @@ import java.time.Duration;
  */
 public record RequestUsage(String name, RateLimit limit, int remaining, Duration untilFull, Duration retryIn) {
 
+    static RequestUsage of(String name, RateLimit limit, Duration untilFull, Duration retryIn) {
+        long share = limit.window().dividedBy(limit.limit()).toNanos();
+        long remaining = limit.window().minus(untilFull).toNanos() / share;
+        return new RequestUsage(name, limit, (int) remaining, untilFull, retryIn);
+    }
+
     public boolean isAllowed() {
         return retryIn.isZero();
     }

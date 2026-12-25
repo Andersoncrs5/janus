@@ -34,8 +34,8 @@ separating web adapters, application use cases, domain entities, and persistence
   GDPR ask ([guide](docs/PERSONAL_DATA.md)).
 - **Log of the requests** — who asked for what, from where and with what result, in the database, in every line of the log
   and in the traces ([guide](docs/AUDIT.md#every-request)).
-- **Resilience** — limits of requests, timeouts, retries, circuit breakers and queues, so that Janus stays up while
-  something around it does not ([guide](docs/RESILIENCE.md)).
+- **Resilience** — limits of requests, which many instances share in a Redis, timeouts, retries, circuit breakers and
+  queues, so that Janus stays up while something around it does not ([guide](docs/RESILIENCE.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
 - **Events and commands** — An outbox tells other systems through Kafka what changed, an inbox takes commands from them

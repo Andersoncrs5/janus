@@ -12,8 +12,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletionStage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -33,8 +35,13 @@ class RequestLimitsTest {
                 "janus.rate-limits.sign-in.limit", "2",
                 "janus.rate-limits.caller.limit", "1"));
         all.putAll(settings);
-        return new RequestLimits(ConfigMappings.of(RequestLimitProperties.class, all),
-                new RequestCounter(new TestClock()), meters);
+        RequestLimitProperties properties = ConfigMappings.of(RequestLimitProperties.class, all);
+        MemoryCounts memory = new MemoryCounts(new TestClock());
+        return new RequestLimits(properties, new RequestCounter(memory, (RedisCounts) null, properties, meters), meters);
+    }
+
+    private static Optional<RequestUsage> usageOf(Optional<CompletionStage<RequestUsage>> count) {
+        return count.map(usage -> usage.toCompletableFuture().join());
     }
 
     private static Caller caller(Caller.Type type, UUID userId) {
@@ -47,11 +54,11 @@ class RequestLimitsTest {
     void kinds() {
         RequestLimits limits = limits(Map.of());
 
-        assertThat(limits.request(CLIENT)).hasValueSatisfying(usage -> assertThat(usage)
+        assertThat(usageOf(limits.request(CLIENT))).hasValueSatisfying(usage -> assertThat(usage)
                 .returns("address", RequestUsage::name)
-                .returns(3, usageOf -> usageOf.limit().limit())
+                .returns(3, counted -> counted.limit().limit())
                 .returns(2, RequestUsage::remaining));
-        assertThat(limits.signIn(CLIENT)).hasValueSatisfying(usage -> assertThat(usage)
+        assertThat(usageOf(limits.signIn(CLIENT))).hasValueSatisfying(usage -> assertThat(usage)
                 .returns("sign-in", RequestUsage::name)
                 .returns(1, RequestUsage::remaining));
     }
@@ -63,8 +70,8 @@ class RequestLimitsTest {
 
         limits.request(new ClientInfo("2001:db8:1:2::1", null));
 
-        assertThat(limits.request(new ClientInfo("2001:db8:1:2:ffff::9", null)).orElseThrow().remaining()).isEqualTo(1);
-        assertThat(limits.request(new ClientInfo("2001:db8:1:3::1", null)).orElseThrow().remaining()).isEqualTo(2);
+        assertThat(usageOf(limits.request(new ClientInfo("2001:db8:1:2:ffff::9", null))).map(RequestUsage::remaining)).hasValue(1);
+        assertThat(usageOf(limits.request(new ClientInfo("2001:db8:1:3::1", null))).map(RequestUsage::remaining)).hasValue(2);
     }
 
     @Test
@@ -73,10 +80,10 @@ class RequestLimitsTest {
         RequestLimits limits = limits(Map.of());
         UUID user = UUID.randomUUID();
 
-        assertThat(limits.call(caller(SESSION, user))).get().returns(true, RequestUsage::isAllowed);
-        assertThat(limits.call(caller(SESSION, user))).get().returns(false, RequestUsage::isAllowed);
-        assertThat(limits.call(caller(API_KEY, user))).get().returns(true, RequestUsage::isAllowed);
-        assertThat(limits.call(caller(API_KEY, user))).get().returns(true, RequestUsage::isAllowed);
+        assertThat(usageOf(limits.call(caller(SESSION, user)))).get().returns(true, RequestUsage::isAllowed);
+        assertThat(usageOf(limits.call(caller(SESSION, user)))).get().returns(false, RequestUsage::isAllowed);
+        assertThat(usageOf(limits.call(caller(API_KEY, user)))).get().returns(true, RequestUsage::isAllowed);
+        assertThat(usageOf(limits.call(caller(API_KEY, user)))).get().returns(true, RequestUsage::isAllowed);
     }
 
     @Test

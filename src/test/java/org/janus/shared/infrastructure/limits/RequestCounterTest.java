@@ -1,120 +1,157 @@
 package org.janus.shared.infrastructure.limits;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.quarkus.test.junit.QuarkusTest;
+import io.smallrye.mutiny.Uni;
 import org.janus.shared.domain.throttle.RateLimit;
+import org.janus.shared.infrastructure.properties.RequestLimitProperties;
+import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.time.Duration;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.IntStream;
 
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+@QuarkusTest
 @DisplayName("RequestCounter")
 class RequestCounterTest {
 
-    private static final RateLimit TEN_A_MINUTE = new RateLimit(10, Duration.ofMinutes(1));
+    private static final RateLimit LIMIT = new RateLimit(10, Duration.ofMinutes(1));
 
-    private final TestClock clock = new TestClock();
-    private final RequestCounter counter = new RequestCounter(clock);
+    /**
+     * What Redis says, which nobody can mistake for what this instance counted.
+     */
+    private static final RequestUsage IN_REDIS =
+            new RequestUsage("test", LIMIT, 3, Duration.ofSeconds(42), Duration.ZERO);
 
-    private RequestUsage last(int times) {
-        return IntStream.range(0, times).mapToObj(_ -> counter.count("test", "ana", TEN_A_MINUTE)).toList().getLast();
+    private final MeterRegistry meters = new SimpleMeterRegistry();
+    private final RedisCounts redis = mock();
+
+    private RequestCounter counter(RedisCounts redis) {
+        return new RequestCounter(new MemoryCounts(new TestClock()), redis,
+                ConfigMappings.of(RequestLimitProperties.class, Map.of(
+                        "janus.rate-limits.address.limit", "1",
+                        "janus.rate-limits.sign-in.limit", "1",
+                        "janus.rate-limits.caller.limit", "1",
+                        "janus.rate-limits.shared.timeout", "PT0.05S",
+                        "janus.rate-limits.shared.pause", "PT0.3S")), meters);
+    }
+
+    private static RequestUsage count(RequestCounter counter) {
+        return counter.count("test", "ana", LIMIT).toCompletableFuture().orTimeout(5, SECONDS).join();
+    }
+
+    /**
+     * @return how often somebody asked Redis
+     */
+    private AtomicInteger redisAnswers(Uni<RequestUsage> answer) {
+        AtomicInteger asked = new AtomicInteger();
+        when(redis.count("test", "ana", LIMIT)).thenAnswer(_ -> {
+            asked.incrementAndGet();
+            return answer;
+        });
+        return asked;
+    }
+
+    private double fallbacks() {
+        return meters.counter("janus.rate-limit.fallbacks").count();
     }
 
     @Test
-    @DisplayName("lets as many through at once as there may be in the whole window, and tells how many are left")
-    void burst() {
-        assertThat(IntStream.range(0, 10).mapToObj(_ -> counter.count("test", "ana", TEN_A_MINUTE)))
-                .allMatch(RequestUsage::isAllowed)
-                .extracting(RequestUsage::remaining)
-                .containsExactly(9, 8, 7, 6, 5, 4, 3, 2, 1, 0);
+    @DisplayName("counts in memory without Redis, and has the answer at once")
+    void alone() {
+        RequestCounter counter = counter(null);
 
-        assertThat(counter.count("test", "ana", TEN_A_MINUTE))
-                .returns(false, RequestUsage::isAllowed)
-                .returns(0, RequestUsage::remaining)
-                .returns(Duration.ofSeconds(6), RequestUsage::retryIn)
-                .returns(Duration.ofMinutes(1), RequestUsage::untilFull);
+        assertThat(counter.count("test", "ana", LIMIT).toCompletableFuture())
+                .isCompletedWithValueMatching(usage -> usage.remaining() == 9);
+        assertThat(count(counter).remaining()).isEqualTo(8);
+        assertThat(fallbacks()).isZero();
     }
 
     @Test
-    @DisplayName("gives the requests back little by little, and not all at the end of the window")
-    void refill() {
-        last(10);
+    @DisplayName("says what Redis says when there is one")
+    void together() {
+        redisAnswers(Uni.createFrom().item(IN_REDIS));
 
-        clock.advance(Duration.ofSeconds(5));
-        assertThat(last(1))
-                .returns(false, RequestUsage::isAllowed)
-                .returns(Duration.ofSeconds(1), RequestUsage::retryIn);
+        assertThat(count(counter(redis))).isSameAs(IN_REDIS);
 
-        clock.advance(Duration.ofSeconds(1));
-        assertThat(last(1)).returns(true, RequestUsage::isAllowed).returns(0, RequestUsage::remaining);
-        assertThat(last(1)).returns(false, RequestUsage::isAllowed);
-
-        clock.advance(Duration.ofSeconds(30));
-        assertThat(last(1)).returns(true, RequestUsage::isAllowed).returns(4, RequestUsage::remaining);
+        verify(redis).count("test", "ana", LIMIT);
+        assertThat(fallbacks()).isZero();
     }
 
     @Test
-    @DisplayName("does not punish who goes on trying")
-    void refusedOnesDoNotCount() {
-        last(200);
+    @DisplayName("asks once more when the connection broke, which is how a new Redis takes over")
+    void retries() {
+        when(redis.count("test", "ana", LIMIT))
+                .thenReturn(Uni.createFrom().failure(new IOException("Connection closed")))
+                .thenReturn(Uni.createFrom().item(IN_REDIS));
 
-        clock.advance(Duration.ofSeconds(6));
+        assertThat(count(counter(redis))).isSameAs(IN_REDIS);
 
-        assertThat(last(1).isAllowed()).isTrue();
+        assertThat(fallbacks()).isZero();
     }
 
     @Test
-    @DisplayName("never lets more through because nobody came for a long time")
-    void noSavings() {
-        last(10);
+    @DisplayName("does not wait for a Redis that does not answer, and counts in memory meanwhile")
+    void hangs() {
+        AtomicInteger asked = redisAnswers(Uni.createFrom().nothing());
+        RequestCounter counter = counter(redis);
 
-        clock.advance(Duration.ofHours(1));
+        long start = System.nanoTime();
+        assertThat(count(counter).remaining()).isEqualTo(9);
+        assertThat(count(counter).remaining()).isEqualTo(8);
 
-        assertThat(last(1).remaining()).isEqualTo(9);
-        assertThat(last(10).isAllowed()).isFalse();
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
+        assertThat(asked).hasValue(4);
+        assertThat(fallbacks()).isEqualTo(2);
     }
 
     @Test
-    @DisplayName("counts each one alone")
-    void others() {
-        last(11);
+    @DisplayName("still refuses who sends too much while Redis is out")
+    void limitsWithoutRedis() {
+        redisAnswers(Uni.createFrom().failure(new IOException("Connection refused")));
+        RequestCounter counter = counter(redis);
 
-        assertThat(counter.count("test", "bia", TEN_A_MINUTE)).returns(9, RequestUsage::remaining);
-    }
-
-    @Test
-    @DisplayName("lets through exactly as many as it should when all come together")
-    void together() throws InterruptedException {
-        RateLimit limit = new RateLimit(100, Duration.ofMinutes(1));
-        AtomicInteger allowed = new AtomicInteger();
-
-        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (int i = 0; i < 500; i++) {
-                executor.execute(() -> {
-                    if (counter.count("test", "ana", limit).isAllowed()) {
-                        allowed.incrementAndGet();
-                    }
-                });
-            }
+        for (int i = 0; i < 10; i++) {
+            assertThat(count(counter).isAllowed()).isTrue();
         }
 
-        assertThat(allowed).hasValue(100);
+        assertThat(count(counter).isAllowed()).isFalse();
     }
 
     @Test
-    @DisplayName("forgets who has the whole limit again, so that many visitors do not fill the memory")
-    void forgets() {
-        IntStream.range(0, 50).forEach(i -> counter.count("test", "visitor " + i, TEN_A_MINUTE));
-        assertThat(counter.size()).isEqualTo(50);
+    @DisplayName("gives a broken Redis a pause, and goes back to it as soon as it works")
+    void pause() {
+        AtomicInteger asked = redisAnswers(Uni.createFrom().failure(new IOException("Connection refused")));
+        RequestCounter counter = counter(redis);
 
-        clock.advance(Duration.ofMinutes(2));
-        counter.count("test", "ana", TEN_A_MINUTE);
+        for (int i = 0; i < 50; i++) {
+            count(counter);
+        }
 
-        assertThat(counter.size()).isEqualTo(1);
+        assertThat(asked).hasValue(20);
+        assertThat(fallbacks()).isEqualTo(50);
+
+        redisAnswers(Uni.createFrom().item(IN_REDIS));
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(count(counter)).isSameAs(IN_REDIS));
+    }
+
+    @Test
+    @DisplayName("counts in memory when the client of Redis itself fails")
+    void clientFails() {
+        when(redis.count("test", "ana", LIMIT)).thenThrow(new IllegalStateException("The pool is closed"));
+
+        assertThat(count(counter(redis)).remaining()).isEqualTo(9);
     }
 }

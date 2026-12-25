@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.limits;
 
+import io.smallrye.mutiny.Uni;
 import jakarta.annotation.Nullable;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
@@ -16,6 +17,8 @@ import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -36,13 +39,13 @@ public class RequestLimitFilter {
      * Before anything else, so that it costs nothing to refuse a request.
      */
     @ServerRequestFilter(preMatching = true)
-    public Response countRequest(ContainerRequestContext request) {
+    public Uni<Response> countRequest(ContainerRequestContext request) {
         return check(request, limits.request(client.info()));
     }
 
     @StrictlyLimited
     @ServerRequestFilter(priority = Priorities.AUTHENTICATION - 1)
-    public Response countSignIn(ContainerRequestContext request) {
+    public Uni<Response> countSignIn(ContainerRequestContext request) {
         return check(request, limits.signIn(client.info()));
     }
 
@@ -50,25 +53,34 @@ public class RequestLimitFilter {
      * After the credentials, which say who it is.
      */
     @ServerRequestFilter(priority = Priorities.AUTHORIZATION + 1)
-    public Response countCall(ContainerRequestContext request) {
+    public Uni<Response> countCall(ContainerRequestContext request) {
         return check(request, Optional.ofNullable(requestCaller.getCaller()).flatMap(limits::call));
     }
 
     /**
+     * Goes on at once when the count is there, and otherwise lets the thread do something else until it is.
+     *
      * @return what to answer now, {@code null} to go on
      */
-    private static @Nullable Response check(ContainerRequestContext request, Optional<RequestUsage> usage) {
-        if (usage.isEmpty()) {
+    private static @Nullable Uni<Response> check(
+            ContainerRequestContext request, Optional<CompletionStage<RequestUsage>> count) {
+        if (count.isEmpty()) {
             return null;
         }
+        CompletableFuture<RequestUsage> usage = count.get().toCompletableFuture();
+        if (!usage.isDone()) {
+            return Uni.createFrom().completionStage(usage).map(counted -> answerTo(request, counted));
+        }
+        Response answer = answerTo(request, usage.join());
+        return answer == null ? null : Uni.createFrom().item(answer);
+    }
+
+    private static @Nullable Response answerTo(ContainerRequestContext request, RequestUsage usage) {
         List<RequestUsage> usages = usagesOf(request);
-        usages.add(usage.get());
+        usages.add(usage);
         request.setProperty(USAGES, usages);
-        if (usage.get().isAllowed()) {
-            return null;
-        }
-        return Responses.problem(Result.tooManyRequests(
-                "Too many requests. Try again in a moment", usage.get().retryIn()));
+        return usage.isAllowed() ? null : Responses.problem(Result.tooManyRequests(
+                "Too many requests. Try again in a moment", usage.retryIn()));
     }
 
     @SuppressWarnings("unchecked")

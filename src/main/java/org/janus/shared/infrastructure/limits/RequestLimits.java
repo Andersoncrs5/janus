@@ -12,6 +12,7 @@ import org.janus.shared.infrastructure.properties.RequestLimitProperties;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletionStage;
 
 /**
  * Keeps one client from taking the time of all the others. It does not wait for the first request to say that a setting
@@ -43,18 +44,18 @@ public class RequestLimits {
     /**
      * @return nothing when nobody counts the request
      */
-    public Optional<RequestUsage> request(ClientInfo client) {
+    public Optional<CompletionStage<RequestUsage>> request(ClientInfo client) {
         return isExempt(client) ? Optional.empty() : count("address", client.network(), properties.address());
     }
 
-    public Optional<RequestUsage> signIn(ClientInfo client) {
+    public Optional<CompletionStage<RequestUsage>> signIn(ClientInfo client) {
         return isExempt(client) ? Optional.empty() : count("sign-in", client.network(), properties.signIn());
     }
 
     /**
      * An API key counts alone, so that a program that does too much does not lock its owner out.
      */
-    public Optional<RequestUsage> call(Caller caller) {
+    public Optional<CompletionStage<RequestUsage>> call(Caller caller) {
         UUID who = caller.type() == Caller.Type.API_KEY ? caller.credentialId() : caller.id();
         return count("caller", who.toString(), properties.caller());
     }
@@ -63,14 +64,15 @@ public class RequestLimits {
         return exempt.stream().anyMatch(network -> network.contains(client.ipAddress()));
     }
 
-    private Optional<RequestUsage> count(String name, String who, RequestLimitProperties.PerMinute limit) {
+    private Optional<CompletionStage<RequestUsage>> count(String name, String who, RequestLimitProperties.PerMinute limit) {
         if (!properties.enabled()) {
             return Optional.empty();
         }
-        RequestUsage usage = counter.count(name, who, new RateLimit(limit.limit(), limit.window()));
-        if (!usage.isAllowed()) {
-            meters.counter("janus.throttled", "action", name).increment();
-        }
-        return Optional.of(usage);
+        return Optional.of(counter.count(name, who, new RateLimit(limit.limit(), limit.window())).thenApply(usage -> {
+            if (!usage.isAllowed()) {
+                meters.counter("janus.throttled", "action", name).increment();
+            }
+            return usage;
+        }));
     }
 }

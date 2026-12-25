@@ -94,15 +94,20 @@ you choose, here `ACME`. The name is in the address to register, and people are 
 
 [Resilience](RESILIENCE.md) has the whole story.
 
-| Variable                     | Default              | What it is                                                                                                                                                                           |
-|------------------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `RATE_LIMIT_ENABLED`         | `true`               | Whether Janus counts requests. Turn it off if something in front of it does                                                                                                          |
-| `RATE_LIMIT_PER_ADDRESS`     | `1200`               | Requests that one address may send in a minute                                                                                                                                       |
-| `RATE_LIMIT_SIGN_IN`         | `120`                | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                     |
-| `RATE_LIMIT_PER_CALLER`      | `1200`               | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                         |
-| `RATE_LIMIT_EXEMPT`          |                      | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in |
-| `PASSWORDS_AT_ONCE`          | number of processors | How many passwords are hashed at the same time. Each one takes 64 MB                                                                                                                 |
-| `DATABASE_STATEMENT_TIMEOUT` | `30s`                | How long one statement may take in the database                                                                                                                                      |
+| Variable                     | Default              | What it is                                                                                                                                                                                            |
+|------------------------------|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `RATE_LIMIT_ENABLED`         | `true`               | Whether Janus counts requests. Turn it off if something in front of it does                                                                                                                           |
+| `RATE_LIMIT_PER_ADDRESS`     | `1200`               | Requests that one address may send in a minute                                                                                                                                                        |
+| `RATE_LIMIT_SIGN_IN`         | `120`                | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                                      |
+| `RATE_LIMIT_PER_CALLER`      | `1200`               | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                                          |
+| `RATE_LIMIT_EXEMPT`          |                      | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in                  |
+| `QUARKUS_REDIS_HOSTS`        |                      | The [Redis](RESILIENCE.md#many-instances) where all instances count the requests together, such as `redis://user:password@redis:6379`, or `rediss://` with TLS. Without it each one counts for itself |
+| `RATE_LIMIT_REDIS_TIMEOUT`   | `PT0.1S`             | How long a request waits for Redis, each time                                                                                                                                                         |
+| `RATE_LIMIT_REDIS_RETRIES`   | `1`                  | How often to ask Redis again when it did not answer                                                                                                                                                   |
+| `RATE_LIMIT_REDIS_PAUSE`     | `PT10S`              | How long nobody asks Redis when it does not work                                                                                                                                                      |
+| `RATE_LIMIT_REDIS_PREFIX`    | `janus:limits:`      | How the keys in Redis start                                                                                                                                                                           |
+| `PASSWORDS_AT_ONCE`          | number of processors | How many passwords are hashed at the same time. Each one takes 64 MB                                                                                                                                  |
+| `DATABASE_STATEMENT_TIMEOUT` | `30s`                | How long one statement may take in the database                                                                                                                                                       |
 
 ## E-mails
 

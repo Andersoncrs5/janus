@@ -65,6 +65,13 @@ quarkus:
       http-server:
         # More than there are endpoints. Requests beyond it are not measured
         max-uri-tags: 300
+  # Only for the limits of requests, and only when there is a QUARKUS_REDIS_HOSTS. Janus works without it, and so it says
+  # nothing about whether Janus is well
+  redis:
+    health:
+      enabled: false
+    devservices:
+      enabled: false
   scheduler:
     metrics:
       enabled: true
@@ -211,6 +218,12 @@ janus:
   # How many requests each instance takes, whatever becomes of them
   rate-limits:
     enabled: ${RATE_LIMIT_ENABLED:true}
+    # How the instances count together, when they have a Redis (QUARKUS_REDIS_HOSTS)
+    shared:
+      timeout: ${RATE_LIMIT_REDIS_TIMEOUT:PT0.1S}
+      retries: ${RATE_LIMIT_REDIS_RETRIES:1}
+      pause: ${RATE_LIMIT_REDIS_PAUSE:PT10S}
+      prefix: "${RATE_LIMIT_REDIS_PREFIX:janus:limits:}"
     # Addresses that may send as much as they want, such as a gateway or the server of an application
     exempt: ${RATE_LIMIT_EXEMPT:}
     address:

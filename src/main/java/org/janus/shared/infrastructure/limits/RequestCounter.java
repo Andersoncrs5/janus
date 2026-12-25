@@ -1,66 +1,125 @@
 package org.janus.shared.infrastructure.limits;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.quarkus.arc.InjectableInstance;
+import io.quarkus.redis.datasource.ReactiveRedisDataSource;
+import io.smallrye.faulttolerance.api.CircuitBreakerState;
+import io.smallrye.faulttolerance.api.Guard;
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
-import lombok.RequiredArgsConstructor;
+import jakarta.enterprise.util.TypeLiteral;
+import jakarta.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
+import org.eclipse.microprofile.faulttolerance.exceptions.CircuitBreakerOpenException;
 import org.janus.shared.domain.throttle.RateLimit;
+import org.janus.shared.infrastructure.properties.RequestLimitProperties;
 
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
+import java.time.temporal.ChronoUnit;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 
 /**
- * Counts requests in memory, which costs next to nothing. The requests of a limit come back little by little, one share
- * of the window at a time, so nobody can send twice as many around the end of a window.
+ * Counts requests: in Redis for all instances together, when there is one, and otherwise in the memory of this one.
+ * <p>
+ * A Redis that is slow or out never stops a request, and costs it a moment at most. It gets one more chance, and a
+ * pause when it goes on like that. Meanwhile each instance counts for itself.
  */
+@Slf4j
 @ApplicationScoped
-@RequiredArgsConstructor
 public class RequestCounter {
 
-    private static final long SWEEP_EVERY = Duration.ofMinutes(1).toNanos();
+    private static final TypeLiteral<CompletionStage<RequestUsage>> USAGE = new TypeLiteral<>() {
+    };
 
     /**
-     * When each one has all of its requests again. Who is not here has them already.
+     * How many of the last requests say whether Redis works. It does not when half of them fail.
      */
-    private final ConcurrentMap<String, Long> fullAgain = new ConcurrentHashMap<>();
-    private final AtomicLong nextSweep = new AtomicLong();
-    private final Clock clock;
+    private static final int LAST_REQUESTS = 20;
+    private static final double TOO_MANY_FAILURES = 0.5;
+
+    private final MemoryCounts memory;
+    private final RequestLimitProperties.Shared settings;
+    private final Counter fallbacks;
+
+    @Nullable
+    private final RedisCounts redis;
+
+    @Nullable
+    private final Guard guard;
+
+    @Inject
+    public RequestCounter(MemoryCounts memory, InjectableInstance<ReactiveRedisDataSource> redis,
+                          RequestLimitProperties properties, MeterRegistry meters) {
+        this(memory, redis.getHandle().getBean().isActive()
+                ? new RedisCounts(redis.get(), properties.shared().prefix()) : null, properties, meters);
+    }
+
+    RequestCounter(MemoryCounts memory, @Nullable RedisCounts redis, RequestLimitProperties properties,
+                   MeterRegistry meters) {
+        this.memory = memory;
+        this.redis = redis;
+        this.settings = properties.shared();
+        this.guard = redis == null ? null : guard();
+        this.fallbacks = Counter.builder("janus.rate-limit.fallbacks").register(meters);
+        log.info(redis == null
+                ? "Each instance counts the requests of its clients for itself"
+                : "Redis counts the requests of the clients, for all instances together");
+    }
 
     /**
      * @param name of the limit
      * @param who  has it
+     * @return what is left, which is there at once when nobody has to ask Redis. It never fails
      */
-    public RequestUsage count(String name, String who, RateLimit limit) {
-        long now = now();
-        forgetOthers(now);
-        long window = limit.window().toNanos();
-        long share = window / limit.limit();
-        AtomicLong wait = new AtomicLong();
-        long full = fullAgain.compute(name + ":" + who, (_, before) -> {
-            long start = before == null ? now : Math.max(before, now);
-            wait.set(Math.max(start + share - now - window, 0));
-            return wait.get() > 0 ? start : start + share;
+    public CompletionStage<RequestUsage> count(String name, String who, RateLimit limit) {
+        if (redis == null || guard == null) {
+            return CompletableFuture.completedStage(memory.count(name, who, limit));
+        }
+        return askRedis(redis, guard, name, who, limit).exceptionally(problem -> {
+            fallbacks.increment();
+            log.debug("Redis did not count a request: {}", String.valueOf(problem));
+            return memory.count(name, who, limit);
         });
-        return new RequestUsage(name, limit, (int) ((window - (full - now)) / share),
-                Duration.ofNanos(full - now), Duration.ofNanos(wait.get()));
     }
 
-    private void forgetOthers(long now) {
-        long next = nextSweep.get();
-        if (now >= next && nextSweep.compareAndSet(next, now + SWEEP_EVERY)) {
-            fullAgain.values().removeIf(full -> full <= now);
+    private static CompletionStage<RequestUsage> askRedis(
+            RedisCounts redis, Guard guard, String name, String who, RateLimit limit) {
+        try {
+            return guard.call(() -> redis.count(name, who, limit).subscribeAsCompletionStage(), USAGE);
+        } catch (Exception problem) {
+            return CompletableFuture.failedStage(problem);
         }
     }
 
-    private long now() {
-        Instant now = clock.instant();
-        return TimeUnit.SECONDS.toNanos(now.getEpochSecond()) + now.getNano();
+    /**
+     * A request whose answer got lost may count twice, which is better than not at all.
+     */
+    private Guard guard() {
+        return Guard.create()
+                .withDescription("limits in Redis")
+                .withTimeout().duration(settings.timeout().toMillis(), ChronoUnit.MILLIS).done()
+                .withCircuitBreaker()
+                .requestVolumeThreshold(LAST_REQUESTS)
+                .failureRatio(TOO_MANY_FAILURES)
+                .delay(settings.pause().toMillis(), ChronoUnit.MILLIS)
+                .onStateChange(this::tell)
+                .done()
+                .withRetry()
+                .maxRetries(settings.retries())
+                .delay(5, ChronoUnit.MILLIS)
+                .jitter(5, ChronoUnit.MILLIS)
+                .abortOn(CircuitBreakerOpenException.class)
+                .done()
+                .build();
     }
 
-    int size() {
-        return fullAgain.size();
+    private void tell(CircuitBreakerState state) {
+        switch (state) {
+            case OPEN -> log.warn("Redis does not count the requests, and gets a pause of {}. Each instance counts for "
+                    + "itself meanwhile", settings.pause());
+            case HALF_OPEN -> log.debug("The pause of Redis is over");
+            case CLOSED -> log.info("Redis counts the requests again");
+        }
     }
 }

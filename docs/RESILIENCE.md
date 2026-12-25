@@ -39,13 +39,43 @@ RateLimit: "address";r=1187;t=1, "caller";r=1102;t=5
 `q` requests may come in `w` seconds, `r` are left, and in `t` seconds all of them are there again. Who sends too much
 gets a 429 with the code `too_many_requests`, and `Retry-After` says how many seconds to wait. A person gets a page.
 
-- **Each instance counts for itself, in memory.** That costs next to nothing and needs no other server. With three
-  instances behind a load balancer a client gets up to three times as much.
+- **One instance counts in memory.** That costs next to nothing and needs no other server. With three instances behind a
+  load balancer a client gets up to three times as much, unless they [count together](#many-instances).
 - **Say who is in front.** Behind a proxy that is not in `TRUSTED_PROXIES` all people have the address of the proxy, and
   share one limit.
 - **Let your own servers through.** A gateway that asks `/v1/access/verify`, an API that asks `/oauth2/introspect` or an
   application that logs its users in with `/v1/auth/login` sends the requests of many people. Put their addresses in
   `RATE_LIMIT_EXEMPT`. What they send for a user still counts for that user.
+
+### Many instances
+
+With `QUARKUS_REDIS_HOSTS=redis://redis:6379` all instances count together in a [Redis](https://redis.io), or in anything that
+speaks like one, such as [Valkey](https://valkey.io). Whichever instance a request comes to, the client has one limit.
+
+A script does each count in one step inside Redis, by the clock of Redis. So requests that come to different instances
+in the same moment do not get through together, and clocks that differ do not matter. A key has the address or the id of
+who it counts, and goes away as soon as all the requests are there again, after a minute at most.
+
+A limit must never be the reason why Janus is out. So Redis has these guards:
+
+| When Redis                | Janus                                                                                                         |
+|---------------------------|---------------------------------------------------------------------------------------------------------------|
+| Is slow                   | Waits 100 ms (`RATE_LIMIT_REDIS_TIMEOUT`), and no thread waits with the request                               |
+| Loses a connection        | Asks once more (`RATE_LIMIT_REDIS_RETRIES`), a few milliseconds later                                         |
+| Does not answer after all | Counts this request in memory, as if there were no Redis                                                      |
+| Fails half of 20 requests | Does not ask for 10 seconds (`RATE_LIMIT_REDIS_PAUSE`), and then finds out with one request if it works again |
+| Starts again              | Gives it the script again. What it had counted is forgotten, which is a minute of requests                    |
+
+So a client may get a bit more while Redis is out, and nobody gets an error because of it. `janus_rate_limit_fallbacks_total`
+says how many requests an instance counted for itself, and the log says when the pause begins and when Redis is back.
+The [health](OBSERVABILITY.md#health) of Janus does not depend on Redis.
+
+Redis needs no disk for this, and little memory: 100 MB are enough for half a million clients in the same minute. Let it
+forget the oldest keys when it is full (`maxmemory-policy volatile-ttl`), and let nobody but Janus reach it. A cluster
+or a Sentinel works too, with the settings of
+[Quarkus](https://quarkus.io/guides/redis-reference#configure-the-redis-client-for-sentinel-or-cluster).
+
+### Who guesses
 
 These limits are about load. Others are about guessing. They count in the database, for all instances together, and stay
 when Janus starts again: wrong passwords of an account, wrong passwords from an address, wrong codes and links by
