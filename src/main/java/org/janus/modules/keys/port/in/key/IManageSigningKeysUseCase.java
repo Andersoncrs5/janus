@@ -17,8 +17,10 @@ public interface IManageSigningKeysUseCase {
 
     /**
      * Does it when the current key signs for longer than it should.
+     *
+     * @return whether there is a new key
      */
-    void rotateWhenDue();
+    boolean rotateWhenDue();
 
     /**
      * Rejects from now on every token that the key signed. For keys that leaked.

@@ -5,7 +5,7 @@ public interface IForgetAuditRecordsUseCase {
     /**
      * Deletes the records that are too old, some at a time.
      *
-     * @return whether others may be too old
+     * @return how many. Zero means that no other one is too old
      */
-    boolean execute();
+    int execute();
 }

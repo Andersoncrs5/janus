@@ -82,7 +82,7 @@ class ForgetAuditRecordsUseCaseTest {
     }
 
     private void assertNothingForgotten() {
-        assertThat(useCase.execute()).isFalse();
+        assertThat(useCase.execute()).isZero();
         verify(repository, never()).deleteUpTo(anyLong());
         verify(ends, never()).move(any(), any());
     }
@@ -92,7 +92,7 @@ class ForgetAuditRecordsUseCaseTest {
     void forgets() {
         List<ChainedRecord> chain = found(0, OLD, OLD, YOUNG);
 
-        assertThat(useCase.execute()).isFalse();
+        assertThat(useCase.execute()).isEqualTo(2);
 
         assertForgotten(chain.get(1));
     }
@@ -149,10 +149,10 @@ class ForgetAuditRecordsUseCaseTest {
     }
 
     @Test
-    @DisplayName("says whether others may be too old")
+    @DisplayName("deletes some of them at a time")
     void fullBatch() {
         found(0, Collections.nCopies(BATCH, OLD).toArray(Duration[]::new));
 
-        assertThat(useCase.execute()).isTrue();
+        assertThat(useCase.execute()).isEqualTo(BATCH);
     }
 }

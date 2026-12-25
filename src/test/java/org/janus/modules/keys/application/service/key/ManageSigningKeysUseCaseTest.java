@@ -163,7 +163,7 @@ class ManageSigningKeysUseCaseTest {
         void old() {
             when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-91))));
 
-            useCase.rotateWhenDue();
+            assertThat(useCase.rotateWhenDue()).isTrue();
 
             InOrder order = inOrder(lock, repository);
             order.verify(lock).acquire(LOCK);
@@ -186,7 +186,7 @@ class ManageSigningKeysUseCaseTest {
             when(repository.findPublished())
                     .thenReturn(ages.stream().map(ManageSigningKeysUseCaseTest.this::key).toList());
 
-            useCase.rotateWhenDue();
+            assertThat(useCase.rotateWhenDue()).isFalse();
 
             verify(repository, never()).insert(any());
         }
@@ -197,7 +197,7 @@ class ManageSigningKeysUseCaseTest {
             useCase = new ManageSigningKeysUseCase(lock, repository, KeySamples.quickCodec(),
                     KeySamples.properties(Map.of("janus.security.signing-keys.rotate-every", "")), events, clock);
 
-            useCase.rotateWhenDue();
+            assertThat(useCase.rotateWhenDue()).isFalse();
 
             verifyNoInteractions(repository);
         }

@@ -6,6 +6,7 @@ import jakarta.enterprise.event.Observes;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.janus.modules.bootstrap.service.JobsBootstrap;
 import org.janus.modules.bootstrap.service.MasterUserBootstrap;
 import org.janus.modules.bootstrap.service.PermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
@@ -28,6 +29,7 @@ public class ApplicationBootstrap {
     private final PermissionsBootstrap permissions;
     private final RolePermissionsBootstrap rolePermissions;
     private final MasterUserBootstrap masterUser;
+    private final JobsBootstrap jobs;
 
     @Transactional
     public void onStart(@Observes StartupEvent event) {
@@ -37,6 +39,7 @@ public class ApplicationBootstrap {
         permissions.execute();
         rolePermissions.execute();
         masterUser.execute();
+        jobs.execute();
         log.info("The initial records are in place");
     }
 }

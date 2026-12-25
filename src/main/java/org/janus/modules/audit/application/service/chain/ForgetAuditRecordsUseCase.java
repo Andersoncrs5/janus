@@ -28,19 +28,19 @@ public class ForgetAuditRecordsUseCase implements IForgetAuditRecordsUseCase {
 
     @Override
     @Transactional
-    public boolean execute() {
+    public int execute() {
         OffsetDateTime limit = OffsetDateTime.now(clock).minus(properties.keepAuditLogFor());
         ChainPlace last = ends.find(ChainEnd.FORGOTTEN).orElse(ChainPlace.START);
         List<ChainedRecord> old = repository.findChained(last.position(), Long.MAX_VALUE, BATCH).stream()
                 .takeWhile(record -> isOlderThan(limit, record) && isRight(record))
                 .toList();
         if (old.isEmpty()) {
-            return false;
+            return 0;
         }
         ChainPlace forgotten = old.getLast().place();
         repository.deleteUpTo(forgotten.position());
         ends.move(ChainEnd.FORGOTTEN, forgotten);
-        return old.size() == BATCH;
+        return old.size();
     }
 
     private static boolean isOlderThan(OffsetDateTime limit, ChainedRecord record) {

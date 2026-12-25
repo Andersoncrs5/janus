@@ -138,14 +138,8 @@
             <artifactId>quarkus-scheduler</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.quarkiverse.shedlock</groupId>
-            <artifactId>quarkus-shedlock-common</artifactId>
-            <version>0.0.3</version>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkiverse.shedlock</groupId>
-            <artifactId>quarkus-shedlock-provider-jdbc</artifactId>
-            <version>0.0.3</version>
+            <groupId>com.cronutils</groupId>
+            <artifactId>cron-utils</artifactId>
         </dependency>
 
         <!-- Testing -->

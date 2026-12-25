@@ -13,6 +13,7 @@ import org.janus.shared.infrastructure.properties.ApiKeyProperties;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -25,9 +26,10 @@ public class WarnOfExpiringKeysUseCase implements IWarnOfExpiringKeysUseCase {
 
     @Override
     @Transactional
-    public void execute() {
-        for (ApiKeyEntity key : repository.markExpiring(OffsetDateTime.now(clock), properties.warnAhead())) {
-            events.fire(new ApiKeyExpiring(key.getUserId(), key.getId(), key.getStart(), key.getExpiresAt()));
-        }
+    public int execute() {
+        List<ApiKeyEntity> expiring = repository.markExpiring(OffsetDateTime.now(clock), properties.warnAhead());
+        expiring.forEach(key -> events.fire(
+                new ApiKeyExpiring(key.getUserId(), key.getId(), key.getStart(), key.getExpiresAt())));
+        return expiring.size();
     }
 }

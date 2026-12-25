@@ -27,6 +27,12 @@ public interface HousekeepingProperties {
     Duration keepInboxFor();
 
     /**
+     * How long to know when each job ran, and what it did.
+     */
+    @WithDefault("P90D")
+    Duration keepJobRunsFor();
+
+    /**
      * How long what could not be delivered waits for an operator.
      */
     @WithDefault("P90D")

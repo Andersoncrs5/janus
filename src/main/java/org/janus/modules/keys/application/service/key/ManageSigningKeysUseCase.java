@@ -63,17 +63,19 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
 
     @Override
     @Transactional
-    public void rotateWhenDue() {
+    public boolean rotateWhenDue() {
         Duration maximumAge = properties.rotateEvery().orElse(null);
         if (maximumAge == null) {
-            return;
+            return false;
         }
 
         lock.acquire(LOCK);
         OffsetDateTime oldest = now().minus(maximumAge);
-        if (repository.findPublished().stream().allMatch(key -> key.getActiveFrom().isBefore(oldest))) {
+        boolean isDue = repository.findPublished().stream().allMatch(key -> key.getActiveFrom().isBefore(oldest));
+        if (isDue) {
             rotate();
         }
+        return isDue;
     }
 
     @Override

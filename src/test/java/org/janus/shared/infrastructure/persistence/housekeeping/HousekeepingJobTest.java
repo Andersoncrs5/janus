@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.persistence.housekeeping;
 
+import org.janus.shared.domain.job.JobReport;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.TestClock;
@@ -50,7 +51,7 @@ class HousekeepingJobTest {
     void deletesInBatches() {
         when(jdbc.execute(any())).thenReturn(5_000, 5_000, 12, 0);
 
-        job.deleteOldRows();
+        assertThat(job.run()).isEqualTo(JobReport.done("10012 old rows deleted"));
 
         verify(jdbc, times(4)).execute(statements.capture());
         SqlStatement codes = new SqlStatement(
@@ -67,7 +68,7 @@ class HousekeepingJobTest {
     void isolatesFailures() {
         when(jdbc.execute(any())).thenThrow(new IllegalStateException("no such table")).thenReturn(1);
 
-        job.deleteOldRows();
+        assertThat(job.run()).isEqualTo(JobReport.failed("1 old rows deleted, but not the ones of codes"));
 
         InOrder order = inOrder(jdbc);
         order.verify(jdbc).execute(argThat(statement -> statement.sql().contains("codes")));

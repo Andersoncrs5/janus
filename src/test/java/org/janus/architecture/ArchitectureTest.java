@@ -91,7 +91,7 @@ class ArchitectureTest {
         void doNotReachIntoForeignAdapters() {
             for (String module : new String[]{"identity", "authorization", "authentication", "reliability", "keys",
                     "mfa", "passkey", "apikey", "oauth", "sso", "notification", "alert", "audit", "access",
-                    "bootstrap"}) {
+                    "job",                     "bootstrap"}) {
                 noClasses().that().resideOutsideOfPackage("org.janus.modules." + module + "..")
                         .should().dependOnClassesThat()
                         .resideInAPackage("org.janus.modules." + module + ".adapter..")

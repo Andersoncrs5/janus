@@ -76,6 +76,15 @@ class HousekeepingTest extends BaseTest {
                 argumentSet("API keys", "api_keys", "key_hash", HALF_A_YEAR,
                         "user_id, name, key_start, key_hash, permissions, expires_at, created_at",
                         USER + ", 'Payroll', 'janus_0123', mark, '{users:read}', at, before"),
+                argumentSet("commands of other systems", "inbox", "message_id", Duration.ofDays(30),
+                        "id, message_id, source, type, status, received_at",
+                        "gen_random_uuid(), mark, 'shop', 'user.create', 'COMPLETED', at"),
+                argumentSet("what could not be delivered", "dead_letters", "payload", Duration.ofDays(90),
+                        "id, queue, type, payload, reason, created_at, died_at",
+                        "gen_random_uuid(), 'events', 'user.created', mark, 'why', before, at"),
+                argumentSet("runs of jobs", "cron_job_runs", "job", Duration.ofDays(90),
+                        "id, job, trigger, instance, status, started_at, last_seen_at",
+                        "gen_random_uuid(), mark, 'SCHEDULE', 'janus-0', 'SUCCEEDED', at, at"),
                 argumentSet("login attempts", "login_attempts", "user_agent", HALF_A_YEAR,
                         "email_attempted, user_agent, success, failure_reason, created_at",
                         "'someone@example.org', mark, false, 'test', at"));
@@ -90,9 +99,8 @@ class HousekeepingTest extends BaseTest {
         OffsetDateTime limit = OffsetDateTime.now().minus(keepFor);
         String old = insert(table, columns, values, limit.minusMinutes(1));
         String recent = insert(table, columns, values, limit.plusMinutes(1));
-        jdbc.execute(new SqlStatement("DELETE FROM shedlock", List.of()));
 
-        job.deleteOldRows();
+        assertThat(job.run().isGood()).isTrue();
 
         assertThat(exists(table, markColumn, old)).isFalse();
         assertThat(exists(table, markColumn, recent)).isTrue();

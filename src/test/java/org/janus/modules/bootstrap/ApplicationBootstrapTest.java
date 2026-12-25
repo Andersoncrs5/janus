@@ -1,6 +1,7 @@
 package org.janus.modules.bootstrap;
 
 import io.quarkus.runtime.StartupEvent;
+import org.janus.modules.bootstrap.service.JobsBootstrap;
 import org.janus.modules.bootstrap.service.MasterUserBootstrap;
 import org.janus.modules.bootstrap.service.PermissionsBootstrap;
 import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
@@ -42,6 +43,9 @@ class ApplicationBootstrapTest {
     @Mock
     MasterUserBootstrap masterUser;
 
+    @Mock
+    JobsBootstrap jobs;
+
     @InjectMocks
     ApplicationBootstrap bootstrap;
 
@@ -50,13 +54,14 @@ class ApplicationBootstrapTest {
     void runsInOrder() {
         bootstrap.onStart(new StartupEvent());
 
-        InOrder order = inOrder(lock, signingKeys, roles, permissions, rolePermissions, masterUser);
+        InOrder order = inOrder(lock, signingKeys, roles, permissions, rolePermissions, masterUser, jobs);
         order.verify(lock).acquire("janus.bootstrap");
         order.verify(signingKeys).execute();
         order.verify(roles).execute();
         order.verify(permissions).execute();
         order.verify(rolePermissions).execute();
         order.verify(masterUser).execute();
+        order.verify(jobs).execute();
         order.verifyNoMoreInteractions();
     }
 

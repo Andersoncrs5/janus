@@ -1,20 +1,21 @@
 package org.janus.shared.infrastructure.persistence.housekeeping;
 
-import io.quarkiverse.shedlock.providers.jdbc.runtime.JdbcSchedulerLock;
 import io.quarkus.arc.All;
-import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.extern.slf4j.Slf4j;
+import org.janus.shared.domain.job.Job;
+import org.janus.shared.domain.job.JobReport;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
 @ApplicationScoped
-public class HousekeepingJob {
+public class HousekeepingJob implements Job {
 
     /**
      * How many rows go at a time, so that no transaction takes long.
@@ -31,17 +32,34 @@ public class HousekeepingJob {
         this.clock = clock;
     }
 
-    @JdbcSchedulerLock
-    @Scheduled(identity = "delete-old-rows", cron = "{janus.jobs.delete-old-rows}")
-    void deleteOldRows() {
+    @Override
+    public String name() {
+        return "delete-old-rows";
+    }
+
+    @Override
+    public String description() {
+        return "Deletes what is of no use anymore from the database, such as sessions that ended long ago";
+    }
+
+    @Override
+    public JobReport run() {
+        long total = 0;
+        List<String> failed = new ArrayList<>();
         for (HasOldRows table : tables) {
             OldRows rows = table.oldRows();
             try {
-                log.info("{} old rows deleted from {}", delete(rows), rows.table());
+                long deleted = delete(rows);
+                total += deleted;
+                log.info("{} old rows deleted from {}", deleted, rows.table());
             } catch (RuntimeException problem) {
+                failed.add(rows.table());
                 log.error("Could not delete the old rows of {}", rows.table(), problem);
             }
         }
+        return failed.isEmpty()
+                ? JobReport.done(total + " old rows deleted")
+                : JobReport.failed(total + " old rows deleted, but not the ones of " + String.join(", ", failed));
     }
 
     private long delete(OldRows rows) {

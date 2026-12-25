@@ -28,6 +28,8 @@ The application does not start without these.
 | `BRAND_NAME`          | `Janus`                         | What the users see in the e-mails, in the authenticator apps and when they create a passkey                                                                                                                                              |
 | `RESET_PASSWORD_PAGE` | `<JANUS_ISSUER>/reset-password` | The page that the links to choose a password open, with a `token` in the query. Janus has one. Another one sends the token and the password to `POST /v1/auth/password-reset/complete`                                                   |
 | `CONFIRM_EMAIL_PAGE`  | `<JANUS_ISSUER>/confirm-email`  | The page that the links to confirm an e-mail open, with a `token` in the query. Janus has one. Another one sends the token to `POST /v1/auth/email-verification/complete`, after a click: some mail servers open the links to check them |
+| `JOBS_TIME_ZONE`      | `UTC`                           | The time zone of the schedules of the [jobs](JOBS.md), such as `America/Sao_Paulo`                                                                                                                                                       |
+| `HOSTNAME`            | `local`                         | What the history of the jobs calls this instance. Docker and Kubernetes set it                                                                                                                                                           |
 
 ## Who gets in
 
@@ -93,6 +95,7 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 | `KEEP_ACCESS_RECORDS_FOR` | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
 | `KEEP_AUDIT_LOG_FOR`      | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
 | `KEEP_INBOX_FOR`          | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
+| `KEEP_JOB_RUNS_FOR`       | `P90D`  | How long to know when each [job](JOBS.md) ran, and what it did                                                                                                |
 | `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
 
 ## Telemetry

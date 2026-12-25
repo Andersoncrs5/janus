@@ -83,15 +83,6 @@ quarkus:
     port: 587
     start-tls: REQUIRED
 
-  # The daily jobs run in one instance only
-  shedlock:
-    defaults-lock-at-most-for: PT30M
-    # More than the difference between the clocks of the instances
-    defaults-lock-at-least-for: PT5M
-    jdbc:
-      enable-table-creation: false
-      table-name: shedlock
-
 mp:
   messaging:
     incoming:
@@ -126,11 +117,19 @@ janus:
     send-emails-every: 2s
     send-logout-notices-every: 1s
     measure-queues-every: 15s
-    rotate-signing-keys: 0 20 3 * * ?
-    delete-old-rows: 0 40 3 * * ?
-    forget-audit-records: 0 0 4 * * ?
-    check-audit-log: 0 10 4 * * ?
-    warn-of-expiring-api-keys: 0 0 12 * * ?
+    look-for-due-jobs-every: 5s
+
+  # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
+  cron-jobs:
+    time-zone: ${JOBS_TIME_ZONE:UTC}
+    # What the history calls this instance. Docker and Kubernetes set the variable
+    instance: ${HOSTNAME:local}
+    schedules:
+      rotate-signing-keys: 0 20 3 * * ?
+      delete-old-rows: 0 40 3 * * ?
+      forget-audit-records: 0 0 4 * * ?
+      check-audit-log: 0 10 4 * * ?
+      warn-of-expiring-api-keys: 0 0 12 * * ?
 
   events:
     # Whether other systems are told, through Kafka, about what happens here
@@ -178,6 +177,7 @@ janus:
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
     keep-audit-log-for: ${KEEP_AUDIT_LOG_FOR:P730D}
     keep-inbox-for: ${KEEP_INBOX_FOR:P30D}
+    keep-job-runs-for: ${KEEP_JOB_RUNS_FOR:P90D}
     keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
 
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
