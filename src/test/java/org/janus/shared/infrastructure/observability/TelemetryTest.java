@@ -1,19 +1,23 @@
 package org.janus.shared.infrastructure.observability;
 
 import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.sdk.trace.data.SpanData;
 import io.opentelemetry.semconv.UrlAttributes;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
+import org.janus.support.BaseTest;
 import org.janus.support.RecordedSpans;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static io.opentelemetry.api.common.AttributeKey.stringKey;
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @DisplayName("Telemetry")
-class TelemetryTest {
+class TelemetryTest extends BaseTest {
 
     @Inject
     OpenTelemetry openTelemetry;
@@ -32,6 +36,20 @@ class TelemetryTest {
     void noCollector() {
         assertThat(openTelemetry).asString().contains("NoopSpanExporter", "NoopLogRecordExporter")
                 .doesNotContain("localhost:4317");
+    }
+
+    @Test
+    @DisplayName("shows what a request asked the database, without the values")
+    void queriesInTraces() {
+        String email = anyAddress();
+        request().header("X-Forwarded-For", "192.0.2.77")
+                .body(new LoginUserDTO(email, PASSWORD)).post("/v1/auth/login").then().statusCode(401);
+
+        SpanData query = spans.find(span -> String.valueOf(span.getAttributes().get(stringKey("db.statement")))
+                .startsWith("SELECT * FROM users"));
+
+        assertThat(query.getParentSpanContext().isValid()).isTrue();
+        assertThat(query).asString().contains("?").doesNotContain(email);
     }
 
     @Test

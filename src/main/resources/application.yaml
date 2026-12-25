@@ -34,6 +34,8 @@ quarkus:
   datasource:
     db-kind: postgresql
     jdbc:
+      # The traces show what each request asked
+      telemetry: true
       additional-jdbc-properties:
         # What the server says about an error repeats the values of the row, which would then go to the logs
         logServerErrorDetail: false
@@ -105,6 +107,9 @@ janus:
   events:
     # Whether other systems are told, through Kafka, about what happens here
     enabled: ${EVENTS_ENABLED:false}
+
+  telemetry:
+    traced-requests: ${OTEL_TRACES_SAMPLER_ARG:1.0}
 
   housekeeping:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)

@@ -80,9 +80,10 @@ Janus tells an OpenTelemetry collector about its traces and logs, when it knows 
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc`  | How the collector wants it: `grpc` or `http/protobuf`                                      |
 | `OTEL_EXPORTER_OTLP_HEADERS`  |         | What the collector asks for, such as `authorization=Bearer abc`, separated by commas       |
 | `OTEL_RESOURCE_ATTRIBUTES`    |         | What tells this installation from others, such as `deployment.environment.name=production` |
+| `OTEL_TRACES_SAMPLER_ARG`     | `1.0`   | Which part of the requests has its trace told, from `0` (none) to `1` (all)                |
 
-Traces never have the values that a request brought: addresses show only the names of their parameters. They do say from
-which IP address and program it came, so the collector keeps personal data.
+Traces never have the values that a request brought: addresses show only the names of their parameters, and queries only
+their text. They do say from which IP address and program it came, so the collector keeps personal data.
 
 ## Fine tuning
 
