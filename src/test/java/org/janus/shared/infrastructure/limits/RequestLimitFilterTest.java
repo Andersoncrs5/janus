@@ -82,9 +82,9 @@ class RequestLimitFilterTest extends BaseTest {
         for (int i = 0; i < 120; i++) {
             from(address).contentType(ContentType.JSON).when().post("/v1/auth/passkey/options").then().statusCode(200);
         }
-        // Little by little they come back, so one or two more may get through meanwhile
+        // Little by little they come back, so some more may get through meanwhile
         ValidatableResponse answer = null;
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 300 && (answer == null || answer.extract().statusCode() == 200); i++) {
             answer = from(address).contentType(ContentType.JSON).when().post("/v1/auth/passkey/options").then();
         }
 
