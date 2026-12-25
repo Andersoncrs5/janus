@@ -604,7 +604,6 @@ public class BaseTest {
                 .fullName("Test User")
                 .isActive(true)
                 .isEmailVerified(true)
-                .version(0L)
                 .createdAt(OffsetDateTime.now())
                 .updatedAt(OffsetDateTime.now())
                 .build();

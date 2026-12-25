@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -118,6 +120,22 @@ class GenericJdbcRepositoryTest {
                     .isInstanceOf(OptimisticLockException.class)
                     .hasMessageContaining(first.getId().toString());
             assertThat(repository.findById(first.getId()).orElseThrow().getDescription()).isEqualTo("winner");
+        }
+
+        @ParameterizedTest(name = "for good: {0}")
+        @ValueSource(booleans = {true, false})
+        @DisplayName("does not bring back what somebody deleted in the meantime")
+        void leavesDeletedAlone(boolean forGood) {
+            RoleEntity stale = repository.findById(first.getId()).orElseThrow();
+            if (forGood) {
+                repository.deleteForceById(first.getId());
+            } else {
+                repository.deleteById(first.getId());
+            }
+
+            assertThatThrownBy(() -> repository.save(stale)).isInstanceOf(OptimisticLockException.class);
+
+            assertThat(repository.findById(first.getId())).isEmpty();
         }
     }
 

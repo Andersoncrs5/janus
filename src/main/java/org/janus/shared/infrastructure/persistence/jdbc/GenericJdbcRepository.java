@@ -18,7 +18,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -121,11 +120,11 @@ public abstract class GenericJdbcRepository<T extends BaseEntity> implements Gen
     }
 
     /**
-     * Inserts a new entity, or updates the row if nobody changed it since the entity was read.
+     * Inserts a new entity, which has no version, or updates the row unless somebody changed or deleted it since.
      */
     @Override
     public T save(T entity) {
-        if (!existsById(entity.getId())) {
+        if (entity.getVersion() == null) {
             return insert(entity);
         }
         Update update = new Update(getTableName());
@@ -133,7 +132,7 @@ public abstract class GenericJdbcRepository<T extends BaseEntity> implements Gen
         update.setExpression("version = version + 1")
                 .setExpression("updated_at = CURRENT_TIMESTAMP")
                 .where("id", entity.getId())
-                .where("version", Objects.requireNonNullElse(entity.getVersion(), 0L))
+                .where("version", entity.getVersion())
                 .notDeleted()
                 .returning("version", "created_at", "updated_at");
         return jdbc.first(update.toSql(), rs -> refresh(entity, rs))
