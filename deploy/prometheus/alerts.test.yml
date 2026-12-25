@@ -82,6 +82,24 @@ tests:
       - { series: 'janus_events_total{job="janus", instance="a", type="session.unusual"}', values: 0x400 }
       - { series: 'janus_events_total{job="janus", instance="a", type="session.impersonated"}', values: 0x400 }
       - { series: 'janus_throttled_total{job="janus", instance="a", action="address"}', values: 0+3x400 }
+      - { series: 'pg_up{job="postgres", instance="db"}', values: 1x400 }
+      - { series: 'pg_settings_max_connections{job="postgres", instance="db"}', values: 100x400 }
+      - { series: 'pg_stat_activity_count{job="postgres", instance="db", backend_type="client backend", state="idle"}', values: 60x400 }
+      - { series: 'pg_stat_activity_max_tx_duration{job="postgres", instance="db", datname="janus", state="active"}', values: 2x400 }
+      - { series: 'redis_up{job="redis", instance="redis"}', values: 1x400 }
+      - { series: 'redis_evicted_keys_total{job="redis", instance="redis"}', values: 0x400 }
+      - { series: 'kafka_brokers{job="kafka", instance="kafka"}', values: 3x400 }
+      - { series: 'kafka_topic_partition_under_replicated_partition{job="kafka", topic="janus.user", partition="0"}', values: 0x400 }
+      - { series: 'kafka_consumergroup_lag{job="kafka", consumergroup="shop", topic="janus.user", partition="0"}', values: 12x400 }
+      - { series: 'container_memory_working_set_bytes{job="containers", name="janus"}', values: 600x400 }
+      - { series: 'container_spec_memory_limit_bytes{job="containers", name="janus"}', values: 1000x400 }
+      - { series: 'node_vmstat_oom_kill{job="machines", instance="m1"}', values: 2x400 }
+      - { series: 'node_memory_MemAvailable_bytes{job="machines", instance="m1"}', values: 400x400 }
+      - { series: 'node_memory_MemTotal_bytes{job="machines", instance="m1"}', values: 1000x400 }
+      - { series: 'node_cpu_seconds_total{job="machines", instance="m1", cpu="0", mode="idle"}', values: 0+40x400 }
+      - { series: 'node_filesystem_avail_bytes{job="machines", instance="m1", device="/dev/sda", fstype="ext4", mountpoint="/"}', values: 700x400 }
+      - { series: 'node_filesystem_size_bytes{job="machines", instance="m1", device="/dev/sda", fstype="ext4", mountpoint="/"}', values: 1000x400 }
+      - { series: 'up{job="redis", instance="redis-exporter:9121"}', values: 1x400 }
     promql_expr_test:
       - expr: ALERTS
         eval_time: 390m
@@ -315,3 +333,209 @@ tests:
             exp_annotations:
               summary: 60 logins in an hour did not look like the user
               runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusmanyunusuallogins
+
+  - name: The systems that Janus needs are out
+    interval: 1m
+    input_series:
+      - { series: 'pg_up{job="postgres", instance="db"}', values: 1x9 0x30 }
+      - { series: 'redis_up{job="redis", instance="redis"}', values: 1x9 0x30 }
+      - { series: 'kafka_brokers{job="kafka", instance="kafka"}', values: 3x9 0x30 }
+    alert_rule_test:
+      - { alertname: JanusDatabaseOut, eval_time: 10m, exp_alerts: [ ] }
+      - { alertname: JanusRedisOut, eval_time: 12m, exp_alerts: [ ] }
+      - { alertname: JanusKafkaOut, eval_time: 12m, exp_alerts: [ ] }
+      - alertname: JanusDatabaseOut
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels: { severity: critical, service: postgres, instance: db }
+            exp_annotations:
+              summary: PostgreSQL lets nobody in
+              description: Janus answers 503 to everything until it is back.
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdatabaseout
+      - alertname: JanusRedisOut
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: redis, instance: redis }
+            exp_annotations:
+              summary: Redis does not answer
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusredisout
+      - alertname: JanusKafkaOut
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: kafka }
+            exp_annotations:
+              summary: No broker of Kafka answers
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januskafkaout
+
+  - name: One broker of three is enough to go on, but not for the copies
+    interval: 1m
+    input_series:
+      - { series: 'kafka_brokers{job="kafka", instance="kafka"}', values: 1x30 }
+      - { series: 'kafka_topic_partition_under_replicated_partition{job="kafka", topic="janus.user", partition="0"}', values: 1x30 }
+      - { series: 'kafka_topic_partition_under_replicated_partition{job="kafka", topic="janus.user", partition="1"}', values: 1x30 }
+      - { series: 'kafka_topic_partition_under_replicated_partition{job="kafka", topic="janus.role", partition="0"}', values: 0x30 }
+    alert_rule_test:
+      - { alertname: JanusKafkaOut, eval_time: 20m, exp_alerts: [ ] }
+      - { alertname: JanusKafkaWithoutCopies, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusKafkaWithoutCopies
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: kafka, topic: janus.user }
+            exp_annotations:
+              summary: 2 partitions of janus.user have fewer copies than they should
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januskafkawithoutcopies
+
+  - name: Another system does not read what Janus tells it
+    interval: 1m
+    input_series:
+      - { series: 'kafka_consumergroup_lag{job="kafka", consumergroup="shop", topic="janus.user", partition="0"}', values: 0+50x40 }
+      - { series: 'kafka_consumergroup_lag{job="kafka", consumergroup="shop", topic="janus.user", partition="1"}', values: 0+50x40 }
+      - { series: 'kafka_consumergroup_lag{job="kafka", consumergroup="janus", topic="janus.commands", partition="0"}', values: 40x40 }
+    alert_rule_test:
+      - { alertname: JanusReaderBehind, eval_time: 15m, exp_alerts: [ ] }
+      - alertname: JanusReaderBehind
+        eval_time: 30m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: kafka, consumergroup: shop, topic: janus.user }
+            exp_annotations:
+              summary: shop still has to read 3k messages of janus.user
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusreaderbehind
+
+  - name: The database has too much to do
+    interval: 1m
+    input_series:
+      - { series: 'pg_settings_max_connections{job="postgres", instance="db"}', values: 100x30 }
+      - { series: 'pg_stat_activity_count{job="postgres", instance="db", backend_type="client backend", state="idle"}', values: 60x30 }
+      - { series: 'pg_stat_activity_count{job="postgres", instance="db", backend_type="client backend", state="active"}', values: 30x30 }
+      - { series: 'pg_stat_activity_count{job="postgres", instance="db", backend_type="walwriter"}', values: 1x30 }
+      - { series: 'pg_stat_activity_max_tx_duration{job="postgres", instance="db", datname="janus", state="idle in transaction"}', values: 0+60x30 }
+    alert_rule_test:
+      - { alertname: JanusFewConnectionsLeft, eval_time: 4m, exp_alerts: [ ] }
+      - alertname: JanusFewConnectionsLeft
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: postgres, instance: db }
+            exp_annotations:
+              summary: 90% of the connections of PostgreSQL are taken
+              description: The next instance of Janus, or the next operator, may not get in.
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusfewconnectionsleft
+      - { alertname: JanusLongTransaction, eval_time: 16m, exp_alerts: [ ] }
+      - alertname: JanusLongTransaction
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: postgres, instance: db, datname: janus }
+            exp_annotations:
+              summary: A transaction in janus goes on for 20m 0s
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januslongtransaction
+
+  # Exactly as many as the counter went up
+  - name: Redis is full, and a process was too large for the machine
+    interval: 1m
+    input_series:
+      - { series: 'redis_evicted_keys_total{job="redis", instance="redis"}', values: 0x9 15x40 }
+      - { series: 'node_vmstat_oom_kill{job="machines", instance="m1"}', values: 2x9 3x40 }
+    alert_rule_test:
+      - { alertname: JanusRedisForgets, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusRedisForgets
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: redis, instance: redis }
+            exp_annotations:
+              summary: Redis had no room for 15 counts, and forgot them
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusredisforgets
+      - { alertname: JanusRedisForgets, eval_time: 30m, exp_alerts: [ ] }
+      - { alertname: JanusProcessKilled, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusProcessKilled
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: machines, instance: m1 }
+            exp_annotations:
+              summary: m1 ended a process, because there was no memory left
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusprocesskilled
+      - { alertname: JanusProcessKilled, eval_time: 30m, exp_alerts: [ ] }
+
+  # A container without a limit has a limit of 0
+  - name: A container and a machine that have too little
+    interval: 1m
+    input_series:
+      - { series: 'container_memory_working_set_bytes{job="containers", name="janus"}', values: 950x40 }
+      - { series: 'container_spec_memory_limit_bytes{job="containers", name="janus"}', values: 1000x40 }
+      - { series: 'container_memory_working_set_bytes{job="containers", name="kafka"}', values: 950x40 }
+      - { series: 'container_spec_memory_limit_bytes{job="containers", name="kafka"}', values: 0x40 }
+      - { series: 'node_memory_MemAvailable_bytes{job="machines", instance="m1"}', values: 40x40 }
+      - { series: 'node_memory_MemTotal_bytes{job="machines", instance="m1"}', values: 1000x40 }
+      - { series: 'node_cpu_seconds_total{job="machines", instance="m1", cpu="0", mode="idle"}', values: 0+3x40 }
+      - { series: 'node_cpu_seconds_total{job="machines", instance="m1", cpu="1", mode="idle"}', values: 0+3x40 }
+    alert_rule_test:
+      - { alertname: JanusContainerFull, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusContainerFull
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: machines, name: janus }
+            exp_annotations:
+              summary: janus uses 95% of the memory that it may have
+              description: The machine ends it at 100 %.
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januscontainerfull
+      - { alertname: JanusMachineFull, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusMachineFull
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: machines, instance: m1 }
+            exp_annotations:
+              summary: m1 has 4% of its memory left
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusmachinefull
+      - { alertname: JanusMachineBusy, eval_time: 15m, exp_alerts: [ ] }
+      - alertname: JanusMachineBusy
+        eval_time: 30m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: machines, instance: m1 }
+            exp_annotations:
+              summary: The processors of m1 are busy for 95% of the time
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusmachinebusy
+
+  - name: A disk that fills, one that still has a lot of room, and one that nobody can write to
+    interval: 1m
+    input_series:
+      - { series: 'node_filesystem_avail_bytes{job="machines", instance="m1", device="/dev/sda", fstype="ext4", mountpoint="/"}', values: 200-0.25x780 }
+      - { series: 'node_filesystem_size_bytes{job="machines", instance="m1", device="/dev/sda", fstype="ext4", mountpoint="/"}', values: 1000x780 }
+      - { series: 'node_filesystem_readonly{job="machines", instance="m1", device="/dev/sda", fstype="ext4", mountpoint="/"}', values: 0x780 }
+      - { series: 'node_filesystem_avail_bytes{job="machines", instance="m1", device="/dev/sdb", fstype="ext4", mountpoint="/data"}', values: 900-1x780 }
+      - { series: 'node_filesystem_size_bytes{job="machines", instance="m1", device="/dev/sdb", fstype="ext4", mountpoint="/data"}', values: 1000x780 }
+      - { series: 'node_filesystem_readonly{job="machines", instance="m1", device="/dev/sdb", fstype="ext4", mountpoint="/data"}', values: 0x780 }
+      - { series: 'node_filesystem_avail_bytes{job="machines", instance="m1", device="/dev/cd", fstype="ext4", mountpoint="/"}', values: 0x780 }
+      - { series: 'node_filesystem_size_bytes{job="machines", instance="m1", device="/dev/cd", fstype="ext4", mountpoint="/"}', values: 1000x780 }
+      - { series: 'node_filesystem_readonly{job="machines", instance="m1", device="/dev/cd", fstype="ext4", mountpoint="/"}', values: 1x780 }
+    alert_rule_test:
+      - { alertname: JanusDiskFills, eval_time: 25m, exp_alerts: [ ] }
+      - alertname: JanusDiskFills
+        eval_time: 400m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: machines, instance: m1, device: /dev/sda }
+            exp_annotations:
+              summary: /dev/sda of m1 is full in less than a day
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdiskfills
+      - { alertname: JanusDiskFull, eval_time: 604m, exp_alerts: [ ] }
+      - alertname: JanusDiskFull
+        eval_time: 660m
+        exp_alerts:
+          - exp_labels: { severity: critical, service: machines, instance: m1, device: /dev/sda }
+            exp_annotations:
+              summary: /dev/sda of m1 has 3.5% left
+              description: PostgreSQL and Kafka stop when there is no room.
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdiskfull
+
+  - name: Nobody looks at Redis, and Janus is another matter
+    interval: 1m
+    input_series:
+      - { series: 'up{job="redis", instance="redis-exporter:9121"}', values: 0x20 }
+      - { series: 'up{job="janus", instance="a"}', values: 0x20 }
+    alert_rule_test:
+      - { alertname: JanusRedisOut, eval_time: 15m, exp_alerts: [ ] }
+      - { alertname: JanusNobodyWatches, eval_time: 9m, exp_alerts: [ ] }
+      - alertname: JanusNobodyWatches
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: watchers, job: redis, instance: redis-exporter:9121 }
+            exp_annotations:
+              summary: redis-exporter:9121 says nothing, so nobody knows about redis
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusnobodywatches

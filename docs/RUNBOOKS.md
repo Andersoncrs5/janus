@@ -17,6 +17,9 @@ name, and links to it.
    curl -s "$INSTANCE:9000/q/health"
    ```
 
+   It also says how Redis, Kafka and the mail server are, and what Janus does without them.
+4. **Look at the system that it needs.** PostgreSQL, Redis, Kafka and the machines have dashboards of their own.
+
 Someone who tells you about an error can give you its `traceId`: every error has one. The log and the traces find it,
 and so does `GET /v1/request-log?traceId=…`.
 
@@ -282,3 +285,159 @@ A limit refuses more than one request in a second, for ten minutes.
    of it.
 5. **Somebody else:** nothing has to be done, because the limit works. If there is so much of it that Janus gets slow,
    block the address in front of Janus.
+
+## JanusDatabaseOut
+
+PostgreSQL lets nobody in. Janus answers 503 to everything, keeps nothing half done, and goes on by itself when the
+database is back.
+
+1. **Does it run?** `docker compose ps postgres`, or the page of whoever runs it for you.
+2. **Read its log.** The usual reasons are:
+
+   | What it says                            | What to do                                                                       |
+   |-----------------------------------------|----------------------------------------------------------------------------------|
+   | `No space left on device`               | See [JanusDiskFull](#janusdiskfull)                                              |
+   | `the database system is starting up`    | Wait. After a crash it reads what it wrote last, which takes some minutes        |
+   | `password authentication failed`        | Only the exporter cannot get in. `deploy/postgres/monitor.sql` gives it its user |
+   | `sorry, too many clients already`       | See [JanusFewConnectionsLeft](#janusfewconnectionsleft)                          |
+   | `invalid page`, `could not read block`  | A disk is broken. Do not start it again and again: go to the backup              |
+
+3. **It does not come back?** Use the replica, or the last backup. Set `QUARKUS_DATASOURCE_JDBC_URL` to the new address
+   and start the instances one after the other.
+
+## JanusFewConnectionsLeft
+
+More than 85 % of the connections that PostgreSQL allows are taken. At 100 % the next one is refused, and that may be
+yours.
+
+1. In *Janus: PostgreSQL*, the graph *Connections by what they do* says whether they work. Many that are `idle` are only
+   too many: all instances together must stay below `max_connections`, so make `QUARKUS_DATASOURCE_JDBC_MAX_SIZE`
+   smaller, or `max_connections` larger.
+2. Who has them?
+
+   ```sql
+   SELECT usename, application_name, client_addr, state, count(*)
+   FROM pg_stat_activity WHERE backend_type = 'client backend' GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+   ```
+
+3. With many instances, put PgBouncer between them and the database.
+
+## JanusLongTransaction
+
+A transaction is open for more than 15 minutes. What it locked stays locked, and PostgreSQL keeps every old row that it
+might still want to read. No request of Janus takes that long, because a statement has 30 seconds.
+
+1. Who is it?
+
+   ```sql
+   SELECT pid, usename, application_name, state, now() - xact_start AS open_for, left(query, 80)
+   FROM pg_stat_activity WHERE xact_start IS NOT NULL ORDER BY xact_start LIMIT 5;
+   ```
+
+2. A backup or a migration needs its time. Somebody who forgot a transaction in a console does not:
+   `SELECT pg_terminate_backend(<pid>)`.
+
+## JanusRedisOut
+
+Redis does not answer for five minutes. Janus works on, but [each instance counts for itself](#januscountsalone).
+
+Start it again. There is nothing in it that has to be saved: it only knows how many requests came in the last minutes.
+
+## JanusRedisForgets
+
+Redis is full, and throws counts away before their time. A client whose count is gone begins from zero, so the limits
+let more through than they should.
+
+1. Does somebody else use the same Redis? The keys of Janus begin with `RATE_LIMIT_REDIS_PREFIX`. The others belong
+   somewhere else.
+2. Are there very many keys? Each address that asks for something has one. An attack from many addresses looks like
+   this: see [JanusTooManyRequests](#janustoomanyrequests).
+3. Otherwise give it more: `maxmemory`. A count needs about 100 bytes.
+
+## JanusKafkaOut
+
+No broker of Kafka answers for five minutes. Nobody notices in Janus: the events for other systems wait in the database,
+and go out in their order when Kafka is back. The other systems do not hear about new users meanwhile, and nobody reads
+their commands.
+
+1. Do the brokers run? `docker compose ps kafka`, `docker compose logs kafka`.
+2. Is it only the network? `curl -s "$INSTANCE:9000/q/health/well"` says whether Janus reaches them.
+3. When it is back, *Wait in Janus* in *Janus: Kafka* goes down to 0. If it does not, see
+   [JanusQueueStuck](#janusqueuestuck).
+
+## JanusKafkaWithoutCopies
+
+Some partitions have fewer copies than they should, for ten minutes. All goes on, until one more broker is lost.
+
+1. *Brokers* in *Janus: Kafka* says how many there are. Is one of them out? Bring it back, and it catches up by itself.
+2. Are all of them there? Then one is too slow, mostly because of its disk:
+   `kafka-topics.sh --bootstrap-server "$KAFKA" --describe --under-replicated-partitions`.
+
+## JanusReaderBehind
+
+A group of readers has more than 1000 messages of a topic in front of it, for 15 minutes.
+
+1. In *Janus: Kafka*, *How far behind each reader is* says whether it catches up. Then there was just a lot at once.
+2. **It is `janus`:** Janus does not read the commands of the applications. One command that fails holds up the ones
+   behind it for some seconds. Look for it in the log, and in the [dead letters](#janusdeadletters).
+3. **It is another system:** tell who takes care of it. A group without members has nobody who reads. Kafka throws
+   messages away after a week, unless you set something else, so it must not take longer than that.
+
+## JanusContainerFull
+
+A container uses more than 90 % of the memory that it may have, for ten minutes. At 100 % the machine ends it.
+
+1. **It is Janus:** 64 MB for each password that it checks at the same time come on top of the heap. See
+   [Passwords](RESILIENCE.md#passwords), and [JanusMemoryFull](#janusmemoryfull) if it goes up a bit each day.
+2. **It is another one:** give it more, unless it goes up for ever.
+
+## JanusProcessKilled
+
+The machine had no memory left, or a container had none of its own, and a process had to go.
+
+1. `dmesg | grep -i "killed process"` says which one.
+2. Did it come back? See [JanusRestarts](#janusrestarts) for Janus, and *Runs since* in *Janus: Machines* for the others.
+3. Give a limit to what may grow, and more memory to what needs it.
+
+## JanusMachineFull
+
+A machine has less than 5 % of its memory left, for ten minutes. Soon it begins to [end processes](#janusprocesskilled).
+
+*Janus: Machines* shows which container uses the most. Move one to another machine, or get a larger one.
+
+## JanusMachineBusy
+
+The processors of a machine have no pause for 15 minutes. Everything on it is slow.
+
+1. *What the processors do* says for whom. `iowait` is the disk, and `steal` is another virtual machine that takes them.
+2. If it is Janus, look at the logins: each password takes a tenth of a second of a processor, on purpose. See
+   [JanusManyRefusedLogins](#janusmanyrefusedlogins).
+3. If all is as it should be, add an instance on another machine.
+
+## JanusDiskFills
+
+At the pace of the last six hours a disk is full in less than a day.
+
+1. What grows? `du -xh --max-depth=2 /var/lib/docker | sort -h | tail`.
+2. **PostgreSQL:** *Tables* in *Janus: PostgreSQL* says which one. Mostly it is `request_records`, the log of the
+   requests. [Keep it for a shorter time](RETENTION.md).
+3. **Kafka:** set how much each topic may keep, with `retention.bytes` or `retention.ms`.
+4. **Logs of containers:** Docker keeps them for ever, unless you set `max-size`.
+
+## JanusDiskFull
+
+A disk has less than 5 % left. PostgreSQL stops when there is nothing left, and Kafka does too.
+
+1. Make room at once with something that nobody needs: old images (`docker image prune`), old logs, old backups.
+   **Never delete a file of PostgreSQL by hand,** and least of all in `pg_wal`.
+2. Then find out what it was: [JanusDiskFills](#janusdiskfills).
+
+## JanusNobodyWatches
+
+An exporter or one of the tools does not answer Prometheus, for ten minutes. The system behind it may be well, but its
+alerts are quiet now.
+
+1. <http://localhost:9090/targets> says which one and why.
+2. `docker compose -f compose.yaml -f compose.observability.yaml ps` shows whether it runs.
+3. Is it `collector`, `tempo` or `loki`? Then there are no traces or no logs from this time. Janus works on without
+   them.

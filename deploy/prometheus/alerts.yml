@@ -207,3 +207,146 @@ groups:
         annotations:
           summary: "{{ $value | humanize }} requests in a second are refused by the limit {{ $labels.action }}"
           runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janustoomanyrequests
+
+  # What Janus needs, seen from outside. While one of these is on, the alerts of Janus itself tell what follows from it
+  - name: janus-postgres
+    rules:
+      - alert: JanusDatabaseOut
+        expr: min by (instance) (pg_up{job="postgres"}) == 0
+        for: 1m
+        labels: { severity: critical, service: postgres }
+        annotations:
+          summary: PostgreSQL lets nobody in
+          description: Janus answers 503 to everything until it is back.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdatabaseout
+
+      - alert: JanusFewConnectionsLeft
+        expr: |
+          sum by (instance) (pg_stat_activity_count{job="postgres", backend_type="client backend"})
+            / min by (instance) (pg_settings_max_connections{job="postgres"}) > 0.85
+        for: 5m
+        labels: { severity: warning, service: postgres }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the connections of PostgreSQL are taken"
+          description: The next instance of Janus, or the next operator, may not get in.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusfewconnectionsleft
+
+      - alert: JanusLongTransaction
+        expr: max by (instance, datname) (pg_stat_activity_max_tx_duration{job="postgres", datname!=""}) > 900
+        for: 1m
+        labels: { severity: warning, service: postgres }
+        annotations:
+          summary: "A transaction in {{ $labels.datname }} goes on for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januslongtransaction
+
+  - name: janus-redis
+    rules:
+      - alert: JanusRedisOut
+        expr: min by (instance) (redis_up{job="redis"}) == 0
+        for: 5m
+        labels: { severity: warning, service: redis }
+        annotations:
+          summary: Redis does not answer
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusredisout
+
+      - alert: JanusRedisForgets
+        expr: sum by (instance) (increase(redis_evicted_keys_total{job="redis"}[15m])) > 0
+        labels: { severity: warning, service: redis }
+        annotations:
+          summary: "Redis had no room for {{ $value | humanize }} counts, and forgot them"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusredisforgets
+
+  - name: janus-kafka
+    rules:
+      - alert: JanusKafkaOut
+        expr: max(kafka_brokers{job="kafka"}) == 0
+        for: 5m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: No broker of Kafka answers
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januskafkaout
+
+      - alert: JanusKafkaWithoutCopies
+        expr: sum by (topic) (kafka_topic_partition_under_replicated_partition{job="kafka"}) > 0
+        for: 10m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: "{{ $value }} partitions of {{ $labels.topic }} have fewer copies than they should"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januskafkawithoutcopies
+
+      - alert: JanusReaderBehind
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag{job="kafka"}) > 1000
+        for: 15m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: "{{ $labels.consumergroup }} still has to read {{ $value | humanize }} messages of {{ $labels.topic }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusreaderbehind
+
+  - name: janus-machines
+    rules:
+      - alert: JanusContainerFull
+        expr: |
+          max by (name) (container_memory_working_set_bytes{job="containers", name!=""})
+            / (max by (name) (container_spec_memory_limit_bytes{job="containers", name!=""}) > 0) > 0.9
+        for: 10m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.name }} uses {{ $value | humanizePercentage }} of the memory that it may have"
+          description: The machine ends it at 100 %.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#januscontainerfull
+
+      - alert: JanusProcessKilled
+        expr: sum by (instance) (increase(node_vmstat_oom_kill{job="machines"}[15m])) > 0
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.instance }} ended a process, because there was no memory left"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusprocesskilled
+
+      - alert: JanusMachineFull
+        expr: min by (instance) (node_memory_MemAvailable_bytes{job="machines"} / node_memory_MemTotal_bytes{job="machines"}) < 0.05
+        for: 10m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory left"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusmachinefull
+
+      - alert: JanusMachineBusy
+        expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{job="machines", mode="idle"}[5m])) > 0.9
+        for: 15m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "The processors of {{ $labels.instance }} are busy for {{ $value | humanizePercentage }} of the time"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusmachinebusy
+
+      - alert: JanusDiskFills
+        expr: |
+          min by (instance, device) (predict_linear(node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}[6h], 86400)) < 0
+            and min by (instance, device) (node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{job="machines"} unless node_filesystem_readonly{job="machines"} == 1) < 0.3
+        for: 30m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.device }} of {{ $labels.instance }} is full in less than a day"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdiskfills
+
+      - alert: JanusDiskFull
+        expr: |
+          min by (instance, device) (node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{job="machines"} unless node_filesystem_readonly{job="machines"} == 1) < 0.05
+        for: 5m
+        labels: { severity: critical, service: machines }
+        annotations:
+          summary: "{{ $labels.device }} of {{ $labels.instance }} has {{ $value | humanizePercentage }} left"
+          description: PostgreSQL and Kafka stop when there is no room.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusdiskfull
+
+  # An alert that hears nothing is quiet, which looks like all is well
+  - name: janus-watchers
+    rules:
+      - alert: JanusNobodyWatches
+        expr: up{job=~"postgres|redis|kafka|containers|machines|watchers"} == 0
+        for: 10m
+        labels: { severity: warning, service: watchers }
+        annotations:
+          summary: "{{ $labels.instance }} says nothing, so nobody knows about {{ $labels.job }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusnobodywatches

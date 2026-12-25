@@ -12,10 +12,16 @@ route:
   group_interval: 5m
   repeat_interval: 4h
 
-# While Janus is out, everything else that is wrong with it is a consequence
+# Who knows the reason does not have to hear what follows from it
 inhibit_rules:
   - source_matchers: [ alertname = "JanusDown" ]
     target_matchers: [ alertname != "JanusDown", service = "janus" ]
+  - source_matchers: [ alertname = "JanusDatabaseOut" ]
+    target_matchers: [ service = "janus" ]
+  - source_matchers: [ alertname = "JanusRedisOut" ]
+    target_matchers: [ alertname = "JanusCountsAlone" ]
+  - source_matchers: [ alertname = "JanusKafkaOut" ]
+    target_matchers: [ alertname = "JanusQueueStuck", queue = "events" ]
 
 receivers:
   - name: operators
