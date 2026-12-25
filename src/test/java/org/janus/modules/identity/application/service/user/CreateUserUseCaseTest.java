@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -31,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.support.Violations.violationOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -165,5 +167,23 @@ class CreateUserUseCaseTest {
         assertThat(useCase.withVerifiedEmail(new CreateUserDTO("ana@janus.org", null, null, null)).isSuccess()).isTrue();
 
         verifyNoInteractions(links, setPassword);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("asks who logs in with something else for no password, only to confirm an e-mail that nobody checked")
+    void logsInWithSomethingElse(boolean emailVerified) {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).isEmailVerified(emailVerified).build();
+        when(repository.insert(any())).thenReturn(stored);
+
+        assertThat(useCase.withoutPassword(new CreateUserDTO("ana@janus.org", null, "Ana", null), emailVerified))
+                .returns(201, Result::getStatus)
+                .returns(stored, Result::getData);
+
+        verify(repository).insert(user.capture());
+        assertThat(user.getValue().getIsEmailVerified()).isEqualTo(emailVerified);
+        verify(links, times(emailVerified ? 0 : 1)).sendConfirmation(stored);
+        verifyNoMoreInteractions(links);
+        verify(events).fire(new UserCreated(stored.getId()));
     }
 }

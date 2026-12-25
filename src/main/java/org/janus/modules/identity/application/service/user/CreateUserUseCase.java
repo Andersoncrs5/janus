@@ -16,6 +16,8 @@ import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
+import java.util.function.Consumer;
+
 import static org.janus.shared.domain.database.ConstraintErrors.guard;
 
 @ApplicationScoped
@@ -31,38 +33,41 @@ public class CreateUserUseCase implements ICreateUserUseCase {
     @Override
     @ResultTransaction
     public Result<UserEntity> execute(CreateUserDTO dto) {
-        return create(dto, false);
+        // One link is enough: who uses the one that chooses the password reads the mailbox too
+        return create(dto, false, dto.getPassword() == null ? links::sendInvitation : links::sendConfirmation);
     }
 
     @Override
     @ResultTransaction
     public Result<UserEntity> withVerifiedEmail(CreateUserDTO dto) {
-        return create(dto, true);
+        return create(dto, true, links::sendConfirmation);
     }
 
-    private Result<UserEntity> create(CreateUserDTO dto, boolean emailVerified) {
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> withoutPassword(CreateUserDTO dto, boolean emailVerified) {
+        return create(dto, emailVerified, links::sendConfirmation);
+    }
+
+    /**
+     * @param sendLink for who has an e-mail that nobody checked
+     */
+    private Result<UserEntity> create(CreateUserDTO dto, boolean emailVerified, Consumer<UserEntity> sendLink) {
         UserEntity user = mapper.toEntity(dto);
         user.setEmail(UserEntity.normalizeEmail(dto.getEmail()));
         user.setIsEmailVerified(emailVerified);
         return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
                 .flatMap(stored -> setPassword(stored, dto.getPassword())
-                        .flatMap(done -> welcome(stored, dto.getPassword())));
+                        .flatMap(_ -> welcome(stored, sendLink)));
     }
 
     private Result<Void> setPassword(UserEntity user, @Nullable String password) {
         return password == null ? Result.ok() : setPassword.execute(user.getId(), password);
     }
 
-    /**
-     * One link is enough: who uses the one that chooses the password reads the mailbox too.
-     */
-    private Result<UserEntity> welcome(UserEntity user, @Nullable String password) {
+    private Result<UserEntity> welcome(UserEntity user, Consumer<UserEntity> sendLink) {
         if (!user.getIsEmailVerified()) {
-            if (password == null) {
-                links.sendInvitation(user);
-            } else {
-                links.sendConfirmation(user);
-            }
+            sendLink.accept(user);
         }
         events.fire(new UserCreated(user.getId()));
         return Result.created(user);

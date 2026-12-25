@@ -15,4 +15,11 @@ public interface ICreateUserUseCase {
      * Creates a user whose e-mail needs no confirmation.
      */
     Result<UserEntity> withVerifiedEmail(CreateUserDTO dto);
+
+    /**
+     * Creates a user who logs in with something else than a password, so nobody asks them to choose one.
+     *
+     * @param emailVerified whether somebody made sure of the e-mail. If not, the user has to confirm it
+     */
+    Result<UserEntity> withoutPassword(CreateUserDTO dto, boolean emailVerified);
 }
