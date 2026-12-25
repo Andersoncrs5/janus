@@ -73,6 +73,7 @@ class FiltersTest extends BaseTest {
             entry("/v1/oauth-client", OAuthClientColumn.class),
             entry("/v1/inbox", InboxColumn.class),
             entry("/v1/dead-letter", DeadLetterColumn.class),
+            entry("/v1/job/run", JobRunColumn.class),
             entry("/v1/job/delete-old-rows/run", JobRunColumn.class));
 
     static Stream<Named<Class<?>>> filters() {

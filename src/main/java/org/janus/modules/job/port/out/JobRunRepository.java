@@ -1,5 +1,6 @@
 package org.janus.modules.job.port.out;
 
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.shared.domain.page.Page;
@@ -45,4 +46,9 @@ public interface JobRunRepository {
      * @return the last ones first
      */
     Page<JobRun> findAll(String job, JobRunFilterDTO filter);
+
+    /**
+     * @return the last ones of all jobs first
+     */
+    Page<JobRun> findAll(JobHistoryFilterDTO filter);
 }

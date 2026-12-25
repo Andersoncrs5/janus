@@ -1,5 +1,6 @@
 package org.janus.modules.job.port.in;
 
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.JobOverview;
 import org.janus.modules.job.domain.JobRun;
@@ -15,6 +16,11 @@ public interface IManageJobsUseCase {
     List<JobOverview> findAll();
 
     Result<JobOverview> findByName(String name);
+
+    /**
+     * @return the last ones of all jobs first
+     */
+    Page<JobRun> findHistory(JobHistoryFilterDTO filter);
 
     /**
      * @return the last ones first

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
@@ -18,6 +19,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
@@ -67,6 +69,10 @@ class JobControllerTest extends BaseTest {
                 .body("content.id", hasItem(id));
         as(operator).get(JOB).then().statusCode(200).body("data.lastRun.id", equalTo(id));
         as(operator).get("/v1/job/delete-old-rows/run/" + id).then().statusCode(404);
+        as(operator).get("/v1/job/run?job=" + JOB.substring("/v1/job/".length())).then().statusCode(200)
+                .body("content.id", hasItem(id));
+        as(operator).get("/v1/job/run?job=delete-old-rows").then().statusCode(200)
+                .body("content.id", not(hasItem(id)));
     }
 
     @Test

@@ -18,6 +18,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.job.application.dto.JobDTO;
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.application.dto.ScheduleDTO;
@@ -49,6 +50,17 @@ public class JobController {
     @APIResponse(responseCode = "200", description = "The jobs, each one with its last run")
     public RestResponse<Answer<List<JobDTO>>> findAll() {
         return Responses.of(Result.ok(jobs.findAll().stream().map(JobDTO::of).toList()), "Jobs found!");
+    }
+
+    @GET
+    @Path("/run")
+    @RunOnVirtualThread
+    @RequiresPermission("jobs:read")
+    @Operation(summary = "List the runs of all jobs",
+            description = "They stay for as long as `/v1/retention/job-runs` says.")
+    @APIResponse(responseCode = "200", description = "A page of runs, the newest first")
+    public RestResponse<Page<JobRunDTO>> findHistory(@Valid @BeanParam JobHistoryFilterDTO filter) {
+        return Responses.page(Result.ok(jobs.findHistory(filter)), JobRunDTO::of);
     }
 
     @GET

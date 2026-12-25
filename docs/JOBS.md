@@ -29,17 +29,18 @@ runs.
 
 ## The API
 
-| Request                          | Permission    | What it does                                                                   |
-|----------------------------------|---------------|--------------------------------------------------------------------------------|
-| `GET /v1/job`                    | `jobs:read`   | The jobs, when each one runs next, and its last run                            |
-| `GET /v1/job/{name}`             | `jobs:read`   | One of them                                                                    |
-| `GET /v1/job/{name}/run`         | `jobs:read`   | The history, the last runs first. `status=FAILED` finds the ones that failed   |
-| `GET /v1/job/{name}/run/{id}`    | `jobs:read`   | One run: what it did, or why it failed                                         |
-| `POST /v1/job/{name}/run`        | `jobs:run`    | Starts the job now, and answers 202 with the run. Works with a paused job, too |
-| `POST /v1/job/{name}/pause`      | `jobs:update` | The job does not run by itself anymore                                         |
-| `POST /v1/job/{name}/resume`     | `jobs:update` | It does again, from the next time on                                           |
-| `PUT /v1/job/{name}/schedule`    | `jobs:update` | `{"cron": "0 0 5 * * ?"}` changes when it runs, whatever the settings say      |
-| `DELETE /v1/job/{name}/schedule` | `jobs:update` | The settings say again when it runs                                            |
+| Request                          | Permission    | What it does                                                                                               |
+|----------------------------------|---------------|------------------------------------------------------------------------------------------------------------|
+| `GET /v1/job`                    | `jobs:read`   | The jobs, when each one runs next, and its last run                                                        |
+| `GET /v1/job/{name}`             | `jobs:read`   | One of them                                                                                                |
+| `GET /v1/job/{name}/run`         | `jobs:read`   | The history, the last runs first. `status=FAILED` finds the ones that failed                               |
+| `GET /v1/job/run`                | `jobs:read`   | The history of all jobs. `job` finds one or some of them, and `startedAt_min` a time ([filters](LISTS.md)) |
+| `GET /v1/job/{name}/run/{id}`    | `jobs:read`   | One run: what it did, or why it failed                                                                     |
+| `POST /v1/job/{name}/run`        | `jobs:run`    | Starts the job now, and answers 202 with the run. Works with a paused job, too                             |
+| `POST /v1/job/{name}/pause`      | `jobs:update` | The job does not run by itself anymore                                                                     |
+| `POST /v1/job/{name}/resume`     | `jobs:update` | It does again, from the next time on                                                                       |
+| `PUT /v1/job/{name}/schedule`    | `jobs:update` | `{"cron": "0 0 5 * * ?"}` changes when it runs, whatever the settings say                                  |
+| `DELETE /v1/job/{name}/schedule` | `jobs:update` | The settings say again when it runs                                                                        |
 
 A schedule has the fields second, minute, hour, day of the month, month, day of the week and, if you like, year. One of
 the two days is `?`. The second is one number, because no job runs more often than once a minute:

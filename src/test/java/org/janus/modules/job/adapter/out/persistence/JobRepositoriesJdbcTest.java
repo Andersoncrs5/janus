@@ -4,6 +4,7 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.job.JobSamples;
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.modules.job.domain.JobState;
@@ -12,6 +13,7 @@ import org.janus.modules.job.domain.RunTrigger;
 import org.janus.modules.job.port.out.JobRepository;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.client.Actor;
+import org.janus.shared.domain.filter.TextMatch;
 import org.janus.shared.domain.page.Page;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -126,7 +128,8 @@ class JobRepositoriesJdbcTest {
     void history() {
         JobRun first = JobSamples.run("clean", NOW).toBuilder().status(RunStatus.FAILED).build();
         JobRun second = JobSamples.run("clean", NOW.plusDays(1));
-        List.of(first, second, JobSamples.run("cook", NOW)).forEach(runs::start);
+        JobRun cook = JobSamples.run("cook", NOW);
+        List.of(first, second, cook).forEach(runs::start);
         JobRunFilterDTO filter = new JobRunFilterDTO();
 
         assertThat(runs.findAll("clean", filter))
@@ -136,5 +139,12 @@ class JobRepositoriesJdbcTest {
 
         filter.setStatus(RunStatus.FAILED);
         assertThat(runs.findAll("clean", filter).getContent()).extracting(JobRun::id).containsExactly(first.id());
+
+        JobHistoryFilterDTO all = new JobHistoryFilterDTO();
+        assertThat(runs.findAll(all).getContent()).extracting(JobRun::id)
+                .contains(first.id(), second.id(), cook.id());
+        all.setJob("coo");
+        all.setJobMatch(TextMatch.STARTS_WITH);
+        assertThat(runs.findAll(all).getContent()).extracting(JobRun::id).containsExactly(cook.id());
     }
 }

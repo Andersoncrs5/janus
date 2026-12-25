@@ -12,6 +12,7 @@ import org.janus.shared.domain.page.SortColumn;
 public enum JobRunColumn implements SortColumn {
 
     ID("id"),
+    JOB("job"),
     TRIGGER("trigger"),
     STATUS("status"),
     STARTED_AT("startedAt"),

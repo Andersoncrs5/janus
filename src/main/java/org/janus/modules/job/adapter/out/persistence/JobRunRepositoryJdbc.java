@@ -2,6 +2,7 @@ package org.janus.modules.job.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunColumn;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.JobRun;
@@ -97,9 +98,16 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
 
     @Override
     public Page<JobRun> findAll(String job, JobRunFilterDTO filter) {
-        Select select = new Select(TABLE)
-                .where("job", job)
-                .filterEqual("status", filter.getStatus())
+        return page(new Select(TABLE).where("job", job), filter);
+    }
+
+    @Override
+    public Page<JobRun> findAll(JobHistoryFilterDTO filter) {
+        return page(new Select(TABLE).filterCode("job", filter.getJob(), filter.getJobMatch()), filter);
+    }
+
+    private Page<JobRun> page(Select select, JobRunFilterDTO filter) {
+        select.filterEqual("status", filter.getStatus())
                 .filterEqual("trigger", filter.getTrigger())
                 .filterEqual("started_by_id", filter.getStartedById())
                 .filterCode("instance", filter.getInstance(), filter.getInstanceMatch())

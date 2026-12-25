@@ -3,6 +3,7 @@ package org.janus.modules.job.application.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.job.application.dto.JobHistoryFilterDTO;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.CronSchedule;
 import org.janus.modules.job.domain.JobOverview;
@@ -62,6 +63,11 @@ public class ManageJobsUseCase implements IManageJobsUseCase {
         Map<String, JobRun> last = runs.findLast(names).stream()
                 .collect(Collectors.toMap(JobRun::job, Function.identity()));
         return jobs.findAll(names).stream().map(job -> new JobOverview(job, last.get(job.name()))).toList();
+    }
+
+    @Override
+    public Page<JobRun> findHistory(JobHistoryFilterDTO filter) {
+        return runs.findAll(filter);
     }
 
     @Override
