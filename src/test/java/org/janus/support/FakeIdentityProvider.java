@@ -35,6 +35,8 @@ import java.util.function.Function;
  */
 public final class FakeIdentityProvider implements AutoCloseable {
 
+    private static final Map<String, RsaJsonWebKey> KEYS = new ConcurrentHashMap<>();
+
     public static final String CLIENT_ID = "janus-there";
     /**
      * With characters that mean something in addresses and in headers.
@@ -61,7 +63,7 @@ public final class FakeIdentityProvider implements AutoCloseable {
     private final Map<String, Login> logins = new ConcurrentHashMap<>();
     private final Clock clock;
     @Getter
-    private RsaJsonWebKey key = newKey("first");
+    private RsaJsonWebKey key = keyOf("first");
     private Function<JwtClaims, String> signature = this::sign;
 
     public FakeIdentityProvider(Clock clock) {
@@ -80,6 +82,13 @@ public final class FakeIdentityProvider implements AutoCloseable {
                         ? Reply.of(200, userInfo) : Reply.of(401, "{}"));
     }
 
+    /**
+     * The same one for all tests, because it takes long to make one.
+     */
+    private static RsaJsonWebKey keyOf(String id) {
+        return KEYS.computeIfAbsent(id, FakeIdentityProvider::newKey);
+    }
+
     private static RsaJsonWebKey newKey(String id) {
         try {
             RsaJsonWebKey key = RsaJwkGenerator.generateJwk(2048);
@@ -95,7 +104,7 @@ public final class FakeIdentityProvider implements AutoCloseable {
     }
 
     public void changeKey(String id) {
-        key = newKey(id);
+        key = keyOf(id);
     }
 
     /**
