@@ -35,6 +35,7 @@ import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -137,214 +138,234 @@ class AuthorizeUseCaseTest {
                 .actual().parameters();
     }
 
-    @Test
-    @DisplayName("gives a code to an application that the user let have all of it")
-    void givesCode() {
-        registered(SHOP);
-        allowed("orders:read", "users:read");
-        when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid", "email", "orders:read"));
+    @Nested
+    @DisplayName("answers")
+    class Answer {
 
-        AuthorizationOutcome outcome = useCase.execute(request().resource("https://api.example.org").build(), SESSION);
+        @Test
+        @DisplayName("gives a code to an application that the user let have all of it")
+        void givesCode() {
+            registered(SHOP);
+            allowed("orders:read", "users:read");
+            when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid", "email", "orders:read"));
 
-        InOrder order = inOrder(codes, events);
-        order.verify(codes).insert(hash.capture(), code.capture());
-        Set<String> scopes = Set.of("openid", "orders:read");
-        order.verify(events).fire(new ApplicationOpened(
-                ANA.getId(), SHOP.getClientId(), SESSION.session().getId(), scopes));
-        assertThat(code.getValue()).usingRecursiveComparison().ignoringFields("id").isEqualTo(
-                AuthorizationCode.builder()
-                        .clientId(SHOP.getId())
-                        .sessionId(SESSION.session().getId())
-                        .redirectUri("https://app.example.com/callback")
-                        .scopes(scopes)
-                        .resource("https://api.example.org")
-                        .nonce("n-0S6")
-                        .challenge(new CodeChallenge(AuthorizationRequestSamples.CHALLENGE))
-                        .expiresAt(clock.now().plusMinutes(1))
-                        .build());
-        assertThat(parametersOf(outcome))
-                .containsOnlyKeys("code", "state", "iss")
-                .containsEntry("state", "abc")
-                .containsEntry("iss", ISSUER)
-                .extractingByKey("code", as(STRING)).hasSize(43)
-                .satisfies(text -> assertThat(SecretTokens.hash(text)).isEqualTo(hash.getValue()));
+            AuthorizationOutcome outcome = useCase.execute(request().resource("https://api.example.org").build(), SESSION);
+
+            InOrder order = inOrder(codes, events);
+            order.verify(codes).insert(hash.capture(), code.capture());
+            Set<String> scopes = Set.of("openid", "orders:read");
+            order.verify(events).fire(new ApplicationOpened(
+                    ANA.getId(), SHOP.getClientId(), SESSION.session().getId(), scopes));
+            assertThat(code.getValue()).usingRecursiveComparison().ignoringFields("id").isEqualTo(
+                    AuthorizationCode.builder()
+                            .clientId(SHOP.getId())
+                            .sessionId(SESSION.session().getId())
+                            .redirectUri("https://app.example.com/callback")
+                            .scopes(scopes)
+                            .resource("https://api.example.org")
+                            .nonce("n-0S6")
+                            .challenge(new CodeChallenge(AuthorizationRequestSamples.CHALLENGE))
+                            .expiresAt(clock.now().plusMinutes(1))
+                            .build());
+            assertThat(parametersOf(outcome))
+                    .containsOnlyKeys("code", "state", "iss")
+                    .containsEntry("state", "abc")
+                    .containsEntry("iss", ISSUER)
+                    .extractingByKey("code", as(STRING)).hasSize(43)
+                    .satisfies(text -> assertThat(SecretTokens.hash(text)).isEqualTo(hash.getValue()));
+        }
+
+        @ParameterizedTest
+        @CsvSource({", QUERY", "form_post, FORM_POST", "smoke, QUERY"})
+        @DisplayName("answers in the way that the application wants, even when something is wrong")
+        void responseMode(String text, ResponseMode mode) {
+            when(policy.clientOf(any())).thenReturn(Result.ok(SHOP));
+            doReturn(OAuthError.INVALID_REQUEST.because("Wrong")).when(policy).check(eq(SHOP), any());
+
+            assertThat(useCase.execute(request().responseMode(text).build(), null))
+                    .asInstanceOf(type(AuthorizationOutcome.Answered.class))
+                    .returns(mode, AuthorizationOutcome.Answered::mode);
+        }
+
+        @Test
+        @DisplayName("keeps no challenge when the application sent none")
+        void withoutChallenge() {
+            OAuthClientEntity old = OAuthClientSamples.webApp().isTrusted(true).build();
+            registered(old);
+
+            useCase.execute(request().scopes(Set.of("openid")).codeChallenge(null).build(), SESSION);
+
+            verify(codes).insert(anyString(), code.capture());
+            assertThat(code.getValue().challenge()).isNull();
+        }
     }
 
-    @Test
-    @DisplayName("sends nobody away without knowing the application")
-    void stops() {
-        when(policy.clientOf(any())).thenReturn(Result.badRequest("Nobody knows it"));
+    @Nested
+    @DisplayName("refuses")
+    class Refusal {
 
-        assertThat(useCase.execute(request().build(), SESSION))
-                .isEqualTo(new AuthorizationOutcome.Stopped("Nobody knows it"));
+        @Test
+        @DisplayName("sends nobody away without knowing the application")
+        void stops() {
+            when(policy.clientOf(any())).thenReturn(Result.badRequest("Nobody knows it"));
 
-        verifyNoInteractions(codes, consents, events);
+            assertThat(useCase.execute(request().build(), SESSION))
+                    .isEqualTo(new AuthorizationOutcome.Stopped("Nobody knows it"));
+
+            verifyNoInteractions(codes, consents, events);
+        }
+
+        @Test
+        @DisplayName("tells the application what is wrong with the request, whoever is logged in")
+        void refuses() {
+            when(policy.clientOf(any())).thenReturn(Result.ok(SHOP));
+            doReturn(OAuthError.INVALID_SCOPE.because("Not for you")).when(policy).check(eq(SHOP), any());
+
+            assertThat(parametersOf(useCase.execute(request().build(), null))).containsExactlyInAnyOrderEntriesOf(Map.of(
+                    "error", "invalid_scope", "error_description", "Not for you", "state", "abc", "iss", ISSUER));
+            verifyNoInteractions(codes, consents, events);
+        }
+
+        @Test
+        @DisplayName("refuses who may do nothing of what the application asks for")
+        void nothingToGive() {
+            registered(SHOP);
+            allowed("users:read");
+
+            assertThat(parametersOf(useCase.execute(request().scopes(Set.of("orders:read")).build(), SESSION)))
+                    .containsEntry("error", "access_denied");
+            verifyNoInteractions(codes, consents, events);
+        }
+
+        @Test
+        @DisplayName("tells the application that the user did not allow it")
+        void denies() {
+            registered(SHOP);
+
+            assertThat(parametersOf(useCase.deny(request().build())))
+                    .containsEntry("error", "access_denied")
+                    .containsEntry("state", "abc")
+                    .containsEntry("iss", ISSUER);
+        }
     }
 
-    @Test
-    @DisplayName("tells the application what is wrong with the request, whoever is logged in")
-    void refuses() {
-        when(policy.clientOf(any())).thenReturn(Result.ok(SHOP));
-        doReturn(OAuthError.INVALID_SCOPE.because("Not for you")).when(policy).check(eq(SHOP), any());
+    @Nested
+    @DisplayName("looks at the login")
+    class Login {
 
-        assertThat(parametersOf(useCase.execute(request().build(), null))).containsExactlyInAnyOrderEntriesOf(Map.of(
-                "error", "invalid_scope", "error_description", "Not for you", "state", "abc", "iss", ISSUER));
-        verifyNoInteractions(codes, consents, events);
+        @Test
+        @DisplayName("needs the user before anything else when their login is not enough")
+        void needsUser() {
+            registered(SHOP);
+            AuthorizationOutcome.UserNeeded needed = new AuthorizationOutcome.UserNeeded(Step.LOG_IN, "mark");
+            AuthorizationRequest request = request().build();
+            when(loginSteps.check(request, null)).thenReturn(Result.ok(Optional.of(needed)));
+
+            assertThat(useCase.execute(request, null)).isSameAs(needed);
+
+            verifyNoInteractions(codes, consents, events);
+        }
+
+        @Test
+        @DisplayName("tells the application why the login of the user is not enough")
+        void loginRefused() {
+            registered(SHOP);
+            when(loginSteps.check(any(), any())).thenReturn(OAuthError.LOGIN_REQUIRED.because("Log in first"));
+
+            assertThat(parametersOf(useCase.execute(request("none").build(), null)))
+                    .containsEntry("error", "login_required")
+                    .containsEntry("error_description", "Log in first");
+            verifyNoInteractions(codes, consents, events);
+        }
+
+        @Test
+        @DisplayName("does not ask what the user allows when the application says so, and tells it that")
+        void silent() {
+            registered(SHOP);
+
+            assertThat(parametersOf(useCase.execute(request("none").scopes(Set.of("openid")).build(), SESSION)))
+                    .containsEntry("error", "consent_required");
+            verifyNoInteractions(codes, events);
+        }
+
+        @Test
+        @DisplayName("asks again when somebody else logged in while the question was open")
+        void anotherUser() {
+            registered(SHOP);
+
+            AuthorizationOutcome outcome = useCase.allow(request().scopes(Set.of("openid")).build(), SESSION,
+                    new ShownConsent(UUID.randomUUID(), Set.of("openid")));
+
+            assertThat(outcome).isInstanceOf(AuthorizationOutcome.ConsentNeeded.class);
+            verify(consents, never()).add(any(), any(), any());
+            verifyNoInteractions(codes, events);
+        }
     }
 
-    @ParameterizedTest
-    @CsvSource({", QUERY", "form_post, FORM_POST", "smoke, QUERY"})
-    @DisplayName("answers in the way that the application wants, even when something is wrong")
-    void responseMode(String text, ResponseMode mode) {
-        when(policy.clientOf(any())).thenReturn(Result.ok(SHOP));
-        doReturn(OAuthError.INVALID_REQUEST.because("Wrong")).when(policy).check(eq(SHOP), any());
+    @Nested
+    @DisplayName("looks at what the user allows")
+    class Consent {
 
-        assertThat(useCase.execute(request().responseMode(text).build(), null))
-                .asInstanceOf(type(AuthorizationOutcome.Answered.class))
-                .returns(mode, AuthorizationOutcome.Answered::mode);
-    }
+        @Test
+        @DisplayName("asks again about an application that wants it, but only once")
+        void consentAgain() {
+            OAuthClientEntity ours = OAuthClientSamples.webApp().isTrusted(true).build();
+            registered(ours);
+            AuthorizationRequest request = request("consent").scopes(Set.of("openid")).build();
 
-    @Test
-    @DisplayName("keeps no challenge when the application sent none")
-    void withoutChallenge() {
-        OAuthClientEntity old = OAuthClientSamples.webApp().isTrusted(true).build();
-        registered(old);
+            assertThat(useCase.execute(request, SESSION)).isInstanceOf(AuthorizationOutcome.ConsentNeeded.class);
+            assertThat(parametersOf(useCase.allow(request, SESSION, new ShownConsent(ANA.getId(), Set.of("openid")))))
+                    .containsKey("code");
+        }
 
-        useCase.execute(request().scopes(Set.of("openid")).codeChallenge(null).build(), SESSION);
+        @Test
+        @DisplayName("asks the user, once, whether the application may have what they can give")
+        void needsConsent() {
+            registered(SHOP);
+            allowed("orders:read");
+            when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid"));
+            PermissionEntity permission = PermissionEntity.builder().slug("orders:read").build();
+            when(findPermissions.find(Set.of("orders:read"))).thenReturn(List.of(permission));
 
-        verify(codes).insert(anyString(), code.capture());
-        assertThat(code.getValue().challenge()).isNull();
-    }
+            AuthorizationOutcome outcome = useCase.execute(
+                    request().scopes(Set.of("openid", "email", "orders:read", "orders:delete")).build(), SESSION);
 
-    @Test
-    @DisplayName("needs the user before anything else when their login is not enough")
-    void needsUser() {
-        registered(SHOP);
-        AuthorizationOutcome.UserNeeded needed = new AuthorizationOutcome.UserNeeded(Step.LOG_IN, "mark");
-        AuthorizationRequest request = request().build();
-        when(loginSteps.check(request, null)).thenReturn(Result.ok(Optional.of(needed)));
+            assertThat(outcome).isEqualTo(new AuthorizationOutcome.ConsentNeeded(
+                    SHOP, ANA, "https://app.example.com/callback",
+                    Set.of("openid", "email", "orders:read"), List.of(permission)));
+            verifyNoInteractions(codes, events);
+        }
 
-        assertThat(useCase.execute(request, null)).isSameAs(needed);
+        @Test
+        @DisplayName("does not ask about an application of the house")
+        void trusted() {
+            OAuthClientEntity ours = OAuthClientSamples.webApp().isTrusted(true).build();
+            registered(ours);
 
-        verifyNoInteractions(codes, consents, events);
-    }
+            assertThat(parametersOf(useCase.execute(request().scopes(Set.of("openid")).build(), SESSION)))
+                    .containsKey("code");
 
-    @Test
-    @DisplayName("tells the application why the login of the user is not enough")
-    void loginRefused() {
-        registered(SHOP);
-        when(loginSteps.check(any(), any())).thenReturn(OAuthError.LOGIN_REQUIRED.because("Log in first"));
+            verifyNoInteractions(consents);
+        }
 
-        assertThat(parametersOf(useCase.execute(request("none").build(), null)))
-                .containsEntry("error", "login_required")
-                .containsEntry("error_description", "Log in first");
-        verifyNoInteractions(codes, consents, events);
-    }
+        @Test
+        @DisplayName("records what the user allows, and goes on")
+        void allows() {
+            registered(SHOP);
+            allowed("orders:read");
+            when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid", "orders:read"));
 
-    @Test
-    @DisplayName("does not ask what the user allows when the application says so, and tells it that")
-    void silent() {
-        registered(SHOP);
+            AuthorizationOutcome outcome = useCase.allow(request().build(), SESSION,
+                    new ShownConsent(ANA.getId(), Set.of("openid", "orders:read", "something-else")));
 
-        assertThat(parametersOf(useCase.execute(request("none").scopes(Set.of("openid")).build(), SESSION)))
-                .containsEntry("error", "consent_required");
-        verifyNoInteractions(codes, events);
-    }
-
-    @Test
-    @DisplayName("asks again about an application that wants it, but only once")
-    void consentAgain() {
-        OAuthClientEntity ours = OAuthClientSamples.webApp().isTrusted(true).build();
-        registered(ours);
-        AuthorizationRequest request = request("consent").scopes(Set.of("openid")).build();
-
-        assertThat(useCase.execute(request, SESSION)).isInstanceOf(AuthorizationOutcome.ConsentNeeded.class);
-        assertThat(parametersOf(useCase.allow(request, SESSION, new ShownConsent(ANA.getId(), Set.of("openid")))))
-                .containsKey("code");
-    }
-
-    @Test
-    @DisplayName("asks the user, once, whether the application may have what they can give")
-    void needsConsent() {
-        registered(SHOP);
-        allowed("orders:read");
-        when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid"));
-        PermissionEntity permission = PermissionEntity.builder().slug("orders:read").build();
-        when(findPermissions.find(Set.of("orders:read"))).thenReturn(List.of(permission));
-
-        AuthorizationOutcome outcome = useCase.execute(
-                request().scopes(Set.of("openid", "email", "orders:read", "orders:delete")).build(), SESSION);
-
-        assertThat(outcome).isEqualTo(new AuthorizationOutcome.ConsentNeeded(
-                SHOP, ANA, "https://app.example.com/callback",
-                Set.of("openid", "email", "orders:read"), List.of(permission)));
-        verifyNoInteractions(codes, events);
-    }
-
-    @Test
-    @DisplayName("does not ask about an application of the house")
-    void trusted() {
-        OAuthClientEntity ours = OAuthClientSamples.webApp().isTrusted(true).build();
-        registered(ours);
-
-        assertThat(parametersOf(useCase.execute(request().scopes(Set.of("openid")).build(), SESSION)))
-                .containsKey("code");
-
-        verifyNoInteractions(consents);
-    }
-
-    @Test
-    @DisplayName("refuses who may do nothing of what the application asks for")
-    void nothingToGive() {
-        registered(SHOP);
-        allowed("users:read");
-
-        assertThat(parametersOf(useCase.execute(request().scopes(Set.of("orders:read")).build(), SESSION)))
-                .containsEntry("error", "access_denied");
-        verifyNoInteractions(codes, consents, events);
-    }
-
-    @Test
-    @DisplayName("records what the user allows, and goes on")
-    void allows() {
-        registered(SHOP);
-        allowed("orders:read");
-        when(consents.scopesOf(ANA.getId(), SHOP.getId())).thenReturn(Set.of("openid", "orders:read"));
-
-        AuthorizationOutcome outcome = useCase.allow(request().build(), SESSION,
-                new ShownConsent(ANA.getId(), Set.of("openid", "orders:read", "something-else")));
-
-        assertThat(parametersOf(outcome)).containsKey("code");
-        InOrder order = inOrder(consents, codes, events);
-        order.verify(consents).add(ANA.getId(), SHOP.getId(), Set.of("openid", "orders:read"));
-        order.verify(events).fire(new ApplicationAllowed(
-                ANA.getId(), SHOP.getClientId(), Set.of("openid", "orders:read")));
-        order.verify(consents).scopesOf(ANA.getId(), SHOP.getId());
-        order.verify(codes).insert(anyString(), any());
-        order.verify(events).fire(any(ApplicationOpened.class));
-    }
-
-    @Test
-    @DisplayName("asks again when somebody else logged in while the question was open")
-    void anotherUser() {
-        registered(SHOP);
-
-        AuthorizationOutcome outcome = useCase.allow(request().scopes(Set.of("openid")).build(), SESSION,
-                new ShownConsent(UUID.randomUUID(), Set.of("openid")));
-
-        assertThat(outcome).isInstanceOf(AuthorizationOutcome.ConsentNeeded.class);
-        verify(consents, never()).add(any(), any(), any());
-        verifyNoInteractions(codes, events);
-    }
-
-    @Test
-    @DisplayName("tells the application that the user did not allow it")
-    void denies() {
-        registered(SHOP);
-
-        assertThat(parametersOf(useCase.deny(request().build())))
-                .containsEntry("error", "access_denied")
-                .containsEntry("state", "abc")
-                .containsEntry("iss", ISSUER);
+            assertThat(parametersOf(outcome)).containsKey("code");
+            InOrder order = inOrder(consents, codes, events);
+            order.verify(consents).add(ANA.getId(), SHOP.getId(), Set.of("openid", "orders:read"));
+            order.verify(events).fire(new ApplicationAllowed(
+                    ANA.getId(), SHOP.getClientId(), Set.of("openid", "orders:read")));
+            order.verify(consents).scopesOf(ANA.getId(), SHOP.getId());
+            order.verify(codes).insert(anyString(), any());
+            order.verify(events).fire(any(ApplicationOpened.class));
+        }
     }
 }

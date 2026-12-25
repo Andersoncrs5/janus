@@ -15,7 +15,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,7 +36,8 @@ public class ApiContract implements QuarkusTestBeforeEachCallback, Filter {
 
     @Override
     public void beforeEach(QuarkusTestMethodContext context) {
-        isOn = !context.getTestInstance().getClass().isAnnotationPresent(OutsideTheContract.class);
+        isOn = Stream.<Class<?>>iterate(context.getTestInstance().getClass(), Objects::nonNull, Class::getEnclosingClass)
+                .noneMatch(type -> type.isAnnotationPresent(OutsideTheContract.class));
         if (RestAssured.filters().stream().noneMatch(ApiContract.class::isInstance)) {
             RestAssured.filters(this);
         }
