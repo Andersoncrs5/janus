@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Looks at everything that is not Java: workflows, Dockerfiles, scripts, guides, alerts, secrets and Compose files.
+# Looks at everything that is not Java: workflows, Dockerfiles, scripts, guides, alerts, the collector, secrets and Compose files.
 #
 #   tools/lint.sh             all of them
 #   tools/lint.sh markdown    only this one
@@ -18,14 +18,16 @@ secrets() { tool gitleaks git --no-banner --redact --verbose .; }
 alerts() {
     tool promtool check config --syntax-only deploy/prometheus/prometheus.yml &&
         tool promtool check rules deploy/prometheus/alerts.yml &&
-        tool promtool test rules deploy/prometheus/alerts.test.yml
+        tool promtool test rules deploy/prometheus/alerts.test.yml &&
+        tool amtool check-config deploy/alertmanager/alertmanager.yml
 }
+collector() { tool collector validate --config=deploy/collector/collector.yaml; }
 compose() {
     docker compose --file compose.yaml --file compose.observability.yaml config --quiet &&
         docker compose --file compose.yaml --file e2e/compose.yaml config --quiet
 }
 
-all=(workflows dockerfiles scripts markdown secrets alerts compose)
+all=(workflows dockerfiles scripts markdown secrets alerts collector compose)
 problems=()
 for check in "${@:-${all[@]}}"; do
     if [[ " ${all[*]} " != *" $check "* ]]; then
