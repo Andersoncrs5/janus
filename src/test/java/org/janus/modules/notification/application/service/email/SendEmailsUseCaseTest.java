@@ -7,8 +7,8 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -23,6 +25,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -67,6 +70,9 @@ class SendEmailsUseCaseTest {
 
     @Spy
     TestClock clock = new TestClock();
+
+    @Captor
+    ArgumentCaptor<OffsetDateTime> next;
 
     @InjectMocks
     SendEmailsUseCase useCase;
@@ -138,7 +144,7 @@ class SendEmailsUseCaseTest {
 
     @ParameterizedTest(name = "after attempt {0} waits {1}")
     @CsvSource({"1, PT30S", "3, PT2M", "2000, PT1H"})
-    @DisplayName("tries again later when something is wrong, each time after a longer wait, and leaves the others for then")
+    @DisplayName("tries again later when something is wrong, after a longer wait each time, and leaves the others for then")
     void triesAgain(int attempts, Duration wait) {
         QueuedEmail email = queued(attempts);
         givenQueue(email, queued(1));
@@ -146,7 +152,9 @@ class SendEmailsUseCaseTest {
 
         useCase.execute();
 
-        verify(repository).postpone(email.id(), clock.now().plus(wait));
+        verify(repository).postpone(eq(email.id()), next.capture());
+        assertThat(next.getValue())
+                .isBetween(clock.now().plus(wait), clock.now().plus(wait.multipliedBy(6).dividedBy(5)));
         verify(deliveries).count("emails", Outcome.POSTPONED);
         verify(repository, never()).delete(any());
         verify(repository, times(1)).claim(any(), any());

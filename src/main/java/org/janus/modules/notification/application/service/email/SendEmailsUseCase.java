@@ -10,8 +10,8 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
 import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.domain.retry.DoublingDelay;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;
@@ -68,7 +68,7 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
     }
 
     private void tryLater(QueuedEmail email, String problem) {
-        OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.after(email.attempts()));
+        OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.spreadAfter(email.attempts()));
         if (next.isBefore(email.expiresAt())) {
             repository.postpone(email.id(), next);
             deliveries.count(EmailLetters.QUEUE, Outcome.POSTPONED);

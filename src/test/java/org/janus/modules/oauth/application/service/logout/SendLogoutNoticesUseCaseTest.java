@@ -11,8 +11,8 @@ import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.infrastructure.background.Background;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -81,6 +81,9 @@ class SendLogoutNoticesUseCaseTest {
     SendLogoutNoticesUseCase useCase;
 
     @Captor
+    ArgumentCaptor<OffsetDateTime> next;
+
+    @Captor
     ArgumentCaptor<Runnable> work;
 
     private static OAuthClientEntity.OAuthClientEntityBuilder<?, ?> shop() {
@@ -141,7 +144,8 @@ class SendLogoutNoticesUseCaseTest {
 
         execute(1);
 
-        verify(repository).postpone(notice.id(), NOW.plus(wait));
+        verify(repository).postpone(eq(notice.id()), next.capture());
+        assertThat(next.getValue()).isBetween(NOW.plus(wait), NOW.plus(wait.multipliedBy(6).dividedBy(5)));
         verify(deliveries).count("logout-notices", Outcome.POSTPONED);
         verify(repository, never()).delete(any());
     }

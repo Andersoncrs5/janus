@@ -108,6 +108,8 @@ Nothing of this is lost while the other side is out. It waits in the database an
 | Logouts for the applications       | 30 seconds, doubling up to an hour | After a day                                               |
 | [Commands from Kafka](COMMANDS.md) | A second, doubling                 | After the fifth attempt. While the database is out: never |
 
+E-mails and logouts wait up to a fifth longer, by chance, so that what failed together does not come back together.
+
 What Janus gives up is a [dead letter](DEAD_LETTERS.md), which an operator can send again.
 
 ## What your application should do
