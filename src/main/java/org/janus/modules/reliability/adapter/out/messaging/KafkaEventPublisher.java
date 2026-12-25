@@ -4,6 +4,7 @@ import io.smallrye.reactive.messaging.MutinyEmitter;
 import io.smallrye.reactive.messaging.TracingMetadata;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.InvalidRecordException;
 import org.apache.kafka.common.errors.RecordTooLargeException;
@@ -13,8 +14,8 @@ import org.eclipse.microprofile.reactive.messaging.Channel;
 import org.eclipse.microprofile.reactive.messaging.Message;
 import org.eclipse.microprofile.reactive.messaging.Metadata;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
-import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
+import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -58,8 +59,12 @@ public class KafkaEventPublisher implements EventPublisher {
     /**
      * The first event of each topic goes alone, so that a topic with a problem is noticed before all of its events wait
      * for it in turns.
+     * <p>
+     * The transaction of the outbox waits meanwhile. It would otherwise follow each answer to the thread of Kafka, and
+     * could not be committed while that thread has it too.
      */
     @Override
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public Answer publish(List<OutboxEvent> events) {
         Map<String, List<OutboxEvent>> topics = events.stream()
                 .collect(Collectors.groupingBy(OutboxEvent::topic, LinkedHashMap::new, Collectors.toList()));

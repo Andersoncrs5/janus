@@ -1,7 +1,9 @@
 package org.janus.modules.reliability.adapter.out.messaging;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.mockito.InjectSpy;
 import jakarta.inject.Inject;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -11,8 +13,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
-import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
+import org.janus.modules.reliability.port.out.EventPublisher;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,8 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
 @QuarkusTest
 @DisplayName("KafkaEventPublisher")
@@ -44,6 +49,9 @@ class KafkaEventPublisherTest extends BaseTest {
 
     @Inject
     ObjectMapper objectMapper;
+
+    @InjectSpy
+    JsonCodec json;
 
     @ConfigProperty(name = "kafka.bootstrap.servers")
     String servers;
@@ -138,6 +146,22 @@ class KafkaEventPublisherTest extends BaseTest {
 
     private static String header(ConsumerRecord<String, String> it, String name) {
         return new String(it.headers().lastHeader(name).value(), StandardCharsets.UTF_8);
+    }
+
+    @Test
+    @DisplayName("leaves the transaction alone, which would otherwise follow the answers of Kafka to another thread")
+    void withoutTransaction() {
+        List<Boolean> isActive = new ArrayList<>();
+        doAnswer(call -> {
+            isActive.add(QuarkusTransaction.isActive());
+            return call.callRealMethod();
+        }).when(json).write(any(CloudEvent.class));
+
+        Answer answer = QuarkusTransaction.requiringNew().call(() ->
+                publisher.publish(List.of(event("janus.door", UUID.randomUUID().toString(), 1))));
+
+        assertThat(answer.taken()).hasSize(1);
+        assertThat(isActive).containsExactly(false);
     }
 
     @Test
