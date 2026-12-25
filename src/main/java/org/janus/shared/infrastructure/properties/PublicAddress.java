@@ -27,6 +27,13 @@ public class PublicAddress {
                         and it is "%s\"""".formatted(properties.issuer())));
     }
 
+    /**
+     * @return whether it is the address of a site and nothing else, as a browser writes it in {@code Origin}
+     */
+    static boolean isSite(String address) {
+        return parse(address).isPresent();
+    }
+
     private static Optional<URI> parse(String issuer) {
         try {
             URI uri = new URI(issuer);
