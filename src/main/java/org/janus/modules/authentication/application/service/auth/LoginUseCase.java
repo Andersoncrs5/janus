@@ -45,7 +45,7 @@ public class LoginUseCase implements ILoginUseCase {
         }
         UserEntity user = findUserByEmail.execute(email).getData();
         UUID userId = user == null ? null : user.getId();
-        if (!verifyPassword.execute(userId, dto.password())) {
+        if (!limits.check(email, client, () -> verifyPassword.execute(userId, dto.password()))) {
             return refuse(email, userId, client,
                     Result.unauthorized("Wrong e-mail or password").withCode("invalid_credentials"));
         }

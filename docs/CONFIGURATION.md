@@ -54,6 +54,7 @@ the one of the application only needs to read and write the tables.
 | `RATE_LIMIT_SIGN_IN`         | `120`                | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                     |
 | `RATE_LIMIT_PER_CALLER`      | `1200`               | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                         |
 | `RATE_LIMIT_EXEMPT`          |                      | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in |
+| `PASSWORDS_AT_ONCE`          | number of processors | How many passwords are hashed at the same time. Each one takes 64 MB                                                                                                                 |
 | `DATABASE_STATEMENT_TIMEOUT` | `30s`                | How long one statement may take in the database                                                                                                                                      |
 
 ## E-mails
@@ -167,6 +168,7 @@ everything else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSIO
 | `janus.security.argon2.iterations`     | `2`     | The cost of Argon2id. More is safer, and slower                                                  |
 | `janus.security.argon2.memory-kb`      | `65536` | The memory that each password takes while it is verified                                         |
 | `janus.security.argon2.parallelism`    | `1`     | The threads that each password takes while it is verified                                        |
+| `janus.security.argon2.patience`       | `PT5S`  | How long a login waits for its turn when many passwords are hashed at the same time              |
 | `janus.security.mfa.recovery-codes`    | `10`    | How many recovery codes a user gets                                                              |
 | `janus.security.passkey.timeout`       | `PT5M`  | How long the user has to answer the browser                                                      |
 | `janus.security.passkey.max-per-user`  | `20`    | How many passkeys a user may have                                                                |

@@ -4,6 +4,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.throttle.Backoff;
 import org.janus.shared.domain.throttle.RateLimit;
@@ -24,9 +25,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -99,7 +102,29 @@ class LoginLimitsTest {
     }
 
     @Test
-    @DisplayName("forgets the mistakes of the account when its password changes, because nobody guessed the new one yet")
+    @DisplayName("tells whether the password is right")
+    void checks() {
+        assertThat(limits.check(EMAIL, CLIENT, () -> true)).isTrue();
+        assertThat(limits.check(EMAIL, CLIENT, () -> false)).isFalse();
+        verifyNoInteractions(throttle);
+    }
+
+    @Test
+    @DisplayName("does not count an attempt that Janus had no time to check")
+    void notChecked() {
+        UnavailableException problem = new UnavailableException("There is too much to do", null);
+
+        assertThatThrownBy(() -> limits.check(EMAIL, CLIENT, () -> {
+            throw problem;
+        })).isSameAs(problem);
+
+        verify(throttle).refund("login-account", EMAIL);
+        verify(throttle).refund("login-address", NETWORK);
+        verifyNoMoreInteractions(throttle);
+    }
+
+    @Test
+    @DisplayName("forgets the mistakes of the account when its password changes: nobody guessed the new one yet")
     void anotherPassword() {
         UserEntity user = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
         when(findUserById.execute(user.getId())).thenReturn(Result.ok(user));

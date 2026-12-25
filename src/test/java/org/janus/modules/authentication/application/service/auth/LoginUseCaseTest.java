@@ -82,6 +82,7 @@ class LoginUseCaseTest {
     @BeforeEach
     void setUp() {
         lenient().when(limits.attempt(EMAIL, CLIENT)).thenReturn(Optional.empty());
+        lenient().when(limits.check(any(), any(), any())).thenCallRealMethod();
         lenient().when(findUserByEmail.execute(EMAIL)).thenReturn(Result.ok(USER));
         lenient().when(verifyPassword.execute(USER.getId(), "the password")).thenReturn(true);
     }

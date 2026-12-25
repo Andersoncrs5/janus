@@ -5,6 +5,7 @@ What Janus does so that one client, one busy minute or one broken neighbour does
 | When                                     | Janus                                                               |
 |------------------------------------------|---------------------------------------------------------------------|
 | A client sends too much                  | [Answers 429](#limits-of-requests), and serves the others           |
+| Too many people log in at once           | [Hashes a few passwords at a time](#passwords), and the others wait |
 | The database is out, or too slow         | [Answers 503](#the-database), and says when to come back            |
 | Two changes get in the way of each other | [Runs one of them again](#the-database)                             |
 
@@ -69,3 +70,12 @@ times, after a short pause that is different each time. Nobody notices, but for 
 
 When Janus starts before the database it tries ten times, for some minutes, before it stops. The migrations have a
 connection of their own without the limits above, because a new index may take longer than any request.
+
+## Passwords
+
+A password takes 64 MB of memory and a tenth of a second of a processor, on purpose. A thousand logins in the same
+moment would take 64 GB. So only as many passwords as there are processors are hashed at the same time, or
+`PASSWORDS_AT_ONCE` of them. The others wait up to 5 seconds, and after that hear a 503. That does not count as a wrong
+password.
+
+Give Janus at least `PASSWORDS_AT_ONCE` x 64 MB of memory beyond the heap.

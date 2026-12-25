@@ -36,7 +36,7 @@ public class IdentityConfirmation {
         if (wait.isPresent()) {
             return Throttle.refusal(wait.get());
         }
-        if (!verifyPassword.execute(user.getId(), password)) {
+        if (!limits.check(user.getEmail(), client, () -> verifyPassword.execute(user.getId(), password))) {
             return Result.<Set<AuthenticationMethod>>forbidden("The current password is wrong")
                     .withCode("wrong_password");
         }

@@ -54,6 +54,7 @@ class IdentityConfirmationTest {
     @BeforeEach
     void setUp() {
         lenient().when(limits.attempt("user@janus.org", CLIENT)).thenReturn(Optional.empty());
+        lenient().when(limits.check(any(), any(), any())).thenCallRealMethod();
         lenient().when(verifyPassword.execute(USER.getId(), "current")).thenReturn(true);
     }
 

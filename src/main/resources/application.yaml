@@ -794,6 +794,8 @@ janus:
       iterations: 2
       memory-kb: 65536
       parallelism: 1
+      # How many passwords are hashed together. Each one takes the memory above. The number of processors when not set
+      at-once: ${PASSWORDS_AT_ONCE:}
     login:
       # Only who confirmed the e-mail may log in
       require-verified-email: ${REQUIRE_VERIFIED_EMAIL:false}
