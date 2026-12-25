@@ -7,6 +7,7 @@ import io.quarkus.test.junit.TestProfile;
 import io.restassured.response.ValidatableResponse;
 import io.vertx.mutiny.redis.client.Response;
 import jakarta.inject.Inject;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.support.BaseTest;
 import org.janus.support.RedisProfile;
@@ -131,13 +132,14 @@ class SharedLimitsTest extends BaseTest {
     @DisplayName("count the requests of the API, and of who logged in")
     void api() {
         String address = anyAddress();
-        String token = createUserHTTP().token();
+        TokenResponse user = createUserHTTP();
 
-        ValidatableResponse answer = given().header("X-Forwarded-For", address).auth().oauth2(token)
+        ValidatableResponse answer = given().header("X-Forwarded-For", address).auth().oauth2(user.token())
                 .when().get("/v1/user/me").then().statusCode(200);
 
         answer.header("RateLimit", matchesPattern("\"address\";r=1199;t=1, \"caller\";r=2\\d;t=\\d+"));
-        assertThat(ask("EXISTS", "janus:limits:address:" + address).toLong()).isEqualTo(1);
+        assertThat(ask("EXISTS", "janus:limits:caller:" + user.user().getId()).toLong())
+                .as("the other count is of no use after some milliseconds, and gone").isEqualTo(1);
     }
 
     @Test
