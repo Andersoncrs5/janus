@@ -1,46 +1,63 @@
 package org.janus.modules.reliability.application.dto.inbox;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.ws.rs.DefaultValue;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import org.janus.modules.reliability.domain.inbox.InboxStatus;
-import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.domain.filter.PageFilterDTO;
+import org.janus.shared.domain.filter.SortableBy;
+import org.janus.shared.domain.filter.TextMatch;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Getter
 @Setter
-public class InboxFilterDTO {
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@SortableBy(InboxColumn.class)
+public class InboxFilterDTO extends PageFilterDTO {
 
     @QueryParam("senderId")
-    private UUID senderId;
+    private @Nullable UUID senderId;
 
+    @Size(max = 255)
     @QueryParam("messageId")
-    private String messageId;
+    private @Nullable String messageId;
 
+    @Size(max = 150)
     @QueryParam("type")
-    private String type;
+    private @Nullable String type;
+
+    @QueryParam("type_match")
+    @Builder.Default
+    private TextMatch typeMatch = TextMatch.EXACT;
+
+    @Size(max = 255)
+    @QueryParam("source")
+    private @Nullable String source;
+
+    @QueryParam("source_match")
+    @Builder.Default
+    private TextMatch sourceMatch = TextMatch.EXACT;
 
     @QueryParam("status")
-    private InboxStatus status;
+    private @Nullable InboxStatus status;
 
-    @QueryParam("receivedAtFrom")
-    private OffsetDateTime receivedAtFrom;
+    @Size(max = 100)
+    @QueryParam("code")
+    private @Nullable String code;
 
-    @QueryParam("receivedAtTo")
-    private OffsetDateTime receivedAtTo;
+    @QueryParam("receivedAt_min")
+    private @Nullable OffsetDateTime receivedAtMin;
 
-    @Min(0)
-    @QueryParam("page")
-    private int page;
-
-    @Min(1)
-    @Max(FilterBaseDTO.MAX_SIZE)
-    @QueryParam("size")
-    @DefaultValue("20")
-    private int size = 20;
+    @QueryParam("receivedAt_max")
+    private @Nullable OffsetDateTime receivedAtMax;
 }

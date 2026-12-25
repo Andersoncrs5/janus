@@ -3,6 +3,7 @@ package org.janus.modules.apikey.adapter.out.persistence;
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.janus.modules.apikey.application.dto.key.ApiKeyColumn;
 import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
@@ -38,10 +39,10 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity>
     public Page<ApiKeyEntity> findAll(ApiKeyFilterDTO filter) {
         Select select = select(filter)
                 .filterEqual("user_id", filter.getUserId())
-                .filterContains("name", filter.getName())
+                .filterText("name", filter.getName(), filter.getNameMatch())
                 .filterEqual("key_start", filter.getStart())
-                .filterFrom("expires_at", filter.getExpiresAtFrom())
-                .filterTo("expires_at", filter.getExpiresAtTo());
+                .filterBetween("expires_at", filter.getExpiresAtMin(), filter.getExpiresAtMax())
+                .filterBetween("last_used_at", filter.getLastUsedAtMin(), filter.getLastUsedAtMax());
         if (filter.getPermission() != null) {
             select.and("? = ANY (permissions)", filter.getPermission());
         }
@@ -51,7 +52,7 @@ public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity>
         if (filter.getNotUsedSince() != null) {
             select.and("(last_used_at IS NULL OR last_used_at < ?)", filter.getNotUsedSince());
         }
-        return page(select, filter, filter.getOrders());
+        return page(select, filter, ApiKeyColumn.CREATED_AT);
     }
 
     @Override

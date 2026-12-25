@@ -105,7 +105,7 @@ class UserRoleRepositoryJdbcTest extends BaseTest {
                 .containsExactly(current.getId());
         assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).isExpired(true).build()))
                 .containsExactly(expired.getId());
-        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).expiresAtTo(OffsetDateTime.now()).build()))
+        assertThat(find(UserRoleFilterDTO.builder().userId(user.getId()).expiresAtMax(OffsetDateTime.now()).build()))
                 .containsExactly(expired.getId());
         assertThat(find(UserRoleFilterDTO.builder().assignedById(ofSomebodyElse.getAssignedById()).build()))
                 .containsExactly(ofSomebodyElse.getId());

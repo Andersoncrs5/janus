@@ -2,6 +2,7 @@ package org.janus.modules.identity.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.janus.modules.identity.application.dto.user.UserColumn;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.out.UserRepository;
@@ -33,17 +34,14 @@ public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity>
 
     @Override
     public Page<UserEntity> findAll(UserFilterDTO filter) {
-        return page(
-                select(filter)
-                        .filterContains("email", filter.getEmail())
-                        .filterContains("username", filter.getUsername())
-                        .filterContains("full_name", filter.getFullName())
-                        .filterEqual("is_email_verified", filter.getIsEmailVerified())
-                        .filterEqual("is_active", filter.getIsActive())
-                        .filterFrom("last_login_at", filter.getLastLoginAtFrom())
-                        .filterTo("last_login_at", filter.getLastLoginAtTo()),
-                filter,
-                filter.getOrders());
+        Select select = select(filter)
+                .filterText("email", filter.getEmail(), filter.getEmailMatch())
+                .filterText("username", filter.getUsername(), filter.getUsernameMatch())
+                .filterText("full_name", filter.getFullName(), filter.getFullNameMatch())
+                .filterEqual("is_email_verified", filter.getIsEmailVerified())
+                .filterEqual("is_active", filter.getIsActive())
+                .filterBetween("last_login_at", filter.getLastLoginAtMin(), filter.getLastLoginAtMax());
+        return page(select, filter, UserColumn.CREATED_AT);
     }
 
     @Override

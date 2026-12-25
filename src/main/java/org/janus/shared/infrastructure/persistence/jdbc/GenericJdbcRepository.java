@@ -3,11 +3,11 @@ package org.janus.shared.infrastructure.persistence.jdbc;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import org.janus.shared.domain.base.BaseEntity;
-import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.filter.FilterBaseDTO;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.domain.page.SortField;
+import org.janus.shared.domain.page.SortColumn;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
@@ -203,31 +203,20 @@ public abstract class GenericJdbcRepository<T extends BaseEntity> implements Gen
     protected Select select(FilterBaseDTO filter) {
         Select select = new Select(getTableName())
                 .filterEqual("id", filter.getId())
-                .filterFrom("version", filter.getVersionMin())
-                .filterTo("version", filter.getVersionMax())
-                .filterFrom("created_at", filter.getCreatedAtMin())
-                .filterTo("created_at", filter.getCreatedAtMax())
-                .filterFrom("updated_at", filter.getUpdatedAtMin())
-                .filterTo("updated_at", filter.getUpdatedAtMax());
+                .filterBetween("version", filter.getVersionMin(), filter.getVersionMax())
+                .filterBetween("created_at", filter.getCreatedAtMin(), filter.getCreatedAtMax())
+                .filterBetween("updated_at", filter.getUpdatedAtMin(), filter.getUpdatedAtMax());
         if (!Boolean.TRUE.equals(filter.getSeeDeleted())) {
             return select.notDeleted();
         }
-        return select
-                .filterFrom("deleted_at", filter.getDeletedAtMin())
-                .filterTo("deleted_at", filter.getDeletedAtMax());
+        return select.filterBetween("deleted_at", filter.getDeletedAtMin(), filter.getDeletedAtMax());
     }
 
-    protected Page<T> page(Select select, FilterBaseDTO filter, List<? extends SortField> orders) {
-        long total = count(select);
-        if (total == 0) {
-            return Page.empty(filter.getPage(), filter.getSize());
-        }
-        if (orders != null) {
-            orders.forEach(order -> select.orderBy(order.getColumn() + " " + order.getDirection()));
-        }
-        // The id breaks ties, otherwise rows could repeat or vanish between pages.
-        select.orderBy("id ASC").limit(filter.getSize()).offset(filter.getOffset());
-        return Page.of(list(select), total, filter.getPage(), filter.getSize());
+    /**
+     * @param byDefault what the list is sorted by when nobody says it
+     */
+    protected Page<T> page(Select select, FilterBaseDTO filter, SortColumn byDefault) {
+        return jdbc.page(select, filter, byDefault, this::mapRow);
     }
 
     protected List<T> list(Select select) {

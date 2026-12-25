@@ -2,6 +2,7 @@ package org.janus.modules.job.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.job.application.dto.JobRunColumn;
 import org.janus.modules.job.application.dto.JobRunFilterDTO;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.modules.job.domain.RunStatus;
@@ -97,14 +98,13 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
     public Page<JobRun> findAll(String job, JobRunFilterDTO filter) {
         Select select = new Select(TABLE)
                 .where("job", job)
-                .filterEqual("status", filter.getStatus());
-        long total = jdbc.count(select.toCount());
-        List<JobRun> runs = jdbc.list(select
-                .orderBy("started_at DESC", "id")
-                .limit(filter.getSize())
-                .offset((long) filter.getPage() * filter.getSize())
-                .toSql(), JobRunRepositoryJdbc::mapRow);
-        return Page.of(runs, total, filter.getPage(), filter.getSize());
+                .filterEqual("status", filter.getStatus())
+                .filterEqual("trigger", filter.getTrigger())
+                .filterEqual("started_by_id", filter.getStartedById())
+                .filterCode("instance", filter.getInstance(), filter.getInstanceMatch())
+                .filterBetween("started_at", filter.getStartedAtMin(), filter.getStartedAtMax())
+                .filterBetween("finished_at", filter.getFinishedAtMin(), filter.getFinishedAtMax());
+        return jdbc.page(select, filter, JobRunColumn.STARTED_AT, JobRunRepositoryJdbc::mapRow);
     }
 
     @Override

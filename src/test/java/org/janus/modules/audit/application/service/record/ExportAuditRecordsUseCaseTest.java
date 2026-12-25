@@ -33,7 +33,7 @@ class ExportAuditRecordsUseCaseTest {
 
     private static final int BATCH = 1_000;
     private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
-    private static final AuditFilter FILTER = AuditFilter.builder().event("door.*").build();
+    private static final AuditFilter FILTER = AuditFilter.builder().event("door.opened").build();
 
     @Mock
     AuditLogRepository repository;
@@ -51,7 +51,7 @@ class ExportAuditRecordsUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        untilNow = AuditFilter.builder().event("door.*").to(clock.now()).build();
+        untilNow = AuditFilter.builder().event("door.opened").to(clock.now()).build();
     }
 
     @Test

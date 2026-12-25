@@ -5,9 +5,9 @@ import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
+import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ElementKind;
-import jakarta.validation.Path;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -17,12 +17,14 @@ import org.janus.shared.domain.database.ConstraintErrors;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.exception.UnavailableException;
+import org.janus.shared.domain.filter.FilterParameters;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.Comparator;
@@ -83,7 +85,7 @@ public class GlobalExceptionHandler {
     public Response invalidInput(ConstraintViolationException ex) {
         List<FieldError> errors = ex.getConstraintViolations().stream()
                 .map(violation ->
-                        new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
+                        new FieldError(fieldOf(violation), violation.getMessage()))
                 .sorted(Comparator.comparing(FieldError::field))
                 .toList();
         return Responses.problem(Result.invalid("The request has invalid fields", errors));
@@ -140,12 +142,20 @@ public class GlobalExceptionHandler {
      * The path starts with the method and the parameter of the controller, and says that an item of a list is one. None
      * of them means anything to the client. The place of the item in the list stays, when there is one.
      */
-    private static String fieldOf(Path path) {
-        String field = StreamSupport.stream(path.spliterator(), false)
+    private static String fieldOf(ConstraintViolation<?> violation) {
+        String field = StreamSupport.stream(violation.getPropertyPath().spliterator(), false)
                 .filter(node -> !MEANINGLESS.contains(node.getKind()))
                 .map(node -> node.toString().replace("[]", ""))
+                .map(name -> nameInQuery(violation.getLeafBean(), name))
                 .collect(Collectors.joining("."));
         return field.isEmpty() ? "body" : field;
+    }
+
+    /**
+     * A parameter has not always the name of its field, such as {@code version_min}.
+     */
+    private static String nameInQuery(@Nullable Object bean, String field) {
+        return bean == null ? field : FilterParameters.of(bean.getClass()).nameOf(field).orElse(field);
     }
 
     private static String describe(int status, WebApplicationException ex) {

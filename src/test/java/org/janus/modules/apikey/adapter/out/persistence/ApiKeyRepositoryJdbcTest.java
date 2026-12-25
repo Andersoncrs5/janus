@@ -108,7 +108,7 @@ class ApiKeyRepositoryJdbcTest extends BaseTest {
                 filter("what it may do", key -> ApiKeyFilterDTO.builder().permission("sessions:revoke")),
                 filter("not expired", key -> ApiKeyFilterDTO.builder().includeExpired(false)),
                 filter("when it expires", key -> ApiKeyFilterDTO.builder()
-                        .expiresAtFrom(key.getExpiresAt()).expiresAtTo(key.getExpiresAt())),
+                        .expiresAtMin(key.getExpiresAt()).expiresAtMax(key.getExpiresAt())),
                 filter("not used since", key -> ApiKeyFilterDTO.builder().notUsedSince(OffsetDateTime.now().minusDays(9))));
     }
 

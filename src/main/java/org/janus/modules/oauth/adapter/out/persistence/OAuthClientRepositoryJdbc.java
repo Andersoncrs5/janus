@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.oauth.application.dto.client.OAuthClientColumn;
 import org.janus.modules.oauth.application.dto.client.OAuthClientFilterDTO;
 import org.janus.modules.oauth.domain.client.ClientType;
 import org.janus.modules.oauth.domain.client.GrantType;
@@ -31,9 +32,10 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
     @Override
     public Page<OAuthClientEntity> findAll(OAuthClientFilterDTO filter) {
         Select select = select(filter)
-                .filterEqual("client_id", filter.getClientId())
-                .filterContains("name", filter.getName())
+                .filterCode("client_id", filter.getClientId(), filter.getClientIdMatch())
+                .filterText("name", filter.getName(), filter.getNameMatch())
                 .filterEqual("type", filter.getType())
+                .filterEqual("is_trusted", filter.getIsTrusted())
                 .filterEqual("is_active", filter.getIsActive());
         if (filter.getGrantType() != null) {
             select.and("? = ANY (grant_types)", filter.getGrantType());
@@ -41,7 +43,7 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
         if (filter.getScope() != null) {
             select.and("? = ANY (scopes)", filter.getScope());
         }
-        return page(select, filter, filter.getOrders());
+        return page(select, filter, OAuthClientColumn.CREATED_AT);
     }
 
     @Override

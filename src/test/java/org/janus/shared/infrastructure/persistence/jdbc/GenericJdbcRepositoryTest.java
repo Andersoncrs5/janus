@@ -3,7 +3,6 @@ package org.janus.shared.infrastructure.persistence.jdbc;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
-import org.janus.modules.authorization.application.dto.role.RoleOrder;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.exception.OptimisticLockException;
@@ -61,7 +60,7 @@ class GenericJdbcRepositoryTest {
     private RoleFilterDTO filter() {
         RoleFilterDTO filter = new RoleFilterDTO();
         filter.setName(prefix);
-        filter.setOrders(List.of(RoleOrder.NAME));
+        filter.setOrders(List.of("name"));
         return filter;
     }
 
@@ -170,7 +169,7 @@ class GenericJdbcRepositoryTest {
         @DisplayName("applies every requested ordering, in order")
         void appliesEveryOrdering() {
             RoleFilterDTO filter = filter();
-            filter.setOrders(List.of(RoleOrder.IS_ACTIVE, RoleOrder.NAME));
+            filter.setOrders(List.of("isActive,name"));
 
             assertThat(suffixes(repository.findAll(filter))).containsExactly("b", "a", "c");
         }

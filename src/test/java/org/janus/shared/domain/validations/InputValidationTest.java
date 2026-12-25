@@ -14,8 +14,8 @@ import org.janus.modules.authorization.application.dto.rolepermission.CreateRole
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
-import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.filter.FilterBaseDTO;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;

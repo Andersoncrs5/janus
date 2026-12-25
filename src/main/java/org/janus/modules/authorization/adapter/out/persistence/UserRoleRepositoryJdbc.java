@@ -1,6 +1,7 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.authorization.application.dto.userrole.UserRoleColumn;
 import org.janus.modules.authorization.application.dto.userrole.UserRoleFilterDTO;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
 import org.janus.modules.authorization.port.out.UserRoleRepository;
@@ -29,12 +30,11 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
                 .filterEqual("user_id", filter.getUserId())
                 .filterEqual("role_id", filter.getRoleId())
                 .filterEqual("assigned_by", filter.getAssignedById())
-                .filterFrom("expires_at", filter.getExpiresAtFrom())
-                .filterTo("expires_at", filter.getExpiresAtTo());
+                .filterBetween("expires_at", filter.getExpiresAtMin(), filter.getExpiresAtMax());
         if (filter.getIsExpired() != null) {
             select.and(filter.getIsExpired() ? "expires_at <= CURRENT_TIMESTAMP" : NOT_EXPIRED);
         }
-        return page(select, filter, filter.getOrders());
+        return page(select, filter, UserRoleColumn.CREATED_AT);
     }
 
     @Override

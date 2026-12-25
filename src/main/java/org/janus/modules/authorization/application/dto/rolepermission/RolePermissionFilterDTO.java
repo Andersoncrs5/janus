@@ -1,17 +1,18 @@
 package org.janus.modules.authorization.application.dto.rolepermission;
 
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
-import org.janus.shared.domain.base.FilterBaseDTO;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.filter.FilterBaseDTO;
+import org.janus.shared.domain.filter.SortableBy;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,32 +21,34 @@ import java.util.UUID;
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@SortableBy(RolePermissionColumn.class)
 public class RolePermissionFilterDTO extends FilterBaseDTO {
 
     @QueryParam("roleId")
-    private UUID roleId;
+    private @Nullable UUID roleId;
 
     @QueryParam("permissionId")
-    private UUID permissionId;
+    private @Nullable UUID permissionId;
 
+    @Size(max = 2)
     @QueryParam("effect")
-    private Set<PermissionEffectEnum> effect;
+    private @Nullable Set<PermissionEffectEnum> effect;
 
     @QueryParam("assignedBy")
-    private UUID assignedBy;
+    private @Nullable UUID assignedBy;
 
     @QueryParam("isExpired")
-    private Boolean isExpired;
+    private @Nullable Boolean isExpired;
 
-    @QueryParam("expiresAtFrom")
-    private OffsetDateTime expiresAtFrom;
+    @QueryParam("expiresAt_min")
+    private @Nullable OffsetDateTime expiresAtMin;
 
-    @QueryParam("expiresAtTo")
-    private OffsetDateTime expiresAtTo;
+    @QueryParam("expiresAt_max")
+    private @Nullable OffsetDateTime expiresAtMax;
 
+    @QueryParam("assignedAt_min")
+    private @Nullable OffsetDateTime assignedAtMin;
 
-    @QueryParam("orders")
-    @Builder.Default
-    private List<RolePermissionOrder> orders = List.of(RolePermissionOrder.CREATED_AT);
-
+    @QueryParam("assignedAt_max")
+    private @Nullable OffsetDateTime assignedAtMax;
 }

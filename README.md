@@ -89,7 +89,8 @@ Within modules, the code commonly separates:
 ## API Overview
 
 The API uses JSON request and response bodies. Most protected resources require a bearer access token in the
-`Authorization` header. Endpoints that support idempotency can also accept an `Idempotency-Key` header.
+`Authorization` header. Endpoints that support idempotency can also accept an `Idempotency-Key` header. All lists have
+the same kinds of filters, orders and pages ([guide](docs/LISTS.md)).
 
 | Area                         | Base path                           | Main operations                                                                                                                                                                          |
 |------------------------------|-------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

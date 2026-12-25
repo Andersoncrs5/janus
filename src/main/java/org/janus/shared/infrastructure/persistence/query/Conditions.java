@@ -1,5 +1,8 @@
 package org.janus.shared.infrastructure.persistence.query;
 
+import org.janus.shared.domain.filter.TextMatch;
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -47,31 +50,47 @@ public abstract class Conditions<Q extends Conditions<Q>> {
         return value == null ? (Q) this : where(column, value);
     }
 
-    public Q filterContains(String column, String text) {
-        if (text == null || text.isBlank()) {
+    /**
+     * For what people write, such as names: capital letters do not matter.
+     */
+    public Q filterText(String column, @Nullable String text, TextMatch match) {
+        if (isBlank(text)) {
             return (Q) this;
         }
-        return add(column + " ILIKE ? ESCAPE '\\'", "%" + escape(text.strip()) + "%");
+        return match == TextMatch.EXACT ? whereIgnoreCase(column, text.strip()) : like(column, "ILIKE", text, match);
     }
 
-    public Q filterStartsWith(String column, String text) {
-        return text == null ? (Q) this : add(column + " LIKE ? ESCAPE '\\'", escape(text) + "%");
+    /**
+     * For what programs write, such as paths and the names of events. Capital letters matter, and an index can find how
+     * such a text starts.
+     */
+    public Q filterCode(String column, @Nullable String text, TextMatch match) {
+        if (isBlank(text)) {
+            return (Q) this;
+        }
+        return match == TextMatch.EXACT ? where(column, text.strip()) : like(column, "LIKE", text, match);
     }
 
-    public Q filterFrom(String column, Object min) {
-        return min == null ? (Q) this : add(column + " >= ?", min);
+    private static boolean isBlank(@Nullable String text) {
+        return text == null || text.isBlank();
     }
 
-    public Q filterTo(String column, Object max) {
+    private Q like(String column, String operator, String text, TextMatch match) {
+        return add(column + " " + operator + " ? ESCAPE '\\'", match.patternOf(text));
+    }
+
+    /**
+     * Both ends belong to it, and each of them may be missing.
+     */
+    public Q filterBetween(String column, @Nullable Object min, @Nullable Object max) {
+        if (min != null) {
+            add(column + " >= ?", min);
+        }
         return max == null ? (Q) this : add(column + " <= ?", max);
     }
 
     public Q filterIn(String column, Collection<?> values) {
         return values == null || values.isEmpty() ? (Q) this : whereIn(column, values);
-    }
-
-    private static String escape(String text) {
-        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     protected boolean hasConditions() {

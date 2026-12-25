@@ -65,7 +65,7 @@ class DeadLetterRepositoryJdbcTest {
     void filters() {
         DeadLetter first = insert(letter("doors"));
         DeadLetter last = insert(new DeadLetter(UUID.randomUUID(), "doors", "door.closed", "window", "{}", "no",
-                first.createdAt(), first.diedAt().plusMinutes(1), null));
+                first.createdAt().plusMinutes(1), first.diedAt(), null));
         insert(letter("roofs"));
 
         assertThat(repository.findAll(of("doors")).getContent()).containsExactly(last, first);

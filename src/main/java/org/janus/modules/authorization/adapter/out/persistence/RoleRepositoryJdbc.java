@@ -1,12 +1,14 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.authorization.application.dto.role.RoleColumn;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,15 +21,13 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
 
     @Override
     public Page<RoleEntity> findAll(RoleFilterDTO filter) {
-        return page(
-                select(filter)
-                        .filterContains("name", filter.getName())
-                        .filterContains("slug", filter.getSlug())
-                        .filterContains("description", filter.getDescription())
-                        .filterEqual("is_active", filter.getIsActive())
-                        .filterEqual("is_system", filter.getIsSystem()),
-                filter,
-                filter.getOrders());
+        Select select = select(filter)
+                .filterText("name", filter.getName(), filter.getNameMatch())
+                .filterText("slug", filter.getSlug(), filter.getSlugMatch())
+                .filterText("description", filter.getDescription(), filter.getDescriptionMatch())
+                .filterEqual("is_active", filter.getIsActive())
+                .filterEqual("is_system", filter.getIsSystem());
+        return page(select, filter, RoleColumn.CREATED_AT);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.persistence.query;
 
+import org.janus.shared.domain.filter.TextMatch;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -125,8 +126,7 @@ class SelectTest {
         void skipAbsentValues() {
             SqlStatement statement = new Select("users")
                     .filterEqual("email", null)
-                    .filterFrom("created_at", null)
-                    .filterTo("created_at", null)
+                    .filterBetween("created_at", null, null)
                     .filterIn("status", null)
                     .filterIn("status", List.of())
                     .toSql();
@@ -139,26 +139,44 @@ class SelectTest {
         @ValueSource(strings = {"", "   "})
         @DisplayName("treat a blank text as absent")
         void skipBlankText(String text) {
-            assertThat(new Select("users").filterContains("name", text).toSql().parameters()).isEmpty();
+            assertThat(new Select("users").filterText("name", text, TextMatch.CONTAINS).toSql().parameters()).isEmpty();
+            assertThat(new Select("users").filterCode("name", text, TextMatch.EXACT).toSql().parameters()).isEmpty();
         }
 
         @Test
         @DisplayName("search wildcards typed by the user as plain characters")
         void escapeWildcards() {
-            SqlStatement statement = new Select("users").filterContains("name", " 50%_\\ ").toSql();
+            SqlStatement statement = new Select("users").filterText("name", " 50%_\\ ", TextMatch.CONTAINS).toSql();
 
             assertThat(statement.sql()).endsWith("WHERE name ILIKE ? ESCAPE '\\'");
             assertThat(statement.parameters()).containsExactly("%50\\%\\_\\\\%");
         }
 
         @Test
-        @DisplayName("search a text by how it starts")
-        void startsWith() {
-            SqlStatement statement = new Select("users").filterStartsWith("name", "50%_").toSql();
+        @DisplayName("tell capital letters apart in what programs write")
+        void codes() {
+            SqlStatement statement = new Select("logs").filterCode("path", "/v1/", TextMatch.STARTS_WITH).toSql();
 
-            assertThat(statement.sql()).endsWith("WHERE name LIKE ? ESCAPE '\\'");
-            assertThat(statement.parameters()).containsExactly("50\\%\\_%");
-            assertThat(new Select("users").filterStartsWith("name", null).toSql().parameters()).isEmpty();
+            assertThat(statement.sql()).endsWith("WHERE path LIKE ? ESCAPE '\\'");
+            assertThat(statement.parameters()).containsExactly("/v1/%");
+        }
+
+        @Test
+        @DisplayName("look for the whole text without a pattern, so that an index helps")
+        void wholeText() {
+            assertThat(new Select("users").filterText("name", " 50% ", TextMatch.EXACT).toSql())
+                    .isEqualTo(new SqlStatement("SELECT * FROM users WHERE LOWER(name) = LOWER(?)", List.of("50%")));
+            assertThat(new Select("logs").filterCode("path", " 50% ", TextMatch.EXACT).toSql())
+                    .isEqualTo(new SqlStatement("SELECT * FROM logs WHERE path = ?", List.of("50%")));
+        }
+
+        @Test
+        @DisplayName("may have only one end")
+        void openRange() {
+            assertThat(new Select("users").filterBetween("version", 3, null).toSql())
+                    .isEqualTo(new SqlStatement("SELECT * FROM users WHERE version >= ?", List.of(3)));
+            assertThat(new Select("users").filterBetween("version", null, 5).toSql())
+                    .isEqualTo(new SqlStatement("SELECT * FROM users WHERE version <= ?", List.of(5)));
         }
 
         @Test
@@ -166,8 +184,7 @@ class SelectTest {
         void combineFilters() {
             SqlStatement statement = new Select("users")
                     .filterEqual("is_active", false)
-                    .filterFrom("version", 1)
-                    .filterTo("version", 9)
+                    .filterBetween("version", 1, 9)
                     .filterIn("status", Arrays.asList("A", "B"))
                     .toSql();
 

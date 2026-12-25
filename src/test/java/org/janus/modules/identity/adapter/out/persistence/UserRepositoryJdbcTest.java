@@ -3,7 +3,6 @@ package org.janus.modules.identity.adapter.out.persistence;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.modules.identity.application.dto.user.UserFilterDTO;
-import org.janus.modules.identity.application.dto.user.UserOrder;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
@@ -49,7 +48,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
             UserFilterDTO filter = UserFilterDTO.builder()
                     .email("filter.test1@janus.org")
                     .isActive(true)
-                    .orders(List.of(UserOrder.CREATED_AT))
+                    .orders(List.of("createdAt"))
                     .page(0)
                     .size(10)
                     .build();

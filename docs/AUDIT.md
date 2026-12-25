@@ -59,14 +59,15 @@ something that did not happen.
 | `GET /v1/audit-log/export`    | `audit:export` | All the records in a file: `format=ndjson` (the default) or `format=csv`                |
 | `GET /v1/audit-log/integrity` | `audit:read`   | Whether somebody changed the log                                                        |
 
-The first one and the export have the filters `event` (`user.created`, or `user.*` for all that start like that),
-`outcome`, `actorId`, `actingAs`, `subject`, `ipAddress`, `from` and `to`. A page has the field `next` while there is
-more: send it back in `before`.
+The first one and the export have the filters `event`, `outcome`, `actorId`, `actingAs`, `subject`, `ipAddress`,
+`traceId`, `occurredAt_min` and `occurredAt_max`. `event=user.` with `event_match=STARTS_WITH` finds all that happened to
+users: [filters](LISTS.md) work as in every list. A page has the field `next` while there is more: send it back in
+`before`.
 
 ```bash
 # Who tried to get in since yesterday, and did not
 curl -G "$JANUS/v1/audit-log" -H "Authorization: Bearer $TOKEN" \
-  -d event=login.refused --data-urlencode "from=$(date -u -d yesterday +%FT%TZ)"
+  -d event=login.refused --data-urlencode "occurredAt_min=$(date -u -d yesterday +%FT%TZ)"
 
 # What an operator did
 curl -G "$JANUS/v1/audit-log" -H "Authorization: Bearer $TOKEN" -d "actorId=$OPERATOR"
@@ -86,14 +87,16 @@ has all requests that Janus answered, the newest first: the endpoints, the pages
 }
 ```
 
-| Filter                         | What it finds                                                                                     |
-|--------------------------------|---------------------------------------------------------------------------------------------------|
-| `actorId`, `credentialId`      | What a user or an application did, or what somebody did with one session or key                   |
-| `actingAs`                     | What operators asked for in the place of a user                                                   |
-| `path`                         | One path, or all that start like that: `/v1/user/*`                                               |
-| `method`, `status`             | `POST`, `404`, or `5xx` for all that start like that. 499 means that nobody waited for the answer |
-| `ipAddress`, `traceId`         | Where it came from, or the one request that an error names in `traceId`                           |
-| `from`, `to`, `before`, `size` | As in the audit log                                                                               |
+| Filter                                               | What it finds                                                                         |
+|------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `actorId`, `credentialId`                            | What a user or an application did, or what somebody did with one session or key       |
+| `actingAs`                                           | What operators asked for in the place of a user                                       |
+| `path`, `path_match`                                 | One path, or all that begin like that: `path=/v1/user/` with `path_match=STARTS_WITH` |
+| `method`, `status`                                   | `POST`, `404`. 499 means that nobody waited for the answer                            |
+| `status_min`, `status_max`                           | `status_min=500` finds what failed because of the server                              |
+| `duration_min`, `duration_max`                       | How many milliseconds it took: `duration_min=1000` finds what is slow                 |
+| `ipAddress`, `traceId`                               | Where it came from, or the one request that an error names in `traceId`               |
+| `occurredAt_min`, `occurredAt_max`, `before`, `size` | As in the audit log                                                                   |
 
 It never has what is after the `?` of an address, a body or a header, because those have the secrets. A request is in
 the database about a second after its answer. While the database is out, up to 20,000 requests wait in the memory; the

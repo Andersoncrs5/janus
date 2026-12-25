@@ -1,28 +1,57 @@
 package org.janus.modules.job.application.dto;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.ws.rs.DefaultValue;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import org.janus.modules.job.domain.RunStatus;
-import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.modules.job.domain.RunTrigger;
+import org.janus.shared.domain.filter.PageFilterDTO;
+import org.janus.shared.domain.filter.SortableBy;
+import org.janus.shared.domain.filter.TextMatch;
+import org.jspecify.annotations.Nullable;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
 
 @Getter
 @Setter
-public class JobRunFilterDTO {
+@SuperBuilder
+@NoArgsConstructor
+@AllArgsConstructor
+@SortableBy(JobRunColumn.class)
+public class JobRunFilterDTO extends PageFilterDTO {
 
     @QueryParam("status")
-    private RunStatus status;
+    private @Nullable RunStatus status;
 
-    @Min(0)
-    @QueryParam("page")
-    private int page;
+    @QueryParam("trigger")
+    private @Nullable RunTrigger trigger;
 
-    @Min(1)
-    @Max(FilterBaseDTO.MAX_SIZE)
-    @QueryParam("size")
-    @DefaultValue("20")
-    private int size = 20;
+    @QueryParam("startedById")
+    private @Nullable UUID startedById;
+
+    @Size(max = 255)
+    @QueryParam("instance")
+    private @Nullable String instance;
+
+    @QueryParam("instance_match")
+    @Builder.Default
+    private TextMatch instanceMatch = TextMatch.EXACT;
+
+    @QueryParam("startedAt_min")
+    private @Nullable OffsetDateTime startedAtMin;
+
+    @QueryParam("startedAt_max")
+    private @Nullable OffsetDateTime startedAtMax;
+
+    @QueryParam("finishedAt_min")
+    private @Nullable OffsetDateTime finishedAtMin;
+
+    @QueryParam("finishedAt_max")
+    private @Nullable OffsetDateTime finishedAtMax;
 }

@@ -2,6 +2,7 @@ package org.janus.modules.reliability.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.reliability.application.dto.inbox.InboxColumn;
 import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.domain.inbox.InboxMessage;
 import org.janus.modules.reliability.domain.inbox.InboxStatus;
@@ -19,7 +20,6 @@ import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -71,17 +71,12 @@ public class InboxRepositoryJdbc implements InboxRepository, HasOldRows {
         Select select = new Select(TABLE)
                 .filterEqual("sender_id", filter.getSenderId())
                 .filterEqual("message_id", filter.getMessageId())
-                .filterEqual("type", filter.getType())
+                .filterCode("type", filter.getType(), filter.getTypeMatch())
+                .filterCode("source", filter.getSource(), filter.getSourceMatch())
                 .filterEqual("status", filter.getStatus())
-                .filterFrom("received_at", filter.getReceivedAtFrom())
-                .filterTo("received_at", filter.getReceivedAtTo());
-        long total = jdbc.count(select.toCount());
-        List<InboxMessage> messages = jdbc.list(select
-                .orderBy("received_at DESC", "id")
-                .limit(filter.getSize())
-                .offset((long) filter.getPage() * filter.getSize())
-                .toSql(), InboxRepositoryJdbc::mapRow);
-        return Page.of(messages, total, filter.getPage(), filter.getSize());
+                .filterEqual("code", filter.getCode())
+                .filterBetween("received_at", filter.getReceivedAtMin(), filter.getReceivedAtMax());
+        return jdbc.page(select, filter, InboxColumn.RECEIVED_AT, InboxRepositoryJdbc::mapRow);
     }
 
     @Override

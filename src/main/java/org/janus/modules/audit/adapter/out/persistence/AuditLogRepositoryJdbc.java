@@ -64,25 +64,20 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
     }
 
     private static Select select(AuditFilter filter) {
-        Select select = withEvent(new Select(AuditRows.TABLE), filter.event());
+        Select select = new Select(AuditRows.TABLE);
         if (filter.involving() != null) {
             UUID user = filter.involving();
             select.and("(actor_id = ? OR acting_as = ? OR subject = ?)", user, user, user.toString());
         }
         return select
+                .filterCode("event", filter.event(), filter.eventMatch())
                 .filterEqual("outcome", filter.outcome())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("acting_as", filter.actingAs())
-                .filterEqual("subject", filter.subject())
+                .filterCode("subject", filter.subject(), filter.subjectMatch())
                 .filterEqual("ip_address", filter.ipAddress())
-                .filterFrom("occurred_at", filter.from())
-                .filterTo("occurred_at", filter.to());
-    }
-
-    private static Select withEvent(Select select, @Nullable String event) {
-        return event != null && event.endsWith("*")
-                ? select.filterStartsWith("event", event.substring(0, event.length() - 1))
-                : select.filterEqual("event", event);
+                .filterEqual("trace_id", filter.traceId())
+                .filterBetween("occurred_at", filter.from(), filter.to());
     }
 
     @Override

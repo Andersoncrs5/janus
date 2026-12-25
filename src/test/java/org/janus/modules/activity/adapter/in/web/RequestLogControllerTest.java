@@ -90,7 +90,8 @@ class RequestLogControllerTest extends BaseTest {
         assertThat(only(Map.of("ipAddress", address, "status", "404")).getMap("content[0]"))
                 .containsEntry("route", null)
                 .containsEntry("path", "/v1/no/such/thing");
-        assertThat(only(Map.of("ipAddress", address, "path", "/v1/no/*")).getList("content")).hasSize(1);
+        assertThat(only(Map.of("ipAddress", address, "path", "/v1/no/", "path_match", "STARTS_WITH")).getList("content"))
+                .hasSize(1);
     }
 
     @Test

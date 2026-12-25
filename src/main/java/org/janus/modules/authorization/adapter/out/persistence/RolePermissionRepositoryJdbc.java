@@ -1,6 +1,7 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionColumn;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
@@ -38,12 +39,12 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
                 .filterEqual("permission_id", filter.getPermissionId())
                 .filterEqual("assigned_by", filter.getAssignedBy())
                 .filterIn("effect", filter.getEffect())
-                .filterFrom("expires_at", filter.getExpiresAtFrom())
-                .filterTo("expires_at", filter.getExpiresAtTo());
+                .filterBetween("expires_at", filter.getExpiresAtMin(), filter.getExpiresAtMax())
+                .filterBetween("assigned_at", filter.getAssignedAtMin(), filter.getAssignedAtMax());
         if (filter.getIsExpired() != null) {
             select.and(filter.getIsExpired() ? "expires_at <= ?" : NOT_EXPIRED, OffsetDateTime.now());
         }
-        return page(select, filter, filter.getOrders());
+        return page(select, filter, RolePermissionColumn.CREATED_AT);
     }
 
     @Override

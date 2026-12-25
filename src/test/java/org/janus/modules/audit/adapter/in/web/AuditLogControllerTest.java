@@ -66,14 +66,15 @@ class AuditLogControllerTest extends BaseTest {
         UUID me = auditor.user().getId();
 
         get(auditor, Map.of("actorId", me, "event", "role.created")).body("content.subject", contains(role));
-        get(auditor, Map.of("actorId", me, "event", "role.*")).body("content.subject", contains(role))
+        get(auditor, Map.of("actorId", me, "event", "role.", "event_match", "STARTS_WITH"))
+                .body("content.subject", contains(role))
                 .body("content.summary", contains("The user " + me + " created the role " + role + "."));
-        get(auditor, Map.of("actorId", me, "event", "role.d*")).body("content", empty());
+        get(auditor, Map.of("actorId", me, "event", "role.d", "event_match", "STARTS_WITH")).body("content", empty());
         get(auditor, Map.of("actorId", me, "outcome", "SUCCESS", "ipAddress", "127.0.0.1"))
                 .body("content.event", hasItem("role.created"));
         get(auditor, Map.of("actorId", me, "outcome", "REFUSED")).body("content", empty());
-        get(auditor, Map.of("actorId", me, "from", before.toString())).body("content.event", hasItem("role.created"));
-        get(auditor, Map.of("actorId", me, "to", before.toString()))
+        get(auditor, Map.of("actorId", me, "occurredAt_min", before.toString())).body("content.event", hasItem("role.created"));
+        get(auditor, Map.of("actorId", me, "occurredAt_max", before.toString()))
                 .body("content.event", not(hasItem("role.created")));
     }
 

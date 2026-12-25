@@ -2,6 +2,7 @@ package org.janus.modules.authentication.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.janus.modules.authentication.application.dto.session.SessionColumn;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
@@ -42,15 +43,16 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     public Page<SessionEntity> findAll(SessionFilterDTO filter) {
         Select select = select(filter)
                 .filterEqual("user_id", filter.getUserId())
-                .filterContains("ip_address", filter.getIpAddress())
-                .filterContains("user_agent", filter.getUserAgent())
+                .filterText("ip_address", filter.getIpAddress(), filter.getIpAddressMatch())
+                .filterText("user_agent", filter.getUserAgent(), filter.getUserAgentMatch())
+                .filterEqual("operator_id", filter.getOperatorId())
                 .filterEqual("is_revoked", filter.getIsRevoked())
-                .filterFrom("expires_at", filter.getExpiresAtFrom())
-                .filterTo("expires_at", filter.getExpiresAtTo());
+                .filterBetween("expires_at", filter.getExpiresAtMin(), filter.getExpiresAtMax())
+                .filterBetween("last_used_at", filter.getLastUsedAtMin(), filter.getLastUsedAtMax());
         if (Boolean.FALSE.equals(filter.getIncludeExpired())) {
             select.and("expires_at > CURRENT_TIMESTAMP");
         }
-        return page(select, filter, filter.getOrders());
+        return page(select, filter, SessionColumn.CREATED_AT);
     }
 
     @Override

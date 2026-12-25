@@ -1,6 +1,7 @@
 package org.janus.modules.audit.adapter.in.web;
 
 import io.smallrye.common.annotation.RunOnVirtualThread;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.BeanParam;
@@ -24,13 +25,13 @@ import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
 import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditRecordDTO;
 import org.janus.modules.audit.application.dto.record.OwnActivityDTO;
+import org.janus.modules.audit.application.dto.record.OwnActivityFilterDTO;
 import org.janus.modules.audit.application.service.record.AuditStories;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
-import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
-import org.janus.shared.domain.base.FilterBaseDTO;
+import org.janus.shared.domain.filter.PageFilterDTO;
 import org.janus.shared.domain.page.Slice;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
@@ -62,9 +63,9 @@ public class AuditLogController {
     @Operation(summary = "Search what happened")
     @APIResponse(responseCode = "200", description = "The records, the newest first")
     public RestResponse<Slice<AuditRecordDTO>> find(
-            @BeanParam AuditFilterDTO filter,
+            @Valid @BeanParam AuditFilterDTO filter,
             @QueryParam("before") Long before,
-            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
+            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(PageFilterDTO.MAX_SIZE) int size
     ) {
         return RestResponse.ok(findRecords.execute(filter.toFilter(), before, size)
                 .map(record -> AuditRecordDTO.of(record, stories.tell(record))));
@@ -80,13 +81,10 @@ public class AuditLogController {
     @Operation(summary = "List what happened to your account")
     @APIResponse(responseCode = "200", description = "The records, the newest first")
     public RestResponse<Slice<OwnActivityDTO>> findMine(
-            @QueryParam("event") String event,
-            @QueryParam("before") Long before,
-            @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
+            @Valid @BeanParam OwnActivityFilterDTO filter
     ) {
         UUID me = currentUser.id();
-        AuditFilter mine = AuditFilter.builder().involving(me).event(event).build();
-        return RestResponse.ok(findRecords.execute(mine, before, size)
+        return RestResponse.ok(findRecords.execute(filter.toFilter(me), filter.getBefore(), filter.getSize())
                 .map(record -> OwnActivityDTO.of(record, me)));
     }
 
@@ -119,7 +117,7 @@ public class AuditLogController {
             @Content(mediaType = "text/csv", schema = @Schema(type = SchemaType.STRING)),
     })
     public Response export(
-            @BeanParam AuditFilterDTO filter,
+            @Valid @BeanParam AuditFilterDTO filter,
             @QueryParam("format") @DefaultValue("ndjson") AuditExportFormat format
     ) {
         Stream<ChainedRecord> records = exportRecords.execute(filter.toFilter(), currentUser.caller());

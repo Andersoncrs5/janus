@@ -2,6 +2,7 @@ package org.janus.modules.authorization.adapter.out.persistence;
 
 import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.janus.modules.authorization.application.dto.permission.PermissionColumn;
 import org.janus.modules.authorization.application.dto.permission.PermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.permission.PermissionPart;
@@ -11,6 +12,7 @@ import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -28,19 +30,18 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
 
     @Override
     public Page<PermissionEntity> findAll(PermissionFilterDTO filter) {
-        return page(
-                select(filter)
-                        .filterContains("name", filter.getName())
-                        .filterContains("slug", filter.getSlug())
-                        .filterContains("action", filter.getAction())
-                        .filterIn("module", normalized(filter.getModule()))
-                        .filterIn("resource", normalized(filter.getResource()))
-                        .filterIn("risk_level", filter.getRiskLevel())
-                        .filterEqual("is_active", filter.getIsActive())
-                        .filterEqual("is_system", filter.getIsSystem())
-                        .filterEqual("created_by", filter.getCreatedBy()),
-                filter,
-                filter.getOrders());
+        Select select = select(filter)
+                .filterText("name", filter.getName(), filter.getNameMatch())
+                .filterText("slug", filter.getSlug(), filter.getSlugMatch())
+                .filterText("description", filter.getDescription(), filter.getDescriptionMatch())
+                .filterText("action", filter.getAction(), filter.getActionMatch())
+                .filterIn("module", normalized(filter.getModule()))
+                .filterIn("resource", normalized(filter.getResource()))
+                .filterIn("risk_level", filter.getRiskLevel())
+                .filterEqual("is_active", filter.getIsActive())
+                .filterEqual("is_system", filter.getIsSystem())
+                .filterEqual("created_by", filter.getCreatedBy());
+        return page(select, filter, PermissionColumn.CREATED_AT);
     }
 
     private static List<String> normalized(@Nullable Set<String> names) {

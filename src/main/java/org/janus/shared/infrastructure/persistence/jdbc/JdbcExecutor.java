@@ -3,6 +3,11 @@ package org.janus.shared.infrastructure.persistence.jdbc;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.enums.EnumValue;
+import org.janus.shared.domain.filter.PageFilterDTO;
+import org.janus.shared.domain.page.Page;
+import org.janus.shared.domain.page.SortColumn;
+import org.janus.shared.domain.page.SortOrder;
+import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.sql.Connection;
@@ -14,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 
 /**
@@ -43,6 +49,21 @@ public class JdbcExecutor {
                 return rs.next() ? Optional.ofNullable(mapper.map(rs)) : Optional.empty();
             }
         });
+    }
+
+    /**
+     * @param byDefault what the list is sorted by when nobody says it
+     */
+    public <T> Page<T> page(Select select, PageFilterDTO filter, SortColumn byDefault, RowMapper<T> mapper) {
+        long total = count(select.toCount());
+        // What has the same value in all of these columns still has one order, so that no page repeats or misses a row
+        Stream<String> orders = SortOrder.parse(filter.getOrders(), byDefault).stream().map(SortOrder::toSql);
+        List<T> rows = list(select
+                .orderBy(Stream.concat(orders, Stream.of("id")).toArray(String[]::new))
+                .limit(filter.getSize())
+                .offset(filter.getOffset())
+                .toSql(), mapper);
+        return Page.of(rows, total, filter.getPage(), filter.getSize());
     }
 
     public long count(SqlStatement statement) {

@@ -65,27 +65,22 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
 
     @Override
     public List<RequestRecord> find(RequestRecordFilter filter, @Nullable Long before, int limit) {
-        Select select = withPath(new Select(TABLE), filter.path())
+        Select select = new Select(TABLE)
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("credential_id", filter.credentialId())
                 .filterEqual("acting_as", filter.actingAs())
                 .filterEqual("method", filter.method())
-                .filterFrom("status", filter.minStatus())
-                .filterTo("status", filter.maxStatus())
+                .filterCode("path", filter.path(), filter.pathMatch())
+                .filterEqual("status", filter.status())
+                .filterBetween("status", filter.minStatus(), filter.maxStatus())
+                .filterBetween("duration_ms", filter.minDuration(), filter.maxDuration())
                 .filterEqual("ip_address", filter.ipAddress())
                 .filterEqual("trace_id", filter.traceId())
-                .filterFrom("occurred_at", filter.from())
-                .filterTo("occurred_at", filter.to());
+                .filterBetween("occurred_at", filter.from(), filter.to());
         if (before != null) {
             select.and("id < ?", before);
         }
         return jdbc.list(select.orderBy("id DESC").limit(limit).toSql(), RequestLogRepositoryJdbc::mapRow);
-    }
-
-    private static Select withPath(Select select, @Nullable String path) {
-        return path != null && path.endsWith("*")
-                ? select.filterStartsWith("path", path.substring(0, path.length() - 1))
-                : select.filterEqual("path", path);
     }
 
     @Override

@@ -57,7 +57,8 @@ class OwnActivityTest extends BaseTest {
         RoleDTO role = createRoleHTTTP(operator);
         createUserHTTP();
 
-        as(operator).queryParam("event", "role.*").when().get(ACTIVITY).then().statusCode(200)
+        as(operator).queryParam("event", "role.").queryParam("event_match", "STARTS_WITH")
+                .when().get(ACTIVITY).then().statusCode(200)
                 .body("content.by", contains("YOU"))
                 .body("content.data.roleId", contains(role.getId().toString()))
                 .body("next", nullValue());

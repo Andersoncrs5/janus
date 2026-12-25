@@ -34,7 +34,8 @@ curl -H "Authorization: Bearer $TOKEN" "http://localhost:8080/v1/dead-letter?que
 }
 ```
 
-- `queue`, `type`, `subject`, `id`, `diedAtFrom` and `diedAtTo` filter the list.
+- `queue`, `type`, `subject`, `reason`, `id`, `createdAt_min`, `createdAt_max`, `diedAt_min` and `diedAt_max`
+  [filter the list](LISTS.md), which has the newest message first.
 - `traceId` finds the request that it comes from in the traces, in the logs and in the audit log.
 - `GET /v1/dead-letter/{id}` also has the `payload`. The one of an e-mail never shows up: it may have a link that resets
   a password, and is encrypted.

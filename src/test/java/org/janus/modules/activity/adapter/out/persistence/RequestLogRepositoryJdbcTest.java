@@ -9,6 +9,7 @@ import org.janus.modules.activity.domain.request.RequestRecordFilter;
 import org.janus.modules.activity.domain.request.RequestRecordFilter.RequestRecordFilterBuilder;
 import org.janus.modules.activity.port.out.RequestLogRepository;
 import org.janus.shared.domain.client.Actor;
+import org.janus.shared.domain.filter.TextMatch;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -69,7 +70,7 @@ class RequestLogRepositoryJdbcTest extends BaseTest {
                 by("method", it -> it.method("POST"), true),
                 by("another method", it -> it.method("GET"), false),
                 by("path", it -> it.path("/v1/role/7"), true),
-                by("how the path starts", it -> it.path("/v1/*"), true),
+                by("how the path starts", it -> it.path("/v1/").pathMatch(TextMatch.STARTS_WITH), true),
                 by("half a path", it -> it.path("/v1"), false),
                 by("status", it -> it.minStatus(400).maxStatus(499), true),
                 by("another status", it -> it.minStatus(500).maxStatus(599), false),

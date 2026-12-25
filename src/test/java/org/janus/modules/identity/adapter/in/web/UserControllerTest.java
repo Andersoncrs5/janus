@@ -241,7 +241,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "EMAIL")
+                    .queryParam("orders", "email")
                     .when()
                     .get(url)
                     .then()
@@ -499,7 +499,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "EMAIL")
+                    .queryParam("orders", "email")
                     .queryParam("page", 0)
                     .queryParam("size", 20)
                     .when()
@@ -524,7 +524,7 @@ public class UserControllerTest extends BaseTest {
                     .contentType(ContentType.JSON)
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "USERNAME")
+                    .queryParam("orders", "username")
                     .queryParam("page", 0)
                     .queryParam("size", 20)
                     .when()
@@ -535,8 +535,8 @@ public class UserControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("Should return no users when lastLoginAtFrom is in the future")
-        void filterByLastLoginAtFrom() {
+        @DisplayName("Should return no users when lastLoginAt_min is in the future")
+        void filterByFirstMomentOfLastLogin() {
             TokenResponse masterToken = loginMasterHTTP();
 
             String futureDate = OffsetDateTime.now()
@@ -548,7 +548,7 @@ public class UserControllerTest extends BaseTest {
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
                     .queryParam("email", "admin@janus.local")
-                    .queryParam("lastLoginAtFrom", futureDate)
+                    .queryParam("lastLoginAt_min", futureDate)
                     .when()
                     .get(url)
                     .then()
@@ -557,8 +557,8 @@ public class UserControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("Should return no users when lastLoginAtTo is in the past")
-        void filterByLastLoginAtTo() {
+        @DisplayName("Should return no users when lastLoginAt_max is in the past")
+        void filterByLastMomentOfLastLogin() {
             TokenResponse masterToken = loginMasterHTTP();
 
             String pastDate = OffsetDateTime.now()
@@ -570,7 +570,7 @@ public class UserControllerTest extends BaseTest {
                     .header("Authorization", "Bearer " + masterToken.token())
                     .header("Idempotency-Key", UUID.randomUUID().toString())
                     .queryParam("email", "admin@janus.local")
-                    .queryParam("lastLoginAtTo", pastDate)
+                    .queryParam("lastLoginAt_max", pastDate)
                     .when()
                     .get(url)
                     .then()

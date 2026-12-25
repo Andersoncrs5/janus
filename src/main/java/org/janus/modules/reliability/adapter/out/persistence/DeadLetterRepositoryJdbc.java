@@ -2,6 +2,7 @@ package org.janus.modules.reliability.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.reliability.application.dto.deadletter.DeadLetterColumn;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilterDTO;
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
@@ -65,17 +66,12 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
         Select select = new Select(TABLE)
                 .filterEqual("id", filter.getId())
                 .filterEqual("queue", filter.getQueue())
-                .filterEqual("type", filter.getType())
-                .filterEqual("subject", filter.getSubject())
-                .filterFrom("died_at", filter.getDiedAtFrom())
-                .filterTo("died_at", filter.getDiedAtTo());
-        long total = jdbc.count(select.toCount());
-        List<DeadLetter> letters = jdbc.list(select
-                .orderBy("died_at DESC", "id")
-                .limit(filter.getSize())
-                .offset((long) filter.getPage() * filter.getSize())
-                .toSql(), DeadLetterRepositoryJdbc::mapRow);
-        return Page.of(letters, total, filter.getPage(), filter.getSize());
+                .filterCode("type", filter.getType(), filter.getTypeMatch())
+                .filterCode("subject", filter.getSubject(), filter.getSubjectMatch())
+                .filterText("reason", filter.getReason(), filter.getReasonMatch())
+                .filterBetween("created_at", filter.getCreatedAtMin(), filter.getCreatedAtMax())
+                .filterBetween("died_at", filter.getDiedAtMin(), filter.getDiedAtMax());
+        return jdbc.page(select, filter, DeadLetterColumn.CREATED_AT, DeadLetterRepositoryJdbc::mapRow);
     }
 
     @Override
