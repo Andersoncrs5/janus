@@ -44,6 +44,8 @@
         <pmd.version>7.30.0</pmd.version>
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
         <findsecbugs.version>1.14.0</findsecbugs.version>
+        <pitest.version>1.31.1</pitest.version>
+        <pitest-junit5.version>1.2.3</pitest-junit5.version>
 
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
         <argLine>-XX:TieredStopAtLevel=1</argLine>
@@ -533,6 +535,57 @@
                                         </rule>
                                     </rules>
                                 </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- ./mvnw test-compile -Pmutation: breaks the rules of the domain, one at a time, and counts what no test finds -->
+        <profile>
+            <id>mutation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>${pitest.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>${pitest-junit5.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>org.janus.modules.*.domain.*</param>
+                                <param>org.janus.shared.domain.*</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>org.janus.modules.*.domain.*</param>
+                                <param>org.janus.shared.domain.*</param>
+                            </targetTests>
+                            <excludedGroups>
+                                <!-- Each of them starts Janus -->
+                                <param>integration</param>
+                            </excludedGroups>
+                            <threads>4</threads>
+                            <outputFormats>
+                                <param>HTML</param>
+                                <param>CSV</param>
+                            </outputFormats>
+                            <timestampedReports>false</timestampedReports>
+                            <!-- Of what a test runs, how much it would notice. The tests that start Janus run more of it -->
+                            <testStrengthThreshold>95</testStrengthThreshold>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>mutation</id>
+                                <phase>test-compile</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
                             </execution>
                         </executions>
                     </plugin>
