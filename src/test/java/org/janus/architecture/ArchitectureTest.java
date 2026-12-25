@@ -108,7 +108,7 @@ class ArchitectureTest {
         void doNotReachIntoForeignAdapters() {
             for (String module : new String[]{"identity", "authorization", "authentication", "reliability", "keys",
                     "mfa", "passkey", "social", "apikey", "oauth", "sso", "notification", "alert", "audit", "activity",
-                    "access", "job", "bootstrap"}) {
+                    "access", "job", "retention", "bootstrap"}) {
                 noClasses().that().resideOutsideOfPackage("org.janus.modules." + module + "..")
                         .should().dependOnClassesThat()
                         .resideInAPackage("org.janus.modules." + module + ".adapter..")
@@ -157,6 +157,42 @@ class ArchitectureTest {
                             "org.janus.modules.*.adapter.out.persistence..",
                             "org.janus.shared.infrastructure.persistence..")
                     .should().dependOnClassesThat().resideInAnyPackage("java.sql..", "javax.sql..", "org.postgresql..")
+                    .check(production);
+        }
+    }
+
+    @Nested
+    @DisplayName("Other systems")
+    class OtherSystems {
+
+        /**
+         * The guards of docs/RESILIENCE.md only help when nobody goes around them.
+         */
+        @ParameterizedTest(name = "{0} only behind the guards of {1}")
+        @CsvSource({
+                "java.net.http.HttpClient, OutboundHttp",
+                "java.net.HttpURLConnection, nobody",
+                "java.net.Socket, nobody",
+                "io.quarkus.mailer.reactive.ReactiveMailer, SmtpEmailSender",
+                "io.quarkus.mailer.Mailer, nobody",
+                "io.smallrye.reactive.messaging.MutinyEmitter, KafkaEventPublisher",
+                "org.eclipse.microprofile.reactive.messaging.Emitter, nobody",
+                "javax.sql.DataSource, JdbcExecutor",
+                "io.agroal.api.AgroalDataSource, DatabaseRetries",
+        })
+        @DisplayName("are only asked where a timeout, a retry and a pause wait for them: ")
+        void guarded(String client, String guardian) {
+            noClasses().that().doNotHaveSimpleName(guardian)
+                    .should().dependOnClassesThat().haveFullyQualifiedName(client)
+                    .check(production);
+        }
+
+        @Test
+        @DisplayName("are Redis only for the limits of requests")
+        void redis() {
+            noClasses().that().resideOutsideOfPackage("org.janus.shared.infrastructure.limits..")
+                    .should().dependOnClassesThat()
+                    .resideInAnyPackage("io.quarkus.redis..", "io.vertx.mutiny.redis..", "io.vertx.redis..")
                     .check(production);
         }
     }
