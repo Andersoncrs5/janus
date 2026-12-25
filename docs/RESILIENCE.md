@@ -2,6 +2,11 @@
 
 What Janus does so that one client, one busy minute or one broken neighbour does not take it down.
 
+| When                                     | Janus                                                               |
+|------------------------------------------|---------------------------------------------------------------------|
+| A client sends too much                  | [Answers 429](#limits-of-requests), and serves the others           |
+| The database is out, or too slow         | [Answers 503](#the-database), and says when to come back            |
+
 ## Limits of requests
 
 Janus counts the requests of each client and lets no more through than there may be in a minute:
@@ -12,8 +17,8 @@ Janus counts the requests of each client and lets no more through than there may
 | `sign-in` | What an address sends to get in                                   | 120      | `RATE_LIMIT_SIGN_IN`     |
 | `caller`  | What a user, an API key or an application sends, from any address | 1200     | `RATE_LIMIT_PER_CALLER`  |
 
-`sign-in` is for passwords, codes, passkeys, links by e-mail and new accounts, in the API and in the pages. They cost Janus
-the most, and only they are worth guessing. All sessions of a user count together, and each API key counts alone.
+`sign-in` is for passwords, codes, passkeys, links by e-mail and new accounts, in the API and in the pages. They cost
+Janus the most, and only they are worth guessing. All sessions of a user count together, and each API key counts alone.
 
 All requests of the minute may come at once. After that they come back little by little, one share of the minute at a
 time (GCRA, a token bucket), so there is no moment at which everybody starts again.
@@ -38,5 +43,25 @@ gets a 429 with the code `too_many_requests`, and `Retry-After` says how many se
   `RATE_LIMIT_EXEMPT`. What they send for a user still counts for that user.
 
 These limits are about load. Others are about guessing. They count in the database, for all instances together, and stay
-when Janus starts again: wrong passwords of an account, wrong passwords from an address, wrong codes and links by e-mail.
-[Limits for who guesses](CONFIGURATION.md#limits-for-who-guesses) has their numbers.
+when Janus starts again: wrong passwords of an account, wrong passwords from an address, wrong codes and links by
+e-mail. [Limits for who guesses](CONFIGURATION.md#limits-for-who-guesses) has their numbers.
+
+## The database
+
+Nothing waits for the database for ever:
+
+| What                                                  | How long | Setting                                       |
+|-------------------------------------------------------|----------|-----------------------------------------------|
+| A free connection of the pool                         | 5 s      | `quarkus.datasource.jdbc.acquisition-timeout` |
+| One statement                                         | 30 s     | `DATABASE_STATEMENT_TIMEOUT`                  |
+| A row that somebody else changes                      | 10 s     |                                               |
+| A transaction in which nothing happens                | 2 min    |                                               |
+| An answer that never comes, because the network broke | 60 s     |                                               |
+
+After that, and while the database is out, the answer is a 503 with the code `service_unavailable` and `Retry-After: 5`.
+What the request had changed until then is undone, so send it again with the same `Idempotency-Key`. The pool looks at
+each connection that was not used for 10 seconds before it gives it to a request, so the first ones after a restart of
+the database do not fail.
+
+When Janus starts before the database it tries ten times, for some minutes, before it stops. The migrations have a
+connection of their own without the limits above, because a new index may take longer than any request.

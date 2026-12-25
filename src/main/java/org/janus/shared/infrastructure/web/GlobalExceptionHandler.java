@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.UriInfo;
 import org.janus.shared.domain.database.ConstraintErrors;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.security.access.RefusedCredential;
@@ -23,6 +24,7 @@ import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -36,6 +38,8 @@ import java.util.stream.StreamSupport;
 public class GlobalExceptionHandler {
 
     private static final Logger LOG = Logger.getLogger(GlobalExceptionHandler.class);
+    private static final String BUSY = "Janus cannot do this right now. Try again in a moment";
+    private static final Duration COME_BACK = Duration.ofSeconds(5);
     private static final Set<ElementKind> MEANINGLESS =
             Set.of(ElementKind.METHOD, ElementKind.PARAMETER, ElementKind.CONTAINER_ELEMENT);
 
@@ -78,10 +82,19 @@ public class GlobalExceptionHandler {
     @ServerExceptionMapper
     public Response invalidInput(ConstraintViolationException ex) {
         List<FieldError> errors = ex.getConstraintViolations().stream()
-                .map(violation -> new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
+                .map(violation ->
+                        new FieldError(fieldOf(violation.getPropertyPath()), violation.getMessage()))
                 .sorted(Comparator.comparing(FieldError::field))
                 .toList();
         return Responses.of(Result.invalid("The request has invalid fields", errors), null);
+    }
+
+    @ServerExceptionMapper
+    public Response unavailable(UnavailableException ex) {
+        LOG.error("Something that a request needs does not work right now", ex);
+        return Response.fromResponse(Responses.problem(503, BUSY))
+                .header(HttpHeaders.RETRY_AFTER, COME_BACK.toSeconds())
+                .build();
     }
 
     @ServerExceptionMapper
@@ -96,8 +109,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * A value that cannot be read counts as something that does not exist, wherever it is. That is right for a path, but
-     * an endpoint without parameters in its path does exist, so the wrong value is in the query.
+     * A value that cannot be read counts as something that does not exist, wherever it is. That is right for a path,
+     * but an endpoint without parameters in its path does exist, so the wrong value is in the query.
      */
     @ServerExceptionMapper
     public Response notFound(NotFoundException ex, UriInfo uri) {
@@ -124,8 +137,8 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * The path starts with the method and the parameter of the controller, and says that an item of a list is one. None of
-     * them means anything to the client. The place of the item in the list stays, when there is one.
+     * The path starts with the method and the parameter of the controller, and says that an item of a list is one. None
+     * of them means anything to the client. The place of the item in the list stays, when there is one.
      */
     private static String fieldOf(Path path) {
         String field = StreamSupport.stream(path.spliterator(), false)

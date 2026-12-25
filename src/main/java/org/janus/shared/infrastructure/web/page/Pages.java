@@ -145,7 +145,8 @@ public class Pages {
     Response failure(Problem problem) {
         return switch (problem.status()) {
             case 404 -> show(404, "Page not found", failure("There is nothing at this address", problem));
-            case 500 -> show(500, "Something went wrong", failure("Try again in a few minutes", problem));
+            case 500, 503 ->
+                    show(problem.status(), "Something went wrong", failure("Try again in a few minutes", problem));
             default -> show(problem.status(), "That did not work", failure(problem.detail(), problem));
         };
     }

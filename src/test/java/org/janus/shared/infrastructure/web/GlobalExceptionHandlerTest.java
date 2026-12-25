@@ -8,6 +8,7 @@ import io.restassured.specification.RequestSpecification;
 import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
+import org.janus.shared.domain.exception.UnavailableException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +54,16 @@ class GlobalExceptionHandlerTest {
     @DisplayName("unknown path is 404")
     void unknownPath() {
         assertProblem(request().get("/v1/does-not-exist").then(), 404, "not_found");
+    }
+
+    @Test
+    @DisplayName("what does not work right now is 503, and says when to come back")
+    void unavailable() {
+        when(login.execute(any(), any())).thenThrow(new UnavailableException("The database does not answer", null));
+
+        assertProblem(request().body(CREDENTIALS).post(LOGIN).then(), 503, "service_unavailable")
+                .header("Retry-After", "5")
+                .body("detail", equalTo("Janus cannot do this right now. Try again in a moment"));
     }
 
     @Test

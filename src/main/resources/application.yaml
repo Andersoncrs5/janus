@@ -53,9 +53,20 @@ quarkus:
     jdbc:
       # The traces show what each request asked
       telemetry: true
+      # Who gets no connection in this time hears that Janus is busy
+      acquisition-timeout: 5S
+      # A connection that nobody used for a while may be broken
+      foreground-validation-interval: 10S
+      # Nothing takes for ever, not even when it waits for somebody else
+      new-connection-sql: >-
+        SET statement_timeout = '${DATABASE_STATEMENT_TIMEOUT:30s}';
+        SET lock_timeout = '10s';
+        SET idle_in_transaction_session_timeout = '2min'
       additional-jdbc-properties:
         # What the server says about an error repeats the values of the row, which would then go to the logs
         logServerErrorDetail: false
+        connectTimeout: 5
+        tcpKeepAlive: true
 
   flyway:
     migrate-at-start: true
@@ -807,6 +818,18 @@ janus:
         max-size: 30
         min-size: 5
         telemetry: true
+        # An answer that never comes, because the network broke. Longer than any statement may take
+        additional-jdbc-properties:
+          socketTimeout: 60
+    # The migrations have a connection of their own, because they may take longer than a request. QUARKUS_FLYWAY_USERNAME
+    # and QUARKUS_FLYWAY_PASSWORD can give them another user, so that the one of the application cannot change tables
+    flyway:
+      jdbc-url: ${quarkus.datasource.jdbc.url}
+      username: ${quarkus.datasource.username:}
+      password: ${quarkus.datasource.password:}
+      # The database may start after Janus
+      connect-retries: 10
+      connect-retries-interval: 10S
 
 "%dev":
   mp:

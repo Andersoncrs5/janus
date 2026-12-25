@@ -1,16 +1,31 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
+import jakarta.annotation.Nullable;
 import org.janus.shared.domain.exception.DataAccessException;
-import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
+import org.janus.shared.domain.exception.LostTransactionException;
+import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.postgresql.util.PSQLException;
 import org.postgresql.util.ServerErrorMessage;
 
 import java.sql.BatchUpdateException;
 import java.sql.SQLException;
+import java.util.Set;
 
 final class SqlExceptionTranslator {
+
+    /**
+     * A serialization failure, and a deadlock.
+     */
+    private static final Set<String> LOST = Set.of("40001", "40P01");
+
+    /**
+     * No connection, no resources, an operator who stops the server, a statement that took too long, and a lock that
+     * somebody else holds for too long.
+     */
+    private static final Set<String> TEMPORARY = Set.of("08", "53", "57", "55P03");
 
     private SqlExceptionTranslator() {
     }
@@ -19,7 +34,14 @@ final class SqlExceptionTranslator {
         if (e instanceof BatchUpdateException && e.getNextException() != null) {
             return translate(e.getNextException(), statement);
         }
-        Kind kind = kindOf(e.getSQLState());
+        String state = e.getSQLState();
+        if (LOST.contains(String.valueOf(state))) {
+            return new LostTransactionException("The database gave up the transaction", e);
+        }
+        if (isTemporary(state)) {
+            return new UnavailableException("The database does not answer", e);
+        }
+        Kind kind = kindOf(state);
         if (kind == null) {
             return new DataAccessException("Error executing: " + statement.sql(), e);
         }
@@ -32,10 +54,14 @@ final class SqlExceptionTranslator {
                 kind, server.getConstraint(), server.getColumn(), server.getMessage(), e);
     }
 
-    private static Kind kindOf(String sqlState) {
-        if (sqlState == null) {
-            return null;
-        }
+    /**
+     * @param sqlState {@code null} when the problem is not from the server: the pool had no connection in time
+     */
+    private static boolean isTemporary(@Nullable String sqlState) {
+        return sqlState == null || TEMPORARY.stream().anyMatch(sqlState::startsWith);
+    }
+
+    private static @Nullable Kind kindOf(String sqlState) {
         return switch (sqlState) {
             case "23505", "23P01" -> Kind.UNIQUE;
             case "23503", "23001" -> Kind.FOREIGN_KEY;

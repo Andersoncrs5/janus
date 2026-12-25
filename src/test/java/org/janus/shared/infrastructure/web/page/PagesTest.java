@@ -4,6 +4,7 @@ import io.quarkus.qute.TemplateInstance;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Response;
+import org.janus.shared.infrastructure.web.Problem;
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -57,6 +58,21 @@ class PagesTest {
                 .contains("&lt;script&gt;alert(1)&lt;/script&gt;")
                 .contains("<a href=\"/a?b=c&amp;d=&quot;e\">Try &quot;again&quot;</a>")
                 .doesNotContain("<script");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "404, Page not found, There is nothing at this address",
+            "409, That did not work, What a program would hear",
+            "500, Something went wrong, Try again in a few minutes",
+            "503, Something went wrong, Try again in a few minutes",
+    })
+    @DisplayName("say to a person what they can do about a problem")
+    void problems(int status, String title, String text) {
+        Response page = pages.failure(Problem.of(status, "What a program would hear"));
+
+        assertThat(page.getStatus()).isEqualTo(status);
+        assertThat((String) page.getEntity()).contains("<h1>" + title + "</h1>").contains(text);
     }
 
     @Test

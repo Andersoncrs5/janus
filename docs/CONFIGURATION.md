@@ -1,7 +1,7 @@
 # Configuration
 
-Janus reads its settings from environment variables. In development mode (`./mvnw quarkus:dev`) all of them have a default
-that works on your machine.
+Janus reads its settings from environment variables. In development mode (`./mvnw quarkus:dev`) all of them have a
+default that works on your machine.
 
 ## Needed everywhere else
 
@@ -15,6 +15,9 @@ The application does not start without these.
 | `QUARKUS_DATASOURCE_JDBC_URL`     | For example `jdbc:postgresql://localhost:5432/janus`                                                                                                                          |
 | `QUARKUS_DATASOURCE_USERNAME`     | User of the database, who owns the schema: the application creates and changes the tables by itself                                                                           |
 | `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                                                                                                                      |
+
+`QUARKUS_FLYWAY_USERNAME` and `QUARKUS_FLYWAY_PASSWORD` can give the migrations another user, who owns the schema. Then
+the one of the application only needs to read and write the tables.
 
 `JANUS_BOOTSTRAP_MASTER_EMAIL` (`admin@janus.local`), `JANUS_BOOTSTRAP_MASTER_USERNAME` (`admin`) and
 `JANUS_BOOTSTRAP_MASTER_FULL_NAME` say who the first user is.
@@ -44,13 +47,14 @@ The application does not start without these.
 
 [Resilience](RESILIENCE.md) has the whole story.
 
-| Variable                 | Default | What it is                                                                                                                                                                           |
-|--------------------------|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `RATE_LIMIT_ENABLED`     | `true`  | Whether Janus counts requests. Turn it off if something in front of it does                                                                                                          |
-| `RATE_LIMIT_PER_ADDRESS` | `1200`  | Requests that one address may send in a minute                                                                                                                                       |
-| `RATE_LIMIT_SIGN_IN`     | `120`   | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                     |
-| `RATE_LIMIT_PER_CALLER`  | `1200`  | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                         |
-| `RATE_LIMIT_EXEMPT`      |         | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in |
+| Variable                     | Default              | What it is                                                                                                                                                                           |
+|------------------------------|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `RATE_LIMIT_ENABLED`         | `true`               | Whether Janus counts requests. Turn it off if something in front of it does                                                                                                          |
+| `RATE_LIMIT_PER_ADDRESS`     | `1200`               | Requests that one address may send in a minute                                                                                                                                       |
+| `RATE_LIMIT_SIGN_IN`         | `120`                | Requests with passwords, codes, passkeys, links by e-mail and new accounts that one address may send in a minute                                                                     |
+| `RATE_LIMIT_PER_CALLER`      | `1200`               | Requests that one user, API key or application may send in a minute, wherever they come from                                                                                         |
+| `RATE_LIMIT_EXEMPT`          |                      | Addresses and networks that may send as much as they want, separated by commas, such as `10.0.0.0/8`. Think of a gateway, and of the server of an application that logs its users in |
+| `DATABASE_STATEMENT_TIMEOUT` | `30s`                | How long one statement may take in the database                                                                                                                                      |
 
 ## E-mails
 
@@ -64,8 +68,8 @@ The application does not start without these.
 | `QUARKUS_MAILER_START_TLS` | `REQUIRED`                          | The connection has to be encrypted before anything else happens. `DISABLED` is for a server on your machine |
 | `QUARKUS_MAILER_TLS`       | `false`                             | `true` for a server that is encrypted from the start, which is usual on port 465                            |
 
-The e-mails wait in the database, encrypted, while the mail server is out. In development mode nothing is sent: the Dev UI
-(`http://localhost:8080/q/dev-ui`) shows them.
+The e-mails wait in the database, encrypted, while the mail server is out. In development mode nothing is sent: the Dev
+UI (`http://localhost:8080/q/dev-ui`) shows them.
 
 ## Events
 
@@ -130,9 +134,9 @@ their text. They do say from which IP address and program it came, so the collec
 
 ## Fine tuning
 
-You can live well without these. The variable of a property has its name in capital letters, with `_` in place of everything
-else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSION_IDLE_TIMEOUT`. A time is written as `PT30S` (30
-seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
+You can live well without these. The variable of a property has its name in capital letters, with `_` in place of
+everything else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSION_IDLE_TIMEOUT`. A time is written as
+`PT30S` (30 seconds), `PT15M` (15 minutes), `PT12H` (12 hours) or `P7D` (7 days).
 
 ### Sessions and tokens
 
