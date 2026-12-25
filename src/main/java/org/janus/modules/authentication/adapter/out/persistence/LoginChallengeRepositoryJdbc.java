@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.out.LoginChallengeRepository;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -31,7 +32,7 @@ public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, H
     public void insert(WaitingLogin login, String tokenHash, OffsetDateTime expiresAt) {
         jdbc.execute(new Insert(TABLE)
                 .set("user_id", login.userId())
-                .set("first_factor", login.firstFactor().name())
+                .set("first_factor", login.firstFactor())
                 .set("token_hash", tokenHash)
                 .set("expires_at", expiresAt)
                 .toSql());
@@ -43,7 +44,7 @@ public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, H
                 new Select(TABLE).where("token_hash", tokenHash).and("expires_at > ?", now).toSql(),
                 rs -> new WaitingLogin(
                         rs.getObject("user_id", UUID.class),
-                        AuthenticationMethod.valueOf(rs.getString("first_factor"))));
+                        EnumValue.of(AuthenticationMethod.class, rs.getString("first_factor"))));
     }
 
     @Override

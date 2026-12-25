@@ -8,6 +8,7 @@ import org.janus.modules.job.domain.RunStatus;
 import org.janus.modules.job.domain.RunTrigger;
 import org.janus.modules.job.port.out.JobRunRepository;
 import org.janus.shared.domain.client.Actor;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
@@ -40,11 +41,11 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
         return jdbc.execute(new Insert(TABLE)
                 .set("id", run.id())
                 .set("job", run.job())
-                .set("trigger", run.trigger().name())
-                .set("started_by_type", run.startedBy() == null ? null : run.startedBy().type().name())
+                .set("trigger", run.trigger())
+                .set("started_by_type", run.startedBy() == null ? null : run.startedBy().type())
                 .set("started_by_id", run.startedBy() == null ? null : run.startedBy().id())
                 .set("instance", run.instance())
-                .set("status", run.status().name())
+                .set("status", run.status())
                 .set("started_at", run.startedAt())
                 .set("last_seen_at", run.lastSeenAt())
                 .onConflictDoNothing()
@@ -54,12 +55,12 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
     @Override
     public void finish(JobRun run) {
         jdbc.execute(new Update(TABLE)
-                .set("status", run.status().name())
+                .set("status", run.status())
                 .set("report", run.report())
                 .set("finished_at", run.finishedAt())
                 .set("traceparent", run.traceparent())
                 .where("id", run.id())
-                .where("status", RunStatus.RUNNING.name())
+                .where("status", RunStatus.RUNNING)
                 .toSql());
     }
 
@@ -71,10 +72,10 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
     @Override
     public List<JobRun> lose(OffsetDateTime notSeenSince, OffsetDateTime now, String reason) {
         return jdbc.list(new Update(TABLE)
-                .set("status", RunStatus.LOST.name())
+                .set("status", RunStatus.LOST)
                 .set("report", reason)
                 .set("finished_at", now)
-                .where("status", RunStatus.RUNNING.name())
+                .where("status", RunStatus.RUNNING)
                 .and("last_seen_at < ?", notSeenSince)
                 .returning("*")
                 .toSql(), JobRunRepositoryJdbc::mapRow);
@@ -96,7 +97,7 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
     public Page<JobRun> findAll(String job, JobRunFilterDTO filter) {
         Select select = new Select(TABLE)
                 .where("job", job)
-                .filterEqual("status", filter.getStatus() == null ? null : filter.getStatus().name());
+                .filterEqual("status", filter.getStatus());
         long total = jdbc.count(select.toCount());
         List<JobRun> runs = jdbc.list(select
                 .orderBy("started_at DESC", "id")
@@ -116,11 +117,11 @@ public class JobRunRepositoryJdbc implements JobRunRepository, HasOldRows {
         return new JobRun(
                 rs.getObject("id", UUID.class),
                 rs.getString("job"),
-                RunTrigger.valueOf(rs.getString("trigger")),
+                EnumValue.of(RunTrigger.class, rs.getString("trigger")),
                 startedBy == null ? null
-                        : new Actor(Actor.Type.valueOf(startedBy), rs.getObject("started_by_id", UUID.class), null),
+                        : new Actor(EnumValue.of(Actor.Type.class, startedBy), rs.getObject("started_by_id", UUID.class), null),
                 rs.getString("instance"),
-                RunStatus.valueOf(rs.getString("status")),
+                EnumValue.of(RunStatus.class, rs.getString("status")),
                 rs.getString("report"),
                 rs.getObject("started_at", OffsetDateTime.class),
                 rs.getObject("last_seen_at", OffsetDateTime.class),

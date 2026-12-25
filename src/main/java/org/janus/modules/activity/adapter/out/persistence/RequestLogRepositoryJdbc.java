@@ -8,6 +8,7 @@ import org.janus.modules.activity.domain.request.RequestRecordFilter;
 import org.janus.modules.activity.port.out.RequestLogRepository;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
@@ -53,7 +54,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
                 request.path(),
                 request.status(),
                 request.millis(),
-                request.actor().type().name(),
+                request.actor().type(),
                 request.actor().id(),
                 request.actor().credentialId(),
                 request.actor().actingAs(),
@@ -112,7 +113,7 @@ public class RequestLogRepositoryJdbc implements RequestLogRepository, HasOldRow
                 .status(rs.getInt("status"))
                 .millis(rs.getInt("duration_ms"))
                 .actor(new Actor(
-                        Actor.Type.valueOf(rs.getString("actor_type")),
+                        EnumValue.of(Actor.Type.class, rs.getString("actor_type")),
                         rs.getObject("actor_id", UUID.class),
                         rs.getObject("credential_id", UUID.class),
                         rs.getObject("acting_as", UUID.class)))

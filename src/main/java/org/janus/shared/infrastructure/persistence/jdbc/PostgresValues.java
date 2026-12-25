@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
+import org.janus.shared.domain.enums.EnumValue;
 import org.postgresql.util.PGobject;
 
 import java.sql.ResultSet;
@@ -29,19 +30,11 @@ public final class PostgresValues {
         return json == null ? null : typed("json", json);
     }
 
-    public static PGobject enumOf(String type, Enum<?> value) {
-        return value == null ? null : typed(type, value.name());
-    }
-
-    public static List<PGobject> enumsOf(String type, Collection<? extends Enum<?>> values) {
-        return values == null ? List.of() : values.stream().map(value -> enumOf(type, value)).toList();
-    }
-
     /**
-     * @return the names, for a column of type {@code TEXT[]}
+     * @return the values, for a column of type {@code TEXT[]}
      */
-    public static String[] namesOf(Collection<? extends Enum<?>> values) {
-        return values.stream().map(Enum::name).toArray(String[]::new);
+    public static String[] valuesOf(Collection<? extends EnumValue> constants) {
+        return constants.stream().map(EnumValue::getValue).toArray(String[]::new);
     }
 
     /**
@@ -52,12 +45,13 @@ public final class PostgresValues {
     }
 
     /**
-     * Reads what {@link #namesOf} wrote.
+     * Reads what {@link #valuesOf} wrote.
      */
-    public static <E extends Enum<E>> Set<E> enumsIn(ResultSet rs, String column, Class<E> type) throws SQLException {
-        Set<E> values = EnumSet.noneOf(type);
-        textsOf(rs, column).forEach(name -> values.add(Enum.valueOf(type, name)));
-        return values;
+    public static <E extends Enum<E> & EnumValue> Set<E> enumsIn(ResultSet rs, String column, Class<E> type)
+            throws SQLException {
+        Set<E> constants = EnumSet.noneOf(type);
+        textsOf(rs, column).forEach(value -> constants.add(EnumValue.of(type, value)));
+        return constants;
     }
 
     private static PGobject typed(String type, String value) {

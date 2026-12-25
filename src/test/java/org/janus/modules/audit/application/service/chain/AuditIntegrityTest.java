@@ -128,7 +128,7 @@ class AuditIntegrityTest {
     void added() {
         startWithFiveRecords();
         run("INSERT INTO audit_logs (occurred_at, event, outcome, actor_type, data)"
-                + " VALUES (now(), 'user.created', 'SUCCESS', 'SYSTEM', '{}')");
+                + " VALUES (now(), 'user.created', 'success', 'system', '{}')");
 
         chainRecords.execute();
 

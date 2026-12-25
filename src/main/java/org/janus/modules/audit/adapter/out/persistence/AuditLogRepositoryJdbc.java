@@ -34,8 +34,8 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
         jdbc.execute(new Insert(AuditRows.TABLE)
                 .set("occurred_at", record.occurredAt())
                 .set("event", record.event())
-                .set("outcome", record.outcome().name())
-                .set("actor_type", record.actor().type().name())
+                .set("outcome", record.outcome())
+                .set("actor_type", record.actor().type())
                 .set("actor_id", record.actor().id())
                 .set("credential_id", record.actor().credentialId())
                 .set("acting_as", record.actor().actingAs())
@@ -70,7 +70,7 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
             select.and("(actor_id = ? OR acting_as = ? OR subject = ?)", user, user, user.toString());
         }
         return select
-                .filterEqual("outcome", filter.outcome() == null ? null : filter.outcome().name())
+                .filterEqual("outcome", filter.outcome())
                 .filterEqual("actor_id", filter.actorId())
                 .filterEqual("acting_as", filter.actingAs())
                 .filterEqual("subject", filter.subject())
@@ -92,6 +92,6 @@ public class AuditLogRepositoryJdbc implements AuditLogRepository, HasPersonalDa
                 .withWhose("(actor_id = me OR acting_as = me OR subject = CAST(me AS TEXT))")
                 .copying("occurred_at", "event", "outcome",
                         "COALESCE(actor_id = me, FALSE) AS by_you",
-                        "CASE WHEN actor_id = me OR actor_type = 'ANONYMOUS' THEN ip_address END AS ip_address");
+                        "CASE WHEN actor_id = me OR actor_type = 'anonymous' THEN ip_address END AS ip_address");
     }
 }

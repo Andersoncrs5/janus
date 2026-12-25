@@ -5,9 +5,8 @@ import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.oauth.domain.client.GrantType;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.result.Result;
-
-import java.util.Optional;
 
 /**
  * Counts the tokens that applications get, and why they do not get others.
@@ -25,7 +24,7 @@ class TokenMetrics {
      *                  invent others
      */
     void count(@Nullable String grantType, Result<?> answer) {
-        String grant = Optional.ofNullable(grantType).flatMap(GrantType::parse).map(GrantType::getValue).orElse(UNKNOWN);
+        String grant = EnumValue.find(GrantType.class, grantType).map(GrantType::getValue).orElse(UNKNOWN);
         String outcome = answer.isSuccess() ? "given" : answer.getCode();
         meters.counter("janus.oauth.tokens", "grant", grant, "outcome", outcome).increment();
     }

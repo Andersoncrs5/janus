@@ -123,7 +123,7 @@ class PersonalDataControllerTest extends BaseTest {
                 .body("data.data.account.email", contains(user.user().getEmail()))
                 .body("data.data.sessions", hasSize(1))
                 .body("data.data.loginAttempts.reason", hasItem("invalid_credentials"))
-                .body("data.data.secondFactors.type", contains("TOTP"))
+                .body("data.data.secondFactors.type", contains("totp"))
                 .body("data.data.passkeys.name", contains("phone"))
                 .body("data.data.apiKeys", hasSize(1))
                 .body("data.data.socialLogins.account", contains(user.user().getEmail()))

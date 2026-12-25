@@ -6,6 +6,7 @@ import org.janus.modules.oauth.domain.client.ClientType;
 import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.query.Columns;
@@ -19,8 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
-import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.valuesOf;
 
 @ApplicationScoped
 public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClientEntity>
@@ -32,10 +33,10 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
         Select select = select(filter)
                 .filterEqual("client_id", filter.getClientId())
                 .filterContains("name", filter.getName())
-                .filterEqual("type", filter.getType() == null ? null : filter.getType().name())
+                .filterEqual("type", filter.getType())
                 .filterEqual("is_active", filter.getIsActive());
         if (filter.getGrantType() != null) {
-            select.and("? = ANY (grant_types)", filter.getGrantType().name());
+            select.and("? = ANY (grant_types)", filter.getGrantType());
         }
         if (filter.getScope() != null) {
             select.and("? = ANY (scopes)", filter.getScope());
@@ -61,9 +62,9 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
     @Override
     protected void writeColumns(OAuthClientEntity client, Columns columns) {
         columns.setOnInsert("client_id", client.getClientId())
-                .setOnInsert("type", client.getType().name())
+                .setOnInsert("type", client.getType())
                 .set("name", client.getName())
-                .set("grant_types", namesOf(client.getGrantTypes()))
+                .set("grant_types", valuesOf(client.getGrantTypes()))
                 .set("scopes", client.getScopes().toArray(String[]::new))
                 .set("audiences", client.getAudiences().toArray(String[]::new))
                 .set("redirect_uris", client.getRedirectUris().toArray(String[]::new))
@@ -83,7 +84,7 @@ public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClient
         mapBaseFields(client, rs);
         client.setClientId(rs.getString("client_id"));
         client.setName(rs.getString("name"));
-        client.setType(ClientType.valueOf(rs.getString("type")));
+        client.setType(EnumValue.of(ClientType.class, rs.getString("type")));
         client.setGrantTypes(enumsIn(rs, "grant_types", GrantType.class));
         client.setScopes(textsOf(rs, "scopes"));
         client.setAudiences(List.copyOf(textsOf(rs, "audiences")));

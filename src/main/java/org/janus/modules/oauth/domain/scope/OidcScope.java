@@ -2,6 +2,7 @@ package org.janus.modules.oauth.domain.scope;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -15,7 +16,7 @@ import java.util.stream.Collectors;
  */
 @Getter
 @RequiredArgsConstructor
-public enum OidcScope {
+public enum OidcScope implements EnumValue {
     OPENID("openid"),
     PROFILE("profile"),
     EMAIL("email"),
@@ -25,7 +26,7 @@ public enum OidcScope {
     private final String value;
 
     public static boolean contains(String scope) {
-        return Arrays.stream(values()).anyMatch(known -> known.value.equals(scope));
+        return EnumValue.find(OidcScope.class, scope).isPresent();
     }
 
     /**

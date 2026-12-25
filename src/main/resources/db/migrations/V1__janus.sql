@@ -98,7 +98,7 @@ CREATE TABLE email_links (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uk_email_links_token_hash UNIQUE (token_hash),
-    CONSTRAINT ck_email_links_purpose CHECK (purpose IN ('CHOOSE_PASSWORD', 'CONFIRM_EMAIL')),
+    CONSTRAINT ck_email_links_purpose CHECK (purpose IN ('choose_password', 'confirm_email')),
     CONSTRAINT fk_email_links_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -108,9 +108,9 @@ CREATE INDEX idx_email_links_user_id ON email_links (user_id);
 -- Roles and permissions
 -- =====================================================================================================================
 
-CREATE TYPE permission_risk_level AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
+CREATE TYPE permission_risk_level AS ENUM ('low', 'medium', 'high', 'critical');
 
-CREATE TYPE permission_effect_enum AS ENUM ('ALLOW', 'DENY');
+CREATE TYPE permission_effect AS ENUM ('allow', 'deny');
 
 CREATE TABLE roles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -142,7 +142,7 @@ CREATE TABLE permissions (
     module VARCHAR(50) NOT NULL,
     resource VARCHAR(50) NOT NULL,
     action VARCHAR(50) NOT NULL,
-    risk_level permission_risk_level NOT NULL DEFAULT 'LOW',
+    risk_level permission_risk_level NOT NULL DEFAULT 'low',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_system BOOLEAN NOT NULL DEFAULT FALSE,
     metadata JSONB,
@@ -178,7 +178,7 @@ CREATE TABLE role_permissions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     role_id UUID NOT NULL,
     permission_id UUID NOT NULL,
-    effect permission_effect_enum NOT NULL DEFAULT 'ALLOW',
+    effect permission_effect NOT NULL DEFAULT 'allow',
     conditions JSONB,
     expires_at TIMESTAMPTZ,
     assigned_by UUID,
@@ -270,6 +270,7 @@ CREATE TABLE login_challenges (
 
     CONSTRAINT uk_login_challenges_token_hash UNIQUE (token_hash),
     CONSTRAINT ck_login_challenges_expires_after_created CHECK (expires_at > created_at),
+    CONSTRAINT ck_login_challenges_first_factor CHECK (first_factor IN ('pwd', 'otp', 'pop', 'fed')),
     CONSTRAINT fk_login_challenges_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 
@@ -296,7 +297,9 @@ CREATE TABLE sessions (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMPTZ,
 
-    CONSTRAINT ck_sessions_authentication_methods CHECK (cardinality(authentication_methods) > 0),
+    CONSTRAINT ck_sessions_authentication_methods
+        CHECK (cardinality(authentication_methods) > 0
+            AND authentication_methods <@ ARRAY['pwd', 'otp', 'pop', 'fed']),
     CONSTRAINT ck_sessions_expires_after_created CHECK (expires_at > created_at),
     CONSTRAINT ck_sessions_operator_has_a_reason CHECK ((operator_id IS NULL) = (operator_reason IS NULL)),
     CONSTRAINT ck_sessions_operator_is_another CHECK (operator_id <> user_id),
@@ -406,7 +409,7 @@ CREATE TABLE mfa_factors (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMPTZ,
 
-    CONSTRAINT ck_mfa_factors_type_not_empty CHECK (TRIM(type) <> ''),
+    CONSTRAINT ck_mfa_factors_type CHECK (type IN ('totp')),
     CONSTRAINT ck_mfa_factors_version CHECK (version >= 0),
     CONSTRAINT fk_mfa_factors_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -478,7 +481,7 @@ CREATE TABLE passkey_challenges (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT uk_passkey_challenges_challenge_hash UNIQUE (challenge_hash),
-    CONSTRAINT ck_passkey_challenges_ceremony CHECK (ceremony IN ('REGISTRATION', 'AUTHENTICATION')),
+    CONSTRAINT ck_passkey_challenges_ceremony CHECK (ceremony IN ('registration', 'authentication')),
     CONSTRAINT ck_passkey_challenges_expires_after_created CHECK (expires_at > created_at),
     CONSTRAINT fk_passkey_challenges_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
@@ -652,11 +655,11 @@ CREATE TABLE oauth_clients (
     CONSTRAINT ck_oauth_clients_client_id_format CHECK (client_id ~ '^[A-Za-z0-9._~-]{3,100}$'),
     CONSTRAINT ck_oauth_clients_grant_types
         CHECK (cardinality(grant_types) > 0
-            AND grant_types <@ ARRAY['AUTHORIZATION_CODE', 'REFRESH_TOKEN', 'CLIENT_CREDENTIALS']),
+            AND grant_types <@ ARRAY['authorization_code', 'refresh_token', 'client_credentials']),
     CONSTRAINT ck_oauth_clients_name_not_empty CHECK (TRIM(name) <> ''),
     CONSTRAINT ck_oauth_clients_public
-        CHECK (type = 'CONFIDENTIAL' OR (requires_pkce AND NOT 'CLIENT_CREDENTIALS' = ANY (grant_types))),
-    CONSTRAINT ck_oauth_clients_type CHECK (type IN ('CONFIDENTIAL', 'PUBLIC')),
+        CHECK (type = 'confidential' OR (requires_pkce AND NOT 'client_credentials' = ANY (grant_types))),
+    CONSTRAINT ck_oauth_clients_type CHECK (type IN ('confidential', 'public')),
     CONSTRAINT ck_oauth_clients_version CHECK (version >= 0)
 );
 
@@ -752,6 +755,8 @@ CREATE TABLE oauth_grants (
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    CONSTRAINT ck_oauth_grants_authentication_methods
+        CHECK (authentication_methods <@ ARRAY['pwd', 'otp', 'pop', 'fed']),
     CONSTRAINT fk_oauth_grants_client FOREIGN KEY (oauth_client_id) REFERENCES oauth_clients (id) ON DELETE CASCADE,
     CONSTRAINT fk_oauth_grants_session FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE SET NULL,
     CONSTRAINT fk_oauth_grants_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
@@ -846,7 +851,7 @@ CREATE TABLE inbox (
     traceparent TEXT,
 
     CONSTRAINT uk_inbox_message UNIQUE (sender_id, message_id),
-    CONSTRAINT ck_inbox_status CHECK (status IN ('COMPLETED', 'REFUSED'))
+    CONSTRAINT ck_inbox_status CHECK (status IN ('completed', 'refused'))
 );
 
 -- For the job that deletes the old ones
@@ -910,12 +915,14 @@ CREATE TABLE cron_job_runs (
     finished_at TIMESTAMPTZ,
     traceparent TEXT,
 
-    CONSTRAINT ck_cron_job_run_status CHECK (status IN ('RUNNING', 'SUCCEEDED', 'FAILED', 'LOST')),
-    CONSTRAINT ck_cron_job_run_trigger CHECK (trigger IN ('SCHEDULE', 'OPERATOR'))
+    CONSTRAINT ck_cron_job_runs_started_by_type
+        CHECK (started_by_type IN ('user', 'api_key', 'application', 'delegated', 'operator', 'anonymous', 'system')),
+    CONSTRAINT ck_cron_job_runs_status CHECK (status IN ('running', 'succeeded', 'failed', 'lost')),
+    CONSTRAINT ck_cron_job_runs_trigger CHECK (trigger IN ('schedule', 'operator'))
 );
 
 -- A job runs once at a time, wherever that is
-CREATE UNIQUE INDEX uk_cron_job_running ON cron_job_runs (job) WHERE status = 'RUNNING';
+CREATE UNIQUE INDEX uk_cron_job_running ON cron_job_runs (job) WHERE status = 'running';
 CREATE INDEX idx_cron_job_runs_of_job ON cron_job_runs (job, started_at DESC);
 -- For the job that deletes the old ones
 CREATE INDEX idx_cron_job_runs_started_at ON cron_job_runs (started_at);
@@ -956,8 +963,10 @@ CREATE TABLE audit_logs (
     hash VARCHAR(43),
 
     CONSTRAINT uk_audit_logs_position UNIQUE (position),
+    CONSTRAINT ck_audit_logs_actor_type
+        CHECK (actor_type IN ('user', 'api_key', 'application', 'delegated', 'operator', 'anonymous', 'system')),
     CONSTRAINT ck_audit_logs_data_is_object CHECK (json_typeof(data) = 'object'),
-    CONSTRAINT ck_audit_logs_outcome CHECK (outcome IN ('SUCCESS', 'REFUSED')),
+    CONSTRAINT ck_audit_logs_outcome CHECK (outcome IN ('success', 'refused')),
     CONSTRAINT ck_audit_logs_place CHECK ((position IS NULL) = (hash IS NULL))
 );
 
@@ -980,7 +989,7 @@ CREATE TABLE audit_chain_ends (
     hash VARCHAR(43) NOT NULL,
     signature VARCHAR(100) NOT NULL,
 
-    CONSTRAINT ck_audit_chain_ends_name CHECK (name IN ('FORGOTTEN', 'NEWEST'))
+    CONSTRAINT ck_audit_chain_ends_name CHECK (name IN ('forgotten', 'newest'))
 );
 
 -- Who asked for what, and what became of it
@@ -998,7 +1007,10 @@ CREATE TABLE request_records (
     acting_as UUID,
     ip_address VARCHAR(45),
     user_agent VARCHAR(512),
-    trace_id VARCHAR(32)
+    trace_id VARCHAR(32),
+
+    CONSTRAINT ck_request_records_actor_type
+        CHECK (actor_type IN ('user', 'api_key', 'application', 'delegated', 'operator', 'anonymous', 'system'))
 );
 
 CREATE INDEX idx_request_records_acting_as ON request_records (acting_as, id) WHERE acting_as IS NOT NULL;

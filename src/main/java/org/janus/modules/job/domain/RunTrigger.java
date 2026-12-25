@@ -1,14 +1,22 @@
 package org.janus.modules.job.domain;
 
-public enum RunTrigger {
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
+
+@Getter
+@RequiredArgsConstructor
+public enum RunTrigger implements EnumValue {
 
     /**
      * It was time.
      */
-    SCHEDULE,
+    SCHEDULE("schedule"),
 
     /**
      * Somebody wanted it.
      */
-    OPERATOR
+    OPERATOR("operator");
+
+    private final String value;
 }

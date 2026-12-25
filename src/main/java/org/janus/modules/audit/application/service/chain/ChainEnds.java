@@ -8,7 +8,6 @@ import org.janus.modules.audit.domain.chain.SignedPlace;
 import org.janus.modules.audit.port.out.AuditChainRepository;
 import org.janus.shared.domain.security.SignaturePort;
 
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -39,6 +38,6 @@ public class ChainEnds {
     }
 
     private static String purposeOf(ChainEnd end) {
-        return "audit-chain-" + end.name().toLowerCase(Locale.ROOT);
+        return "audit-chain-" + end.getValue();
     }
 }

@@ -3,9 +3,9 @@ package org.janus.modules.oauth.application.dto.login;
 import jakarta.annotation.Nullable;
 import lombok.Builder;
 import org.janus.modules.oauth.domain.login.Prompt;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.security.AssuranceLevel;
 
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -53,7 +53,9 @@ public record AuthorizationRequest(
      * @return whether two factors are the least that the application takes
      */
     public boolean needsTwoFactors() {
-        return acrValues.stream().map(AssuranceLevel::parse).flatMap(Optional::stream).collect(Collectors.toSet())
+        return acrValues.stream()
+                .flatMap(value -> EnumValue.find(AssuranceLevel.class, value).stream())
+                .collect(Collectors.toSet())
                 .equals(Set.of(AssuranceLevel.TWO_FACTORS));
     }
 }

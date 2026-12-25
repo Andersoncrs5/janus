@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionFilterDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.port.out.RolePermissionRepository;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
@@ -22,15 +23,12 @@ import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 import static java.util.Objects.requireNonNullElseGet;
-import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumOf;
-import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsOf;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.jsonb;
 
 @ApplicationScoped
 public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePermissionEntity>
         implements RolePermissionRepository {
 
-    private static final String EFFECT = "permission_effect_enum";
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > ?";
 
     @Override
@@ -39,7 +37,7 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
                 .filterEqual("role_id", filter.getRoleId())
                 .filterEqual("permission_id", filter.getPermissionId())
                 .filterEqual("assigned_by", filter.getAssignedBy())
-                .filterIn("effect", enumsOf(EFFECT, filter.getEffect()))
+                .filterIn("effect", filter.getEffect())
                 .filterFrom("expires_at", filter.getExpiresAtFrom())
                 .filterTo("expires_at", filter.getExpiresAtTo());
         if (filter.getIsExpired() != null) {
@@ -82,7 +80,7 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
     protected void writeColumns(RolePermissionEntity grant, Columns columns) {
         columns.set("role_id", grant.getRoleId())
                 .set("permission_id", grant.getPermissionId())
-                .set("effect", enumOf(EFFECT, requireNonNullElse(grant.getEffect(), PermissionEffectEnum.ALLOW)))
+                .set("effect", requireNonNullElse(grant.getEffect(), PermissionEffectEnum.ALLOW))
                 .set("conditions", jsonb(grant.getConditions()))
                 .set("expires_at", grant.getExpiresAt())
                 .set("assigned_by", grant.getAssignedBy())
@@ -95,7 +93,7 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
         mapBaseFields(grant, rs);
         grant.setRoleId(rs.getObject("role_id", UUID.class));
         grant.setPermissionId(rs.getObject("permission_id", UUID.class));
-        grant.setEffect(PermissionEffectEnum.valueOf(rs.getString("effect")));
+        grant.setEffect(EnumValue.of(PermissionEffectEnum.class, rs.getString("effect")));
         grant.setConditions(rs.getString("conditions"));
         grant.setExpiresAt(rs.getObject("expires_at", OffsetDateTime.class));
         grant.setAssignedBy(rs.getObject("assigned_by", UUID.class));

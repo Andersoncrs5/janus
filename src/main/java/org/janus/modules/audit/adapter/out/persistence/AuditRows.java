@@ -7,6 +7,7 @@ import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.domain.record.Outcome;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
+import org.janus.shared.domain.enums.EnumValue;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -30,9 +31,9 @@ final class AuditRows {
                 .id(rs.getLong("id"))
                 .occurredAt(rs.getObject("occurred_at", OffsetDateTime.class))
                 .event(rs.getString("event"))
-                .outcome(Outcome.valueOf(rs.getString("outcome")))
+                .outcome(EnumValue.of(Outcome.class, rs.getString("outcome")))
                 .actor(new Actor(
-                        Actor.Type.valueOf(rs.getString("actor_type")),
+                        EnumValue.of(Actor.Type.class, rs.getString("actor_type")),
                         rs.getObject("actor_id", UUID.class),
                         rs.getObject("credential_id", UUID.class),
                         rs.getObject("acting_as", UUID.class)))

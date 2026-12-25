@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
 import org.janus.modules.mfa.domain.factor.MfaFactorType;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.infrastructure.persistence.jdbc.GenericJdbcRepository;
 import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
@@ -22,7 +23,7 @@ public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEnti
 
     @Override
     public Optional<MfaFactorEntity> findByUserId(UUID userId) {
-        return first(select().where("user_id", userId).where("type", MfaFactorType.TOTP.name()));
+        return first(select().where("user_id", userId).where("type", MfaFactorType.TOTP));
     }
 
     @Override
@@ -53,7 +54,7 @@ public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEnti
     @Override
     protected void writeColumns(MfaFactorEntity factor, Columns columns) {
         columns.setOnInsert("user_id", factor.getUserId())
-                .setOnInsert("type", factor.getType().name())
+                .setOnInsert("type", factor.getType())
                 .set("secret", factor.getSecret())
                 .set("friendly_name", factor.getFriendlyName())
                 .set("enabled_at", factor.getEnabledAt())
@@ -65,7 +66,7 @@ public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEnti
         MfaFactorEntity factor = new MfaFactorEntity();
         mapBaseFields(factor, rs);
         factor.setUserId(rs.getObject("user_id", UUID.class));
-        factor.setType(MfaFactorType.valueOf(rs.getString("type")));
+        factor.setType(EnumValue.of(MfaFactorType.class, rs.getString("type")));
         factor.setSecret(rs.getString("secret"));
         factor.setFriendlyName(rs.getString("friendly_name"));
         factor.setEnabledAt(rs.getObject("enabled_at", OffsetDateTime.class));

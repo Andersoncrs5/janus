@@ -28,7 +28,7 @@ public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepositor
     @Override
     public void insert(Ceremony ceremony, @Nullable UUID userId, String challengeHash, OffsetDateTime expiresAt) {
         jdbc.execute(new Insert(TABLE)
-                .set("ceremony", ceremony.name())
+                .set("ceremony", ceremony)
                 .set("user_id", userId)
                 .set("challenge_hash", challengeHash)
                 .set("expires_at", expiresAt)
@@ -39,7 +39,7 @@ public class PasskeyChallengeRepositoryJdbc implements PasskeyChallengeRepositor
     public boolean delete(Ceremony ceremony, @Nullable UUID userId, String challengeHash, OffsetDateTime now) {
         return jdbc.execute(new Delete(TABLE)
                 .where("challenge_hash", challengeHash)
-                .where("ceremony", ceremony.name())
+                .where("ceremony", ceremony)
                 .and("user_id IS NOT DISTINCT FROM ?", userId)
                 .and("expires_at > ?", now)
                 .toSql()) > 0;

@@ -25,8 +25,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
-import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.valuesOf;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -46,7 +46,7 @@ public class UserGrantRepositoryJdbc implements UserGrantRepository, HasOldRows,
                 .set("scopes", grant.scopes().toArray(String[]::new))
                 .set("resource", grant.resource())
                 .set("authenticated_at", grant.authentication().at())
-                .set("authentication_methods", namesOf(grant.authentication().methods()))
+                .set("authentication_methods", valuesOf(grant.authentication().methods()))
                 .set("last_used_at", grant.lastUsedAt())
                 .set("expires_at", grant.expiresAt())
                 .toSql());

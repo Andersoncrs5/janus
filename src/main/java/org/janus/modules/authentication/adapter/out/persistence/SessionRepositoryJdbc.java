@@ -28,7 +28,7 @@ import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.enumsIn;
-import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.namesOf;
+import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.valuesOf;
 
 @ApplicationScoped
 public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
@@ -71,7 +71,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     public Optional<SessionEntity> authenticate(UUID id, Authentication authentication) {
         Update authenticate = update()
                 .set("authenticated_at", authentication.at())
-                .set("authentication_methods", namesOf(authentication.methods()))
+                .set("authentication_methods", valuesOf(authentication.methods()))
                 .where("id", id)
                 .where("is_revoked", false)
                 .returning("*");
@@ -188,7 +188,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
                 .set("ip_address", session.getIpAddress())
                 .set("user_agent", session.getUserAgent())
                 .set("authenticated_at", session.getAuthentication().at())
-                .set("authentication_methods", namesOf(session.getAuthentication().methods()))
+                .set("authentication_methods", valuesOf(session.getAuthentication().methods()))
                 .set("is_revoked", requireNonNullElse(session.getIsRevoked(), false))
                 .set("expires_at", session.getExpiresAt())
                 .set("last_used_at", session.getLastUsedAt());

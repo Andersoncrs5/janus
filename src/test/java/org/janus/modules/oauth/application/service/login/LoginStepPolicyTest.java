@@ -142,7 +142,7 @@ class LoginStepPolicyTest {
     }
 
     private static AuthorizationRequest needingTwoFactors(String... prompts) {
-        return request(prompts).acrValues(Set.of(AssuranceLevel.TWO_FACTORS.getReference())).build();
+        return request(prompts).acrValues(Set.of(AssuranceLevel.TWO_FACTORS.getValue())).build();
     }
 
     @Test

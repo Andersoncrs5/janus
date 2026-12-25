@@ -1,28 +1,21 @@
 package org.janus.modules.oauth.domain.client;
 
-import java.util.Arrays;
-import java.util.Locale;
-import java.util.Optional;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
 
 /**
  * How an application gets tokens.
  */
-public enum GrantType {
+@Getter
+@RequiredArgsConstructor
+public enum GrantType implements EnumValue {
     /** With the login of a user. */
-    AUTHORIZATION_CODE,
+    AUTHORIZATION_CODE("authorization_code"),
     /** With what it kept from the login of a user. */
-    REFRESH_TOKEN,
+    REFRESH_TOKEN("refresh_token"),
     /** With its own secret, to act for itself. */
-    CLIENT_CREDENTIALS;
+    CLIENT_CREDENTIALS("client_credentials");
 
-    public String getValue() {
-        return name().toLowerCase(Locale.ROOT);
-    }
-
-    /**
-     * @param name as the standard writes it, such as {@code client_credentials}
-     */
-    public static Optional<GrantType> parse(String name) {
-        return Arrays.stream(values()).filter(type -> type.getValue().equals(name)).findFirst();
-    }
+    private final String value;
 }

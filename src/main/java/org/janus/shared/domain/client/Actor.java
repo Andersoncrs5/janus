@@ -1,6 +1,9 @@
 package org.janus.shared.domain.client;
 
 import jakarta.annotation.Nullable;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.security.Caller;
 
 import java.util.UUID;
@@ -14,21 +17,25 @@ import java.util.UUID;
  */
 public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId, @Nullable UUID actingAs) {
 
-    public enum Type {
+    @Getter
+    @RequiredArgsConstructor
+    public enum Type implements EnumValue {
         /** A person who logged in. */
-        USER,
+        USER("user"),
         /** A program with a key of the user. */
-        API_KEY,
+        API_KEY("api_key"),
         /** An application that acts for itself. */
-        APPLICATION,
+        APPLICATION("application"),
         /** An application that acts for a user. */
-        DELEGATED,
+        DELEGATED("delegated"),
         /** A person who acts as a user, in a session that only they have. */
-        OPERATOR,
+        OPERATOR("operator"),
         /** Whoever made a request to a public endpoint, such as the login. */
-        ANONYMOUS,
+        ANONYMOUS("anonymous"),
         /** Janus itself, in a job or when it starts. */
-        SYSTEM
+        SYSTEM("system");
+
+        private final String value;
     }
 
     public Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {

@@ -9,6 +9,7 @@ import org.janus.modules.oauth.application.dto.token.TokenRequest;
 import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.result.Result;
 
 import java.util.Collections;
@@ -39,7 +40,7 @@ public class GiveTokensUseCase implements IGiveTokensUseCase {
         if (request.grantType() == null) {
             return OAuthError.INVALID_REQUEST.because("The parameter grant_type is missing");
         }
-        TokenGrant grant = GrantType.parse(request.grantType()).map(grants::get).orElse(null);
+        TokenGrant grant = EnumValue.find(GrantType.class, request.grantType()).map(grants::get).orElse(null);
         if (grant == null) {
             return OAuthError.UNSUPPORTED_GRANT_TYPE.because("There is no such way to get tokens here");
         }

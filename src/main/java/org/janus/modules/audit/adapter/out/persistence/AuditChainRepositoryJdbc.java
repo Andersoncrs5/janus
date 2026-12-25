@@ -79,16 +79,16 @@ public class AuditChainRepositoryJdbc implements AuditChainRepository, HasQueue 
 
     @Override
     public Optional<SignedPlace> findEnd(ChainEnd end) {
-        return jdbc.first(new Select(ENDS).where("name", end.name()).toSql(), rs -> new SignedPlace(
+        return jdbc.first(new Select(ENDS).where("name", end).toSql(), rs -> new SignedPlace(
                 new ChainPlace(rs.getLong("position"), rs.getString("hash")), rs.getString("signature")));
     }
 
     @Override
     public void saveEnd(ChainEnd end, ChainPlace place, String signature) {
         int updated = jdbc.execute(
-                fill(new Update(ENDS).where("name", end.name()), place, signature).toSql());
+                fill(new Update(ENDS).where("name", end), place, signature).toSql());
         if (updated == 0) {
-            jdbc.execute(fill(new Insert(ENDS).set("name", end.name()), place, signature).toSql());
+            jdbc.execute(fill(new Insert(ENDS).set("name", end), place, signature).toSql());
         }
     }
 

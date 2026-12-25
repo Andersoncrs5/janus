@@ -1,8 +1,16 @@
 package org.janus.modules.oauth.domain.client;
 
-public enum ClientType {
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
+
+@Getter
+@RequiredArgsConstructor
+public enum ClientType implements EnumValue {
     /** Has a server, which keeps a secret. */
-    CONFIDENTIAL,
+    CONFIDENTIAL("confidential"),
     /** Runs on the device of the user, such as an app or a page, where nothing is a secret. */
-    PUBLIC
+    PUBLIC("public");
+
+    private final String value;
 }

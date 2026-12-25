@@ -50,7 +50,8 @@ public class ThrottleJdbc implements Throttle, HasOldRows {
     public Optional<Duration> attempt(String action, String subject, ThrottlePolicy policy) {
         String key = key(action, subject);
         OffsetDateTime now = OffsetDateTime.now(clock);
-        ThrottleState state = jdbc.first(new SqlStatement(LOCK, List.of(key, ThrottleState.NOT_BLOCKED, now)), rs -> new ThrottleState(
+        SqlStatement lock = new SqlStatement(LOCK, List.of(key, ThrottleState.NOT_BLOCKED, now));
+        ThrottleState state = jdbc.first(lock, rs -> new ThrottleState(
                 rs.getInt("attempts"),
                 rs.getObject("blocked_until", OffsetDateTime.class),
                 rs.getObject("forget_at", OffsetDateTime.class))).orElseThrow();

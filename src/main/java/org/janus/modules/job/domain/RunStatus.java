@@ -1,12 +1,20 @@
 package org.janus.modules.job.domain;
 
-public enum RunStatus {
-    RUNNING,
-    SUCCEEDED,
-    FAILED,
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
+
+@Getter
+@RequiredArgsConstructor
+public enum RunStatus implements EnumValue {
+    RUNNING("running"),
+    SUCCEEDED("succeeded"),
+    FAILED("failed"),
 
     /**
      * The instance that ran the job is gone, and nobody knows how far it came.
      */
-    LOST
+    LOST("lost");
+
+    private final String value;
 }

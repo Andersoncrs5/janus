@@ -22,6 +22,7 @@ import org.janus.modules.oauth.domain.login.ResponseMode;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.domain.scope.UserClaims;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.security.AssuranceLevel;
 import org.janus.shared.infrastructure.properties.PublicAddress;
 
@@ -29,7 +30,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 /**
  * Tells applications where everything is and what Janus can do, so they only need to know its address (OpenID Connect
@@ -79,10 +79,10 @@ public class DiscoveryController {
         metadata.put("token_endpoint", address.of("/oauth2/token"));
         metadata.put("userinfo_endpoint", address.of("/oauth2/userinfo"));
         metadata.put("jwks_uri", address.of("/.well-known/jwks.json"));
-        metadata.put("scopes_supported", namesOf(OidcScope.values(), OidcScope::getValue));
+        metadata.put("scopes_supported", valuesOf(OidcScope.values()));
         metadata.put("claims_supported", UserClaims.NAMES);
         metadata.put("response_types_supported", List.of("code"));
-        metadata.put("response_modes_supported", namesOf(ResponseMode.values(), ResponseMode::getValue));
+        metadata.put("response_modes_supported", valuesOf(ResponseMode.values()));
         metadata.put("grant_types_supported", giveTokens.grantTypes().stream().map(GrantType::getValue).toList());
         metadata.put("token_endpoint_auth_methods_supported", CLIENT_AUTHENTICATION);
         metadata.put("revocation_endpoint", address.of("/oauth2/revoke"));
@@ -94,7 +94,7 @@ public class DiscoveryController {
         metadata.put("backchannel_logout_session_supported", true);
         metadata.put("code_challenge_methods_supported", List.of(CodeChallenge.METHOD));
         metadata.put("prompt_values_supported", prompts());
-        metadata.put("acr_values_supported", namesOf(AssuranceLevel.values(), AssuranceLevel::getReference));
+        metadata.put("acr_values_supported", valuesOf(AssuranceLevel.values()));
         metadata.put("subject_types_supported", List.of("public"));
         metadata.put("id_token_signing_alg_values_supported", List.of("RS256"));
         metadata.put("authorization_response_iss_parameter_supported", true);
@@ -111,7 +111,7 @@ public class DiscoveryController {
                 .toList();
     }
 
-    private static <T> List<String> namesOf(T[] values, Function<T, String> name) {
-        return Arrays.stream(values).map(name).toList();
+    private static List<String> valuesOf(EnumValue... constants) {
+        return Arrays.stream(constants).map(EnumValue::getValue).toList();
     }
 }

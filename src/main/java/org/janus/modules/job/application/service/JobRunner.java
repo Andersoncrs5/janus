@@ -18,7 +18,6 @@ import org.janus.shared.infrastructure.observability.RequestTrace;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,7 +61,7 @@ public class JobRunner {
     private Timer timer(String job, RunStatus status) {
         return Timer.builder("janus.job.runs")
                 .tag("name", job)
-                .tag("outcome", status.name().toLowerCase(Locale.ROOT))
+                .tag("outcome", status.getValue())
                 .register(meters);
     }
 

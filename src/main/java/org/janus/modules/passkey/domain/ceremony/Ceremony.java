@@ -1,11 +1,19 @@
 package org.janus.modules.passkey.domain.ceremony;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
+
 /**
  * What a user does with a passkey. The name is the one of WebAuthn.
  */
-public enum Ceremony {
+@Getter
+@RequiredArgsConstructor
+public enum Ceremony implements EnumValue {
     /** Makes a new one. */
-    REGISTRATION,
+    REGISTRATION("registration"),
     /** Proves who they are with one. */
-    AUTHENTICATION
+    AUTHENTICATION("authentication");
+
+    private final String value;
 }

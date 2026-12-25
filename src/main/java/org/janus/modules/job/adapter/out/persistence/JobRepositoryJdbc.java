@@ -59,7 +59,7 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
         return jdbc.first(new SqlStatement("""
                 SELECT * FROM cron_jobs
                 WHERE name = ANY (?) AND is_enabled AND next_run_at <= ?
-                AND NOT EXISTS (SELECT 1 FROM cron_job_runs WHERE job = cron_jobs.name AND status = 'RUNNING')
+                AND NOT EXISTS (SELECT 1 FROM cron_job_runs WHERE job = cron_jobs.name AND status = 'running')
                 ORDER BY next_run_at LIMIT 1 FOR UPDATE SKIP LOCKED""",
                 List.of(names.toArray(String[]::new), now)), JobRepositoryJdbc::mapRow);
     }

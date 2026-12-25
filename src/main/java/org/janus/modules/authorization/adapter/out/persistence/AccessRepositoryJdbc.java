@@ -7,6 +7,7 @@ import org.janus.modules.authorization.domain.access.AssignedRole;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.GrantedPermission;
 import org.janus.modules.authorization.port.out.AccessRepository;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Select;
@@ -40,7 +41,7 @@ public class AccessRepositoryJdbc implements AccessRepository {
         return jdbc.list(grants.toSql(), rs -> new Grant(
                 rs.getString("role"),
                 rs.getString("permission"),
-                PermissionEffectEnum.valueOf(rs.getString("effect")),
+                EnumValue.of(PermissionEffectEnum.class, rs.getString("effect")),
                 rs.getString("conditions")));
     }
 
@@ -48,7 +49,7 @@ public class AccessRepositoryJdbc implements AccessRepository {
     public Set<String> findPermissionsOfRole(UUID roleId) {
         Select grants = grantsOf(new Select("roles r").where("r.id", roleId))
                 .columns("p.slug")
-                .and("rp.effect = 'ALLOW'");
+                .and("rp.effect = 'allow'");
         return Set.copyOf(jdbc.list(grants.toSql(), rs -> rs.getString("slug")));
     }
 
@@ -91,7 +92,7 @@ public class AccessRepositoryJdbc implements AccessRepository {
         return jdbc.list(permissions.toSql(), rs -> new GrantedPermission(
                 rs.getObject("id", UUID.class),
                 rs.getString("slug"),
-                PermissionEffectEnum.valueOf(rs.getString("effect")),
+                EnumValue.of(PermissionEffectEnum.class, rs.getString("effect")),
                 rs.getString("conditions"),
                 rs.getObject("expires_at", OffsetDateTime.class)));
     }

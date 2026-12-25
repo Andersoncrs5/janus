@@ -41,6 +41,6 @@ public class StepUpRequiredException extends RuntimeException {
         return new StepUpRequiredException(
                 "mfa_required",
                 "One of your roles needs a login with a second factor",
-                "acr_values=\"" + AssuranceLevel.TWO_FACTORS.getReference() + "\"");
+                "acr_values=\"" + AssuranceLevel.TWO_FACTORS.getValue() + "\"");
     }
 }

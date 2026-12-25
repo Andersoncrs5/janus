@@ -2,6 +2,7 @@ package org.janus.modules.authentication.domain.session;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
 
 import java.util.Set;
 
@@ -10,7 +11,7 @@ import java.util.Set;
  */
 @Getter
 @RequiredArgsConstructor
-public enum AuthenticationMethod {
+public enum AuthenticationMethod implements EnumValue {
 
     PASSWORD("pwd", false),
     ONE_TIME_CODE("otp", false),
@@ -20,7 +21,7 @@ public enum AuthenticationMethod {
      */
     FEDERATED("fed", false);
 
-    private final String reference;
+    private final String value;
 
     /**
      * Whether it is worth two factors: the user has something, and it recognizes them before it is used.

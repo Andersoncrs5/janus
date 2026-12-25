@@ -33,14 +33,14 @@ public record Authentication(OffsetDateTime at, Set<AuthenticationMethod> method
      * @return what a token says about this, with the names of OpenID Connect
      */
     public Map<String, Object> toClaims() {
-        return Map.of("auth_time", at.toEpochSecond(), "amr", references(), "acr", level().getReference());
+        return Map.of("auth_time", at.toEpochSecond(), "amr", references(), "acr", level().getValue());
     }
 
     /**
      * @return the methods as the {@code amr} claim names them (RFC 8176)
      */
     public List<String> references() {
-        Stream<String> names = methods.stream().map(AuthenticationMethod::getReference);
+        Stream<String> names = methods.stream().map(AuthenticationMethod::getValue);
         return (isMultiFactor() ? Stream.concat(names, Stream.of(MULTI_FACTOR)) : names).toList();
     }
 }

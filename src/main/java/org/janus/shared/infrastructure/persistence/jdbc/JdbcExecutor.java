@@ -2,12 +2,14 @@ package org.janus.shared.infrastructure.persistence.jdbc;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -96,7 +98,12 @@ public class JdbcExecutor {
     private static void bind(PreparedStatement prepared, SqlStatement statement) throws SQLException {
         int index = 1;
         for (Object parameter : statement.parameters()) {
-            prepared.setObject(index++, parameter);
+            if (parameter instanceof EnumValue constant) {
+                // PostgreSQL finds out the type, which may be a text or an enum of its own
+                prepared.setObject(index++, constant.getValue(), Types.OTHER);
+            } else {
+                prepared.setObject(index++, parameter);
+            }
         }
     }
 
