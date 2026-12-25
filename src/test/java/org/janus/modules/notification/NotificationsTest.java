@@ -17,6 +17,7 @@ import org.janus.support.BaseTest;
 import org.janus.support.KafkaTopics;
 import org.janus.support.NotifyProfile;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestProfile(NotifyProfile.class)
+@Tag("integration")
 @DisplayName("Notifications for another system")
 class NotificationsTest extends BaseTest {
 

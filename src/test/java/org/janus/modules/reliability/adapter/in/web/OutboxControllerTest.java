@@ -8,6 +8,7 @@ import org.janus.modules.reliability.domain.outbox.OutboxStatus;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -24,6 +25,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.janus.modules.reliability.CommandSamples.TRACEPARENT;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/v1/outbox")
 class OutboxControllerTest extends BaseTest {
 

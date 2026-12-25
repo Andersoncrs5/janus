@@ -11,6 +11,7 @@ import org.janus.modules.oauth.port.out.ClientSecretRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -22,6 +23,7 @@ import static org.janus.modules.oauth.OAuthClientSamples.service;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("ClientSecretRepositoryJdbc")
 class ClientSecretRepositoryJdbcTest extends BaseTest {
 

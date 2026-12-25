@@ -10,6 +10,7 @@ import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Events of the domain")
 class DomainEventsTest extends BaseTest {
 

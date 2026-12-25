@@ -11,6 +11,7 @@ import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("IdTokenIssuer")
 class IdTokenIssuerTest {
 

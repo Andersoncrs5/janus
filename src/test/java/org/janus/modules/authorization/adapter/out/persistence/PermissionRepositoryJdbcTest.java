@@ -9,6 +9,7 @@ import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
+@Tag("integration")
 public class PermissionRepositoryJdbcTest extends BaseTest {
 
     protected PermissionEntity createSamplePermission(

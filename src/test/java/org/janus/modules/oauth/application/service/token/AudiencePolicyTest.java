@@ -5,6 +5,7 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
 
+@Tag("unit")
 @DisplayName("AudiencePolicy")
 class AudiencePolicyTest {
 

@@ -10,6 +10,7 @@ import org.janus.modules.identity.port.out.EmailLinkRepository;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("EmailLinkRepositoryJdbc")
 class EmailLinkRepositoryJdbcTest extends BaseTest {
 

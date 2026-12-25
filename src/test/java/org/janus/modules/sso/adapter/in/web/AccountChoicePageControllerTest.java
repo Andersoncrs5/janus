@@ -5,6 +5,7 @@ import org.janus.modules.identity.application.dto.user.UserDTO;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The page to choose who goes on")
 class AccountChoicePageControllerTest extends BaseTest {
 

@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import org.janus.shared.domain.event.FieldChange;
 import org.janus.support.Snapshots;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -11,6 +12,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("ChangeFinder")
 class ChangeFinderTest {
 

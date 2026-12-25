@@ -3,10 +3,12 @@ package org.janus.shared.infrastructure.security.access;
 import io.quarkus.security.AuthenticationFailedException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("RefusedCredential")
 class RefusedCredentialTest {
 

@@ -15,6 +15,7 @@ import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Update;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -25,6 +26,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Security notices")
 class SecurityNoticesTest extends BaseTest {
 

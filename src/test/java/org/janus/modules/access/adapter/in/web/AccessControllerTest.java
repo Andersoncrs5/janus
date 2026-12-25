@@ -10,6 +10,7 @@ import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
@@ -30,6 +32,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/v1/access")
 class AccessControllerTest extends BaseTest {
 

@@ -9,6 +9,7 @@ import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
 import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -32,6 +33,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("FindAuthenticationMethodsUseCase")
 class FindAuthenticationMethodsUseCaseTest {
 

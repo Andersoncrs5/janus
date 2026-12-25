@@ -7,6 +7,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Tag;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Changes of the same row at the same time")
 class ConcurrentChangesTest extends BaseTest {
 

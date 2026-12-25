@@ -18,6 +18,7 @@ import org.janus.support.ProviderSamples;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.Authenticator;
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The login at another system")
 class ProviderLoginControllerTest extends BaseTest {
 

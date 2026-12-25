@@ -5,6 +5,7 @@ import io.restassured.response.ValidatableResponse;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -22,6 +23,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The audit log")
 class AuditLogControllerTest extends BaseTest {
 

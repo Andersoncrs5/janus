@@ -11,6 +11,7 @@ import io.opentelemetry.sdk.trace.samplers.SamplingDecision;
 import org.janus.shared.infrastructure.properties.TelemetryProperties;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("Request sampler")
 class RequestSamplerTest {
 

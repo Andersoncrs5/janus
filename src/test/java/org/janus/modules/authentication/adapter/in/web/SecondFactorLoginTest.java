@@ -10,6 +10,7 @@ import org.janus.modules.authentication.domain.entity.LoginAttemptEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.Authenticator;
@@ -26,6 +27,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("A login with a second factor")
 class SecondFactorLoginTest extends BaseTest {
 

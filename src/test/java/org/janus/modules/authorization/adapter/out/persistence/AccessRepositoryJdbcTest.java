@@ -16,6 +16,7 @@ import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("AccessRepositoryJdbc")
 class AccessRepositoryJdbcTest extends BaseTest {
 

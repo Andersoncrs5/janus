@@ -10,6 +10,7 @@ import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -29,6 +30,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Where the applications send their users to log in")
 class AuthorizationControllerTest extends BaseTest {
 

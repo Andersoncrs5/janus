@@ -9,6 +9,7 @@ import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.support.BaseTest;
 import org.janus.support.StrictProfile;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -21,6 +22,7 @@ import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
 @TestProfile(StrictProfile.class)
+@Tag("integration")
 @DisplayName("When only who confirmed the e-mail may log in")
 class VerifiedEmailTest extends BaseTest {
 

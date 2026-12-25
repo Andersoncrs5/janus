@@ -12,6 +12,7 @@ import org.janus.modules.apikey.domain.key.ApiKeySecret;
 import org.janus.modules.apikey.port.out.ApiKeyRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("ApiKeyRepositoryJdbc")
 class ApiKeyRepositoryJdbcTest extends BaseTest {
 

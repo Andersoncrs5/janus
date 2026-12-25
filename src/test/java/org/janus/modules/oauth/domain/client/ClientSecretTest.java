@@ -2,10 +2,12 @@ package org.janus.modules.oauth.domain.client;
 
 import org.janus.shared.domain.security.SecretTokens;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("ClientSecret")
 class ClientSecretTest {
 

@@ -8,6 +8,7 @@ import io.smallrye.config.source.yaml.YamlConfigSource;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 /**
  * Whoever runs the application has one place to look at, docs/CONFIGURATION.md, which tells the truth.
  */
+@Tag("unit")
 @DisplayName("Settings")
 class SettingsTest {
 

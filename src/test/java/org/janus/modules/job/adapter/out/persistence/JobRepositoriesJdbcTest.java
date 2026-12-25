@@ -16,6 +16,7 @@ import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.filter.TextMatch;
 import org.janus.shared.domain.page.Page;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -28,6 +29,7 @@ import static org.assertj.core.api.InstanceOfAssertFactories.list;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("Tables of the jobs")
 class JobRepositoriesJdbcTest {
 

@@ -8,16 +8,19 @@ import org.janus.modules.reliability.domain.inbox.InboxStatus;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.janus.modules.reliability.CommandSamples.TRACEPARENT;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/v1/inbox")
 class InboxControllerTest extends BaseTest {
 

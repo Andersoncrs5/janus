@@ -4,6 +4,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("An error")
 class ProblemPageFilterTest extends BaseTest {
 

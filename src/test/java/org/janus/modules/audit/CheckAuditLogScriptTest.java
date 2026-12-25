@@ -4,6 +4,7 @@ import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * Who gets an exported file can check it with a small script, which has to know the records as well as Janus does.
  */
+@Tag("unit")
 @DisplayName("The script that checks an exported file")
 class CheckAuditLogScriptTest {
 

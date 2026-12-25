@@ -6,6 +6,7 @@ import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.FakeSite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
+@Tag("unit")
 @DisplayName("DiscordAccounts")
 class DiscordAccountsTest {
 

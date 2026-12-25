@@ -18,6 +18,7 @@ import org.janus.modules.passkey.application.dto.passkey.RenamePasskeyDTO;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * A text that is too long has to be refused by the field that has it, not by the database.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("What comes from outside fits into the database")
 class InputFitsTheDatabaseTest {
 

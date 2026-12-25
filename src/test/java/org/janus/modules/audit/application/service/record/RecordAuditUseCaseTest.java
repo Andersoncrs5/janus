@@ -16,6 +16,7 @@ import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,9 +30,11 @@ import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("RecordAuditUseCase")
 class RecordAuditUseCaseTest {
 

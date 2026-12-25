@@ -7,6 +7,7 @@ import org.janus.modules.keys.domain.entity.SigningKeyEntity;
 import org.janus.modules.keys.port.out.SigningKeyRepository;
 import org.janus.shared.domain.security.SecretTokens;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -17,6 +18,7 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("SigningKeyRepositoryJdbc")
 class SigningKeyRepositoryJdbcTest {
 

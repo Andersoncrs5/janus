@@ -12,6 +12,7 @@ import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,6 +48,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("PublishEventsUseCase")
 class PublishEventsUseCaseTest {
 

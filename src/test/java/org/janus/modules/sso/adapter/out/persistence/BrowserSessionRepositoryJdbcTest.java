@@ -8,6 +8,7 @@ import org.janus.modules.sso.domain.session.BrowserSession;
 import org.janus.modules.sso.port.out.BrowserSessionRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("BrowserSessionRepositoryJdbc")
 class BrowserSessionRepositoryJdbcTest extends BaseTest {
 

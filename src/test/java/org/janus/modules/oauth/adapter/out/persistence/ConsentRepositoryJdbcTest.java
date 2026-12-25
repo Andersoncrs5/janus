@@ -8,6 +8,7 @@ import org.janus.modules.oauth.domain.login.Consent;
 import org.janus.modules.oauth.port.out.ConsentRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("ConsentRepositoryJdbc")
 class ConsentRepositoryJdbcTest extends BaseTest {
 

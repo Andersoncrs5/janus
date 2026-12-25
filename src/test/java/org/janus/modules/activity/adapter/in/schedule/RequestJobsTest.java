@@ -5,6 +5,7 @@ import org.janus.modules.activity.port.in.request.ISaveRequestsUseCase;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("Jobs of the log of the requests")
 class RequestJobsTest {
 

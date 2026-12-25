@@ -15,6 +15,7 @@ import org.janus.support.ProviderSamples;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -28,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The page of the logins at other systems")
 class SocialLoginsPageControllerTest extends BaseTest {
 

@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.limits;
 import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -13,6 +14,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("MemoryCounts")
 class MemoryCountsTest {
 

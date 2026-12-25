@@ -4,6 +4,7 @@ import org.janus.shared.domain.security.PasswordEncoderPort;
 import org.janus.shared.infrastructure.properties.Argon2Properties;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -13,6 +14,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("Argon2PasswordEncoderAdapter")
 class Argon2PasswordEncoderAdapterTest {
 

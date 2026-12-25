@@ -10,6 +10,7 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.modules.reliability.CommandSamples.message;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
+@Tag("unit")
 @DisplayName("CommandReader")
 class CommandReaderTest {
 

@@ -4,10 +4,12 @@ import org.janus.modules.audit.AuditSamples;
 import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("RecordSignatures")
 class RecordSignaturesTest {
 

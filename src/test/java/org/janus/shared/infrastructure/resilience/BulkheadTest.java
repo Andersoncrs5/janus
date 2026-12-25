@@ -2,6 +2,7 @@ package org.janus.shared.infrastructure.resilience;
 
 import org.janus.shared.domain.exception.UnavailableException;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -14,7 +15,9 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 
+@Tag("unit")
 @DisplayName("Bulkhead")
 class BulkheadTest {
 

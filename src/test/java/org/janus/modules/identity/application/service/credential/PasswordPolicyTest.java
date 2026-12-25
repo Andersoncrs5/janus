@@ -6,6 +6,7 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.PasswordProperties;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,6 +16,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("PasswordPolicy")
 class PasswordPolicyTest {
 

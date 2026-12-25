@@ -6,6 +6,7 @@ import io.restassured.response.ValidatableResponse;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -18,6 +19,7 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Confirming an e-mail")
 class EmailVerificationControllerTest extends BaseTest {
 

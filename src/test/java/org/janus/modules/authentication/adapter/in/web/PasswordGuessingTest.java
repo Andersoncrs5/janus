@@ -6,6 +6,7 @@ import io.restassured.response.ValidatableResponse;
 import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Guessing passwords")
 class PasswordGuessingTest extends BaseTest {
 

@@ -4,6 +4,7 @@ import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("The second factor")
 class MfaUserEventsTest {
 

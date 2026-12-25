@@ -2,12 +2,14 @@ package org.janus.modules.audit.domain.chain;
 
 import org.janus.modules.audit.AuditSamples;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("ChainedRecord")
 class ChainedRecordTest {
 

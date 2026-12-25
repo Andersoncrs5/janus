@@ -16,6 +16,7 @@ import org.janus.support.ApiInputs;
 import org.jboss.resteasy.reactive.RestQuery;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -35,6 +36,7 @@ import static org.hamcrest.Matchers.is;
 /**
  * Finds the fields that somebody forgot to limit, by sending what is too much for each of them.
  */
+@Tag("unit")
 @DisplayName("Every field that comes from outside")
 class EveryInputTest {
 

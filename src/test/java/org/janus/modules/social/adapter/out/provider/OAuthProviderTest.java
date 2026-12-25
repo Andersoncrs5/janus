@@ -11,6 +11,7 @@ import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.FakeSite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.janus.modules.social.domain.profile.ProviderException.Kind.REFUSED;
 
+@Tag("unit")
 @DisplayName("OAuthProvider")
 class OAuthProviderTest {
 

@@ -9,6 +9,7 @@ import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.page.Page;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -22,6 +23,7 @@ import static org.janus.modules.reliability.DeadLetterSamples.letter;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("DeadLetterRepositoryJdbc")
 class DeadLetterRepositoryJdbcTest {
 

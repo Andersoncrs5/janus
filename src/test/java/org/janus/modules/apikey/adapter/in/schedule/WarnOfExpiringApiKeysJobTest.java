@@ -10,6 +10,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.job.JobReport;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ import java.util.Locale;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("WarnOfExpiringApiKeysJob")
 class WarnOfExpiringApiKeysJobTest extends BaseTest {
 

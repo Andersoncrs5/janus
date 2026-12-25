@@ -20,6 +20,7 @@ import org.janus.shared.domain.event.InternalEvent;
 import org.janus.support.EveryEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -45,6 +46,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 /**
  * The document that other systems generate their code from says the same as the code of Janus.
  */
+@Tag("unit")
 @DisplayName("docs/asyncapi.yaml")
 class AsyncApiTest {
 

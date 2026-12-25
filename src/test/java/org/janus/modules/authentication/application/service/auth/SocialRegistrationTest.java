@@ -9,6 +9,7 @@ import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Locale;
@@ -17,6 +18,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("SocialRegistration")
 class SocialRegistrationTest extends BaseTest {
 

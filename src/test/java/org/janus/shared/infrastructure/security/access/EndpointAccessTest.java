@@ -21,6 +21,7 @@ import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
@@ -46,6 +48,7 @@ import static org.junit.jupiter.api.DynamicTest.dynamicTest;
  * Visits every endpoint of the application, including the ones that do not exist yet.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Every endpoint")
 class EndpointAccessTest extends BaseTest {
 

@@ -7,9 +7,11 @@ import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
@@ -17,6 +19,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The activity of a user")
 class OwnActivityTest extends BaseTest {
 

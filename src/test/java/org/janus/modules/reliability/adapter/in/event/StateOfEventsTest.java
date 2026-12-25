@@ -11,11 +11,13 @@ import org.janus.modules.authorization.application.dto.rolepermission.RolePermis
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  * An application keeps a copy of users, roles and permissions with nothing but these messages.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("State in the events")
 class StateOfEventsTest extends BaseTest {
 

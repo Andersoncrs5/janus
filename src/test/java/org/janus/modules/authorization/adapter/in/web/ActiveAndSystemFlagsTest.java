@@ -3,15 +3,18 @@ package org.janus.modules.authorization.adapter.in.web;
 import io.quarkus.test.junit.QuarkusTest;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("isActive and isSystem in the API")
 class ActiveAndSystemFlagsTest extends BaseTest {
 

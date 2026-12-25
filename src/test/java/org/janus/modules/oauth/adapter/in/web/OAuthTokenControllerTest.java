@@ -20,17 +20,20 @@ import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/oauth2/token")
 class OAuthTokenControllerTest extends BaseTest {
 

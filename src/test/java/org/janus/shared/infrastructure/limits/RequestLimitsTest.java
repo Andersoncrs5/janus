@@ -8,6 +8,7 @@ import org.janus.shared.infrastructure.properties.RequestLimitProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.janus.shared.domain.security.Caller.Type.API_KEY;
 import static org.janus.shared.domain.security.Caller.Type.SESSION;
 
+@Tag("unit")
 @DisplayName("RequestLimits")
 class RequestLimitsTest {
 

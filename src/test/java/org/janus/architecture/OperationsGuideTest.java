@@ -2,6 +2,7 @@ package org.janus.architecture;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * What the alerts do is in {@code alerts.test.yml}, for {@code promtool}.
  */
+@Tag("unit")
 @DisplayName("Who operates Janus")
 class OperationsGuideTest {
 

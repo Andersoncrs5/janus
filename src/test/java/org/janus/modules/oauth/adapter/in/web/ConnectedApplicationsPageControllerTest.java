@@ -8,15 +8,18 @@ import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/account/applications")
 class ConnectedApplicationsPageControllerTest extends BaseTest {
 

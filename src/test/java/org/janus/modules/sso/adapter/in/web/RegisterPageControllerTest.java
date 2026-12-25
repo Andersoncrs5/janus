@@ -6,6 +6,7 @@ import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doReturn;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The page to create an account")
 class RegisterPageControllerTest extends BaseTest {
 

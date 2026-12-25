@@ -17,6 +17,7 @@ import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.doReturn;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("A snapshot for other systems")
 class SnapshotTest extends BaseTest {
 

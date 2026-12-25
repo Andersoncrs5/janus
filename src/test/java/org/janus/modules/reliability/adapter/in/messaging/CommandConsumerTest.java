@@ -8,6 +8,7 @@ import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.background.Pause;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +39,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("CommandConsumer")
 class CommandConsumerTest {
 

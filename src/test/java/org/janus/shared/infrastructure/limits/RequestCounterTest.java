@@ -9,6 +9,7 @@ import org.janus.shared.infrastructure.properties.RequestLimitProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("RequestCounter")
 class RequestCounterTest {
 

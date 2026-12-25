@@ -7,6 +7,7 @@ import org.janus.modules.passkey.domain.ceremony.Ceremony;
 import org.janus.modules.passkey.port.out.PasskeyChallengeRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("PasskeyChallengeRepositoryJdbc")
 class PasskeyChallengeRepositoryJdbcTest extends BaseTest {
 

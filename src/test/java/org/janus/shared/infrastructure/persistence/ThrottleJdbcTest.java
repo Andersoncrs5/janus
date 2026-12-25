@@ -13,6 +13,7 @@ import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -27,6 +28,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("ThrottleJdbc")
 class ThrottleJdbcTest {
 

@@ -14,6 +14,7 @@ import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.shared.infrastructure.properties.CronJobProperties;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -27,6 +28,7 @@ import static org.awaitility.Awaitility.await;
  * The scheduler is off in tests, so they say themselves when to look for due jobs.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Jobs")
 class JobsTest extends BaseTest {
 

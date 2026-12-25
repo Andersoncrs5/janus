@@ -12,6 +12,7 @@ import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -37,6 +38,7 @@ import static java.util.stream.Collectors.toSet;
 /**
  * Keeps the module graph and the hexagonal layers described in docs/ARCHITECTURE.md true.
  */
+@Tag("unit")
 @DisplayName("Architecture")
 class ArchitectureTest {
 

@@ -5,6 +5,7 @@ import org.janus.modules.notification.domain.message.Notification;
 import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -24,6 +25,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("SendNoticeUseCase")
 class SendNoticeUseCaseTest {
 

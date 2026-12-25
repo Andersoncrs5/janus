@@ -12,6 +12,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -20,6 +21,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 public class RolePermissionControllerTest extends BaseTest {
     private final String url = "/v1/role-permission";
 

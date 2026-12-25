@@ -11,6 +11,7 @@ import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.shared.infrastructure.persistence.query.Update;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("JdbcExecutor against PostgreSQL")
 class JdbcExecutorTest {
 

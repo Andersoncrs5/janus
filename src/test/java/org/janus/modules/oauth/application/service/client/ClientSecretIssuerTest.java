@@ -9,6 +9,7 @@ import org.janus.modules.oauth.domain.event.ClientSecretAdded;
 import org.janus.modules.oauth.port.out.ClientSecretRepository;
 import org.janus.shared.domain.event.DomainEvent;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("ClientSecretIssuer")
 class ClientSecretIssuerTest {
 

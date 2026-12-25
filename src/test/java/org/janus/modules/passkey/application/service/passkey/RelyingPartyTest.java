@@ -5,6 +5,7 @@ import org.janus.shared.infrastructure.properties.PasskeyProperties;
 import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("RelyingParty")
 class RelyingPartyTest {
 

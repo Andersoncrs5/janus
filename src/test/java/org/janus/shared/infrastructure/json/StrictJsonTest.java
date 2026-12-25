@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("StrictJson")
 class StrictJsonTest {
 

@@ -8,6 +8,7 @@ import org.janus.modules.social.domain.visit.SocialVisit;
 import org.janus.modules.social.port.out.SocialVisitRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("SocialVisitRepositoryJdbc")
 class SocialVisitRepositoryJdbcTest extends BaseTest {
 

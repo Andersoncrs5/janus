@@ -11,16 +11,19 @@ import org.janus.modules.oauth.RelyingParty;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasItem;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("POST /oauth2/introspect")
 class TokenIntrospectionTest extends BaseTest {
 

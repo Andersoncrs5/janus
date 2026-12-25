@@ -5,6 +5,7 @@ import org.janus.modules.authentication.application.dto.auth.LoginUserDTO;
 import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The pages for who forgot the password")
 class PasswordPageControllerTest extends BaseTest {
 

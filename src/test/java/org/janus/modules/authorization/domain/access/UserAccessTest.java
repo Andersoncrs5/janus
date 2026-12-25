@@ -2,6 +2,7 @@ package org.janus.modules.authorization.domain.access;
 
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.shared.domain.enums.permission.PermissionEffectEnum.ALLOW;
 import static org.janus.shared.domain.enums.permission.PermissionEffectEnum.DENY;
 
+@Tag("unit")
 @DisplayName("UserAccess")
 class UserAccessTest {
 

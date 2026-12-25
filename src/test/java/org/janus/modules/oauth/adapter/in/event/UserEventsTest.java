@@ -8,6 +8,7 @@ import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.oauth.port.in.connection.IManageConnectedApplicationsUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("Applications of a user who is")
 class UserEventsTest {
 

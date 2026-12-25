@@ -11,6 +11,7 @@ import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -34,6 +35,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Refresh tokens")
 class RefreshTokenTest extends BaseTest {
 

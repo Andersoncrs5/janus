@@ -9,6 +9,7 @@ import io.quarkus.runtime.ShutdownEvent;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -19,7 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+@Tag("unit")
 @DisplayName("Background")
 class BackgroundTest {
 

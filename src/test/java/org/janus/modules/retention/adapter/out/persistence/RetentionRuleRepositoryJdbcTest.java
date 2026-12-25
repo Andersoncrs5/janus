@@ -8,6 +8,7 @@ import org.janus.modules.retention.port.out.RetentionRuleRepository;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.retention.History;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("RetentionRuleRepositoryJdbc")
 class RetentionRuleRepositoryJdbcTest {
 

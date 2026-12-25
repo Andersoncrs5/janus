@@ -20,6 +20,7 @@ import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -32,6 +33,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
@@ -44,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
  * An application that never calls the API, except to get its token.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Commands through Kafka")
 class CommandsFromKafkaTest extends BaseTest {
 

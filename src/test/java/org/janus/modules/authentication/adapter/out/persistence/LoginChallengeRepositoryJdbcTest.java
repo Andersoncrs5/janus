@@ -9,6 +9,7 @@ import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("LoginChallengeRepositoryJdbc")
 class LoginChallengeRepositoryJdbcTest extends BaseTest {
 

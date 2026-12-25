@@ -11,6 +11,7 @@ import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.janus.modules.reliability.DeadLetterSamples.letter;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("/v1/dead-letter")
 class DeadLetterControllerTest extends BaseTest {
 

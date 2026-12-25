@@ -6,6 +6,7 @@ import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("ResendDeadLettersUseCase")
 class ResendDeadLettersUseCaseTest {
 

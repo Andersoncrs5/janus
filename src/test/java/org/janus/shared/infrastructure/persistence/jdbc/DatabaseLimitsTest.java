@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("A connection to the database")
 class DatabaseLimitsTest {
 

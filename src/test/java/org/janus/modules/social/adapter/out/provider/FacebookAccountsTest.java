@@ -6,12 +6,14 @@ import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.FakeSite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("FacebookAccounts")
 class FacebookAccountsTest {
 

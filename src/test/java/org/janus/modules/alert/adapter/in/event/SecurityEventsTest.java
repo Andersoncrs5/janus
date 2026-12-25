@@ -33,6 +33,7 @@ import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -51,6 +52,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("SecurityEvents")
 class SecurityEventsTest {
 

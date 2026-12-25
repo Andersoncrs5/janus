@@ -9,6 +9,7 @@ import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.domain.chain.SignedRecord;
 import org.janus.modules.audit.port.out.AuditChainRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,6 +36,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("CheckAuditLogUseCase")
 class CheckAuditLogUseCaseTest {
 

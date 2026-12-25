@@ -10,6 +10,7 @@ import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
@@ -26,6 +28,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("ApiKeyController")
 class ApiKeyControllerTest extends BaseTest {
 

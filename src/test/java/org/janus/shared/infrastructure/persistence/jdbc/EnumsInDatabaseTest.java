@@ -19,6 +19,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * The database refuses a value that no enum has, so it has to know the values of each one.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The database")
 class EnumsInDatabaseTest {
 

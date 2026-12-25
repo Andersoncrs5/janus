@@ -7,6 +7,7 @@ import org.janus.modules.audit.domain.chain.SignedPlace;
 import org.janus.modules.audit.port.out.AuditChainRepository;
 import org.janus.shared.domain.security.SignaturePort;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("ChainEnds")
 class ChainEndsTest {
 

@@ -8,6 +8,7 @@ import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
 import org.janus.shared.infrastructure.properties.PublicAddress;
 import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("DiscoveryController")
 class DiscoveryControllerTest {
 

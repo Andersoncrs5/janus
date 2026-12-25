@@ -7,6 +7,7 @@ import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.domain.event.UserDeleted;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Named;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -21,6 +22,7 @@ import java.util.stream.Stream;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("What the sessions do when something happens to a user")
 class IdentityEventsTest {
 

@@ -11,6 +11,7 @@ import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.support.contract.OutsideTheContract;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.when;
 
 @QuarkusTest
 @OutsideTheContract
+@Tag("integration")
 @DisplayName("GlobalExceptionHandler")
 class GlobalExceptionHandlerTest {
 

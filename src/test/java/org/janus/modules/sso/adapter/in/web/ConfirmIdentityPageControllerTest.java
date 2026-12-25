@@ -14,6 +14,7 @@ import org.janus.support.Browser;
 import org.janus.support.SoftwareAuthenticator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.Authenticator;
@@ -29,6 +30,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The page that asks again who the user is")
 class ConfirmIdentityPageControllerTest extends BaseTest {
 

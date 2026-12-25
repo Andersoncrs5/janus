@@ -10,6 +10,7 @@ import org.janus.modules.oauth.domain.logout.LogoutNotice;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("LogoutNoticeRepositoryJdbc")
 class LogoutNoticeRepositoryJdbcTest extends BaseTest {
 

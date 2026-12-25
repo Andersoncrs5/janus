@@ -9,6 +9,7 @@ import org.janus.support.BaseTest;
 import org.janus.support.Browser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.URLEncoder;
@@ -19,6 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The page that asks whether an application may have what it wants")
 class ConsentPageControllerTest extends BaseTest {
 

@@ -15,18 +15,21 @@ import org.janus.modules.social.domain.profile.SocialProfile;
 import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Whoever opens an account with the e-mail of somebody else may leave there more ways to get in than the password.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Resetting the password of an account whose e-mail nobody confirmed")
 class ClaimedAccountTest extends BaseTest {
 

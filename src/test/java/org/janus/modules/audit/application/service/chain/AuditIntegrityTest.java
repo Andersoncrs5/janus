@@ -17,6 +17,7 @@ import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -33,6 +34,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("The check of the audit log")
 class AuditIntegrityTest {
 

@@ -6,6 +6,7 @@ import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -16,6 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("SqlExceptionTranslator")
 class SqlExceptionTranslatorTest {
 

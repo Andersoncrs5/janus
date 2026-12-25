@@ -7,6 +7,7 @@ import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -22,6 +23,7 @@ import static org.janus.modules.oauth.OAuthClientSamples.webApp;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("Metrics of queues")
 class QueueMetricsTest extends BaseTest {
 

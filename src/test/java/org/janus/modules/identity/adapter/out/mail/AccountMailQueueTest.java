@@ -5,6 +5,7 @@ import org.janus.modules.notification.port.in.message.INotifyUseCase;
 import org.janus.shared.infrastructure.properties.LinkProperties;
 import org.janus.support.ConfigMappings;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("AccountMailQueue")
 class AccountMailQueueTest {
 

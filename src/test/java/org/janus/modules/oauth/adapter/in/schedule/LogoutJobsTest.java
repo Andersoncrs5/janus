@@ -2,6 +2,7 @@ package org.janus.modules.oauth.adapter.in.schedule;
 
 import org.janus.modules.oauth.port.in.logout.ISendLogoutNoticesUseCase;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("LogoutJobs")
 class LogoutJobsTest {
 

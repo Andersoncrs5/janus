@@ -2,10 +2,12 @@ package org.janus.modules.apikey.domain.key;
 
 import org.janus.shared.domain.security.SecretTokens;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("ApiKeySecret")
 class ApiKeySecretTest {
 

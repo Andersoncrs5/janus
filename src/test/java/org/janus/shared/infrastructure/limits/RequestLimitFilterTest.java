@@ -10,6 +10,7 @@ import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.support.BaseTest;
 import org.janus.support.StrictProfile;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -23,6 +24,7 @@ import static org.hamcrest.Matchers.stringContainsInOrder;
 
 @QuarkusTest
 @TestProfile(StrictProfile.class)
+@Tag("integration")
 @DisplayName("Too many requests")
 class RequestLimitFilterTest extends BaseTest {
 

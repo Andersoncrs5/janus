@@ -10,6 +10,7 @@ import org.janus.modules.authorization.port.out.AccessRepository;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The first records of the application")
 class BootstrapTest extends BaseTest {
 

@@ -14,6 +14,7 @@ import org.janus.modules.audit.port.out.AuditLogRepository;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("AuditChainRepositoryJdbc")
 class AuditChainRepositoryJdbcTest {
 

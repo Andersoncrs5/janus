@@ -9,6 +9,7 @@ import org.janus.modules.bootstrap.service.RolesBootstrap;
 import org.janus.modules.bootstrap.service.SigningKeysBootstrap;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -22,6 +23,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("ApplicationBootstrap")
 class ApplicationBootstrapTest {
 

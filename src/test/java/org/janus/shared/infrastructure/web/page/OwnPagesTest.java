@@ -2,11 +2,13 @@ package org.janus.shared.infrastructure.web.page;
 
 import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("OwnPages")
 class OwnPagesTest {
 

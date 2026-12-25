@@ -2,6 +2,7 @@ package org.janus.modules.oauth.domain.login;
 
 import org.janus.shared.domain.security.SecretTokens;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -12,6 +13,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("The challenge that comes with a login")
 class CodeChallengeTest {
 

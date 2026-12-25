@@ -12,6 +12,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.shared.domain.client.Actor;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -26,6 +28,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.janus.modules.oauth.OAuthClientSamples.service;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("An application that acts for itself")
 class ApplicationAccessTest extends BaseTest {
 

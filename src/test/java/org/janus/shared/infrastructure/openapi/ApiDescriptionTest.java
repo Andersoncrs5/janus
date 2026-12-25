@@ -5,6 +5,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.support.contract.ApiDocument;
 import org.janus.support.contract.ApiDocument.Operation;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Nobody has to read the code of Janus to use its API.
  */
 @QuarkusTest
+@Tag("integration")
 class ApiDescriptionTest {
 
     private static final String JSON = "application/json";

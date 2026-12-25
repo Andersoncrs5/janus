@@ -6,6 +6,7 @@ import org.janus.modules.activity.port.out.RequestLogRepository;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.support.CapturedLog;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("SaveRequestsUseCase")
 class SaveRequestsUseCaseTest {
 

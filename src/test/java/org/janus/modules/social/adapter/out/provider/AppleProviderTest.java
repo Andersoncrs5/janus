@@ -6,6 +6,7 @@ import org.janus.modules.social.domain.visit.ProviderAnswer;
 import org.janus.modules.social.domain.visit.ProviderRequest;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("AppleProvider")
 class AppleProviderTest {
 

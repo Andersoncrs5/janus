@@ -8,6 +8,7 @@ import org.janus.modules.audit.domain.chain.IntegrityReport;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.shared.domain.job.JobReport;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("CheckAuditLogJob")
 class CheckAuditLogJobTest {
 

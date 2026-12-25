@@ -15,6 +15,7 @@ import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * What a restart of the database does: the pool still has its connections, and none of them works.
  */
 @QuarkusTest
+@Tag("integration")
 @DisplayName("When the connections to the database break")
 class LostConnectionsTest extends BaseTest {
 

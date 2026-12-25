@@ -3,6 +3,7 @@ package org.janus.modules.audit.adapter.in.schedule;
 import org.janus.modules.audit.port.in.chain.IChainAuditRecordsUseCase;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("Jobs of the audit log")
 class AuditJobsTest {
 

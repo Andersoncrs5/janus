@@ -3,6 +3,7 @@ package org.janus.modules.oauth.domain.client;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.shared.domain.result.FieldError;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -18,6 +19,7 @@ import static org.janus.modules.oauth.OAuthClientSamples.service;
 import static org.janus.modules.oauth.OAuthClientSamples.webApp;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
+@Tag("unit")
 @DisplayName("ClientRules")
 class ClientRulesTest {
 

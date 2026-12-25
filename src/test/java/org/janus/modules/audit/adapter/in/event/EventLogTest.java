@@ -11,6 +11,7 @@ import org.janus.shared.domain.event.Refusal;
 import org.janus.support.BaseTest;
 import org.janus.support.CapturedLog;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("The log of the application")
 class EventLogTest extends BaseTest {
 

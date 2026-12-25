@@ -9,6 +9,7 @@ import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
+@Tag("integration")
 @DisplayName("UserRoleRepositoryJdbc")
 class UserRoleRepositoryJdbcTest extends BaseTest {
 

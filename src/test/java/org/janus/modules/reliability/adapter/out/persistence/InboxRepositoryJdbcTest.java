@@ -9,6 +9,7 @@ import org.janus.modules.reliability.domain.inbox.InboxMessage;
 import org.janus.modules.reliability.domain.inbox.InboxStatus;
 import org.janus.modules.reliability.port.out.InboxRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -22,6 +23,7 @@ import static org.janus.modules.reliability.CommandSamples.TRACEPARENT;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("InboxRepositoryJdbc")
 class InboxRepositoryJdbcTest {
 

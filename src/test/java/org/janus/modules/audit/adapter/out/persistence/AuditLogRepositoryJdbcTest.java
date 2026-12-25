@@ -13,6 +13,7 @@ import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestTransaction
+@Tag("integration")
 @DisplayName("AuditLogRepositoryJdbc")
 class AuditLogRepositoryJdbcTest extends BaseTest {
 

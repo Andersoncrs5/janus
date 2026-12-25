@@ -6,6 +6,7 @@ import org.janus.modules.audit.domain.record.Outcome;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
@@ -13,6 +14,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("AuditText")
 class AuditTextTest {
 

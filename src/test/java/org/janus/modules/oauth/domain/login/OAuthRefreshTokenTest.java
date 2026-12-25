@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.domain.login;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -9,6 +10,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 @DisplayName("OAuthRefreshToken")
 class OAuthRefreshTokenTest {
 

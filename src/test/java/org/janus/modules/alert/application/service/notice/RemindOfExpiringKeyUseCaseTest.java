@@ -4,6 +4,7 @@ import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.notification.domain.message.Notification;
 import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -22,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
+@Tag("unit")
 @DisplayName("RemindOfExpiringKeyUseCase")
 class RemindOfExpiringKeyUseCaseTest {
 

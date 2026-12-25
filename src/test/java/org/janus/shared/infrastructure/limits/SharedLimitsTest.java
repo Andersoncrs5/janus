@@ -12,6 +12,7 @@ import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.support.BaseTest;
 import org.janus.support.RedisProfile;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -29,6 +30,7 @@ import static org.hamcrest.Matchers.matchesPattern;
 
 @QuarkusTest
 @TestProfile(RedisProfile.class)
+@Tag("integration")
 @DisplayName("Limits that many instances share")
 class SharedLimitsTest extends BaseTest {
 

@@ -5,6 +5,7 @@ import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -15,6 +16,7 @@ import java.util.function.Supplier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@Tag("unit")
 @DisplayName("ConstraintErrors")
 class ConstraintErrorsTest {
 
