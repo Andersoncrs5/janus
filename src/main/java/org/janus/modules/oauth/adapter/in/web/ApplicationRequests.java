@@ -32,15 +32,21 @@ class ApplicationRequests {
             @Nullable String authorization,
             MultivaluedMap<String, String> form,
             BiFunction<AuthenticatedClient, OAuthParameters, Result<T>> work) {
+        return OAuthResponses.of(execute(authorization, form, work));
+    }
+
+    <T> Result<T> execute(
+            @Nullable String authorization,
+            MultivaluedMap<String, String> form,
+            BiFunction<AuthenticatedClient, OAuthParameters, Result<T>> work) {
         OAuthParameters parameters = new OAuthParameters(form);
         String repeated = parameters.repeated().orElse(null);
         if (repeated != null) {
-            return OAuthResponses.of(
-                    OAuthError.INVALID_REQUEST.because("The parameter " + repeated + " is there more than once"));
+            return OAuthError.INVALID_REQUEST.because("The parameter " + repeated + " is there more than once");
         }
-        return OAuthResponses.of(parameters.authentication(authorization)
+        return parameters.authentication(authorization)
                 .flatMap(authenticateClient::execute)
                 .onSuccess(client -> requestCaller.setCaller(client.toCaller()))
-                .flatMap(client -> work.apply(client, parameters)));
+                .flatMap(client -> work.apply(client, parameters));
     }
 }

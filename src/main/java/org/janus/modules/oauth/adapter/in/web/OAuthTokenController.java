@@ -12,7 +12,9 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.port.in.token.IGiveTokensUseCase;
+import org.janus.shared.domain.result.Result;
 
 /**
  * Where the applications get their tokens (RFC 6749, section 3.2).
@@ -25,13 +27,16 @@ public class OAuthTokenController {
 
     private final IGiveTokensUseCase giveTokens;
     private final ApplicationRequests requests;
+    private final TokenMetrics metrics;
 
     @POST
     @PermitAll
     @RunOnVirtualThread
     public Response give(
             @HeaderParam(HttpHeaders.AUTHORIZATION) String authorization, MultivaluedMap<String, String> form) {
-        return requests.answer(authorization, form,
+        Result<OAuthTokens> answer = requests.execute(authorization, form,
                 (client, parameters) -> giveTokens.execute(client, parameters.tokenRequest()));
+        metrics.count(form.getFirst("grant_type"), answer);
+        return OAuthResponses.of(answer);
     }
 }

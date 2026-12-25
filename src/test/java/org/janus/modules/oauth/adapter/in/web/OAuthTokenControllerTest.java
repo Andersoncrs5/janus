@@ -4,12 +4,15 @@ import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.ExtractableResponse;
 import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Application;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.oauth.domain.client.ClientSecret;
@@ -30,6 +33,9 @@ import static org.janus.modules.oauth.OAuthClientSamples.service;
 @QuarkusTest
 @DisplayName("/oauth2/token")
 class OAuthTokenControllerTest extends BaseTest {
+
+    @Inject
+    MeterRegistry meters;
 
     private OAuthClientEntity client;
     private String secret;
@@ -73,6 +79,22 @@ class OAuthTokenControllerTest extends BaseTest {
                 .returns(client.getClientId(), claims -> claims.getClaim("client_id"))
                 .returns("users:read", claims -> claims.getClaim("scope"))
                 .returns(List.of("crm"), JWTClaimsSet::getAudience);
+    }
+
+    @Test
+    @DisplayName("counts what it answers")
+    void counted() {
+        Counter given = meters.counter("janus.oauth.tokens", "grant", "client_credentials", "outcome", "given");
+        Counter unknown =
+                meters.counter("janus.oauth.tokens", "grant", "client_credentials", "outcome", "invalid_client");
+        double givenBefore = given.count();
+        double unknownBefore = unknown.count();
+
+        ask(by(client.getClientId(), secret)).statusCode(200);
+        ask(by(client.getClientId(), "wrong")).statusCode(401);
+
+        assertThat(given.count()).isEqualTo(givenBefore + 1);
+        assertThat(unknown.count()).isEqualTo(unknownBefore + 1);
     }
 
     @Test
