@@ -63,6 +63,7 @@ class ArchitectureTest {
                 "sso            | identity authentication mfa passkey",
                 "alert          | identity mfa passkey apikey authentication notification",
                 "audit          | nothing",
+                "access         | identity authorization oauth",
         })
         void onlyDependOnAllowedModules(String module, String allowed) {
             Stream<String> others = allowed == null ? Stream.empty() : Arrays.stream(allowed.split(" "));
@@ -89,7 +90,8 @@ class ArchitectureTest {
         @DisplayName("do not reach into the adapters of another module")
         void doNotReachIntoForeignAdapters() {
             for (String module : new String[]{"identity", "authorization", "authentication", "reliability", "keys",
-                    "mfa", "passkey", "apikey", "oauth", "sso", "notification", "alert", "audit", "bootstrap"}) {
+                    "mfa", "passkey", "apikey", "oauth", "sso", "notification", "alert", "audit", "access",
+                    "bootstrap"}) {
                 noClasses().that().resideOutsideOfPackage("org.janus.modules." + module + "..")
                         .should().dependOnClassesThat()
                         .resideInAPackage("org.janus.modules." + module + ".adapter..")

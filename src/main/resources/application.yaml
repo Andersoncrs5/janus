@@ -178,6 +178,7 @@ janus:
           - "oauth-clients:*"
           - "connected-applications:*"
           - "audit:*"
+          - "access:read"
           - "system:metrics:read"
           - "system:settings:read"
           - "reliability:inbox:read"
@@ -454,6 +455,17 @@ janus:
         resource: "system-metric"
         action: "read"
         risk-level: "LOW"
+        is-system: true
+        is-active: true
+
+      # --- Access ---
+      - name: "View Access"
+        slug: "access:read"
+        description: "Ask what any user may do, as the applications that check permissions need"
+        module: "access"
+        resource: "access"
+        action: "read"
+        risk-level: "MEDIUM"
         is-system: true
         is-active: true
 
