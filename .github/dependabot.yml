@@ -1,0 +1,66 @@
+# New versions, once a week, with the ones that belong together in one pull request. They have been out for a week, so
+# that somebody else finds out first when one of them was stolen. Security fixes come at once
+
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      quarkus:
+        patterns: [ "io.quarkus*" ]
+      quality:
+        patterns:
+          - "com.diffplug.spotless*"
+          - "com.github.spotbugs*"
+          - "com.h3xstream.findsecbugs*"
+          - "com.puppycrawl.tools*"
+          - "net.sourceforge.pmd*"
+          - "org.jacoco*"
+          - "org.pitest*"
+      plugins:
+        patterns: [ "org.apache.maven.plugins*" ]
+
+  - package-ecosystem: github-actions
+    directories: [ /, /.github/actions/java ]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "ci(deps)" }
+    groups:
+      actions:
+        patterns: [ "*" ]
+
+  - package-ecosystem: docker
+    directories: [ /, /src/main/docker ]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "build(deps)" }
+    ignore:
+      # Janus is built for this Java. A newer one is a decision
+      - dependency-name: "*eclipse-temurin*"
+        update-types: [ version-update:semver-major ]
+
+  - package-ecosystem: docker-compose
+    directories: [ /, /tools ]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      services:
+        patterns: [ "*" ]
+    ignore:
+      # A new major version of PostgreSQL does not read the files of the one before
+      - dependency-name: postgres
+        update-types: [ version-update:semver-major ]
+
+  - package-ecosystem: npm
+    directories: [ /e2e, /tools/contracts ]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: "test(deps)" }
+    groups:
+      tests:
+        patterns: [ "*" ]
