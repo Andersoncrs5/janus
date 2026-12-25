@@ -10,6 +10,10 @@ quarkus:
       # One JSON object for each line, for what collects the logs of the containers
       json:
         enabled: ${LOG_JSON:false}
+    category:
+      # Quarkus asks for the trace of what has none, once, and OpenTelemetry says that somebody uses it in the wrong way
+      "io.opentelemetry.usage":
+        level: ERROR
 
   http:
     auth:
@@ -51,7 +55,7 @@ quarkus:
     auto-add-bad-request-response: false
     auto-add-security: false
     auto-add-security-requirement: false
-    enable: ${janus.api-docs.enabled}
+    enabled: ${janus.api-docs.enabled}
   swagger-ui:
     # Also in production, where the settings may turn it off
     always-include: true
