@@ -1,10 +1,12 @@
 package org.janus.architecture;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
@@ -30,6 +32,9 @@ class OperationsGuideTest {
     private static final Pattern CHAPTER = Pattern.compile("(?m)^## (Janus\\w+)$");
     private static final Pattern METRIC = Pattern.compile("\\bjanus_\\w+");
     private static final Pattern EVENTS = Pattern.compile("janus_events_total\\{[^}]*type=~?\\\\?\"([^\"\\\\]+)");
+
+    private static final Pattern JOB = Pattern.compile("- job_name: (\\w+)");
+    private static final Pattern LABEL = Pattern.compile("\\bjob=~?\"([^\"]+)");
 
     private static String alerts;
     private static String runbooks;
@@ -67,11 +72,14 @@ class OperationsGuideTest {
         assertThat(Files.readString(DEPLOY.resolve("prometheus/alerts.test.yml"))).contains(name);
     }
 
-    static Stream<Path> readers() throws IOException {
+    static Stream<Path> dashboards() throws IOException {
         try (Stream<Path> dashboards = Files.list(DEPLOY.resolve("grafana/dashboards"))) {
-            return Stream.concat(dashboards.sorted(), Stream.of(DEPLOY.resolve("prometheus/alerts.yml")))
-                    .toList().stream();
+            return dashboards.sorted().toList().stream();
         }
+    }
+
+    static Stream<Path> readers() throws IOException {
+        return Stream.concat(dashboards(), Stream.of(DEPLOY.resolve("prometheus/alerts.yml")));
     }
 
     /**
@@ -90,5 +98,37 @@ class OperationsGuideTest {
                 .allSatisfy(metric -> assertThat(guide).contains("`" + metric + "`"));
         assertThat(all(EVENTS, text)).flatMap(types -> List.of(types.split("\\|")))
                 .allSatisfy(type -> assertThat(events).contains("org.janus." + type));
+    }
+
+    @ParameterizedTest
+    @MethodSource("dashboards")
+    @DisplayName("finds each dashboard in the guide: ")
+    void dashboard(Path file) throws IOException {
+        String title = new ObjectMapper().readTree(file.toFile()).get("title").asText();
+
+        assertThat(Files.readString(Path.of("docs/OBSERVABILITY.md"))).contains("| " + title + " ");
+    }
+
+    /**
+     * Nobody hears about an exporter that has another name in the alerts than in the settings.
+     */
+    @Test
+    @DisplayName("hears about everything that Prometheus looks at")
+    void jobs() throws IOException {
+        List<String> looksAt = all(JOB, Files.readString(DEPLOY.resolve("prometheus/prometheus.yml")));
+
+        assertThat(looksAt).hasSizeGreaterThan(5).allSatisfy(job ->
+                assertThat(alerts).containsPattern("job=~?\"[^\"]*\\b" + job + "\\b"));
+        assertThat(all(LABEL, alerts)).flatMap(jobs -> List.of(jobs.split("\\|"))).isSubsetOf(looksAt);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"prometheus, /prometheus", "alertmanager, /alertmanager", "grafana, /var/lib/grafana", "loki, /loki",
+            "tempo, /var/tempo"})
+    @DisplayName("does not lose what {0} remembers when it starts again")
+    void remembers(String service, String folder) throws IOException {
+        String compose = Files.readString(Path.of("compose.observability.yaml"));
+
+        assertThat(compose).contains("      - " + service + ":" + folder + "\n").contains("\n  " + service + ":\n");
     }
 }
