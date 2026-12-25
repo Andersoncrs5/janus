@@ -92,6 +92,8 @@ tags:
     description: Who did what, in records that show when somebody changed them
   - name: Request log
     description: Each request to the API, and who made it
+  - name: SCIM
+    description: Another system, such as the one of the human resources, looks after users and groups (RFC 7644)
   - name: Retention
     description: How long the logs and the other histories stay
   - name: Jobs
@@ -256,6 +258,36 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    ScimPreconditionFailed:
+      description: 'Somebody else changed it: `If-Match` has another version'
+      content:
+        application/scim+json:
+          schema: { $ref: '#/components/schemas/ScimError' }
+    ScimUnsupportedMediaType:
+      description: The body is of a kind that nobody here reads
+      content:
+        application/scim+json:
+          schema: { $ref: '#/components/schemas/ScimError' }
+    ScimTooManyRequests:
+      description: Too many requests, or too many wrong attempts
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit: { $ref: '#/components/headers/RateLimit' }
+      content:
+        application/scim+json:
+          schema: { $ref: '#/components/schemas/ScimError' }
+    ScimInternalServerError:
+      description: Something went wrong in Janus
+      content:
+        application/scim+json:
+          schema: { $ref: '#/components/schemas/ScimError' }
+    ScimServiceUnavailable:
+      description: Janus cannot do this right now. The same request may work in a moment
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/scim+json:
+          schema: { $ref: '#/components/schemas/ScimError' }
   schemas:
     Problem:
       type: object
@@ -396,3 +428,172 @@ components:
             properties:
               kid: { type: string, description: The name of the key. The token has it in its header }
               kty: { type: string, description: The family of the algorithm }
+    ScimError:
+      type: object
+      description: What went wrong (RFC 7644, section 3.12)
+      required: [ schemas, status ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that this is an error }
+        status: { type: string, description: The HTTP status, examples: [ '409' ] }
+        scimType:
+          type: string
+          enum: [ invalidFilter, invalidPath, invalidSyntax, invalidValue, mutability, noTarget, uniqueness ]
+          description: What kind of mistake it is, when the status does not say enough
+        detail: { type: string, description: 'What happened to this request, for people' }
+    ScimMeta:
+      type: object
+      description: About the resource itself
+      required: [ resourceType, location ]
+      properties:
+        resourceType: { type: string, description: What it is }
+        location: { type: string, format: uri, description: Where it is }
+        created: { type: string, format: date-time, description: When it came to Janus }
+        lastModified: { type: string, format: date-time, description: When it last changed }
+        version: { type: string, description: 'The same as the header `ETag`. Send it back in `If-Match`', examples: [ W/"3" ] }
+    ScimUser:
+      type: object
+      description: A user as another system sees it (RFC 7643, section 4.1). What is not here is ignored
+      required: [ schemas, id ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Which words it uses }
+        id: { type: string, format: uuid, readOnly: true, description: The user in Janus }
+        externalId: { type: string, maxLength: 255, description: The user in the other system }
+        userName: { type: string, maxLength: 320, description: 'How the other system calls the user, which is often the e-mail' }
+        name:
+          type: object
+          description: The parts of the name
+          properties:
+            formatted: { type: string, maxLength: 150, description: The whole name }
+            givenName: { type: string, maxLength: 150, description: The first name }
+            familyName: { type: string, maxLength: 150, description: The last name }
+        displayName: { type: string, maxLength: 150, description: The name that others see. The same as `name.formatted` }
+        active: { type: boolean, description: Whether the user may log in }
+        password: { type: string, format: password, writeOnly: true, maxLength: 128, description: 'What the user logs in with. Without it, they get a link to choose one' }
+        emails:
+          type: array
+          description: What the user logs in with. Janus keeps one address, which is the primary one
+          items:
+            type: object
+            properties:
+              value: { type: string, format: email, maxLength: 320, description: The address }
+              type: { type: string, description: Always `work` }
+              primary: { type: boolean, description: Whether it is the one that counts }
+        groups:
+          type: array
+          readOnly: true
+          description: Where the user is. To change it, change the group
+          items: { $ref: '#/components/schemas/ScimReference' }
+        meta: { $ref: '#/components/schemas/ScimMeta', description: About the resource itself }
+      examples:
+        - schemas: [ 'urn:ietf:params:scim:schemas:core:2.0:User' ]
+          id: 9b2e3a52-0d2f-4a8e-9d52-3f0a1c7b6e21
+          externalId: '00u1a2b3'
+          userName: ana@example.com
+          name: { formatted: Ana Souza, givenName: Ana, familyName: Souza }
+          displayName: Ana Souza
+          active: true
+          emails: [ { value: ana@example.com, type: work, primary: true } ]
+    ScimGroup:
+      type: object
+      description: Users who get the same roles, as another system sees them (RFC 7643, section 4.2)
+      required: [ schemas, id ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Which words it uses }
+        id: { type: string, format: uuid, readOnly: true, description: The group in Janus }
+        externalId: { type: string, maxLength: 255, description: The group in the other system }
+        displayName: { type: string, maxLength: 150, description: The name }
+        members:
+          type: array
+          description: Who is in it
+          items: { $ref: '#/components/schemas/ScimReference' }
+        meta: { $ref: '#/components/schemas/ScimMeta', description: About the resource itself }
+      examples:
+        - schemas: [ 'urn:ietf:params:scim:schemas:core:2.0:Group' ]
+          id: 5c0a3f1e-7f43-4e57-8f0a-3a9d1b6f2c10
+          displayName: Finance
+          members: [ { value: 9b2e3a52-0d2f-4a8e-9d52-3f0a1c7b6e21, type: User } ]
+    ScimReference:
+      type: object
+      description: Another resource
+      properties:
+        value: { type: string, description: Its id }
+        $ref: { type: string, format: uri, readOnly: true, description: Where it is }
+        display: { type: string, readOnly: true, description: Its name }
+        type: { type: string, description: What it is }
+    ScimUserList:
+      type: object
+      description: Some of the users
+      required: [ schemas, totalResults, startIndex, itemsPerPage, Resources ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that this is a list }
+        totalResults: { type: integer, format: int64, description: How many there are in all }
+        startIndex: { type: integer, format: int64, description: Which one is the first one here. They count from one }
+        itemsPerPage: { type: integer, description: How many are here }
+        Resources: { type: array, items: { $ref: '#/components/schemas/ScimUser' }, description: The users }
+    ScimGroupList:
+      type: object
+      description: Some of the groups
+      required: [ schemas, totalResults, startIndex, itemsPerPage, Resources ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that this is a list }
+        totalResults: { type: integer, format: int64, description: How many there are in all }
+        startIndex: { type: integer, format: int64, description: Which one is the first one here. They count from one }
+        itemsPerPage: { type: integer, description: How many are here }
+        Resources: { type: array, items: { $ref: '#/components/schemas/ScimGroup' }, description: The groups }
+    ScimChanges:
+      type: object
+      description: What to change (RFC 7644, section 3.5.2). All of it happens, or nothing
+      required: [ schemas, Operations ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that these are changes }
+        Operations:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: One after the other
+          items:
+            type: object
+            required: [ op ]
+            properties:
+              op: { type: string, enum: [ add, replace, remove ], description: What to do. Capital letters do not matter }
+              path: { type: string, maxLength: 1000, description: 'What to change, such as `active` or `emails[type eq "work"].value`. Without it, `value` says it' }
+              value: { description: What it should be. It may be of any type }
+      examples:
+        - schemas: [ 'urn:ietf:params:scim:api:messages:2.0:PatchOp' ]
+          Operations: [ { op: replace, path: active, value: false } ]
+    ScimSettings:
+      type: object
+      description: Which parts of SCIM work here (RFC 7643, section 5)
+      required: [ schemas, patch, bulk, filter, changePassword, sort, etag, authenticationSchemes ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that these are the settings }
+        documentationUri: { type: string, format: uri, description: Where people read about it }
+        patch: { type: object, additionalProperties: true, description: Whether a part of a resource may change }
+        bulk: { type: object, additionalProperties: true, description: Whether many requests may come in one }
+        filter: { type: object, additionalProperties: true, description: 'Whether there are filters, and how many resources come at most' }
+        changePassword: { type: object, additionalProperties: true, description: Whether the other system may set a password }
+        sort: { type: object, additionalProperties: true, description: Whether the lists can be sorted }
+        etag: { type: object, additionalProperties: true, description: Whether the resources have versions }
+        authenticationSchemes: { type: array, items: { type: object, additionalProperties: true }, description: How to log in }
+        meta: { $ref: '#/components/schemas/ScimMeta', description: About the resource itself }
+    ScimDescription:
+      type: object
+      description: What Janus knows about one kind of resources
+      required: [ schemas, id, name, description, meta ]
+      additionalProperties: true
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says what is described here }
+        id: { type: string, description: Its name }
+        name: { type: string, description: What people call it }
+        description: { type: string, description: What it is }
+        meta: { $ref: '#/components/schemas/ScimMeta', description: About the resource itself }
+    ScimList:
+      type: object
+      description: All kinds of resources
+      required: [ schemas, totalResults, startIndex, itemsPerPage, Resources ]
+      properties:
+        schemas: { type: array, items: { type: string }, description: Says that this is a list }
+        totalResults: { type: integer, format: int64, description: How many there are in all }
+        startIndex: { type: integer, format: int64, description: Which one is the first one here. They count from one }
+        itemsPerPage: { type: integer, description: How many are here }
+        Resources: { type: array, items: { $ref: '#/components/schemas/ScimDescription' }, description: The kinds }

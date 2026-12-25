@@ -410,6 +410,10 @@ janus:
     enabled: ${REGISTRATION_ENABLED:true}
     default-role: user
 
+  # Other systems that look after the users. With trusted e-mails, nobody has to confirm the ones that they send
+  scim:
+    trusted-emails: ${SCIM_TRUSTED_EMAILS:false}
+
   bootstrap:
     # The first user, who is only created while nobody has the role master
     master:
@@ -444,6 +448,7 @@ janus:
           - "role-permissions:*"
           - "user-roles:*"
           - "groups:*"
+          - "provisioning:*"
           - "sessions:*"
           - "devices:*"
           - "mfa:reset"
@@ -1150,6 +1155,27 @@ janus:
         resource: "group"
         action: "manage-roles"
         risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Provisioning ---
+      - name: "View Provisioning"
+        slug: "provisioning:read"
+        description: "Read all users, and the groups of other systems, through SCIM"
+        module: "scim"
+        resource: "provisioning"
+        action: "read"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Provision"
+        slug: "provisioning:write"
+        description: "Look after users and groups from another system, through SCIM"
+        module: "scim"
+        resource: "provisioning"
+        action: "write"
+        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 

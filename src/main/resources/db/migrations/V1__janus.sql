@@ -288,6 +288,50 @@ CREATE VIEW held_roles AS
     JOIN group_roles gr ON gr.group_id = g.id;
 
 -- =====================================================================================================================
+-- What other systems look after, with SCIM
+-- =====================================================================================================================
+
+-- What only the other system says about a user. The rest is in the account, where everybody finds it
+CREATE TABLE scim_users (
+    user_id UUID PRIMARY KEY,
+    user_name VARCHAR(320) NOT NULL,
+    external_id VARCHAR(255),
+    given_name VARCHAR(150),
+    family_name VARCHAR(150),
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT ck_scim_users_user_name_not_empty CHECK (TRIM(user_name) <> ''),
+    CONSTRAINT ck_scim_users_version CHECK (version >= 0),
+    CONSTRAINT fk_scim_users_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE UNIQUE INDEX uk_scim_users_user_name ON scim_users (LOWER(user_name));
+CREATE UNIQUE INDEX uk_scim_users_external_id ON scim_users (external_id);
+
+CREATE TRIGGER trg_scim_users_updated_at BEFORE UPDATE ON scim_users
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+COMMENT ON COLUMN scim_users.user_name IS 'How the other system calls the user, which is often an e-mail';
+COMMENT ON COLUMN scim_users.external_id IS 'The id of the user in the other system';
+
+-- The users as other systems see them. One about whom none said anything has the e-mail for a name
+CREATE VIEW scim_user_resources AS
+    SELECT u.id, COALESCE(s.user_name, u.email) AS user_name, s.external_id, u.email, u.full_name, s.given_name,
+        s.family_name, u.is_active, u.version + COALESCE(s.version + 1, 0) AS version, u.created_at,
+        GREATEST(u.updated_at, s.updated_at) AS updated_at
+    FROM users u
+    LEFT JOIN scim_users s ON s.user_id = u.id
+    WHERE u.deleted_at IS NULL;
+
+-- Only the groups that somebody gave to the other system
+CREATE VIEW scim_group_resources AS
+    SELECT id, name, external_id, version, created_at, updated_at
+    FROM groups
+    WHERE is_provisioned AND deleted_at IS NULL;
+
+-- =====================================================================================================================
 -- Logins
 -- =====================================================================================================================
 

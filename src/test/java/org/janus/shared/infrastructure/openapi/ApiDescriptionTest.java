@@ -5,6 +5,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.janus.support.contract.ApiDocument;
 import org.janus.support.contract.ApiDocument.Operation;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,8 +48,10 @@ class ApiDescriptionTest {
     void references() {
         JsonNode document = ApiDocument.read().root();
 
-        assertThat(document.findValuesAsText("$ref")).hasSizeGreaterThan(100).allSatisfy(reference ->
-                assertThat(document.at(reference.substring(1)).isMissingNode()).as(reference).isFalse());
+        // SCIM has a field with this name, which is not a text but the description of the field
+        assertThat(document.findValues("$ref")).filteredOn(JsonNode::isTextual).hasSizeGreaterThan(100)
+                .extracting(JsonNode::asText).allSatisfy(reference ->
+                        assertThat(document.at(reference.substring(1)).isMissingNode()).as(reference).isFalse());
     }
 
     @ParameterizedTest
@@ -94,53 +97,74 @@ class ApiDescriptionTest {
                 .contains("Role_create", "User_findAll");
     }
 
-    @Test
-    @DisplayName("says how each endpoint refuses, always with the same body")
-    void refusals() {
-        ApiDocument document = ApiDocument.read();
+    @Nested
+    @DisplayName("has refusals that")
+    class Refusals {
 
-        assertThat(document.operations()).allSatisfy(operation -> {
-            assertThat(namesIn(operation.responses())).as(operation.toString()).contains("429", "500", "503");
-            assertThat(operation.responses().properties()).filteredOn(answer -> answer.getKey().compareTo("400") >= 0)
-                    .allSatisfy(refusal -> {
-                        JsonNode response = document.resolve(refusal.getValue());
-                        assertThat(response.path("description").asText()).as(operation + " " + refusal.getKey())
-                                .isNotBlank();
-                        if (operation.path().startsWith("/v1/")) {
-                            assertThat(namesIn(response.at("/content"))).as(operation + " " + refusal.getKey())
-                                    .containsExactly(PROBLEM);
-                        }
-                    });
-        });
-    }
+        @Test
+        @DisplayName("are there for each endpoint, always with the same body")
+        void refusals() {
+            ApiDocument document = ApiDocument.read();
 
-    @Test
-    @DisplayName("names the permission that an endpoint needs, and who may get in")
-    void access() {
-        Operation find = operation("GET", "/v1/role");
-        assertThat(find.description().path("x-required-permission").asText()).isEqualTo("roles:read");
-        assertThat(find.description().path("description").asText()).contains("`roles:read`");
-        assertThat(schemesOf(find)).containsExactly("token", "apiKey");
-        assertThat(namesIn(find.responses())).contains("401", "403");
-        assertThat(find.responses().at("/403/description").asText()).contains("`roles:read`");
+            assertThat(document.operations()).allSatisfy(operation -> {
+                assertThat(namesIn(operation.responses())).as(operation.toString()).contains("429", "500", "503");
+                assertThat(operation.responses().properties()).filteredOn(answer -> answer.getKey().compareTo("400") >= 0)
+                        .allSatisfy(refusal -> {
+                            JsonNode response = document.resolve(refusal.getValue());
+                            assertThat(response.path("description").asText()).as(operation + " " + refusal.getKey())
+                                    .isNotBlank();
+                            if (operation.path().startsWith("/v1/")) {
+                                assertThat(namesIn(response.at("/content"))).as(operation + " " + refusal.getKey())
+                                        .containsExactly(PROBLEM);
+                            }
+                        });
+            });
+        }
 
-        Operation own = operation("GET", "/v1/session/me");
-        assertThat(own.description().has("x-required-permission")).isFalse();
-        assertThat(schemesOf(own)).containsExactly("token");
+        @Test
+        @DisplayName("name the permission that the endpoint needs, and who may get in")
+        void access() {
+            Operation find = operation("GET", "/v1/role");
+            assertThat(find.description().path("x-required-permission").asText()).isEqualTo("roles:read");
+            assertThat(find.description().path("description").asText()).contains("`roles:read`");
+            assertThat(schemesOf(find)).containsExactly("token", "apiKey");
+            assertThat(namesIn(find.responses())).contains("401", "403");
+            assertThat(find.responses().at("/403/description").asText()).contains("`roles:read`");
 
-        Operation login = operation("POST", "/v1/auth/login");
-        assertThat(login.description().path("security")).isEmpty();
-        assertThat(login.responses().at("/401/description").asText()).doesNotContain("token");
-    }
+            Operation own = operation("GET", "/v1/session/me");
+            assertThat(own.description().has("x-required-permission")).isFalse();
+            assertThat(schemesOf(own)).containsExactly("token");
 
-    @Test
-    @DisplayName("warns about the endpoints that ask again who the user is")
-    void recentLogin() {
-        Operation create = operation("POST", "/v1/api-key");
+            Operation login = operation("POST", "/v1/auth/login");
+            assertThat(login.description().path("security")).isEmpty();
+            assertThat(login.responses().at("/401/description").asText()).doesNotContain("token");
+        }
 
-        assertThat(schemesOf(create)).containsExactly("token");
-        assertThat(create.description().path("description").asText()).contains("/v1/auth/step-up");
-        assertThat(create.responses().at("/401/description").asText()).contains("`insufficient_user_authentication`");
+        @Test
+        @DisplayName("warn when the endpoint asks again who the user is")
+        void recentLogin() {
+            Operation create = operation("POST", "/v1/api-key");
+
+            assertThat(schemesOf(create)).containsExactly("token");
+            assertThat(create.description().path("description").asText()).contains("/v1/auth/step-up");
+            assertThat(create.responses().at("/401/description").asText()).contains("`insufficient_user_authentication`");
+        }
+
+        @Test
+        @DisplayName("are in the words of SCIM where another system asks")
+        void scim() {
+            ApiDocument document = ApiDocument.read();
+
+            assertThat(document.operations()).filteredOn(operation -> operation.path().startsWith("/scim/"))
+                    .hasSizeGreaterThan(10)
+                    .flatExtracting(operation -> operation.description().path("responses").properties())
+                    .filteredOn(response -> response.getKey().compareTo("400") >= 0)
+                    .allSatisfy(response -> assertThat(namesIn(document.resolve(response.getValue()).path("content")))
+                            .as(response.toString()).containsExactly("application/scim+json"));
+            JsonNode change = document.root().at("/paths/~1scim~1v2~1Users~1{id}/put/responses");
+            assertThat(change.at("/412/$ref").asText()).isEqualTo("#/components/responses/ScimPreconditionFailed");
+            assertThat(change.at("/400/description").asText()).contains("invalidValue").doesNotContain("errors");
+        }
     }
 
     @Test

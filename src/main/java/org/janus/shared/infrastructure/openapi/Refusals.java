@@ -1,5 +1,7 @@
 package org.janus.shared.infrastructure.openapi;
 
+import jakarta.annotation.Nullable;
+import jakarta.ws.rs.core.HttpHeaders;
 import org.eclipse.microprofile.openapi.OASFactory;
 import org.eclipse.microprofile.openapi.models.Operation;
 import org.eclipse.microprofile.openapi.models.media.Content;
@@ -18,7 +20,10 @@ import java.util.stream.Collectors;
  */
 record Refusals(String path, Operation operation, Entrance entrance) {
 
-    private static final String PROBLEM = "Problem";
+    /**
+     * SCIM has its own words for what went wrong.
+     */
+    private static final String SCIM = "/scim/";
 
     /**
      * The ones that need no other words, by status.
@@ -30,10 +35,10 @@ record Refusals(String path, Operation operation, Entrance entrance) {
 
     void describe() {
         boolean hasBody = operation.getRequestBody() != null;
-        boolean hasQuery = operation.getParameters() != null && operation.getParameters().stream()
-                .anyMatch(parameter -> parameter.getIn() == Parameter.In.QUERY);
-        if (hasBody || hasQuery) {
-            add("400", List.of("The input is not valid: `errors` says what is wrong with each field"));
+        if (hasBody || has(Parameter.In.QUERY, null)) {
+            add("400", List.of(isScim()
+                    ? "A value is not one that Janus takes (`invalidValue`): `detail` says which one"
+                    : "The input is not valid: `errors` says what is wrong with each field"));
         } else if (entrance.isOnce()) {
             add("400", List.of("The header `Idempotency-Key` is missing or is not a UUID"));
         }
@@ -46,15 +51,28 @@ record Refusals(String path, Operation operation, Entrance entrance) {
             add("409", List.of("The first request with this `Idempotency-Key` still runs (`idempotency_key_in_use`)"));
             share("422", "IdempotencyKeyReused");
         }
+        if (has(Parameter.In.HEADER, HttpHeaders.IF_MATCH)) {
+            share("412", "PreconditionFailed");
+        }
         if (hasBody) {
             share("415", "UnsupportedMediaType");
         }
         SHARED.forEach(this::share);
+        giveContent();
+    }
+
+    private void giveContent() {
         operation.getResponses().getAPIResponses().forEach((status, response) -> {
             if (status.compareTo("400") >= 0 && response.getRef() == null && response.getContent() == null) {
                 response.setContent(problem());
             }
         });
+    }
+
+    private boolean has(Parameter.In place, @Nullable String name) {
+        return operation.getParameters() != null && operation.getParameters().stream()
+                .filter(parameter -> parameter.getIn() == place)
+                .anyMatch(parameter -> name == null || name.equalsIgnoreCase(parameter.getName()));
     }
 
     /**
@@ -82,7 +100,8 @@ record Refusals(String path, Operation operation, Entrance entrance) {
 
     private void share(String status, String name) {
         if (response(status) == null) {
-            operation.getResponses().addAPIResponse(status, OASFactory.createAPIResponse().ref(name));
+            operation.getResponses().addAPIResponse(status,
+                    OASFactory.createAPIResponse().ref(isScim() ? "Scim" + name : name));
         }
     }
 
@@ -90,8 +109,14 @@ record Refusals(String path, Operation operation, Entrance entrance) {
         return operation.getResponses().getAPIResponse(status);
     }
 
-    private static Content problem() {
-        return OASFactory.createContent().addMediaType(Problem.MEDIA_TYPE,
-                OASFactory.createMediaType().schema(OASFactory.createSchema().ref(PROBLEM)));
+    private boolean isScim() {
+        return path.startsWith(SCIM);
+    }
+
+    private Content problem() {
+        String type = isScim() ? "application/scim+json" : Problem.MEDIA_TYPE;
+        String schema = isScim() ? "ScimError" : "Problem";
+        return OASFactory.createContent().addMediaType(type,
+                OASFactory.createMediaType().schema(OASFactory.createSchema().ref(schema)));
     }
 }

@@ -86,6 +86,7 @@ class ArchitectureTest {
                 "activity       | nothing",
                 "job            | nothing",
                 "retention      | nothing",
+                "scim           | identity authorization",
                 "access         | identity authorization oauth",
                 "bootstrap      | identity authorization keys job",
         })

@@ -33,7 +33,7 @@ public class BrowserHeaders {
             context.addHeadersEndHandler(end -> {
                 MultiMap headers = context.response().headers();
                 EVERYWHERE.forEach((name, value) -> addTo(headers, name, value));
-                if (path.startsWith("/v1/")) {
+                if (path.startsWith("/v1/") || path.startsWith("/scim/")) {
                     addTo(headers, "Cache-Control", "no-store");
                 }
             });

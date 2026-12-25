@@ -40,6 +40,7 @@ the one of the application only needs to read and write the tables.
 | Variable                   | Default                | What it is                                                                                                                                              |
 |----------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `REGISTRATION_ENABLED`     | `true`                 | Whether anybody can create an account for themselves. Operators always can create users                                                                 |
+| `SCIM_TRUSTED_EMAILS`      | `false`                | Whether the e-mails that [another system sends through SCIM](SCIM.md#users) count as confirmed                                                          |
 | `UNUSUAL_LOGIN_ALERTS`     | `true`                 | Whether the users hear about [logins that are not as always](SECURITY.md)                                                                               |
 | `IMPERSONATION_ENABLED`    | `true`                 | Whether an operator with `users:impersonate` may [act as a user](IMPERSONATION.md)                                                                      |
 | `IMPERSONATION_LIFETIME`   | `PT15M`                | How long at a time                                                                                                                                      |

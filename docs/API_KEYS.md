@@ -49,7 +49,8 @@ The key goes in the header `X-API-Key`, in the place of the login:
 curl https://id.example.com/v1/user -H "X-API-Key: $KEY"
 ```
 
-Some systems only know how to send a token. For them, `Authorization: Bearer janus_…` is the same.
+Some systems, such as the ones that speak [SCIM](SCIM.md), only know how to send a token. For them,
+`Authorization: Bearer janus_…` is the same.
 
 - The key does what it and its owner may do **at that moment**. When the owner loses a permission, so does the key. When
   the account of the owner is not active, the key does not work until it is again.

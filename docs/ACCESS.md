@@ -42,7 +42,8 @@ A role counts the same wherever it comes from, and a permission that one of them
 those of the roles of one user: nobody gives more than they have themselves, only a master gives the administrator role,
 nobody gives the master role, and nobody adds themselves to a group or gives roles to a group where they are.
 
-With `isProvisioned` another system decides who is in the group, and operators only decide which roles it gives.
+With `isProvisioned` another system decides who is in the group, through [SCIM](SCIM.md), and operators only decide
+which roles it gives.
 
 ## Let the gateway ask
 
