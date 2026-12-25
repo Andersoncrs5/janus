@@ -17,6 +17,8 @@ separating web adapters, application use cases, domain entities, and persistence
   login-attempt tracking.
 - **API keys** — programs that work for an operator without a password, with the permissions, the networks and the time
   that the operator chose ([guide](docs/API_KEYS.md)).
+- **Login for other applications** — an OAuth 2.0 and OpenID Connect provider with its own login pages: single sign-on,
+  consent, refresh tokens, tokens for systems, and logout everywhere ([guide](docs/OAUTH.md)).
 - **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
   database while the mail server is out.
 - **Events** — other systems hear about users, roles, permissions and sessions through Kafka
