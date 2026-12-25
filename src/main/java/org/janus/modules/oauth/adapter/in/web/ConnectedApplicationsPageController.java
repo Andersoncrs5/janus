@@ -19,14 +19,12 @@ import org.janus.modules.authorization.port.in.permission.IFindActivePermissions
 import org.janus.modules.oauth.application.dto.connection.ConnectedApplicationDTO;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.port.in.connection.IManageConnectedApplicationsUseCase;
+import org.janus.shared.infrastructure.web.page.Days;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
 import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 @Path("/account/applications")
@@ -35,7 +33,6 @@ import java.util.UUID;
 public class ConnectedApplicationsPageController {
 
     private static final String PAGE = "/account/applications";
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.ENGLISH);
 
     private final IManageConnectedApplicationsUseCase manageApplications;
     private final IFindActivePermissionsUseCase findPermissions;
@@ -78,13 +75,8 @@ public class ConnectedApplicationsPageController {
                 application,
                 OidcScope.in(application.scopes()),
                 findPermissions.find(OidcScope.permissionsIn(application.scopes())),
-                dayOf(application.allowedAt()),
-                dayOf(application.lastUsedAt()));
-    }
-
-    @Nullable
-    private static String dayOf(@Nullable OffsetDateTime date) {
-        return date == null ? null : DAY.format(date);
+                Days.write(application.allowedAt()),
+                Days.write(application.lastUsedAt()));
     }
 
     /**
