@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What SpotBugs may not complain about, and why -->
+<FindBugsFilter xmlns="https://github.com/spotbugs/filter/3.0.0">
+
+    <!-- Written by MapStruct and Quarkus -->
+    <Match>
+        <Class name="~.*(MapperImpl|_Bean|_ClientProxy|_Subclass)$"/>
+    </Match>
+
+    <!-- What a constructor gets comes from CDI or is a record of the same package. Copying all of it would hide what matters -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- A record gives the same answer twice, so what was not null in the question is not null in the answer -->
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+    </Match>
+
+    <!-- PMD looks for these too, and understands a switch over records -->
+    <Match>
+        <Bug pattern="DLS_DEAD_LOCAL_STORE"/>
+    </Match>
+
+    <!-- A program that is not configured well must not start, and Java has no finalizers anymore -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+
+    <!-- All statements pass here. ArchitectureTest makes sure that nobody else talks to the database, and values are never in the text -->
+    <Match>
+        <Class name="org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor"/>
+        <Bug pattern="SQL_INJECTION_JDBC"/>
+    </Match>
+    <Match>
+        <Class name="org.janus.shared.infrastructure.persistence.query.WaitingRows"/>
+        <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+    </Match>
+
+    <!-- How long to wait is no secret -->
+    <Match>
+        <Or>
+            <Class name="org.janus.shared.domain.retry.DoublingDelay"/>
+            <Class name="org.janus.shared.infrastructure.persistence.tx.ResultTransactionInterceptor"/>
+        </Or>
+        <Bug pattern="PREDICTABLE_RANDOM"/>
+    </Match>
+
+    <!-- Redis names a script by its SHA-1 -->
+    <Match>
+        <Class name="org.janus.shared.infrastructure.limits.RedisCounts"/>
+        <Bug pattern="WEAK_MESSAGE_DIGEST_SHA1"/>
+    </Match>
+</FindBugsFilter>

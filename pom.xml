@@ -41,6 +41,8 @@
         <checkstyle.version>14.5.0</checkstyle.version>
         <pmd-plugin.version>3.28.0</pmd-plugin.version>
         <pmd.version>7.30.0</pmd.version>
+        <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
+        <findsecbugs.version>1.14.0</findsecbugs.version>
 
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
         <argLine>-XX:TieredStopAtLevel=1</argLine>
@@ -483,7 +485,7 @@
                 </plugins>
             </build>
         </profile>
-        <!-- ./mvnw verify -Pquality -DskipTests: looks at the code with Checkstyle, PMD, CPD -->
+        <!-- ./mvnw verify -Pquality -DskipTests: looks at the code with Checkstyle, PMD, CPD, SpotBugs and Find Security Bugs -->
         <profile>
             <id>quality</id>
             <build>
@@ -547,6 +549,32 @@
                                 <goals>
                                     <goal>check</goal>
                                     <goal>cpd-check</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>com.github.spotbugs</groupId>
+                        <artifactId>spotbugs-maven-plugin</artifactId>
+                        <version>${spotbugs-plugin.version}</version>
+                        <configuration>
+                            <effort>Max</effort>
+                            <threshold>Medium</threshold>
+                            <excludeFilterFile>config/spotbugs-exclude.xml</excludeFilterFile>
+                            <plugins>
+                                <plugin>
+                                    <groupId>com.h3xstream.findsecbugs</groupId>
+                                    <artifactId>findsecbugs-plugin</artifactId>
+                                    <version>${findsecbugs.version}</version>
+                                </plugin>
+                            </plugins>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>spotbugs</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>check</goal>
                                 </goals>
                             </execution>
                         </executions>
