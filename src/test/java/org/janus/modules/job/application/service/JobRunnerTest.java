@@ -87,6 +87,7 @@ class JobRunnerTest {
         assertThat(finished.getValue().startedAt()).isEqualTo(clock.now().minusSeconds(3));
         assertThat(finished.getValue().traceparent()).isNotNull().isEqualTo(traceOfTheWork.get());
         assertThat(count("succeeded")).isEqualTo(1);
+        assertThat(count("failed")).as("begins with zero, so that Prometheus sees the first one").isZero();
     }
 
     static Stream<Arguments> failures() {

@@ -1,6 +1,7 @@
 package org.janus.shared.infrastructure.observability;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
@@ -8,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.event.Refusal;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,7 +20,17 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class EventMetrics {
 
+    /**
+     * What seldom happens, and what the alerts look for. Prometheus sees what goes up, but not what begins with one.
+     */
+    private static final List<String> RARE = List.of("session.refresh-token-reused", "user.application-token-reused",
+            "session.impersonated", "session.unusual");
+
     private final MeterRegistry meters;
+
+    void begin(@Observes StartupEvent start) {
+        RARE.forEach(type -> meters.counter("janus.events", "type", type));
+    }
 
     /**
      * What a transaction undoes did not happen.

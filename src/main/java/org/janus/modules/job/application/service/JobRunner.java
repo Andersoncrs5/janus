@@ -7,7 +7,6 @@ import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.job.domain.JobRun;
 import org.janus.modules.job.domain.RunStatus;
@@ -29,7 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Slf4j
 @ApplicationScoped
-@RequiredArgsConstructor
 public class JobRunner {
 
     private final JobCatalog catalog;
@@ -39,6 +37,34 @@ public class JobRunner {
     private final MeterRegistry meters;
     private final Clock clock;
     private final Set<UUID> running = ConcurrentHashMap.newKeySet();
+
+    public JobRunner(JobCatalog catalog, JobRunRepository runs, JobArchive archive, Tracer tracer, MeterRegistry meters,
+                     Clock clock) {
+        this.catalog = catalog;
+        this.runs = runs;
+        this.archive = archive;
+        this.tracer = tracer;
+        this.meters = meters;
+        this.clock = clock;
+        beginWithZero();
+    }
+
+    /**
+     * Prometheus sees what goes up, but not what begins with one. So it would miss the first failure of a job.
+     */
+    private void beginWithZero() {
+        for (String job : catalog.names()) {
+            timer(job, RunStatus.SUCCEEDED);
+            timer(job, RunStatus.FAILED);
+        }
+    }
+
+    private Timer timer(String job, RunStatus status) {
+        return Timer.builder("janus.job.runs")
+                .tag("job", job)
+                .tag("outcome", status.name().toLowerCase(Locale.ROOT))
+                .register(meters);
+    }
 
     /**
      * Returns when the job is over.
@@ -80,11 +106,7 @@ public class JobRunner {
     private void finish(JobRun run, JobReport report) {
         RunStatus status = report.isGood() ? RunStatus.SUCCEEDED : RunStatus.FAILED;
         OffsetDateTime now = OffsetDateTime.now(clock);
-        Timer.builder("janus.job.runs")
-                .tag("job", run.job())
-                .tag("outcome", status.name().toLowerCase(Locale.ROOT))
-                .register(meters)
-                .record(Duration.between(run.startedAt(), now));
+        timer(run.job(), status).record(Duration.between(run.startedAt(), now));
         archive.finish(run.toBuilder().status(status).report(report.text()).finishedAt(now)
                 .traceparent(RequestTrace.current()).build());
     }

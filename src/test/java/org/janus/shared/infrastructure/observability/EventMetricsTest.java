@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.observability;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.runtime.StartupEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
@@ -13,6 +14,8 @@ import org.janus.shared.domain.event.DomainEvent;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.UUID;
 
@@ -40,6 +43,19 @@ class EventMetricsTest extends BaseTest {
         createUserHTTP();
 
         assertThat(count("janus.events", "type", "user.created")).isEqualTo(before + 1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"session.refresh-token-reused", "user.application-token-reused", "session.impersonated",
+            "session.unusual"})
+    @DisplayName("begin with zero for what is rare, because Prometheus only sees what goes up: ")
+    void rare(String type) {
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+
+        new EventMetrics(registry).begin(new StartupEvent());
+
+        assertThat(registry.get("janus.events").tag("type", type).counter().count()).isZero();
+        assertThat(meters.get("janus.events").tag("type", type).counter()).isNotNull();
     }
 
     @Test
