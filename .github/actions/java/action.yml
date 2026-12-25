@@ -9,3 +9,12 @@ runs:
         distribution: temurin
         java-version: "25"
         cache: maven
+    # The server that has Maven does not always answer at the first time
+    - name: Maven
+      shell: bash
+      run: |
+        for pause in 5 20 60; do
+          ./mvnw --version && exit
+          sleep "$pause"
+        done
+        ./mvnw --version
