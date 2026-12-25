@@ -131,6 +131,7 @@ quarkus:
     start-tls: REQUIRED
 
 mp:
+  # Each dot in the name of a setting of Kafka is a level here. In one line YAML would quote it, and nobody would read it
   messaging:
     incoming:
       # What applications ask for in messages, instead of calling the API
@@ -138,8 +139,11 @@ mp:
         connector: smallrye-kafka
         enabled: ${COMMANDS_ENABLED:false}
         topic: ${COMMANDS_TOPIC:janus.commands}
-        group.id: ${COMMANDS_GROUP:janus}
-        auto.offset.reset: earliest
+        group:
+          id: ${COMMANDS_GROUP:janus}
+        auto:
+          offset:
+            reset: earliest
         # Each command is safe in the database before Kafka hears that it is done
         commit-strategy: latest
         health-enabled: false
@@ -150,9 +154,15 @@ mp:
         lazy-client: true
         health-enabled: false
         acks: all
-        max.block.ms: 5000
-        request.timeout.ms: 10000
-        delivery.timeout.ms: 20000
+        max:
+          block:
+            ms: 5000
+        request:
+          timeout:
+            ms: 10000
+        delivery:
+          timeout:
+            ms: 20000
 
 janus:
   brand:

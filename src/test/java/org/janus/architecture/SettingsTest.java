@@ -9,6 +9,7 @@ import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -73,5 +74,13 @@ class SettingsTest {
     @DisplayName("without a variable of their own are described, with the default that they really have")
     void properties(String name, String value) {
         assertThat(guide).contains("|`" + name + "`|" + (value.isEmpty() ? "" : "`" + value + "`") + "|");
+    }
+
+    @Test
+    @DisplayName("have a name that somebody reads: a dot in the name of a key puts it in quotes")
+    void names() throws IOException {
+        assertThat(new YamlConfigSource("application.yaml", yaml()).getPropertyNames())
+                .filteredOn(name -> name.contains("\"") && !name.contains(".log.category."))
+                .isEmpty();
     }
 }
