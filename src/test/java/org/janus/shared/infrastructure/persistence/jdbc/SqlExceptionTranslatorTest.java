@@ -1,6 +1,7 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import org.janus.shared.domain.exception.DataAccessException;
+import org.janus.shared.domain.exception.ImpossibleTextException;
 import org.janus.shared.domain.exception.LostConnectionException;
 import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
@@ -64,6 +65,16 @@ class SqlExceptionTranslatorTest {
     void lost(String state) {
         assertThat(SqlExceptionTranslator.translate(new SQLException("deadlock detected", state), STATEMENT))
                 .isExactlyInstanceOf(LostTransactionException.class);
+    }
+
+    @Test
+    @DisplayName("knows that a text was impossible, and not that a rule of the database was broken")
+    void impossibleText() {
+        SQLException problem = new SQLException("invalid byte sequence for encoding \"UTF8\": 0x00", "22021");
+
+        assertThat(SqlExceptionTranslator.translate(problem, STATEMENT))
+                .isExactlyInstanceOf(ImpossibleTextException.class)
+                .hasCause(problem);
     }
 
     @Test

@@ -14,6 +14,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import org.janus.shared.domain.database.ConstraintErrors;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
+import org.janus.shared.domain.exception.ImpossibleTextException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.domain.filter.FilterParameters;
@@ -103,6 +104,15 @@ public class GlobalExceptionHandler {
     public Response violatedConstraint(DataIntegrityViolationException ex) {
         LOG.warn("A database constraint nobody mapped was violated", ex);
         return Responses.problem(ConstraintErrors.explain(ex));
+    }
+
+    /**
+     * Nobody types such a character, so there is nothing to learn from it for the log.
+     */
+    @ServerExceptionMapper
+    public Response impossibleText(ImpossibleTextException ex) {
+        LOG.debug("A request had an impossible text", ex);
+        return Responses.problem(400, "The request has a character that no text has");
     }
 
     /**

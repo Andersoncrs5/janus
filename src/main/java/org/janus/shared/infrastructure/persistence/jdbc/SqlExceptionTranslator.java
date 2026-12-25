@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import org.janus.shared.domain.exception.DataAccessException;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
+import org.janus.shared.domain.exception.ImpossibleTextException;
 import org.janus.shared.domain.exception.LostConnectionException;
 import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
@@ -32,6 +33,11 @@ final class SqlExceptionTranslator {
      */
     private static final Set<String> TEMPORARY = Set.of("53", "57", "55P03");
 
+    /**
+     * A character that is not one in the database, such as the one with the number zero.
+     */
+    private static final String IMPOSSIBLE_TEXT = "22021";
+
     private SqlExceptionTranslator() {
     }
 
@@ -48,6 +54,9 @@ final class SqlExceptionTranslator {
         }
         if (isTemporary(state)) {
             return new UnavailableException("The database does not answer", e);
+        }
+        if (IMPOSSIBLE_TEXT.equals(state)) {
+            return new ImpossibleTextException(e);
         }
         Kind kind = kindOf(state);
         if (kind == null) {

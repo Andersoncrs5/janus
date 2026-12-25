@@ -16,6 +16,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.stringContainsInOrder;
@@ -58,6 +59,16 @@ class HttpHardeningTest extends BaseTest {
                 .then().statusCode(401).header("Cache-Control", "no-store");
         given().when().get("/.well-known/jwks.json")
                 .then().statusCode(200).header("Cache-Control", "public, max-age=600");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/v1/role/exists/name?name=a%00b", "/oauth2/authorize?client_id=%00"})
+    @DisplayName("says that a text is impossible when the database cannot keep it: ")
+    void impossibleText(String path) {
+        given().auth().oauth2(loginMasterHTTP().token()).urlEncodingEnabled(false).get(path).then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("detail", equalTo("The request has a character that no text has"));
     }
 
     @Test
