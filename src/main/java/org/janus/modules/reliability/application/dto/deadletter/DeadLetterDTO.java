@@ -1,7 +1,7 @@
 package org.janus.modules.reliability.application.dto.deadletter;
 
-import jakarta.annotation.Nullable;
 import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -24,15 +24,11 @@ public record DeadLetterDTO(
 
     public static DeadLetterDTO of(DeadLetter letter) {
         return new DeadLetterDTO(letter.id(), letter.queue(), letter.type(), letter.subject(), letter.reason(),
-                letter.createdAt(), letter.diedAt(), traceIdOf(letter.traceparent()), letter.payload());
+                letter.createdAt(), letter.diedAt(), RequestTrace.idOf(letter.traceparent()), letter.payload());
     }
 
     public static DeadLetterDTO withoutPayload(DeadLetter letter) {
         return new DeadLetterDTO(letter.id(), letter.queue(), letter.type(), letter.subject(), letter.reason(),
-                letter.createdAt(), letter.diedAt(), traceIdOf(letter.traceparent()), null);
-    }
-
-    private static @Nullable String traceIdOf(@Nullable String traceparent) {
-        return traceparent == null ? null : traceparent.split("-")[1];
+                letter.createdAt(), letter.diedAt(), RequestTrace.idOf(letter.traceparent()), null);
     }
 }

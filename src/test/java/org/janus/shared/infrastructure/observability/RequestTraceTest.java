@@ -25,6 +25,14 @@ class RequestTraceTest {
         assertThat(RequestTrace.current()).isNull();
     }
 
+    @Test
+    @DisplayName("finds the trace in the logs by its id")
+    void id() {
+        assertThat(RequestTrace.idOf(TRACEPARENT)).isEqualTo("0af7651916cd43dd8448eb211c80319c");
+        assertThat(RequestTrace.idOf(null)).isNull();
+        assertThat(RequestTrace.idOf("not a trace")).isNull();
+    }
+
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = "not a trace")

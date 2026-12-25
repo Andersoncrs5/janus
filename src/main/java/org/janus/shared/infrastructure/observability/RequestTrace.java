@@ -1,5 +1,7 @@
 package org.janus.shared.infrastructure.observability;
 
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
@@ -40,6 +42,14 @@ public final class RequestTrace {
         Map<String, String> carrier = new HashMap<>();
         W3CTraceContextPropagator.getInstance().inject(Context.current(), carrier, Map::put);
         return carrier.get(TRACEPARENT);
+    }
+
+    /**
+     * @return what finds the trace in the logs and in the audit log, {@code null} when there is none
+     */
+    public static @Nullable String idOf(@Nullable String traceparent) {
+        SpanContext span = Span.fromContext(of(traceparent)).getSpanContext();
+        return span.isValid() ? span.getTraceId() : null;
     }
 
     public static Context of(@Nullable String traceparent) {
