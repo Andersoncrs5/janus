@@ -99,6 +99,24 @@ class AccessRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("finds one link by both of its ends")
+    void links() {
+        assertThat(userRoleRepository.findByUserIdAndRoleId(user.getId(), role.getId()))
+                .get().returns(assignment.getId(), UserRoleEntity::getId);
+        assertThat(rolePermissionRepository.findByRoleIdAndPermissionId(role.getId(), permission.getId()))
+                .get().returns(grant.getId(), RolePermissionEntity::getId);
+        assertThat(permissionRepository.findBySlug(permission.getSlug()))
+                .get().returns(permission.getId(), PermissionEntity::getId);
+
+        userRoleRepository.deleteById(assignment.getId());
+        rolePermissionRepository.deleteById(grant.getId());
+
+        assertThat(userRoleRepository.findByUserIdAndRoleId(user.getId(), role.getId())).isEmpty();
+        assertThat(rolePermissionRepository.findByRoleIdAndPermissionId(role.getId(), permission.getId())).isEmpty();
+        assertThat(permissionRepository.findBySlug("no:such:permission")).isEmpty();
+    }
+
+    @Test
     @DisplayName("finds what a role allows, not what it denies or no longer grants")
     void permissionsOfRole() {
         PermissionEntity allowed = initPermission(null);

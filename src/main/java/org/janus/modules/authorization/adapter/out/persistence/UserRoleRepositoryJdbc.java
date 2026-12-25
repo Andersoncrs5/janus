@@ -12,6 +12,7 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -31,6 +32,11 @@ public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity
             select.and(filter.getIsExpired() ? "expires_at <= CURRENT_TIMESTAMP" : NOT_EXPIRED);
         }
         return page(select, filter, filter.getOrders());
+    }
+
+    @Override
+    public Optional<UserRoleEntity> findByUserIdAndRoleId(UUID userId, UUID roleId) {
+        return first(link(userId, roleId));
     }
 
     @Override

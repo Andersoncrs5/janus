@@ -61,6 +61,11 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
     }
 
     @Override
+    public Optional<PermissionEntity> findBySlug(String slug) {
+        return first(select().where("slug", slug));
+    }
+
+    @Override
     public boolean existsBySlug(String slug) {
         return exists(select().where("slug", slug));
     }

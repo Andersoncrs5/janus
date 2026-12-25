@@ -16,6 +16,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,8 +48,17 @@ public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePerm
     }
 
     @Override
+    public Optional<RolePermissionEntity> findByRoleIdAndPermissionId(UUID roleId, UUID permissionId) {
+        return first(link(roleId, permissionId));
+    }
+
+    @Override
     public boolean existsByRoleIdAndPermissionId(UUID roleId, UUID permissionId) {
-        return exists(select().where("role_id", roleId).where("permission_id", permissionId));
+        return exists(link(roleId, permissionId));
+    }
+
+    private Select link(UUID roleId, UUID permissionId) {
+        return select().where("role_id", roleId).where("permission_id", permissionId);
     }
 
     @Override

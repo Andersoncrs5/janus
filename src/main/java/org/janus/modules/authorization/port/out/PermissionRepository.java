@@ -17,6 +17,8 @@ public interface PermissionRepository extends GenericRepository<PermissionEntity
 
     boolean existsByName(String name);
 
+    Optional<PermissionEntity> findBySlug(String slug);
+
     boolean existsBySlug(String slug);
 
     /**
