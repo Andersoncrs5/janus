@@ -5,12 +5,15 @@ import org.janus.modules.social.domain.entity.SocialLoginEntity;
 import org.janus.modules.social.port.out.SocialLoginRepository;
 import org.janus.modules.social.port.out.SocialProvider;
 import org.janus.modules.social.port.out.SocialProviders;
+import org.janus.shared.infrastructure.properties.PublicAddress;
+import org.janus.shared.infrastructure.properties.PublicAddressSamples;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -33,8 +36,15 @@ class FindProvidersUseCaseTest {
     @Mock
     SocialLoginRepository logins;
 
+    @Spy
+    PublicAddress address = PublicAddressSamples.address("https://id.example.org");
+
     @InjectMocks
     FindProvidersUseCase useCase;
+
+    private static SocialProviderDTO dto(String id, String name) {
+        return new SocialProviderDTO(id, name, "https://id.example.org/login/with/" + id);
+    }
 
     private static SocialProvider provider(String id, String name) {
         SocialProvider provider = mock(SocialProvider.class);
@@ -53,7 +63,7 @@ class FindProvidersUseCaseTest {
     @DisplayName("lists the providers that are on, in their order")
     void all() {
         assertThat(useCase.all())
-                .containsExactly(new SocialProviderDTO("google", "Google"), new SocialProviderDTO("x", "X"));
+                .containsExactly(dto("google", "Google"), dto("x", "X"));
     }
 
     @Test
@@ -64,6 +74,6 @@ class FindProvidersUseCaseTest {
                 SocialLoginEntity.builder().provider("x").build(),
                 SocialLoginEntity.builder().provider("x").build()));
 
-        assertThat(useCase.of(USER)).containsExactly(new SocialProviderDTO("x", "X"));
+        assertThat(useCase.of(USER)).containsExactly(dto("x", "X"));
     }
 }

@@ -298,6 +298,7 @@ janus:
           - "sessions:*"
           - "mfa:reset"
           - "passkeys:*"
+          - "social-logins:*"
           - "signing-keys:read"
           - "api-keys:*"
           - "oauth-clients:*"
@@ -365,6 +366,27 @@ janus:
         description: "Remove a passkey of any user"
         module: "authentication"
         resource: "passkey"
+        action: "revoke"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Logins at other systems ---
+      - name: "View Social Logins"
+        slug: "social-logins:read"
+        description: "View with which accounts at other systems any user logs in"
+        module: "authentication"
+        resource: "social-login"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Remove Social Logins"
+        slug: "social-logins:revoke"
+        description: "Stop any user from logging in with an account at another system"
+        module: "authentication"
+        resource: "social-login"
         action: "revoke"
         risk-level: "HIGH"
         is-system: true
