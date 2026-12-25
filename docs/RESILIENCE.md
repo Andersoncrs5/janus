@@ -14,8 +14,8 @@ What Janus does so that one client, one busy minute or one broken neighbour does
 
 ## Every guard
 
-Janus works with other systems only through one class for each of them, which has all of the guards. A test keeps it that
-way. The circuit breakers, the bulkheads, the timeouts and most of the retries are those of
+Janus works with other systems only through one class for each of them, which has all of the guards. A test keeps it
+that way. The circuit breakers, the bulkheads, the timeouts and most of the retries are those of
 [SmallRye Fault Tolerance](https://quarkus.io/guides/smallrye-fault-tolerance), which is part of Quarkus.
 
 | Of                                     | Timeout                                         | Retry                                                             | Circuit breaker                | Bulkhead                                          | When all of it fails                                          |
@@ -31,7 +31,8 @@ way. The circuit breakers, the bulkheads, the timeouts and most of the retries a
 | [Clients](#limits-of-requests)         | None                                            | Up to them, with an `Idempotency-Key`                             | None                           | [Limits per minute](#limits-of-requests)          | 429 with `Retry-After`                                        |
 
 The guards count what they do in the metrics `ft_*`, such as `ft_circuitbreaker_state_current`, `ft_retry_retries_total`
-and `ft_bulkhead_calls_total`. Their `method` says whose guard it is: `limits in Redis`, `mail server` or `outbound` and the host.
+and `ft_bulkhead_calls_total`. Their `method` says whose guard it is: `limits in Redis`, `mail server` or `outbound` and
+the host.
 
 ## Limits of requests
 

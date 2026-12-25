@@ -204,8 +204,9 @@ permissions for a while should keep them for minutes, not for days.
 
 - **No event is lost.** An event is written in the same transaction as the change that it tells about. While Kafka is
   out the events wait in the database, and everything else goes on.
-- **An event may come twice.** Janus notes that it went after Kafka confirms it, and the application may stop between the two. Keep
-  the `id` of the events that you handled for a while, or do things that give the same result when they happen twice.
+- **An event may come twice.** Janus notes that it went after Kafka confirms it, and the application may stop between
+  the two. Keep the `id` of the events that you handled for a while, or do things that give the same result when they
+  happen twice.
 - **The events about a subject come in order** in each topic. They have the same key, so they are in the same partition.
   There is no order between topics: the role that a user got may come before the user.
 - **A topic with a problem does not stop the others.** Its events wait, and go again every half a minute.

@@ -25,10 +25,10 @@ runs.
 - **A job never runs twice at once**, also when an operator starts it while it runs. The answer is 409 then.
 - **An instance may die.** It says every five seconds that it still runs its jobs. When nobody heard of it for two
   minutes, the run is `LOST` and the job may run again.
-- **A job that fails tries again**: a minute later, then after two, four, eight and sixteen minutes (`JOB_RETRIES`), each
-  a bit longer by chance. The history shows these runs with the trigger `RETRY`. Only when the last one fails does it
-  wait for its next time, and the alert [`JanusJobFailed`](RUNBOOKS.md#janusjobfailed) tells somebody. The same happens when the
-  instance dies. When an operator started the job it does not go again by itself: they see how it ends.
+- **A job that fails tries again**: a minute later, then after two, four, eight and sixteen minutes (`JOB_RETRIES`),
+  each a bit longer by chance. The history shows these runs with the trigger `RETRY`. Only when the last one fails does
+  it wait for its next time, and the alert [`JanusJobFailed`](RUNBOOKS.md#janusjobfailed) tells somebody. The same
+  happens when the instance dies. When an operator started the job it does not go again by itself: they see how it ends.
 - **What a person has to look at does not go again.** When the audit log was changed, a second look finds the same.
 - Every job may run again after it stopped in the middle.
 
@@ -59,8 +59,9 @@ the two days is `?`. The second is one number, because no job runs more often th
 
 ## Know that all is well
 
-- `janus_job_runs_seconds_count{name="…", outcome="failed"}` counts the runs that failed for good,
-  `outcome="postponed"` the ones that go again soon, and `janus_job_runs_seconds_sum` says how long they take. See [OBSERVABILITY.md](OBSERVABILITY.md).
+- `janus_job_runs_seconds_count{name="…", outcome="failed"}` counts the runs that failed for good, `outcome="postponed"`
+  the ones that go again soon, and `janus_job_runs_seconds_sum` says how long they take. See
+  [OBSERVABILITY.md](OBSERVABILITY.md).
 - `janus_queue_age_seconds{queue="jobs"}` is more than a minute only when no instance takes care of the jobs.
 - Every run has a trace of its own, and `traceId` finds it. A run that an operator started belongs to the trace of the
   request.
