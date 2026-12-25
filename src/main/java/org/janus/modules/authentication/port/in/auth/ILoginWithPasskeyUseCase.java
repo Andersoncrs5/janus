@@ -1,8 +1,8 @@
 package org.janus.modules.authentication.port.in.auth;
 
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
-import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
-import org.janus.modules.passkey.application.dto.passkey.RequestOptionsDTO;
+import org.janus.modules.passkey.application.dto.AuthenticationCredentialDTO;
+import org.janus.modules.passkey.application.dto.RequestOptionsDTO;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 

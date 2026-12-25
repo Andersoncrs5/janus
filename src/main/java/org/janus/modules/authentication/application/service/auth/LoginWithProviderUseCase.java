@@ -10,7 +10,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByEmailUseCase;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.social.domain.profile.SocialProfile;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.LoginProperties;

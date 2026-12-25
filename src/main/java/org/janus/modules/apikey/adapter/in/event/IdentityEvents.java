@@ -3,7 +3,7 @@ package org.janus.modules.apikey.adapter.in.event;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.apikey.port.in.key.IManageApiKeysUseCase;
+import org.janus.modules.apikey.port.in.IManageApiKeysUseCase;
 import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
 

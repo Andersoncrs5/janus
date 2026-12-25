@@ -4,7 +4,7 @@ import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
-import org.janus.modules.sso.port.in.session.IManageBrowserSessionsUseCase;
+import org.janus.modules.sso.port.in.IManageBrowserSessionsUseCase;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.page.SessionCookie;

@@ -1,7 +1,7 @@
 package org.janus.modules.apikey.port.out;
 
 import jakarta.annotation.Nullable;
-import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
+import org.janus.modules.apikey.application.dto.ApiKeyFilterDTO;
 import org.janus.modules.apikey.domain.entity.ApiKeyEntity;
 import org.janus.shared.domain.base.GenericRepository;
 import org.janus.shared.domain.page.Page;

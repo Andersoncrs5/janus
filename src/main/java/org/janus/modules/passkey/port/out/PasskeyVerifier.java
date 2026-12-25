@@ -1,7 +1,7 @@
 package org.janus.modules.passkey.port.out;
 
-import org.janus.modules.passkey.application.dto.passkey.AuthenticationCredentialDTO;
-import org.janus.modules.passkey.application.dto.passkey.RegistrationCredentialDTO;
+import org.janus.modules.passkey.application.dto.AuthenticationCredentialDTO;
+import org.janus.modules.passkey.application.dto.RegistrationCredentialDTO;
 import org.janus.modules.passkey.domain.ceremony.PasskeyUse;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
 

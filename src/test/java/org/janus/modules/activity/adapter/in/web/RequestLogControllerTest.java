@@ -5,7 +5,7 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.ValidatableResponse;
 import jakarta.inject.Inject;
 import org.awaitility.Awaitility;
-import org.janus.modules.activity.port.in.request.ISaveRequestsUseCase;
+import org.janus.modules.activity.port.in.ISaveRequestsUseCase;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;

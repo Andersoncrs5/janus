@@ -3,7 +3,7 @@ package org.janus.modules.authentication.application.service.auth;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
-import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
+import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;

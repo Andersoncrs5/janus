@@ -6,7 +6,7 @@ import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.ICreateUserUseCase;
 import org.janus.modules.social.domain.profile.SocialProfile;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 

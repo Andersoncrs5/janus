@@ -11,7 +11,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
-import org.janus.modules.social.port.in.login.IFindProvidersUseCase;
+import org.janus.modules.social.port.in.IFindProvidersUseCase;
 import org.janus.shared.infrastructure.web.page.Pages;
 
 /**

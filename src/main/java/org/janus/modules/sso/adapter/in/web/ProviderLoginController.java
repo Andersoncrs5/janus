@@ -18,7 +18,7 @@ import org.janus.modules.social.domain.profile.SocialProfile;
 import org.janus.modules.social.domain.visit.Arrival;
 import org.janus.modules.social.domain.visit.Errand;
 import org.janus.modules.social.domain.visit.ProviderAnswer;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.http.FormEncoding;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;

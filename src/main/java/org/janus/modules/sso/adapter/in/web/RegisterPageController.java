@@ -19,7 +19,7 @@ import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
-import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
+import org.janus.modules.sso.port.in.INameDestinationUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.properties.PasswordProperties;

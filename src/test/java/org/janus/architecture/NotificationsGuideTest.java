@@ -1,11 +1,11 @@
 package org.janus.architecture;
 
-import org.janus.modules.alert.application.service.notice.Notifier;
-import org.janus.modules.alert.application.service.notice.RemindOfExpiringKeyUseCase;
-import org.janus.modules.alert.application.service.notice.SendNoticeUseCase;
-import org.janus.modules.alert.application.service.notice.TellOfDeadLettersUseCase;
-import org.janus.modules.alert.application.service.notice.TellOfImpersonationUseCase;
-import org.janus.modules.alert.application.service.notice.TellOfUnusualLoginUseCase;
+import org.janus.modules.alert.application.service.Notifier;
+import org.janus.modules.alert.application.service.RemindOfExpiringKeyUseCase;
+import org.janus.modules.alert.application.service.SendNoticeUseCase;
+import org.janus.modules.alert.application.service.TellOfDeadLettersUseCase;
+import org.janus.modules.alert.application.service.TellOfImpersonationUseCase;
+import org.janus.modules.alert.application.service.TellOfUnusualLoginUseCase;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.UnusualLogin;

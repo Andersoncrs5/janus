@@ -5,9 +5,9 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.IFindAuthenticationMethodsUseCase;
 import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
-import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
-import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
+import org.janus.modules.passkey.port.in.IManagePasskeysUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 
 import java.util.EnumSet;
 import java.util.Set;

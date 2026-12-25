@@ -1,0 +1,35 @@
+package org.janus.modules.social.application.service;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import lombok.RequiredArgsConstructor;
+import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
+import org.janus.modules.social.domain.entity.SocialLoginEntity;
+import org.janus.modules.social.port.in.IAdministerSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
+import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
+import org.janus.shared.domain.security.OperatorLimits;
+import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
+
+import java.util.List;
+import java.util.UUID;
+
+@ApplicationScoped
+@RequiredArgsConstructor
+public class AdministerSocialLoginsUseCase implements IAdministerSocialLoginsUseCase {
+
+    private final IFindUserByIdUseCase findUserById;
+    private final OperatorLimits limits;
+    private final IManageSocialLoginsUseCase socialLogins;
+
+    @Override
+    public Result<List<SocialLoginEntity>> find(UUID userId) {
+        return findUserById.execute(userId).map(user -> socialLogins.find(userId));
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<Void> remove(UUID userId, UUID id, Caller operator) {
+        return limits.checkUser(userId, operator).flatMap(_ -> socialLogins.remove(userId, id));
+    }
+}

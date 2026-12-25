@@ -4,7 +4,7 @@ import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.identity.AuthenticationRequestContext;
 import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
-import org.janus.modules.apikey.port.in.key.IAuthenticateApiKeyUseCase;
+import org.janus.modules.apikey.port.in.IAuthenticateApiKeyUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;

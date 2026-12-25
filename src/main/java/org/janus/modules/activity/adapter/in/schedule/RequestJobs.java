@@ -6,7 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.modules.activity.port.in.request.ISaveRequestsUseCase;
+import org.janus.modules.activity.port.in.ISaveRequestsUseCase;
 
 import java.time.Clock;
 import java.time.Duration;

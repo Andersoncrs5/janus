@@ -2,7 +2,7 @@ package org.janus.modules.passkey.adapter.in.event;
 
 import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
-import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
+import org.janus.modules.passkey.port.in.IManagePasskeysUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

@@ -2,7 +2,7 @@ package org.janus.modules.apikey.adapter.in.schedule;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.apikey.port.in.key.IWarnOfExpiringKeysUseCase;
+import org.janus.modules.apikey.port.in.IWarnOfExpiringKeysUseCase;
 import org.janus.shared.domain.job.Job;
 import org.janus.shared.domain.job.JobReport;
 

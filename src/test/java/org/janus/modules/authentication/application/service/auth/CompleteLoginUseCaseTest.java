@@ -8,7 +8,7 @@ import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
-import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
+import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.BeforeEach;

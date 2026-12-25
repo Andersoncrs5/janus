@@ -6,7 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.activity.domain.request.RequestRecord;
-import org.janus.modules.activity.port.in.request.IRecordRequestUseCase;
+import org.janus.modules.activity.port.in.IRecordRequestUseCase;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.shared.infrastructure.web.CurrentClient;

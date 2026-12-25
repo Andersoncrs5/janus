@@ -5,7 +5,7 @@ import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
-import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
+import org.janus.modules.mfa.port.in.IManageSecondFactorUseCase;
 
 /**
  * What the module does when something happens to a user. It runs in the transaction of who caused it.

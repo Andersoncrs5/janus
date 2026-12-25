@@ -6,7 +6,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.ValidatableResponse;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
-import org.janus.modules.apikey.application.dto.key.ApiKeyColumn;
+import org.janus.modules.apikey.application.dto.ApiKeyColumn;
 import org.janus.modules.authentication.application.dto.session.SessionColumn;
 import org.janus.modules.authorization.application.dto.permission.PermissionColumn;
 import org.janus.modules.authorization.application.dto.role.RoleColumn;

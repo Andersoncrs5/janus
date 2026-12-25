@@ -1,6 +1,6 @@
 package org.janus.modules.passkey;
 
-import org.janus.modules.passkey.application.service.passkey.RelyingParty;
+import org.janus.modules.passkey.application.service.RelyingParty;
 import org.janus.shared.infrastructure.properties.BrandProperties;
 import org.janus.shared.infrastructure.properties.PasskeyProperties;
 import org.janus.shared.infrastructure.properties.PublicAddressSamples;

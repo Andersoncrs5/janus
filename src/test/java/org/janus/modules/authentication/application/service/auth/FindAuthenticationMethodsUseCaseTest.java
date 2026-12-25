@@ -2,12 +2,12 @@ package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.identity.port.in.credential.IVerifyPasswordUseCase;
-import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
-import org.janus.modules.passkey.application.dto.passkey.PasskeyDTO;
-import org.janus.modules.passkey.application.dto.passkey.UserPasskeysDTO;
+import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
+import org.janus.modules.passkey.application.dto.PasskeyDTO;
+import org.janus.modules.passkey.application.dto.UserPasskeysDTO;
 import org.janus.modules.passkey.domain.entity.PasskeyEntity;
-import org.janus.modules.passkey.port.in.passkey.IManagePasskeysUseCase;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.passkey.port.in.IManagePasskeysUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ExtendWith;

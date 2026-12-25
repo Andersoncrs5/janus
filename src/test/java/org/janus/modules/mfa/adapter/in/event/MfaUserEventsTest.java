@@ -2,7 +2,7 @@ package org.janus.modules.mfa.adapter.in.event;
 
 import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.UserDeleted;
-import org.janus.modules.mfa.port.in.factor.IManageSecondFactorUseCase;
+import org.janus.modules.mfa.port.in.IManageSecondFactorUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

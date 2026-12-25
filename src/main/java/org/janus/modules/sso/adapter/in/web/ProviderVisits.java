@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.social.domain.visit.Arrival;
 import org.janus.modules.social.domain.visit.Errand;
 import org.janus.modules.social.domain.visit.ProviderAnswer;
-import org.janus.modules.social.port.in.login.IVisitProviderUseCase;
+import org.janus.modules.social.port.in.IVisitProviderUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.web.Responses;

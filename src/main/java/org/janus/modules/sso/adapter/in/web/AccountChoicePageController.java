@@ -11,7 +11,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.sso.port.in.session.INameDestinationUseCase;
+import org.janus.modules.sso.port.in.INameDestinationUseCase;
 import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestQuery;
 

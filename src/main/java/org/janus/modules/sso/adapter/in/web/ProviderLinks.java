@@ -2,8 +2,8 @@ package org.janus.modules.sso.adapter.in.web;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.social.application.dto.login.SocialProviderDTO;
-import org.janus.modules.social.port.in.login.IFindProvidersUseCase;
+import org.janus.modules.social.application.dto.SocialProviderDTO;
+import org.janus.modules.social.port.in.IFindProvidersUseCase;
 import org.janus.shared.infrastructure.web.page.Link;
 
 import java.util.List;

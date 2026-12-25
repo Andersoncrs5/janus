@@ -12,7 +12,7 @@ import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.port.in.auth.IFindAuthenticationMethodsUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.social.domain.profile.SocialProfile;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;

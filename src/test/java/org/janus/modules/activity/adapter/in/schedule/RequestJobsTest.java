@@ -1,7 +1,7 @@
 package org.janus.modules.activity.adapter.in.schedule;
 
 import io.quarkus.runtime.ShutdownEvent;
-import org.janus.modules.activity.port.in.request.ISaveRequestsUseCase;
+import org.janus.modules.activity.port.in.ISaveRequestsUseCase;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;

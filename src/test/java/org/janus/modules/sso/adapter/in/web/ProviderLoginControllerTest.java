@@ -7,7 +7,7 @@ import io.restassured.http.Cookie;
 import jakarta.inject.Inject;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.social.domain.profile.SocialProfile;
-import org.janus.modules.social.port.in.login.IManageSocialLoginsUseCase;
+import org.janus.modules.social.port.in.IManageSocialLoginsUseCase;
 import org.janus.modules.social.port.out.SocialProvider;
 import org.janus.modules.social.port.out.SocialProviders;
 import org.janus.support.BaseTest;

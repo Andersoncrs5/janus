@@ -6,7 +6,7 @@ import io.quarkus.security.identity.SecurityIdentity;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import org.janus.modules.apikey.port.in.key.IAuthenticateApiKeyUseCase;
+import org.janus.modules.apikey.port.in.IAuthenticateApiKeyUseCase;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.security.access.CallerIdentity;
