@@ -70,15 +70,20 @@ public class ApiContract implements QuarkusTestBeforeEachCallback, Filter {
         }
         assertThat(content.has(kind)).as("%s with a body of the kind %s, not of %s", answer, kind, content).isTrue();
         if (kind.endsWith("json")) {
-            List<String> differences = new SchemaDifferences(document)
-                    .find(read(response), content.path(kind).path("schema"));
+            // In NDJSON each line is a document, and there may be none
+            Stream<String> documents = kind.equals("application/x-ndjson")
+                    ? response.asString().lines() : Stream.of(response.asString());
+            List<String> differences = documents
+                    .flatMap(text -> new SchemaDifferences(document)
+                            .find(read(text), content.path(kind).path("schema")).stream())
+                    .toList();
             assertThat(differences).as("differences between what %s and its description", answer).isEmpty();
         }
     }
 
-    private static JsonNode read(Response response) {
+    private static JsonNode read(String text) {
         try {
-            return JSON.readTree(response.asString());
+            return JSON.readTree(text);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
