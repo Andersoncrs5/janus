@@ -282,7 +282,7 @@ janus:
         is-system: true
         permissions: ["*"]
 
-      - name: ADMINISTRADOR
+      - name: ADMINISTRATOR
         slug: admin
         description: System Administrator Role
         is-system: true

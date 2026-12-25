@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static java.util.stream.Collectors.joining;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
@@ -61,6 +62,20 @@ class UpgradeTest extends BaseTest {
         request().body(Map.of("email", "bia@example.org", "fullName", "Bia Lima", "password", PASSWORD))
                 .post("/v1/auth/register").then()
                 .statusCode(201);
+    }
+
+    @Test
+    @DisplayName("speaks English")
+    void names() {
+        List<String> roles = as(master()).get("/v1/role").then().statusCode(200).extract().path("content.name");
+        List<String> permissions = as(master()).queryParam("size", 100).get("/v1/permission").then()
+                .statusCode(200)
+                .extract().path("content.name");
+
+        assertThat(roles).containsExactlyInAnyOrder("MASTER", "ADMINISTRATOR", "USER", "Billing");
+        assertThat(permissions).contains("Create User", "Read users of billing")
+                .allMatch(name -> name.chars().allMatch(letter -> letter < 128), "in English")
+                .noneMatch(name -> name.startsWith("Criar") || name.startsWith("Visualizar"));
     }
 
     @Test
