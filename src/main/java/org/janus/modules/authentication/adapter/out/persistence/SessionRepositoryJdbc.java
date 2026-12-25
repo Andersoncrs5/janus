@@ -104,6 +104,14 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
         return list(active(now, usedSince).where("user_id", userId).orderBy("last_used_at DESC"));
     }
 
+    @Override
+    public List<ClientInfo> findPlaces(UUID userId, OffsetDateTime usedSince) {
+        Select places = select().columns("DISTINCT ip_address, user_agent")
+                .where("user_id", userId)
+                .and("last_used_at > ?", usedSince);
+        return jdbc.list(places.toSql(), rs -> new ClientInfo(rs.getString("ip_address"), rs.getString("user_agent")));
+    }
+
     private Select active(OffsetDateTime now, OffsetDateTime usedSince) {
         return select()
                 .where("is_revoked", false)

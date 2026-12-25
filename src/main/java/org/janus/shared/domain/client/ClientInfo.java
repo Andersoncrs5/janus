@@ -1,6 +1,5 @@
 package org.janus.shared.domain.client;
 
-import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
@@ -27,16 +26,27 @@ public record ClientInfo(String ipAddress, String userAgent) {
      * but not the first half, which is the network that it was given.
      */
     public String network() {
+        return networkOf(32, 64);
+    }
+
+    /**
+     * @return whether both are likely to belong to the same provider, and so to the same region. The address of a home
+     * or of a phone changes all the time, but not that much
+     */
+    public boolean isNear(ClientInfo other) {
+        return networkOf(16, 32).equals(other.networkOf(16, 32));
+    }
+
+    private String networkOf(int bits, int bitsOfIpv6) {
         if (ipAddress == null) {
             return "unknown";
         }
         try {
-            InetAddress address = InetAddress.ofLiteral(ipAddress);
-            if (address instanceof Inet6Address) {
-                byte[] network = Arrays.copyOf(Arrays.copyOf(address.getAddress(), 8), 16);
-                return InetAddress.getByAddress(network).getHostAddress() + "/64";
-            }
-            return address.getHostAddress();
+            byte[] address = InetAddress.ofLiteral(ipAddress).getAddress();
+            int kept = address.length == 4 ? bits : bitsOfIpv6;
+            String network = InetAddress.getByAddress(
+                    Arrays.copyOf(Arrays.copyOf(address, kept / Byte.SIZE), address.length)).getHostAddress();
+            return kept == address.length * Byte.SIZE ? network : network + "/" + kept;
         } catch (IllegalArgumentException | UnknownHostException e) {
             return ipAddress;
         }

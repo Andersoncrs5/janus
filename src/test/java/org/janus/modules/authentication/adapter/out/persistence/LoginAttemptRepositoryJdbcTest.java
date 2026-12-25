@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,5 +61,30 @@ class LoginAttemptRepositoryJdbcTest extends BaseTest {
                 .returns(null, LoginAttemptEntity::getUserId)
                 .returns(null, LoginAttemptEntity::getIpAddress)
                 .returns(null, LoginAttemptEntity::getUserAgent);
+    }
+
+    private void attempt(UserEntity user, String failure) {
+        loginAttemptRepository.insert(LoginAttemptEntity.builder().userId(user.getId())
+                .emailAttempted(user.getEmail()).success(failure == null).failureReason(failure).build());
+    }
+
+    @Test
+    @DisplayName("counts the failures of one user after the last login that worked")
+    void countsFailures() {
+        UserEntity ana = initUser();
+        OffsetDateTime before = OffsetDateTime.now().minusHours(1);
+        attempt(ana, "invalid_credentials");
+        attempt(ana, null);
+        assertThat(loginAttemptRepository.countFailuresInARow(ana.getId(), before)).isZero();
+
+        attempt(ana, "invalid_credentials");
+        attempt(ana, "mfa_required");
+        attempt(ana, "invalid_code");
+        attempt(initUser(), "invalid_credentials");
+
+        assertThat(loginAttemptRepository.countFailuresInARow(ana.getId(), before))
+                .as("the right password that waits for a code is no failure").isEqualTo(2);
+        assertThat(loginAttemptRepository.countFailuresInARow(ana.getId(), OffsetDateTime.now().plusMinutes(1)))
+                .isZero();
     }
 }

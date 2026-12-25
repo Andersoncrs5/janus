@@ -5,6 +5,7 @@ import org.janus.modules.authentication.application.dto.session.SessionFilterDTO
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
@@ -209,6 +210,28 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             assertThat(sessionRepository.findById(session.getId()).orElseThrow().getIpAddress())
                     .isEqualTo(session.getIpAddress());
         }
+    }
+
+    @Test
+    @DisplayName("knows from where and with what the user had a session, even if it is over")
+    void findsPlaces() {
+        UserEntity ana = initUser();
+        OffsetDateTime now = OffsetDateTime.now();
+        for (String address : List.of("203.0.113.9", "203.0.113.9", "198.51.100.7")) {
+            sessionRepository.insert(sessionOf(ana).ipAddress(address).userAgent("Firefox")
+                    .isRevoked(true).lastUsedAt(now).build());
+        }
+        sessionRepository.insert(sessionOf(ana).ipAddress("192.0.2.1").lastUsedAt(now.minusDays(91)).build());
+        sessionRepository.insert(sessionOf(initUser()).ipAddress("192.0.2.2").lastUsedAt(now).build());
+
+        assertThat(sessionRepository.findPlaces(ana.getId(), now.minusDays(90))).containsExactlyInAnyOrder(
+                new ClientInfo("203.0.113.9", "Firefox"), new ClientInfo("198.51.100.7", "Firefox"));
+    }
+
+    private static SessionEntity.SessionEntityBuilder<?, ?> sessionOf(UserEntity user) {
+        return SessionEntity.builder().userId(user.getId())
+                .authentication(new Authentication(OffsetDateTime.now(), Set.of(AuthenticationMethod.PASSWORD)))
+                .expiresAt(OffsetDateTime.now().plusDays(1));
     }
 
     @Test

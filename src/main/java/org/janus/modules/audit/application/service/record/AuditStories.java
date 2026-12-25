@@ -71,6 +71,7 @@ public class AuditStories {
             entry("api-key.refused",
                     "a program with the API key {keyId} of {user} came from where the key does not work: {reason}"),
             entry("session.started", "{user} logged in, with the session {sessionId}"),
+            entry("session.unusual", "{user} logged in with the session {sessionId}, but not as always: {oddities}"),
             entry("session.ended", "{actor} ended the session {sessionId} of {account}"),
             entry("session.refresh-token-reused",
                     "{actor} showed a used refresh token of {account} again, so Janus ended the session {sessionId}"),

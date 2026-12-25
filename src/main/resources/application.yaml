@@ -925,6 +925,9 @@ janus:
     login:
       # Only who confirmed the e-mail may log in
       require-verified-email: ${REQUIRE_VERIFIED_EMAIL:false}
+    unusual-login:
+      # Whether the users hear about logins that are not as always
+      enabled: ${UNUSUAL_LOGIN_ALERTS:true}
     mfa:
       codes:
         # A code has six digits only: whoever knows the password must need years to guess one

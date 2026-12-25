@@ -4,11 +4,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.application.service.watch.UnusualLogins;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.authentication.domain.event.SessionStarted;
+import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -29,6 +32,7 @@ import java.util.Set;
 public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     private final SessionRepository sessions;
+    private final UnusualLogins unusualLogins;
     private final IRecordLoginUseCase recordLogin;
     private final SessionProperties properties;
     private final LoginProperties loginProperties;
@@ -45,6 +49,7 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         if (loginProperties.requireVerifiedEmail() && !user.getIsEmailVerified()) {
             return Result.<OpenedSession>forbidden("Confirm your e-mail to log in").withCode("email_not_verified");
         }
+        Set<LoginOddity> oddities = unusualLogins.look(user.getId(), client);
         SessionEntity session = sessions.insert(SessionEntity.builder()
                 .userId(user.getId())
                 .ipAddress(client.ipAddress())
@@ -54,6 +59,9 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
                 .expiresAt(now.plus(properties.lifetime()))
                 .build());
         events.fire(new SessionStarted(user.getId(), session.getId()));
+        if (!oddities.isEmpty()) {
+            events.fire(new UnusualLogin(user.getId(), session.getId(), oddities, client));
+        }
         sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now)
                 .forEach(ended -> events.fire(new SessionEnded(user.getId(), ended)));
         return Result.ok(new OpenedSession(session, user));

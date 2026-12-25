@@ -39,6 +39,7 @@ the one of the application only needs to read and write the tables.
 | Variable                 | Default                | What it is                                                                                                                                              |
 |--------------------------|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `REGISTRATION_ENABLED`   | `true`                 | Whether anybody can create an account for themselves. Operators always can create users                                                                 |
+| `UNUSUAL_LOGIN_ALERTS`   | `true`                 | Whether the users hear about [logins that are not as always](SECURITY.md#logins)                                                                        |
 | `REQUIRE_VERIFIED_EMAIL` | `false`                | Whether only who confirmed the e-mail may log in. Turn it on once the mail server works, and confirm your own e-mail before                             |
 | `MFA_REQUIRED_ROLES`     |                        | Slugs of the roles that only work after a login with a second factor or a passkey. `admin,master` is a good choice                                      |
 | `PASSKEY_DOMAIN`         | host of `JANUS_ISSUER` | The domain that the passkeys belong to, for example `example.com` to use them in `app.example.com` too. **All the passkeys stop working if it changes** |
@@ -302,6 +303,14 @@ everything else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSIO
 | `janus.security.mfa.codes.first-delay`       | `PT30S` | The first wait. Each one after it is twice as long                                                    |
 | `janus.security.mfa.codes.max-delay`         | `PT1H`  | The longest wait. A code has six digits only: whoever knows the password must need years to guess one |
 | `janus.security.mfa.codes.forget-after`      | `P1D`   | How long after the last mistake they do not count anymore                                             |
+
+### Unusual logins
+
+| Property                                       | Default | What it is                                                          |
+|------------------------------------------------|---------|---------------------------------------------------------------------|
+| `janus.security.unusual-login.memory`          | `P90D`  | For how long Janus knows a place and a program after their last use |
+| `janus.security.unusual-login.failures`        | `5`     | How many wrong passwords or codes in a row make a login suspicious  |
+| `janus.security.unusual-login.failures-within` | `PT1H`  | How long before the login they count                                |
 
 ### Links by e-mail
 

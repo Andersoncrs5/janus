@@ -629,6 +629,7 @@ components:
             enum:
               - org.janus.session.started
               - org.janus.session.ended
+              - org.janus.session.unusual
               - org.janus.session.refresh-token-reused
           subject:
             type: string
@@ -650,6 +651,15 @@ components:
               sessionId:
                 type: string
                 format: uuid
+              oddities:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - NEW_PLACE
+                    - NEW_PROGRAM
+                    - MANY_FAILURES
+                description: What was not as always. Only in org.janus.session.unusual
               actor:
                 $ref: '#/components/schemas/Actor'
     ApiKeyEvent:

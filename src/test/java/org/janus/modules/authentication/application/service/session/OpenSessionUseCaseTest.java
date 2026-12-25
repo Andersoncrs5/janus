@@ -2,11 +2,14 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.modules.authentication.application.service.watch.UnusualLogins;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.SessionEnded;
 import org.janus.modules.authentication.domain.event.SessionStarted;
+import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
@@ -68,6 +71,9 @@ class OpenSessionUseCaseTest {
     IRecordLoginUseCase recordLogin;
 
     @Mock
+    UnusualLogins unusualLogins;
+
+    @Mock
     Event<DomainEvent> events;
 
     @InjectMocks
@@ -99,6 +105,24 @@ class OpenSessionUseCaseTest {
                 .returns(new Authentication(OffsetDateTime.now(clock), METHODS), SessionEntity::getAuthentication)
                 .returns(OffsetDateTime.now(clock), SessionEntity::getLastUsedAt)
                 .returns(OffsetDateTime.now(clock).plusDays(30), SessionEntity::getExpiresAt);
+    }
+
+    @Test
+    @DisplayName("compares the login with the ones before, and tells when it is not as always")
+    void unusual() {
+        SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
+        Set<LoginOddity> oddities = Set.of(LoginOddity.NEW_PLACE);
+        when(recordLogin.execute(any(), any())).thenReturn(true);
+        when(unusualLogins.look(USER.getId(), CLIENT)).thenReturn(oddities);
+        when(sessions.insert(any())).thenReturn(stored);
+
+        useCase.execute(USER, CLIENT, METHODS);
+
+        InOrder order = inOrder(unusualLogins, sessions, events);
+        order.verify(unusualLogins).look(USER.getId(), CLIENT);
+        order.verify(sessions).insert(any());
+        order.verify(events).fire(new SessionStarted(USER.getId(), stored.getId()));
+        order.verify(events).fire(new UnusualLogin(USER.getId(), stored.getId(), oddities, CLIENT));
     }
 
     @Test

@@ -33,4 +33,19 @@ class ClientInfoTest {
     void network(String ipAddress, String network) {
         assertThat(new ClientInfo(ipAddress, null).network()).isEqualTo(network);
     }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "203.0.113.9, 203.0.200.1, true",
+            "203.0.113.9, 203.1.113.9, false",
+            "::ffff:203.0.113.9, 203.0.200.1, true",
+            "2001:db8:1:2::1, 2001:db8:9:9::9, true",
+            "2001:db8:1:2::1, 2001:db9:1:2::1, false",
+            "203.0.113.9, 2001:db8::1, false",
+            "null, 203.0.113.9, false",
+            "null, null, true"})
+    @DisplayName("is near another one of the same provider")
+    void near(String one, String other, boolean near) {
+        assertThat(new ClientInfo(one, "Firefox").isNear(new ClientInfo(other, "Chrome"))).isEqualTo(near);
+    }
 }

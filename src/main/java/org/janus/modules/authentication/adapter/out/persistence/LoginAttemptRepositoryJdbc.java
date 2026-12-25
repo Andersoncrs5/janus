@@ -12,6 +12,7 @@ import org.janus.shared.infrastructure.properties.HousekeepingProperties;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
@@ -21,6 +22,20 @@ public class LoginAttemptRepositoryJdbc extends GenericJdbcRepository<LoginAttem
 
     @Inject
     HousekeepingProperties housekeeping;
+
+    @Override
+    public long countFailuresInARow(UUID userId, OffsetDateTime since) {
+        return jdbc.count(select()
+                .where("user_id", userId)
+                .where("success", false)
+                .and("failure_reason <> 'mfa_required'")
+                .and("created_at > ?", since)
+                .and("""
+                        NOT EXISTS (SELECT 1 FROM login_attempts later
+                                    WHERE later.user_id = login_attempts.user_id AND later.success
+                                      AND later.created_at > login_attempts.created_at)""")
+                .toCount());
+    }
 
     @Override
     public OldRows oldRows() {

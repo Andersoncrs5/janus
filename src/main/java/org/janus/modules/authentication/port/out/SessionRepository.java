@@ -49,6 +49,12 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
     List<SessionEntity> findActiveByUserId(UUID userId, OffsetDateTime now, OffsetDateTime usedSince);
 
     /**
+     * @param usedSince leaves out what the user did not use after this
+     * @return from where and with what the user had a session, ended or not
+     */
+    List<ClientInfo> findPlaces(UUID userId, OffsetDateTime usedSince);
+
+    /**
      * Ends the session of the user, if it is not over yet. This and the methods below return what they ended.
      */
     List<UUID> revoke(UUID id, UUID userId);
