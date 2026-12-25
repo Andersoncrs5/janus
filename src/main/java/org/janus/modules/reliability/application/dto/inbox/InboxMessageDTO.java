@@ -22,12 +22,14 @@ public record InboxMessageDTO(
         String code,
         String reason,
         OffsetDateTime receivedAt,
+        int waits,
+        OffsetDateTime nextAttemptAt,
         String traceId
 ) {
 
     public static InboxMessageDTO of(InboxMessage message) {
         return new InboxMessageDTO(message.id(), message.senderId(), message.messageId(), message.source(),
                 message.type(), message.status(), message.resultId(), message.code(), message.reason(),
-                message.receivedAt(), RequestTrace.idOf(message.traceparent()));
+                message.receivedAt(), message.waits(), message.nextAttemptAt(), RequestTrace.idOf(message.traceparent()));
     }
 }

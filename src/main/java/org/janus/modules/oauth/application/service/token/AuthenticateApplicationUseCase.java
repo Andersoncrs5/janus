@@ -22,9 +22,21 @@ public class AuthenticateApplicationUseCase implements IAuthenticateApplicationU
 
     @Override
     public Optional<Caller> execute(String token) {
-        return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token)
+        return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token).flatMap(this::callerOf);
+    }
+
+    @Override
+    public Optional<Caller> recognize(String token) {
+        return tokenSigner.recognize(TokenType.ACCESS, token)
+                .filter(claims -> TokenClaims.audiencesOf(claims).contains(properties.audience()))
+                .flatMap(this::callerOf);
+    }
+
+    private Optional<Caller> callerOf(Map<String, Object> claims) {
+        return Optional.of(claims)
                 .filter(AuthenticateApplicationUseCase::isOfApplication)
-                .flatMap(claims -> applications.find(claims).map(application -> application.toCaller(claims)));
+                .flatMap(applications::find)
+                .map(application -> application.toCaller(claims));
     }
 
     /**

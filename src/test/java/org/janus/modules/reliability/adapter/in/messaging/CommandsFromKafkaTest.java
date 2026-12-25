@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.core.Application;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -11,6 +12,7 @@ import org.apache.kafka.common.serialization.StringSerializer;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.oauth.OAuthClientSamples;
+import org.janus.modules.reliability.FragileCommands;
 import org.janus.modules.reliability.application.dto.inbox.InboxFilterDTO;
 import org.janus.modules.reliability.domain.inbox.InboxMessage;
 import org.janus.modules.reliability.domain.inbox.InboxStatus;
@@ -19,6 +21,7 @@ import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.BaseTest;
+import org.janus.support.KafkaTopics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -61,6 +64,9 @@ class CommandsFromKafkaTest extends BaseTest {
     @Inject
     JsonCodec json;
 
+    @Inject
+    FragileCommands fragile;
+
     private Application shop;
     private String token;
 
@@ -80,6 +86,26 @@ class CommandsFromKafkaTest extends BaseTest {
         } catch (InterruptedException | ExecutionException | TimeoutException e) {
             throw new AssertionError(e);
         }
+    }
+
+    private String breaks(UUID thing, String step, int failures) {
+        String id = UUID.randomUUID().toString();
+        send(thing.toString(), message(id, FragileCommands.TYPE,
+                "{\"thing\": \"%s\", \"step\": \"%s\", \"failures\": %d}".formatted(thing, step, failures)));
+        return id;
+    }
+
+    private InboxMessage settled(String messageId) {
+        await().atMost(Duration.ofSeconds(30)).until(() -> arrived(messageId).status() != InboxStatus.WAITING);
+        return arrived(messageId);
+    }
+
+    private ConsumerRecord<String, String> dead(String key) {
+        return KafkaTopics.recordsAbout(servers, "janus.commands.dlt", key, 1).getFirst();
+    }
+
+    private static String header(ConsumerRecord<String, String> record, String name) {
+        return new String(record.headers().lastHeader(name).value(), StandardCharsets.UTF_8);
     }
 
     private InboxMessage arrived(String messageId) {
@@ -166,5 +192,63 @@ class CommandsFromKafkaTest extends BaseTest {
         assertThat(arrived(order))
                 .returns(null, InboxMessage::senderId)
                 .returns("invalid_token", InboxMessage::code);
+    }
+
+    @Test
+    @DisplayName("wait and come back when something is wrong with Janus, and those behind them keep the order")
+    void waits() {
+        registerShop("users:create");
+        UUID thing = UUID.randomUUID();
+        UUID another = UUID.randomUUID();
+
+        String first = breaks(thing, "first", 2);
+        String second = breaks(thing, "second", 0);
+        String third = breaks(another, "alone", 0);
+
+        assertThat(settled(second)).returns(InboxStatus.COMPLETED, InboxMessage::status);
+        assertThat(settled(first))
+                .returns(InboxStatus.COMPLETED, InboxMessage::status)
+                .returns(2, InboxMessage::waits)
+                .returns(null, InboxMessage::keyHash);
+        assertThat(settled(third)).as("one with another key does not wait").returns(0, InboxMessage::waits);
+        assertThat(fragile.attemptsFor(thing)).containsExactly("first", "first", "first", "second");
+        assertThat(heard("command-result.completed", first).get("resultId").asText()).isEqualTo(thing.toString());
+    }
+
+    @Test
+    @DisplayName("that never work end with the dead letters, in Kafka and for the operators")
+    void dies() {
+        registerShop("users:create");
+        UUID thing = UUID.randomUUID();
+
+        String order = breaks(thing, "only", 99);
+
+        assertThat(settled(order))
+                .returns(InboxStatus.REFUSED, InboxMessage::status)
+                .returns("internal_server_error", InboxMessage::code)
+                .returns(2, InboxMessage::waits);
+        assertThat(fragile.attemptsFor(thing)).hasSize(3);
+        assertThat(heard("command-result.refused", order).get("code").asText()).isEqualTo("internal_server_error");
+
+        ConsumerRecord<String, String> dead = dead(thing.toString());
+        assertThat(dead.value()).contains(order);
+        assertThat(header(dead, "delayed-retry-reason")).isEqualTo("Something went wrong in Janus");
+        assertThat(header(dead, "delayed-retry-topic")).as("where it came from first").isEqualTo("janus.commands");
+        assertThat(RequestTrace.idOf(header(dead, "traceparent"))).isEqualTo(RequestTrace.idOf(TRACEPARENT));
+        assertThat(dead.headers().lastHeader("authorization")).as("nobody needs the token anymore").isNull();
+    }
+
+    @Test
+    @DisplayName("that nobody can read end with the dead letters at once")
+    void unreadable() {
+        registerShop("users:create");
+        String key = UUID.randomUUID().toString();
+
+        send(key, "What is this?");
+
+        ConsumerRecord<String, String> dead = dead(key);
+        assertThat(dead.value()).isEqualTo("What is this?");
+        assertThat(header(dead, "delayed-retry-reason")).isEqualTo("The message is no CloudEvent in JSON");
+        assertThat(header(dead, "delayed-retry-topic")).isEqualTo("janus.commands");
     }
 }

@@ -33,9 +33,18 @@ class InboxRepositoryJdbcTest {
     InboxRepository repository;
 
     private static InboxMessage message(@Nullable UUID sender, String messageId, String type, InboxStatus status) {
-        return new InboxMessage(UUID.randomUUID(), sender, messageId, "https://shop.example.org", type, status, null,
-                status == InboxStatus.REFUSED ? "conflict" : null, status == InboxStatus.REFUSED ? "It is open" : null,
-                NOW, TRACEPARENT);
+        return InboxMessage.builder().id(UUID.randomUUID()).senderId(sender).messageId(messageId)
+                .source("https://shop.example.org").type(type).status(status)
+                .code(status == InboxStatus.REFUSED ? "conflict" : null)
+                .reason(status == InboxStatus.REFUSED ? "It is open" : null)
+                .receivedAt(NOW).traceparent(TRACEPARENT)
+                .build();
+    }
+
+    private static InboxMessage waiting(UUID sender, String messageId, String keyHash, OffsetDateTime at, int waits) {
+        return message(sender, messageId, "door.open", InboxStatus.WAITING).toBuilder()
+                .receivedAt(at).waits(waits).nextAttemptAt(at.plusSeconds(10)).keyHash(keyHash).contentHash("content")
+                .build();
     }
 
     @Test
@@ -75,8 +84,8 @@ class InboxRepositoryJdbcTest {
     void filters() {
         UUID shop = UUID.randomUUID();
         InboxMessage first = message(shop, "order-1", "door.open", InboxStatus.COMPLETED);
-        InboxMessage last = new InboxMessage(UUID.randomUUID(), shop, "order-2", "https://shop.example.org",
-                "door.close", InboxStatus.REFUSED, null, "conflict", "It is closed", NOW.plusSeconds(1), null);
+        InboxMessage last = message(shop, "order-2", "door.close", InboxStatus.REFUSED).toBuilder()
+                .receivedAt(NOW.plusSeconds(1)).waits(2).build();
         List.of(first, last, message(UUID.randomUUID(), "order-1", "door.open", InboxStatus.COMPLETED))
                 .forEach(repository::insert);
         InboxFilterDTO filter = new InboxFilterDTO();
@@ -90,5 +99,45 @@ class InboxRepositoryJdbcTest {
         filter.setStatus(null);
         filter.setMessageId("order-1");
         assertThat(repository.findAll(filter).getContent()).containsExactly(first);
+
+        filter = new InboxFilterDTO();
+        filter.setSenderId(shop);
+        filter.setWaitsMin(1);
+        assertThat(repository.findAll(filter).getContent()).containsExactly(last);
+        filter.setNextAttemptAtMin(NOW);
+        assertThat(repository.findAll(filter).getContent()).as("it does not wait anymore").isEmpty();
+    }
+
+    @Test
+    @DisplayName("finds a message only while it waits")
+    void waits() {
+        UUID shop = UUID.randomUUID();
+        InboxMessage waiting = waiting(shop, "order-1", "ana", NOW, 1);
+        repository.insert(waiting);
+
+        assertThat(repository.findWaiting(shop, "order-1")).contains(waiting);
+        assertThat(repository.findWaitingForUpdate(shop, "order-1")).contains(waiting);
+        assertThat(repository.findWaiting(UUID.randomUUID(), "order-1")).as("another application").isEmpty();
+
+        InboxMessage refused = waiting.toBuilder().status(InboxStatus.REFUSED).code("conflict").reason("It is open")
+                .waits(2).nextAttemptAt(null).keyHash(null).contentHash(null).build();
+        repository.update(refused);
+
+        assertThat(repository.findById(waiting.id())).contains(refused);
+        assertThat(repository.findWaiting(shop, "order-1")).isEmpty();
+        assertThat(repository.findWaitingForUpdate(shop, "order-1")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("knows how far the ones in front with the same key are, whoever sent them")
+    void inFront() {
+        String ana = UUID.randomUUID().toString();
+        repository.insert(waiting(UUID.randomUUID(), "order-1", ana, NOW, 1));
+        repository.insert(waiting(UUID.randomUUID(), "order-1", ana, NOW.plusSeconds(1), 3));
+        repository.insert(waiting(UUID.randomUUID(), "order-1", "somebody else", NOW, 9));
+
+        assertThat(repository.mostWaitsInFront(ana, NOW)).as("the first one").isZero();
+        assertThat(repository.mostWaitsInFront(ana, NOW.plusSeconds(1))).as("the second one").isEqualTo(1);
+        assertThat(repository.mostWaitsInFront(ana, NOW.plusSeconds(2))).as("a new one").isEqualTo(3);
     }
 }

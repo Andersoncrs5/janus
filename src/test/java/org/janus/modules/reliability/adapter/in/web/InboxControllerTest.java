@@ -30,9 +30,11 @@ class InboxControllerTest extends BaseTest {
     @Test
     @DisplayName("shows operators what applications asked for, and what became of it")
     void shows() {
-        InboxMessage message = new InboxMessage(UUID.randomUUID(), UUID.randomUUID(), "order-1",
-                "https://shop.example.org", "door.open", InboxStatus.REFUSED, null, "conflict", "It is open",
-                OffsetDateTime.now(), TRACEPARENT);
+        InboxMessage message = InboxMessage.builder().id(UUID.randomUUID()).senderId(UUID.randomUUID())
+                .messageId("order-1").source("https://shop.example.org").type("door.open")
+                .status(InboxStatus.REFUSED).code("conflict").reason("It is open").waits(3)
+                .receivedAt(OffsetDateTime.now()).traceparent(TRACEPARENT)
+                .build();
         inbox.insert(message);
         TokenResponse operator = createOperatorHTTP("inbox:read");
 
@@ -41,6 +43,7 @@ class InboxControllerTest extends BaseTest {
                 .body("content[0].id", equalTo(message.id().toString()))
                 .body("content[0].messageId", equalTo("order-1"))
                 .body("content[0].reason", equalTo("It is open"))
+                .body("content[0].waits", equalTo(3))
                 .body("content[0].traceId", equalTo("0af7651916cd43dd8448eb211c80319c"));
         as(operator).get("/v1/inbox/" + message.id()).then().statusCode(200)
                 .body("data.type", equalTo("door.open"));

@@ -129,34 +129,36 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 
 [Events for Other Systems](EVENTS.md) has the whole story.
 
-| Variable                         | Default                 | What it is                                                             |
-|----------------------------------|-------------------------|------------------------------------------------------------------------|
-| `COMMANDS_ENABLED`               | `false`                 | Whether Janus takes [commands](COMMANDS.md) through Kafka              |
-| `COMMANDS_TOPIC`                 | `janus.commands`        | Where the commands come from                                           |
-| `COMMANDS_GROUP`                 | `janus`                 | Consumer group of all instances                                        |
-| `EVENTS_ENABLED`                 | `false`                 | Whether other systems are told, through Kafka, about what happens here |
-| `EVENTS_PERSONAL_DATA`           | `true`                  | Whether the events say the name and the e-mail of the users            |
-| `EVENTS_USER_ENABLED`            | `true`                  | Whether the events `user.*` are told                                   |
-| `EVENTS_USER_TOPIC`              | `janus.user`            | Their topic                                                            |
-| `EVENTS_USER_ROLE_ENABLED`       | `true`                  | Whether the events `user-role.*` are told                              |
-| `EVENTS_USER_ROLE_TOPIC`         | `janus.user-role`       | Their topic                                                            |
-| `EVENTS_ROLE_ENABLED`            | `true`                  | Whether the events `role.*` are told                                   |
-| `EVENTS_ROLE_TOPIC`              | `janus.role`            | Their topic                                                            |
-| `EVENTS_ROLE_PERMISSION_ENABLED` | `true`                  | Whether the events `role-permission.*` are told                        |
-| `EVENTS_ROLE_PERMISSION_TOPIC`   | `janus.role-permission` | Their topic                                                            |
-| `EVENTS_PERMISSION_ENABLED`      | `true`                  | Whether the events `permission.*` are told                             |
-| `EVENTS_PERMISSION_TOPIC`        | `janus.permission`      | Their topic                                                            |
-| `EVENTS_SESSION_ENABLED`         | `true`                  | Whether the events `session.*` are told                                |
-| `EVENTS_SESSION_TOPIC`           | `janus.session`         | Their topic                                                            |
-| `EVENTS_API_KEY_ENABLED`         | `true`                  | Whether the events `api-key.*` are told                                |
-| `EVENTS_API_KEY_TOPIC`           | `janus.api-key`         | Their topic                                                            |
-| `EVENTS_OAUTH_CLIENT_ENABLED`    | `true`                  | Whether the events `oauth-client.*` are told                           |
-| `EVENTS_OAUTH_CLIENT_TOPIC`      | `janus.oauth-client`    | Their topic                                                            |
-| `EVENTS_COMMAND_RESULT_ENABLED`  | `true`                  | Whether applications hear what became of their commands                |
-| `EVENTS_COMMAND_RESULT_TOPIC`    | `janus.command-result`  | Where they hear it                                                     |
-| `EVENTS_SIGNING_KEY_ENABLED`     | `true`                  | Whether the events `signing-key.*` are told                            |
-| `EVENTS_SIGNING_KEY_TOPIC`       | `janus.signing-key`     | Their topic                                                            |
-| `KAFKA_BOOTSTRAP_SERVERS`        | `localhost:9092`        | The brokers, separated by commas                                       |
+| Variable                         | Default                                                                             | What it is                                                                                                                                                                                   |
+|----------------------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `COMMANDS_ENABLED`               | `false`                                                                             | Whether Janus takes [commands](COMMANDS.md) through Kafka                                                                                                                                    |
+| `COMMANDS_TOPIC`                 | `janus.commands`                                                                    | Where the commands come from                                                                                                                                                                 |
+| `COMMANDS_GROUP`                 | `janus`                                                                             | Consumer group of all instances. The one for the commands that wait has `-retries` at the end                                                                                                |
+| `COMMANDS_RETRY_TOPICS`          | `janus.commands.retry_10000,janus.commands.retry_60000,janus.commands.retry_600000` | Where commands [wait for another attempt](COMMANDS.md#when-it-goes-wrong), first in the first one. The number at the end is for how many milliseconds. The names begin with `COMMANDS_TOPIC` |
+| `COMMANDS_DEAD_LETTER_TOPIC`     | `janus.commands.dlt`                                                                | Where commands end that nobody could do. The name begins with `COMMANDS_TOPIC`                                                                                                               |
+| `EVENTS_ENABLED`                 | `false`                                                                             | Whether other systems are told, through Kafka, about what happens here                                                                                                                       |
+| `EVENTS_PERSONAL_DATA`           | `true`                                                                              | Whether the events say the name and the e-mail of the users                                                                                                                                  |
+| `EVENTS_USER_ENABLED`            | `true`                                                                              | Whether the events `user.*` are told                                                                                                                                                         |
+| `EVENTS_USER_TOPIC`              | `janus.user`                                                                        | Their topic                                                                                                                                                                                  |
+| `EVENTS_USER_ROLE_ENABLED`       | `true`                                                                              | Whether the events `user-role.*` are told                                                                                                                                                    |
+| `EVENTS_USER_ROLE_TOPIC`         | `janus.user-role`                                                                   | Their topic                                                                                                                                                                                  |
+| `EVENTS_ROLE_ENABLED`            | `true`                                                                              | Whether the events `role.*` are told                                                                                                                                                         |
+| `EVENTS_ROLE_TOPIC`              | `janus.role`                                                                        | Their topic                                                                                                                                                                                  |
+| `EVENTS_ROLE_PERMISSION_ENABLED` | `true`                                                                              | Whether the events `role-permission.*` are told                                                                                                                                              |
+| `EVENTS_ROLE_PERMISSION_TOPIC`   | `janus.role-permission`                                                             | Their topic                                                                                                                                                                                  |
+| `EVENTS_PERMISSION_ENABLED`      | `true`                                                                              | Whether the events `permission.*` are told                                                                                                                                                   |
+| `EVENTS_PERMISSION_TOPIC`        | `janus.permission`                                                                  | Their topic                                                                                                                                                                                  |
+| `EVENTS_SESSION_ENABLED`         | `true`                                                                              | Whether the events `session.*` are told                                                                                                                                                      |
+| `EVENTS_SESSION_TOPIC`           | `janus.session`                                                                     | Their topic                                                                                                                                                                                  |
+| `EVENTS_API_KEY_ENABLED`         | `true`                                                                              | Whether the events `api-key.*` are told                                                                                                                                                      |
+| `EVENTS_API_KEY_TOPIC`           | `janus.api-key`                                                                     | Their topic                                                                                                                                                                                  |
+| `EVENTS_OAUTH_CLIENT_ENABLED`    | `true`                                                                              | Whether the events `oauth-client.*` are told                                                                                                                                                 |
+| `EVENTS_OAUTH_CLIENT_TOPIC`      | `janus.oauth-client`                                                                | Their topic                                                                                                                                                                                  |
+| `EVENTS_COMMAND_RESULT_ENABLED`  | `true`                                                                              | Whether applications hear what became of their commands                                                                                                                                      |
+| `EVENTS_COMMAND_RESULT_TOPIC`    | `janus.command-result`                                                              | Where they hear it                                                                                                                                                                           |
+| `EVENTS_SIGNING_KEY_ENABLED`     | `true`                                                                              | Whether the events `signing-key.*` are told                                                                                                                                                  |
+| `EVENTS_SIGNING_KEY_TOPIC`       | `janus.signing-key`                                                                 | Their topic                                                                                                                                                                                  |
+| `KAFKA_BOOTSTRAP_SERVERS`        | `localhost:9092`                                                                    | The brokers, separated by commas                                                                                                                                                             |
 
 ## Data
 
@@ -211,8 +213,8 @@ the logs.
 
 ## Description of the API
 
-| Variable           | Default | What it is                                                                                             |
-|--------------------|---------|--------------------------------------------------------------------------------------------------------|
+| Variable           | Default | What it is                                                                                                                                                        |
+|--------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `API_DOCS_ENABLED` | `true`  | Whether anybody may read `/docs` (Scalar), `/q/swagger-ui` and `/q/openapi`. They tell nothing of data |
 
 ## Telemetry

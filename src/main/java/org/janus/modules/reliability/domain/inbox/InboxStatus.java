@@ -9,6 +9,11 @@ import org.janus.shared.domain.enums.EnumValue;
 public enum InboxStatus implements EnumValue {
 
     /**
+     * Something was wrong with Janus, which tries again later.
+     */
+    WAITING("waiting"),
+
+    /**
      * Janus did what the message asked for.
      */
     COMPLETED("completed"),

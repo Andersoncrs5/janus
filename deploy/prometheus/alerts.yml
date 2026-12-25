@@ -101,7 +101,7 @@ groups:
     rules:
       - alert: JanusQueueStuck
         expr: |
-          max by (queue) (janus_queue_age_seconds{job="janus", queue=~"emails|events|logout-notices|audit-records"}) > 900
+          max by (queue) (janus_queue_age_seconds{job="janus", queue=~"emails|events|commands|logout-notices|audit-records"}) > 900
         for: 5m
         labels: { severity: warning, service: janus }
         annotations:

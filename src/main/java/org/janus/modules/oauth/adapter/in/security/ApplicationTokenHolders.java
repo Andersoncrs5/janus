@@ -18,4 +18,9 @@ public class ApplicationTokenHolders implements ApplicationTokens {
     public Optional<Caller> holderOf(String token) {
         return authenticateApplication.execute(token);
     }
+
+    @Override
+    public Optional<Caller> formerHolderOf(String token) {
+        return authenticateApplication.recognize(token);
+    }
 }

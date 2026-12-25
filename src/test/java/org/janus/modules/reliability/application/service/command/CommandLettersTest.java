@@ -59,9 +59,11 @@ class CommandLettersTest {
     @InjectMocks
     CommandLetters letters;
 
-    private final InboxMessage message = new InboxMessage(UUID.randomUUID(), UUID.randomUUID(), "order-1",
-            COMMAND.source(), "door.open", InboxStatus.REFUSED, null, "conflict", "It is open",
-            TestClock.START.atOffset(ZoneOffset.UTC), TRACEPARENT);
+    private final InboxMessage message = InboxMessage.builder().id(UUID.randomUUID()).senderId(UUID.randomUUID())
+            .messageId("order-1").source(COMMAND.source()).type("door.open").status(InboxStatus.REFUSED)
+            .code("conflict").reason("It is open")
+            .receivedAt(TestClock.START.atOffset(ZoneOffset.UTC)).traceparent(TRACEPARENT)
+            .build();
 
     @Test
     @DisplayName("keep the whole message, under the id that it has in the inbox")

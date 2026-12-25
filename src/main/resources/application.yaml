@@ -138,7 +138,7 @@ mp:
       commands:
         connector: smallrye-kafka
         enabled: ${COMMANDS_ENABLED:false}
-        topic: ${COMMANDS_TOPIC:janus.commands}
+        topic: ${janus.commands.topic}
         group:
           id: ${COMMANDS_GROUP:janus}
         auto:
@@ -147,6 +147,32 @@ mp:
         # Each command is safe in the database before Kafka hears that it is done
         commit-strategy: latest
         health-enabled: false
+        # An instance that comes or goes only moves the partitions that have to move, and the others go on
+        partition:
+          assignment:
+            strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+        consumer-rebalance-listener:
+          name: commands
+        # Where commands wait for another attempt, and where they end. janus.commands has the names
+        failure-strategy: delayed-retry-topic
+        delayed-retry-topic:
+          topics: ${janus.commands.retry-topics}
+          timeout: 604800000
+          consumer:
+            group:
+              id: ${COMMANDS_GROUP:janus}-retries
+        dead-letter-queue:
+          topic: ${janus.commands.dead-letter-topic}
+          acks: all
+          max:
+            block:
+              ms: 5000
+          request:
+            timeout:
+              ms: 10000
+          delivery:
+            timeout:
+              ms: 20000
     outgoing:
       # What other systems are told. The events wait in the database while Kafka is out, which does not stop anything else
       events:
@@ -181,6 +207,14 @@ janus:
     save-requests-every: 1s
     look-for-due-jobs-every: 5s
     warn-of-dead-letters-every: 30s
+
+  # What applications ask for in Kafka. A command that fails because of Janus waits in one topic after the other: the
+  # number at the end of the name is for how many milliseconds
+  commands:
+    topic: ${COMMANDS_TOPIC:janus.commands}
+    retry-topics: "${COMMANDS_RETRY_TOPICS:\
+      ${janus.commands.topic}.retry_10000,${janus.commands.topic}.retry_60000,${janus.commands.topic}.retry_600000}"
+    dead-letter-topic: ${COMMANDS_DEAD_LETTER_TOPIC:${janus.commands.topic}.dlt}
 
   # When an event, an e-mail or a command could not be delivered, everybody who may see it gets to know. Many of them are
   # one warning
@@ -1140,6 +1174,8 @@ janus:
   janus:
     events:
       enabled: true
+    commands:
+      retry-topics: janus.commands.retry_200,janus.commands.retry_400
     rate-limits:
       # The tests. The ones about the limits say that they come from somewhere else
       exempt: 127.0.0.1

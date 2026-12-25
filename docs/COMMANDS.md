@@ -7,7 +7,9 @@ it went in another topic.
 
 ```text
 application ── janus.commands ──▶ inbox ──▶ the same rules as the API ──▶ janus.command-result ──▶ application
-                                    │
+                 ▲                  │
+                 │                  ├── something is wrong with Janus ──▶ janus.commands.retry_… ──┐
+                 └──────────────────┼────────────────────── after a while ─────────────────────────┘
                                     └── what cannot be done ──▶ dead letters ──▶ an operator decides
 ```
 
@@ -18,8 +20,17 @@ COMMANDS_ENABLED=true
 KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 ```
 
-Create the topic `janus.commands` before, with the partitions that you need. All instances of Janus share the work, and
-the commands with the same key are done in order. `COMMANDS_TOPIC` and `COMMANDS_GROUP` change the names, and
+Create the topics before, all of them with the same number of partitions. A command stays in the partition with the same
+number wherever it goes, which keeps the order.
+
+| Topic                                                                                        | What for                                                      | Who may write | Who may read        |
+|----------------------------------------------------------------------------------------------|---------------------------------------------------------------|---------------|---------------------|
+| `janus.commands`                                                                             | What applications ask for                                     | Applications  | Janus               |
+| `janus.commands.retry_10000`, `janus.commands.retry_60000` and `janus.commands.retry_600000` | Commands that [wait for another attempt](#when-it-goes-wrong) | Only Janus    | Only Janus          |
+| `janus.commands.dlt`                                                                         | Commands that nobody could do                                 | Only Janus    | Who looks into them |
+
+All instances of Janus share the work, in the consumer groups `janus` and `janus-retries`, and the commands with the
+same key are done in order. [CONFIGURATION.md](CONFIGURATION.md#events) has the settings that change the names.
 `EVENTS_ENABLED=true` is what makes the answers go out. In development mode all of it is on.
 
 ## Send one
@@ -51,8 +62,8 @@ the commands with the same key are done in order. `COMMANDS_TOPIC` and `COMMANDS
 - `id` is yours, up to 200 characters. Janus does a command of your application with the same `id` only once in 30 days
   ([`KEEP_INBOX_FOR`](RETENTION.md)), so send the same message again whenever you are not sure.
 - The key of the message is what has to stay in order, such as the e-mail or the id of the user.
-- Janus looks at the token when it takes the message. A token lasts 15 minutes, so a command that waited for longer is
-  refused with `invalid_token`: send it again, with a new `id` and a new token.
+- Janus looks at the token when it takes the message for the first time. A token lasts 15 minutes, so a command that
+  waited for longer until then is refused with `invalid_token`: send it again, with a new `id` and a new token.
 - Never send passwords. Kafka keeps the messages. New users choose a password with the link in an e-mail.
 
 ## What you can ask for
@@ -95,16 +106,47 @@ command:
 
 A message that is no CloudEvent has no `id` to answer to, so nobody hears about it except the operators.
 
+## When it goes wrong
+
+It makes a difference what is wrong:
+
+| What                                                            | What Janus does                                                                                                                     |
+|-----------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------|
+| The command: not allowed, wrong data, not possible              | Answers at once. Another attempt would end in the same way                                                                          |
+| The message: nobody can read it                                 | It goes to `janus.commands.dlt` and to the operators at once                                                                        |
+| Janus, with this command                                        | The command waits for 10 seconds, then for a minute, then for 10 minutes. The commands with other keys go on. After that it is dead |
+| Janus, with everything: the database is out                     | Janus takes no other command, and tries the same one until it works. None is lost                                                   |
+| An instance stops, or Kafka gives its partitions to another one | The command that it could not finish comes again there                                                                              |
+
+- **The order stays.** While a command waits, the later ones with the same key wait behind it, in the same topic. So
+  nobody turns an account on again with an old command that had to wait. Commands without a key do not wait for others.
+- **Nothing happens twice.** The [inbox](#operators) remembers every command, also the ones that wait, whatever Kafka
+  delivers again.
+- **The token may be over meanwhile.** Janus knows which command waits, from whom, and that nobody changed it since. The
+  application must still be active, and may do what it may do at that moment.
+- **A dead command** is in two places: in `janus.commands.dlt` for tools that look at Kafka, without the token, and as a
+  [dead letter](DEAD_LETTERS.md) for the operators, who can do it later. The headers `delayed-retry-…` say why, and
+  where it came from.
+
+`COMMANDS_RETRY_TOPICS` chooses other waits: as many topics as you like, with the milliseconds at the end of each name.
+
 ## Operators
 
 - `GET /v1/inbox` lists the commands that came, from whom, and what became of them. It needs `inbox:read`.
-- What was refused also is a [dead letter](DEAD_LETTERS.md) in the queue `commands`. Sending it again does the command **in
-  the name of the operator**, who needs the permission for it. That is a way to approve what an application may not do by
-  itself. The application hears that it is completed after all.
-- When the database is out Janus does not take the next command. It tries the same one again until it works, so none
-  is lost. A command that fails five times while the database works becomes a dead letter, and the others go on.
+- What was refused also is a [dead letter](DEAD_LETTERS.md) in the queue `commands`. Sending it again does the command
+  **in the name of the operator**, who needs the permission for it. That is a way to approve what an application may not
+  do by itself. The application hears that it is completed after all.
+- `GET /v1/inbox?status=WAITING` lists the ones that wait, with how often and until when.
 - The audit log says which application did what, with the trace of the message.
-- `janus_deliveries_total{queue="commands"}` counts them: `delivered` is done, `refused` and `given-up` are not.
+- `janus_deliveries_total{queue="commands"}` counts them: `delivered` is done, `postponed` waits,
+  `refused` and `given-up` are not done. `janus_queue_size{queue="commands"}` says how many wait now.
 
 Whoever can write to the topic can send anything, but without a good token nothing happens. Let only your applications
-write to it anyway.
+write to it anyway, and only Janus to the others.
+
+## When instances come and go
+
+An instance that stops finishes the command that it is doing, gives its partitions back and leaves the group, so the
+others go on at once. The partitions move with the *cooperative sticky* protocol of Kafka: only those that have to move
+stop for a moment. When an instance dies without a word Kafka notices it after 45 seconds, and gives its partitions to
+the others. Until then their commands wait.

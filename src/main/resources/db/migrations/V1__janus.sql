@@ -864,10 +864,20 @@ CREATE TABLE inbox (
     reason TEXT,
     received_at TIMESTAMPTZ NOT NULL,
     traceparent TEXT,
+    -- How often it had to wait for another attempt, and until when
+    waits INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at TIMESTAMPTZ,
+    -- Of the key and of the content of the message, while it waits
+    key_hash TEXT,
+    content_hash TEXT,
 
     CONSTRAINT uk_inbox_message UNIQUE (sender_id, message_id),
-    CONSTRAINT ck_inbox_status CHECK (status IN ('completed', 'refused'))
+    CONSTRAINT ck_inbox_status CHECK (status IN ('waiting', 'completed', 'refused')),
+    CONSTRAINT ck_inbox_waiting CHECK ((status = 'waiting') = (next_attempt_at IS NOT NULL))
 );
+
+-- What has the same key waits behind them
+CREATE INDEX idx_inbox_waiting ON inbox (key_hash, received_at) WHERE status = 'waiting';
 
 -- For the job that deletes the old ones
 CREATE INDEX idx_inbox_received_at ON inbox (received_at);

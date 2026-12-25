@@ -27,6 +27,9 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -82,6 +85,39 @@ class AuthenticateApplicationUseCaseTest {
         tokenSays(claims);
 
         assertThat(useCase.execute("token")).isEmpty();
+
+        verifyNoInteractions(applications);
+    }
+
+    @Test
+    @DisplayName("recognizes a token that is over, of an application that may still have it")
+    void recognizes() {
+        Map<String, Object> claims =
+                Map.of("sub", "payroll", "client_id", "payroll", "aud", "janus", "exp", 1_893_456_000L);
+        ActiveApplication payroll = new ActiveApplication(
+                OAuthClientSamples.service().id(UUID.randomUUID()).build(), UUID.randomUUID(), Set.of("users:read"));
+        when(tokenSigner.recognize(TokenType.ACCESS, "token")).thenReturn(Optional.of(claims));
+        when(applications.find(claims)).thenReturn(Optional.of(payroll));
+
+        assertThat(useCase.recognize("token")).get().returns(payroll.client().getId(), Caller::applicationId);
+
+        verify(tokenSigner, never()).verify(any(), any(), any());
+    }
+
+    static Stream<Named<Map<String, Object>>> notForJanus() {
+        return Stream.of(
+                Named.of("for another API", Map.of("sub", "payroll", "client_id", "payroll", "aud", "shop")),
+                Named.of("of a user", Map.of("sub", "ana", "client_id", "payroll", "aud", "janus")),
+                Named.of("not of Janus", null));
+    }
+
+    @ParameterizedTest
+    @MethodSource("notForJanus")
+    @DisplayName("does not recognize a token that is")
+    void doesNotRecognize(Map<String, Object> claims) {
+        when(tokenSigner.recognize(TokenType.ACCESS, "token")).thenReturn(Optional.ofNullable(claims));
+
+        assertThat(useCase.recognize("token")).isEmpty();
 
         verifyNoInteractions(applications);
     }

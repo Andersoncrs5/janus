@@ -129,15 +129,16 @@ then.
 
 ## JanusQueueStuck
 
-The oldest e-mail, event, logout or record of the audit log waits for more than 15 minutes. Nothing is lost: what is in
+The oldest e-mail, event, command, logout or record of the audit log waits for more than 15 minutes. Nothing is lost: what is in
 a queue goes out as soon as it can, in the same order. *Janus: Background* shows which queue it is.
 
-| Queue            | What to look at                                                                                                                                                                    |
-|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `emails`         | The mail server. The log says what it answered. A password that changed is the usual reason: `QUARKUS_MAILER_PASSWORD`                                                             |
-| `events`         | Kafka: whether it works, whether Janus may write to the topics, and whether they exist                                                                                             |
-| `logout-notices` | An application that does not answer. The others do not wait for it. See [JanusOtherSystemOut](#janusothersystemout)                                                                |
-| `audit-records`  | If the log says that *the records of the audit log do not get their places in the chain*, somebody changed the end of the log: go to [JanusAuditLogChanged](#janusauditlogchanged) |
+| Queue            | What to look at                                                                                                                                                                                                                                                                                                       |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `emails`         | The mail server. The log says what it answered. A password that changed is the usual reason: `QUARKUS_MAILER_PASSWORD`                                                                                                                                                                                                |
+| `events`         | Kafka: whether it works, whether Janus may write to the topics, and whether they exist                                                                                                                                                                                                                                |
+| `commands`       | `GET /v1/inbox?status=WAITING&nextAttemptAt_max=` with the time of now has the late ones. Look at the lag of the group `janus-retries` in *Janus: Kafka*, and whether the topics of [COMMANDS.md](COMMANDS.md#turn-them-on) exist. If a message is not there anymore, the application may send the same command again |
+| `logout-notices` | An application that does not answer. The others do not wait for it. See [JanusOtherSystemOut](#janusothersystemout)                                                                                                                                                                                                   |
+| `audit-records`  | If the log says that *the records of the audit log do not get their places in the chain*, somebody changed the end of the log: go to [JanusAuditLogChanged](#janusauditlogchanged)                                                                                                                                    |
 
 ## JanusDeadLetters
 

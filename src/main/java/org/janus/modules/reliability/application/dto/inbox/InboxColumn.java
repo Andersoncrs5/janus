@@ -17,7 +17,9 @@ public enum InboxColumn implements SortColumn {
     TYPE("type"),
     SOURCE("source"),
     STATUS("status"),
-    RECEIVED_AT("receivedAt");
+    RECEIVED_AT("receivedAt"),
+    WAITS("waits"),
+    NEXT_ATTEMPT_AT("nextAttemptAt");
 
     private final String value;
 }

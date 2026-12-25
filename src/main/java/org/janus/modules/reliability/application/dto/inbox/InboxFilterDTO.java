@@ -1,5 +1,6 @@
 package org.janus.modules.reliability.application.dto.inbox;
 
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
 import lombok.AllArgsConstructor;
@@ -60,4 +61,18 @@ public class InboxFilterDTO extends PageFilterDTO {
 
     @QueryParam("receivedAt_max")
     private @Nullable OffsetDateTime receivedAtMax;
+
+    @PositiveOrZero
+    @QueryParam("waits_min")
+    private @Nullable Integer waitsMin;
+
+    @PositiveOrZero
+    @QueryParam("waits_max")
+    private @Nullable Integer waitsMax;
+
+    @QueryParam("nextAttemptAt_min")
+    private @Nullable OffsetDateTime nextAttemptAtMin;
+
+    @QueryParam("nextAttemptAt_max")
+    private @Nullable OffsetDateTime nextAttemptAtMax;
 }

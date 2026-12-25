@@ -163,12 +163,12 @@ than 1 MB.
 
 Nothing of this is lost while the other side is out. It waits in the database and goes again later:
 
-| What waits                         | How long until the next attempt    | When Janus gives up                                       |
-|------------------------------------|------------------------------------|-----------------------------------------------------------|
-| [Events for Kafka](EVENTS.md)      | 30 seconds, for each topic alone   | Never                                                     |
-| E-mails                            | 30 seconds, doubling up to an hour | When the link in it does not work anymore                 |
-| Logouts for the applications       | 30 seconds, doubling up to an hour | After a day                                               |
-| [Commands from Kafka](COMMANDS.md) | A second, doubling                 | After the fifth attempt. While the database is out: never |
+| What waits                         | How long until the next attempt                         | When Janus gives up                                   |
+|------------------------------------|---------------------------------------------------------|-------------------------------------------------------|
+| [Events for Kafka](EVENTS.md)      | 30 seconds, for each topic alone                        | Never                                                 |
+| E-mails                            | 30 seconds, doubling up to an hour                      | When the link in it does not work anymore             |
+| Logouts for the applications       | 30 seconds, doubling up to an hour                      | After a day                                           |
+| [Commands from Kafka](COMMANDS.md) | 10 seconds, a minute, 10 minutes, each in its own topic | After the last wait. While the database is out: never |
 
 E-mails and logouts wait up to a fifth longer, by chance, so that what failed together does not come back together.
 

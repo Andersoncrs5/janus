@@ -10,4 +10,9 @@ public interface IAuthenticateApplicationUseCase {
      * is of somebody else, is not valid, or the application may not have it anymore
      */
     Optional<Caller> execute(String token);
+
+    /**
+     * The same for a token that may be over. It proves nothing about who has it now.
+     */
+    Optional<Caller> recognize(String token);
 }

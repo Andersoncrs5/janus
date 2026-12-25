@@ -193,6 +193,7 @@ tests:
     input_series:
       - { series: 'janus_queue_age_seconds{job="janus", instance="a", queue="emails"}', values: 0+60x40 }
       - { series: 'janus_queue_age_seconds{job="janus", instance="b", queue="emails"}', values: 0+60x40 }
+      - { series: 'janus_queue_age_seconds{job="janus", instance="a", queue="commands"}', values: 0+30x40 }
       - { series: 'janus_queue_age_seconds{job="janus", instance="a", queue="jobs"}', values: 0+60x40 }
       - { series: 'janus_queue_size{job="janus", instance="a", queue="dead-letters"}', values: 3x40 }
       - { series: 'janus_queue_size{job="janus", instance="b", queue="dead-letters"}', values: 3x40 }
@@ -204,6 +205,18 @@ tests:
           - exp_labels: { severity: warning, service: janus, queue: emails }
             exp_annotations:
               summary: The oldest of the emails waits for 30m 0s
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusqueuestuck
+      # A command that waits for every attempt that it gets is not stuck
+      - alertname: JanusQueueStuck
+        eval_time: 39m
+        exp_alerts:
+          - exp_labels: { severity: warning, service: janus, queue: emails }
+            exp_annotations:
+              summary: The oldest of the emails waits for 39m 0s
+              runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusqueuestuck
+          - exp_labels: { severity: warning, service: janus, queue: commands }
+            exp_annotations:
+              summary: The oldest of the commands waits for 19m 30s
               runbook_url: https://github.com/Andersoncrs5/janus/blob/master/docs/RUNBOOKS.md#janusqueuestuck
       - alertname: JanusJobsLate
         eval_time: 30m
