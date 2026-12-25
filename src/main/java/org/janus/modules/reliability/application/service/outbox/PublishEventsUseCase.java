@@ -13,6 +13,8 @@ import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -29,25 +31,28 @@ public class PublishEventsUseCase implements IPublishEventsUseCase {
 
     @Override
     @Transactional
-    public Published execute() {
+    public Published execute(Set<String> pausedTopics) {
         if (!lock.tryAcquire(LOCK)) {
-            return Published.ALL;
+            return Published.NOTHING;
         }
-        List<OutboxEvent> events = repository.findOldest(BATCH);
+        List<OutboxEvent> events = repository.findOldest(BATCH, pausedTopics);
         if (events.isEmpty()) {
-            return Published.ALL;
+            return Published.NOTHING;
         }
 
-        int published = publisher.publish(events);
-        if (published > 0) {
+        List<OutboxEvent> taken = publisher.publish(events);
+        if (!taken.isEmpty()) {
             // By id: an older event may only show up now, when its transaction ends
-            repository.delete(events.stream().limit(published).map(OutboxEvent::id).toList());
-            deliveries.count(QUEUE, Outcome.DELIVERED, published);
+            repository.delete(taken.stream().map(OutboxEvent::id).toList());
+            deliveries.count(QUEUE, Outcome.DELIVERED, taken.size());
         }
-        if (published < events.size()) {
+        Set<String> stuckTopics = events.stream()
+                .filter(event -> !taken.contains(event))
+                .map(OutboxEvent::topic)
+                .collect(Collectors.toSet());
+        if (!stuckTopics.isEmpty()) {
             deliveries.count(QUEUE, Outcome.POSTPONED);
-            return Published.STUCK;
         }
-        return published == BATCH ? Published.SOME : Published.ALL;
+        return new Published(events.size() == BATCH, stuckTopics);
     }
 }

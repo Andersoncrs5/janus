@@ -22,6 +22,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -44,10 +45,7 @@ class KafkaEventPublisherTest extends BaseTest {
     @ConfigProperty(name = "kafka.bootstrap.servers")
     String servers;
 
-    @ConfigProperty(name = "mp.messaging.outgoing.events.topic")
-    String topic;
-
-    private List<ConsumerRecord<String, String>> recordsAbout(String subject, int count) {
+    private List<ConsumerRecord<String, String>> recordsAbout(String topic, String subject, int count) {
         Map<String, Object> settings = Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, servers,
                 ConsumerConfig.GROUP_ID_CONFIG, UUID.randomUUID().toString(),
@@ -68,8 +66,8 @@ class KafkaEventPublisherTest extends BaseTest {
         return found;
     }
 
-    private static OutboxEvent event(String subject, int times) {
-        return new OutboxEvent(UUID.randomUUID(), "door.opened", subject, "{\"times\": " + times + "}",
+    private static OutboxEvent event(String topic, String subject, int times) {
+        return new OutboxEvent(UUID.randomUUID(), topic, "door.opened", subject, "{\"times\": " + times + "}",
                 OffsetDateTime.parse("2030-01-01T10:00:00.123456Z"),
                 "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
     }
@@ -78,11 +76,11 @@ class KafkaEventPublisherTest extends BaseTest {
     @DisplayName("sends each event as a CloudEvent, in order and under the key of what it is about")
     void sends() throws Exception {
         String door = UUID.randomUUID().toString();
-        List<OutboxEvent> events = IntStream.range(0, 20).mapToObj(n -> event(door, n)).toList();
+        List<OutboxEvent> events = IntStream.range(0, 20).mapToObj(n -> event("janus.door", door, n)).toList();
 
-        assertThat(publisher.publish(events)).isEqualTo(20);
+        assertThat(publisher.publish(events)).isEqualTo(events);
 
-        List<ConsumerRecord<String, String>> records = recordsAbout(door, 20);
+        List<ConsumerRecord<String, String>> records = recordsAbout("janus.door", door, 20);
         assertThat(records).extracting(it -> objectMapper.readTree(it.value()).at("/data/times").asInt())
                 .containsExactlyElementsOf(IntStream.range(0, 20).boxed().toList());
         assertThat(objectMapper.readTree(records.getFirst().value())).isEqualTo(objectMapper.readTree("""
@@ -101,21 +99,36 @@ class KafkaEventPublisherTest extends BaseTest {
                 .startsWith("00-0af7651916cd43dd8448eb211c80319c-");
     }
 
+    @Test
+    @DisplayName("goes on with the other topics when one of them does not work, and keeps the order in each")
+    void oneTopicWithProblems() {
+        String door = UUID.randomUUID().toString();
+        OutboxEvent first = event("janus.door", door, 1);
+        OutboxEvent lost = event("this is no topic!", door, 2);
+        OutboxEvent alsoLost = event("this is no topic!", door, 3);
+        OutboxEvent last = event("janus.door", door, 4);
+
+        assertThat(publisher.publish(List.of(lost, first, alsoLost, last))).containsExactly(first, last);
+        assertThat(publisher.publish(List.of())).isEmpty();
+    }
+
     private static String header(ConsumerRecord<String, String> it, String name) {
         return new String(it.headers().lastHeader(name).value(), StandardCharsets.UTF_8);
     }
 
     @Test
-    @DisplayName("tells other systems about a new user")
+    @DisplayName("tells other systems about a new user, and about the role that came with it in another topic")
     void fromTheOutbox() {
         String user = createUserHTTP().user().getId().toString();
 
         Published published;
         do {
-            published = publishEvents.execute();
-        } while (published == Published.SOME);
+            published = publishEvents.execute(Set.of());
+        } while (published.more());
 
-        assertThat(recordsAbout(user, 1)).first()
+        assertThat(recordsAbout("janus.user", user, 1)).first()
                 .satisfies(it -> assertThat(it.value()).contains("org.janus.user.created", user));
+        assertThat(recordsAbout("janus.user-role", user, 1)).first()
+                .satisfies(it -> assertThat(it.value()).contains("org.janus.user-role.created", user));
     }
 }

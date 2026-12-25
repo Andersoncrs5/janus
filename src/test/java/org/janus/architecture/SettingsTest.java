@@ -59,7 +59,7 @@ class SettingsTest {
                 .importPackages("org.janus").stream()
                 .filter(type -> type.isAnnotatedWith(ConfigMapping.class) && !type.isEquivalentTo(BootstrapProperties.class))
                 .flatMap(type -> ConfigClass.configClass(type.reflect()).getProperties().entrySet().stream())
-                .filter(property -> !property.getKey().endsWith("[*]"))
+                .filter(property -> !property.getKey().contains("*"))
                 .map(property -> arguments(property.getKey(), requireNonNullElse(
                         application.getValue(property.getKey()), requireNonNullElse(property.getValue(), ""))))
                 .filter(property -> !VARIABLE.matcher(property.get()[1].toString()).find());

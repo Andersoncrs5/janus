@@ -33,11 +33,9 @@ public class RecordEventUseCase implements IRecordEventUseCase {
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public void execute(DomainEvent event) {
-        if (!properties.enabled()) {
-            return;
-        }
-        repository.insert(new OutboxEvent(UUID.randomUUID(), event.type(), event.subject(), json.write(event),
-                OffsetDateTime.now(clock), traceparent()));
+        properties.topicOf(event.type()).ifPresent(topic -> repository.insert(new OutboxEvent(
+                UUID.randomUUID(), topic, event.type(), event.subject(), json.write(event),
+                OffsetDateTime.now(clock), traceparent())));
     }
 
     private static @Nullable String traceparent() {

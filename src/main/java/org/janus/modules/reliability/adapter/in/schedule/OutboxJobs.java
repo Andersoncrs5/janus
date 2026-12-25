@@ -10,6 +10,9 @@ import org.janus.shared.infrastructure.properties.EventProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
 @RequiredArgsConstructor
@@ -21,22 +24,23 @@ public class OutboxJobs {
     private final IPublishEventsUseCase publishEvents;
     private final Clock clock;
 
-    private volatile Instant pausedUntil = Instant.MIN;
+    /**
+     * The topics that had a problem, and when to try them again.
+     */
+    private final Map<String, Instant> paused = new ConcurrentHashMap<>();
 
     @Scheduled(identity = "publish-events", every = "{janus.jobs.publish-events-every}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void publish() {
-        if (!properties.enabled() || clock.instant().isBefore(pausedUntil)) {
+        if (!properties.enabled()) {
             return;
         }
+        paused.values().removeIf(until -> !clock.instant().isBefore(until));
 
         Published published;
         do {
-            published = publishEvents.execute();
-        } while (published == Published.SOME);
-
-        if (published == Published.STUCK) {
-            pausedUntil = clock.instant().plus(PAUSE);
-        }
+            published = publishEvents.execute(Set.copyOf(paused.keySet()));
+            published.stuckTopics().forEach(topic -> paused.put(topic, clock.instant().plus(PAUSE)));
+        } while (published.more());
     }
 }

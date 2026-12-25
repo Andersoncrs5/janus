@@ -42,7 +42,8 @@ class QueueMetricsTest extends BaseTest {
                         "id, oauth_client_id, user_id, created_at, next_attempt_at, expires_at",
                         "mark, (SELECT id FROM oauth_clients LIMIT 1), mark, since, since, until"),
                 argumentSet("events", "events", "outbox",
-                        "id, type, subject, data, occurred_at", "mark, 'door.opened', 'door', '{}', since"));
+                        "id, topic, type, subject, data, occurred_at",
+                        "mark, 'janus.door', 'door.opened', 'door', '{}', since"));
     }
 
     @ParameterizedTest

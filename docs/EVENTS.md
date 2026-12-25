@@ -1,16 +1,34 @@
 # Events for Other Systems
 
-Janus tells other systems what happens to users, roles, permissions, sessions and signing keys through a Kafka topic. An
+Janus tells other systems what happens to users, roles, permissions, sessions and signing keys through Kafka topics. An
 application can use them to welcome a new user, to delete the data of one who is gone, or to forget what it knows about
 the permissions of somebody.
 
 ## Turn them on
 
-| Variable                  | Default          | What it is                                                       |
-|---------------------------|------------------|------------------------------------------------------------------|
-| `EVENTS_ENABLED`          | `false`          | Whether the events are written and published                     |
-| `EVENTS_TOPIC`            | `janus.events`   | The topic. Create it before, with as many partitions as you want |
-| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The brokers, separated by commas                                 |
+| Variable                  | Default          | What it is                                   |
+|---------------------------|------------------|----------------------------------------------|
+| `EVENTS_ENABLED`          | `false`          | Whether the events are written and published |
+| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The brokers, separated by commas             |
+
+Each kind of event has a topic of its own, so an application only listens to what it needs. Create the topics before, with
+as many partitions as you want. Each kind has two variables, with its name in capital letters:
+
+| Topic                   | What it tells about           | Variables                                                        |
+|-------------------------|-------------------------------|------------------------------------------------------------------|
+| `janus.user`            | Users                         | `EVENTS_USER_ENABLED`, `EVENTS_USER_TOPIC`                       |
+| `janus.user-role`       | Who has which role            | `EVENTS_USER_ROLE_ENABLED`, `EVENTS_USER_ROLE_TOPIC`             |
+| `janus.role`            | Roles                         | `EVENTS_ROLE_ENABLED`, `EVENTS_ROLE_TOPIC`                       |
+| `janus.role-permission` | What each role may do         | `EVENTS_ROLE_PERMISSION_ENABLED`, `EVENTS_ROLE_PERMISSION_TOPIC` |
+| `janus.permission`      | Permissions                   | `EVENTS_PERMISSION_ENABLED`, `EVENTS_PERMISSION_TOPIC`           |
+| `janus.session`         | Logins and their end          | `EVENTS_SESSION_ENABLED`, `EVENTS_SESSION_TOPIC`                 |
+| `janus.api-key`         | API keys                      | `EVENTS_API_KEY_ENABLED`, `EVENTS_API_KEY_TOPIC`                 |
+| `janus.oauth-client`    | Applications                  | `EVENTS_OAUTH_CLIENT_ENABLED`, `EVENTS_OAUTH_CLIENT_TOPIC`       |
+| `janus.signing-key`     | The keys that sign the tokens | `EVENTS_SIGNING_KEY_ENABLED`, `EVENTS_SIGNING_KEY_TOPIC`         |
+| `janus.audit-log`       | Who takes the audit log away  | `EVENTS_AUDIT_LOG_ENABLED`, `EVENTS_AUDIT_LOG_TOPIC`             |
+
+`..._ENABLED` is `true` when `EVENTS_ENABLED` is, and `false` turns off that kind alone. With the same name in several
+`..._TOPIC` everything goes to one topic, in the order in which it happened.
 
 The other settings of a Kafka client work the same way: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`,
 `KAFKA_SASL_JAAS_CONFIG` and so on. While the events are off, nothing is written: turning them on does not tell about the
@@ -105,15 +123,17 @@ permissions for a while should keep them for minutes, not for days.
   the events wait in the database, and everything else goes on.
 - **An event may come twice.** It is deleted after Kafka confirms it, and the application may stop between the two. Keep
   the `id` of the events that you handled for a while, or do things that give the same result when they happen twice.
-- **The events about a subject come in order.** They have the same key, so they are in the same partition.
+- **The events about a subject come in order** in each topic. They have the same key, so they are in the same partition.
+  There is no order between topics: the role that a user got may come before the user.
+- **A topic with a problem does not stop the others.** Its events wait, and go again every half a minute.
 - **New types will come.** Ignore the ones that you do not know. The names and the fields of the ones above only change in
   a new major version.
 
 ## See them
 
 ```bash
-kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic janus.events --from-beginning
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic janus.user --from-beginning
 ```
 
 In development mode Kafka starts by itself with Docker, the events are on, and the Dev UI
-(`http://localhost:8080/q/dev-ui`) shows the topic.
+(`http://localhost:8080/q/dev-ui`) shows the topics.

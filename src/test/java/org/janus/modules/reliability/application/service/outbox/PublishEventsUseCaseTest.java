@@ -18,14 +18,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -35,6 +38,7 @@ import static org.mockito.Mockito.when;
 class PublishEventsUseCaseTest {
 
     private static final int BATCH = 100;
+    private static final Set<String> PAUSED = Set.of("janus.roof");
 
     @Mock
     AdvisoryLock lock;
@@ -51,45 +55,50 @@ class PublishEventsUseCaseTest {
     @InjectMocks
     PublishEventsUseCase useCase;
 
-    private List<OutboxEvent> waiting(int count) {
-        List<OutboxEvent> events = IntStream.range(0, count)
-                .mapToObj(n -> new OutboxEvent(UUID.randomUUID(), "door.opened", "door", "{}", OffsetDateTime.MIN, null))
-                .toList();
-        when(lock.tryAcquire("janus.outbox")).thenReturn(true);
-        when(repository.findOldest(BATCH)).thenReturn(events);
-        return events;
+    private static OutboxEvent event(String topic) {
+        return new OutboxEvent(UUID.randomUUID(), topic, "door.opened", "door", "{}", OffsetDateTime.MIN, null);
     }
 
-    private static List<UUID> ids(List<OutboxEvent> events) {
-        return events.stream().map(OutboxEvent::id).toList();
+    private void waiting(List<OutboxEvent> events) {
+        when(lock.tryAcquire("janus.outbox")).thenReturn(true);
+        when(repository.findOldest(BATCH, PAUSED)).thenReturn(events);
+    }
+
+    private static List<UUID> ids(OutboxEvent... events) {
+        return Arrays.stream(events).map(OutboxEvent::id).toList();
     }
 
     @ParameterizedTest
-    @CsvSource({"3, ALL", "100, SOME"})
+    @CsvSource({"3, false", "100, true"})
     @DisplayName("publishes the events and only then deletes them, and says whether others may be waiting")
-    void publishes(int waiting, Published expected) {
-        List<OutboxEvent> events = waiting(waiting);
-        when(publisher.publish(events)).thenReturn(waiting);
+    void publishes(int waiting, boolean more) {
+        List<OutboxEvent> events = Stream.generate(() -> event("janus.door")).limit(waiting).toList();
+        waiting(events);
+        when(publisher.publish(events)).thenReturn(events);
 
-        assertThat(useCase.execute()).isEqualTo(expected);
+        assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(more, Set.of()));
 
         InOrder order = inOrder(lock, repository, publisher, deliveries);
         order.verify(lock).tryAcquire("janus.outbox");
-        order.verify(repository).findOldest(BATCH);
+        order.verify(repository).findOldest(BATCH, PAUSED);
         order.verify(publisher).publish(events);
-        order.verify(repository).delete(ids(events));
+        order.verify(repository).delete(ids(events.toArray(OutboxEvent[]::new)));
         order.verify(deliveries).count("events", Outcome.DELIVERED, waiting);
+        order.verifyNoMoreInteractions();
     }
 
     @Test
-    @DisplayName("keeps the events from the first one that the broker did not take")
+    @DisplayName("keeps the events that the broker did not take, and tells which topics have a problem")
     void keepsTheOthers() {
-        List<OutboxEvent> events = waiting(3);
-        when(publisher.publish(events)).thenReturn(2);
+        OutboxEvent door = event("janus.door");
+        OutboxEvent window = event("janus.window");
+        OutboxEvent otherDoor = event("janus.door");
+        waiting(List.of(door, window, otherDoor));
+        when(publisher.publish(List.of(door, window, otherDoor))).thenReturn(List.of(door, otherDoor));
 
-        assertThat(useCase.execute()).isEqualTo(Published.STUCK);
+        assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.window")));
 
-        verify(repository).delete(ids(events.subList(0, 2)));
+        verify(repository).delete(ids(door, otherDoor));
         verify(deliveries).count("events", Outcome.DELIVERED, 2);
         verify(deliveries).count("events", Outcome.POSTPONED);
     }
@@ -97,19 +106,22 @@ class PublishEventsUseCaseTest {
     @Test
     @DisplayName("deletes nothing when the broker does not answer")
     void unavailable() {
-        when(publisher.publish(waiting(3))).thenReturn(0);
+        OutboxEvent door = event("janus.door");
+        waiting(List.of(door));
+        when(publisher.publish(List.of(door))).thenReturn(List.of());
 
-        assertThat(useCase.execute()).isEqualTo(Published.STUCK);
+        assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of("janus.door")));
 
         verify(repository, never()).delete(any());
+        verify(deliveries, only()).count("events", Outcome.POSTPONED);
     }
 
     @Test
     @DisplayName("does not talk to the broker when there is nothing to tell")
     void nothing() {
-        waiting(0);
+        waiting(List.of());
 
-        assertThat(useCase.execute()).isEqualTo(Published.ALL);
+        assertThat(useCase.execute(PAUSED)).isEqualTo(Published.NOTHING);
 
         verifyNoInteractions(publisher, deliveries);
         verify(repository, never()).delete(any());
@@ -120,7 +132,7 @@ class PublishEventsUseCaseTest {
     void oneAtATime() {
         when(lock.tryAcquire("janus.outbox")).thenReturn(false);
 
-        assertThat(useCase.execute()).isEqualTo(Published.ALL);
+        assertThat(useCase.execute(PAUSED)).isEqualTo(Published.NOTHING);
 
         verifyNoInteractions(repository, publisher);
     }

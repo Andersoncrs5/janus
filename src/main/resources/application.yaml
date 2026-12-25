@@ -98,7 +98,6 @@ mp:
       # What other systems are told. The events wait in the database while Kafka is out, which does not stop anything else
       events:
         connector: smallrye-kafka
-        topic: ${EVENTS_TOPIC:janus.events}
         lazy-client: true
         health-enabled: false
         acks: all
@@ -125,6 +124,38 @@ janus:
   events:
     # Whether other systems are told, through Kafka, about what happens here
     enabled: ${EVENTS_ENABLED:false}
+    # Each kind of event has a topic, and may be turned off alone
+    topics:
+      user:
+        enabled: ${EVENTS_USER_ENABLED:true}
+        name: ${EVENTS_USER_TOPIC:janus.user}
+      user-role:
+        enabled: ${EVENTS_USER_ROLE_ENABLED:true}
+        name: ${EVENTS_USER_ROLE_TOPIC:janus.user-role}
+      role:
+        enabled: ${EVENTS_ROLE_ENABLED:true}
+        name: ${EVENTS_ROLE_TOPIC:janus.role}
+      role-permission:
+        enabled: ${EVENTS_ROLE_PERMISSION_ENABLED:true}
+        name: ${EVENTS_ROLE_PERMISSION_TOPIC:janus.role-permission}
+      permission:
+        enabled: ${EVENTS_PERMISSION_ENABLED:true}
+        name: ${EVENTS_PERMISSION_TOPIC:janus.permission}
+      session:
+        enabled: ${EVENTS_SESSION_ENABLED:true}
+        name: ${EVENTS_SESSION_TOPIC:janus.session}
+      api-key:
+        enabled: ${EVENTS_API_KEY_ENABLED:true}
+        name: ${EVENTS_API_KEY_TOPIC:janus.api-key}
+      oauth-client:
+        enabled: ${EVENTS_OAUTH_CLIENT_ENABLED:true}
+        name: ${EVENTS_OAUTH_CLIENT_TOPIC:janus.oauth-client}
+      signing-key:
+        enabled: ${EVENTS_SIGNING_KEY_ENABLED:true}
+        name: ${EVENTS_SIGNING_KEY_TOPIC:janus.signing-key}
+      audit-log:
+        enabled: ${EVENTS_AUDIT_LOG_ENABLED:true}
+        name: ${EVENTS_AUDIT_LOG_TOPIC:janus.audit-log}
 
   telemetry:
     traced-requests: ${OTEL_TRACES_SAMPLER_ARG:1.0}

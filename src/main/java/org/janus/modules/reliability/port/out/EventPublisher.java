@@ -7,9 +7,9 @@ import java.util.List;
 public interface EventPublisher {
 
     /**
-     * Sends the events in the given order and waits until they are safe.
+     * Sends the events, in the given order for each topic, and waits until they are safe.
      *
-     * @return how many are, counting from the first. The others have to go again
+     * @return the ones that are. The others have to go again, before the ones after them in the same topic
      */
-    int publish(List<OutboxEvent> events);
+    List<OutboxEvent> publish(List<OutboxEvent> events);
 }

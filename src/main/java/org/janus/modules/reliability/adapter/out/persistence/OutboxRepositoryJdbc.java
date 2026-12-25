@@ -13,6 +13,7 @@ import org.janus.shared.infrastructure.persistence.queue.Queue;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.jsonb;
@@ -29,6 +30,7 @@ public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
     public void insert(OutboxEvent event) {
         jdbc.execute(new Insert(TABLE)
                 .set("id", event.id())
+                .set("topic", event.topic())
                 .set("type", event.type())
                 .set("subject", event.subject())
                 .set("data", jsonb(event.data()))
@@ -38,9 +40,14 @@ public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
     }
 
     @Override
-    public List<OutboxEvent> findOldest(int limit) {
-        return jdbc.list(new Select(TABLE).orderBy("position").limit(limit).toSql(), rs -> new OutboxEvent(
+    public List<OutboxEvent> findOldest(int limit, Set<String> pausedTopics) {
+        Select oldest = new Select(TABLE)
+                .and("topic <> ALL (?)", (Object) pausedTopics.toArray(String[]::new))
+                .orderBy("position")
+                .limit(limit);
+        return jdbc.list(oldest.toSql(), rs -> new OutboxEvent(
                 rs.getObject("id", UUID.class),
+                rs.getString("topic"),
                 rs.getString("type"),
                 rs.getString("subject"),
                 rs.getString("data"),

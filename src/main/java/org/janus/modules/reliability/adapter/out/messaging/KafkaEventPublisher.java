@@ -20,11 +20,16 @@ import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
 
 @Slf4j
 @ApplicationScoped
@@ -55,27 +60,42 @@ public class KafkaEventPublisher implements EventPublisher {
     }
 
     /**
-     * The first event goes alone, so that a broker that is out is noticed before all of them wait for it in turns.
+     * The first event of each topic goes alone, so that a topic with a problem is noticed before all of its events wait
+     * for it in turns.
      */
     @Override
-    public int publish(List<OutboxEvent> events) {
-        if (events.isEmpty() || !isSafe(send(events.getFirst()))) {
-            return 0;
-        }
+    public List<OutboxEvent> publish(List<OutboxEvent> events) {
+        Map<String, List<OutboxEvent>> topics = events.stream()
+                .collect(Collectors.groupingBy(OutboxEvent::topic, LinkedHashMap::new, Collectors.toList()));
+        Map<String, CompletableFuture<Void>> first = new HashMap<>();
+        topics.forEach((topic, waiting) -> first.put(topic, send(waiting.getFirst())));
 
-        int safe = 1;
-        for (CompletableFuture<Void> sending : events.stream().skip(1).map(this::send).toList()) {
-            if (!isSafe(sending)) {
-                return safe;
+        List<OutboxEvent> taken = new ArrayList<>();
+        topics.forEach((topic, waiting) -> {
+            if (isSafe(topic, first.get(topic))) {
+                taken.add(waiting.getFirst());
+                taken.addAll(sendInOrder(topic, waiting.subList(1, waiting.size())));
             }
+        });
+        return taken;
+    }
+
+    /**
+     * @return the events before the first one that has to go again
+     */
+    private List<OutboxEvent> sendInOrder(String topic, List<OutboxEvent> events) {
+        List<CompletableFuture<Void>> sending = events.stream().map(this::send).toList();
+        int safe = 0;
+        while (safe < sending.size() && isSafe(topic, sending.get(safe))) {
             safe++;
         }
-        return safe;
+        return events.subList(0, safe);
     }
 
     private CompletableFuture<Void> send(OutboxEvent event) {
         return emitter.sendMessage(Message.of(json.write(CloudEvent.of(event, tokens.issuer())), Metadata.of(
                         OutgoingKafkaRecordMetadata.<String>builder()
+                                .withTopic(event.topic())
                                 .withKey(event.subject())
                                 .withHeaders(new RecordHeaders().add("content-type",
                                         CloudEvent.CONTENT_TYPE.getBytes(StandardCharsets.UTF_8)))
@@ -84,7 +104,7 @@ public class KafkaEventPublisher implements EventPublisher {
                 .subscribeAsCompletionStage();
     }
 
-    private boolean isSafe(CompletableFuture<Void> sending) {
+    private boolean isSafe(String topic, CompletableFuture<Void> sending) {
         try {
             sending.get(PATIENCE.toMillis(), TimeUnit.MILLISECONDS);
             return true;
@@ -92,7 +112,8 @@ public class KafkaEventPublisher implements EventPublisher {
             Thread.currentThread().interrupt();
             return false;
         } catch (ExecutionException | TimeoutException e) {
-            log.warn("Kafka did not take an event, which goes again later: {}", String.valueOf(e.getCause()));
+            log.warn("Kafka did not take an event for {}, which goes again later: {}",
+                    topic, String.valueOf(e.getCause()));
             return false;
         }
     }

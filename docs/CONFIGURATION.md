@@ -57,11 +57,30 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 
 [Events for Other Systems](EVENTS.md) has the whole story.
 
-| Variable                  | Default          | What it is                                                             |
-|---------------------------|------------------|------------------------------------------------------------------------|
-| `EVENTS_ENABLED`          | `false`          | Whether other systems are told, through Kafka, about what happens here |
-| `EVENTS_TOPIC`            | `janus.events`   | The topic                                                              |
-| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | The brokers, separated by commas                                       |
+| Variable                         | Default                 | What it is                                                             |
+|----------------------------------|-------------------------|------------------------------------------------------------------------|
+| `EVENTS_ENABLED`                 | `false`                 | Whether other systems are told, through Kafka, about what happens here |
+| `EVENTS_USER_ENABLED`            | `true`                  | Whether the events `user.*` are told                                   |
+| `EVENTS_USER_TOPIC`              | `janus.user`            | Their topic                                                            |
+| `EVENTS_USER_ROLE_ENABLED`       | `true`                  | Whether the events `user-role.*` are told                              |
+| `EVENTS_USER_ROLE_TOPIC`         | `janus.user-role`       | Their topic                                                            |
+| `EVENTS_ROLE_ENABLED`            | `true`                  | Whether the events `role.*` are told                                   |
+| `EVENTS_ROLE_TOPIC`              | `janus.role`            | Their topic                                                            |
+| `EVENTS_ROLE_PERMISSION_ENABLED` | `true`                  | Whether the events `role-permission.*` are told                        |
+| `EVENTS_ROLE_PERMISSION_TOPIC`   | `janus.role-permission` | Their topic                                                            |
+| `EVENTS_PERMISSION_ENABLED`      | `true`                  | Whether the events `permission.*` are told                             |
+| `EVENTS_PERMISSION_TOPIC`        | `janus.permission`      | Their topic                                                            |
+| `EVENTS_SESSION_ENABLED`         | `true`                  | Whether the events `session.*` are told                                |
+| `EVENTS_SESSION_TOPIC`           | `janus.session`         | Their topic                                                            |
+| `EVENTS_API_KEY_ENABLED`         | `true`                  | Whether the events `api-key.*` are told                                |
+| `EVENTS_API_KEY_TOPIC`           | `janus.api-key`         | Their topic                                                            |
+| `EVENTS_OAUTH_CLIENT_ENABLED`    | `true`                  | Whether the events `oauth-client.*` are told                           |
+| `EVENTS_OAUTH_CLIENT_TOPIC`      | `janus.oauth-client`    | Their topic                                                            |
+| `EVENTS_SIGNING_KEY_ENABLED`     | `true`                  | Whether the events `signing-key.*` are told                            |
+| `EVENTS_SIGNING_KEY_TOPIC`       | `janus.signing-key`     | Their topic                                                            |
+| `EVENTS_AUDIT_LOG_ENABLED`       | `true`                  | Whether the events `audit-log.*` are told                              |
+| `EVENTS_AUDIT_LOG_TOPIC`         | `janus.audit-log`       | Their topic                                                            |
+| `KAFKA_BOOTSTRAP_SERVERS`        | `localhost:9092`        | The brokers, separated by commas                                       |
 
 ## Data
 

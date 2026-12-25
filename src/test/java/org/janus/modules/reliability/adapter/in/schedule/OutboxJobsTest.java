@@ -13,7 +13,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Set;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,6 +24,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Job that publishes the events")
 class OutboxJobsTest {
+
+    private static final Published MORE = new Published(true, Set.of());
 
     @Mock
     IPublishEventsUseCase publishEvents;
@@ -36,27 +40,29 @@ class OutboxJobsTest {
     @Test
     @DisplayName("goes on until nothing waits")
     void untilNothingWaits() {
-        when(publishEvents.execute()).thenReturn(Published.SOME, Published.SOME, Published.ALL);
+        when(publishEvents.execute(Set.of())).thenReturn(MORE, MORE, Published.NOTHING);
 
         jobs(true).publish();
 
-        verify(publishEvents, times(3)).execute();
+        verify(publishEvents, times(3)).execute(Set.of());
     }
 
     @Test
-    @DisplayName("gives a broker with problems half a minute")
-    void waitsForTheBroker() {
-        when(publishEvents.execute()).thenReturn(Published.STUCK, Published.ALL);
+    @DisplayName("gives a topic with problems half a minute, and goes on with the others")
+    void waitsForTheTopic() {
+        when(publishEvents.execute(any())).thenReturn(Published.NOTHING);
+        when(publishEvents.execute(Set.of())).thenReturn(new Published(true, Set.of("janus.user")));
         OutboxJobs jobs = jobs(true);
 
         jobs.publish();
         clock.advance(Duration.ofSeconds(29));
         jobs.publish();
-        verify(publishEvents, times(1)).execute();
+        verify(publishEvents, times(1)).execute(Set.of());
+        verify(publishEvents, times(2)).execute(Set.of("janus.user"));
 
         clock.advance(Duration.ofSeconds(1));
         jobs.publish();
-        verify(publishEvents, times(2)).execute();
+        verify(publishEvents, times(2)).execute(Set.of());
     }
 
     @Test

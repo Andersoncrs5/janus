@@ -14,6 +14,7 @@ import java.lang.reflect.Constructor;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,10 +31,12 @@ class EventsTest {
     private static final String NEVER_HAPPENS = "user-role.updated";
 
     private static String guide;
+    private static String settings;
 
     @BeforeAll
     static void readGuide() throws IOException {
         guide = Files.readString(Path.of("docs/EVENTS.md"));
+        settings = Files.readString(Path.of("src/main/resources/application.yaml"));
     }
 
     static Stream<String> types() {
@@ -63,5 +66,20 @@ class EventsTest {
     @DisplayName("are described for who reads them")
     void areDescribed(String type) {
         assertThat(guide).contains("| `org.janus." + type + "`");
+    }
+
+    static Stream<String> kinds() {
+        return types().map(type -> type.substring(0, type.indexOf('.'))).distinct();
+    }
+
+    @ParameterizedTest
+    @MethodSource("kinds")
+    @DisplayName("have a topic for each kind, which the operator may rename or turn off")
+    void haveATopic(String kind) {
+        String variable = "EVENTS_" + kind.replace('-', '_').toUpperCase(Locale.ROOT);
+
+        assertThat(settings).containsPattern("\n      " + kind + ":\n"
+                + "        enabled: \\$\\{" + variable + "_ENABLED:(true|false)}\n"
+                + "        name: \\$\\{" + variable + "_TOPIC:janus\\." + kind + "}\n");
     }
 }

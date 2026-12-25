@@ -16,6 +16,8 @@ import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -59,20 +61,24 @@ class RecordEventUseCaseTest {
 
     TestClock clock = new TestClock();
 
-    private RecordEventUseCase useCase(boolean enabled) {
-        return new RecordEventUseCase(ConfigMappings.of(EventProperties.class,
-                Map.of("janus.events.enabled", String.valueOf(enabled))), repository, new JsonCodec(new ObjectMapper()), clock);
+    private RecordEventUseCase useCase(boolean enabled, boolean doors) {
+        EventProperties properties = ConfigMappings.of(EventProperties.class, Map.of(
+                "janus.events.enabled", String.valueOf(enabled),
+                "janus.events.topics.door.enabled", String.valueOf(doors),
+                "janus.events.topics.door.name", "house.doors"));
+        return new RecordEventUseCase(properties, repository, new JsonCodec(new ObjectMapper()), clock);
     }
 
     @Test
     @DisplayName("keeps what happened, when, and in which request")
     void keeps() {
         try (Scope ignored = Span.wrap(REQUEST).makeCurrent()) {
-            useCase(true).execute(EVENT);
+            useCase(true, true).execute(EVENT);
         }
 
         verify(repository).insert(stored.capture());
         assertThat(stored.getValue())
+                .returns("house.doors", OutboxEvent::topic)
                 .returns("door.opened", OutboxEvent::type)
                 .returns(EVENT.doorId().toString(), OutboxEvent::subject)
                 .returns("{\"doorId\":\"" + EVENT.doorId() + "\",\"times\":3}", OutboxEvent::data)
@@ -83,7 +89,7 @@ class RecordEventUseCaseTest {
     @Test
     @DisplayName("gives each event an id of its own, which lets the others notice a repeated one")
     void identifies() {
-        RecordEventUseCase useCase = useCase(true);
+        RecordEventUseCase useCase = useCase(true, true);
 
         useCase.execute(EVENT);
         useCase.execute(EVENT);
@@ -93,10 +99,11 @@ class RecordEventUseCaseTest {
         assertThat(stored.getValue().traceparent()).as("there was no request").isNull();
     }
 
-    @Test
-    @DisplayName("keeps nothing when nobody is going to publish it")
-    void turnedOff() {
-        useCase(false).execute(EVENT);
+    @ParameterizedTest
+    @CsvSource({"false, true", "true, false", "false, false"})
+    @DisplayName("keeps nothing when nobody is going to publish it: neither the events at all, nor the ones like this")
+    void turnedOff(boolean enabled, boolean doors) {
+        useCase(enabled, doors).execute(EVENT);
 
         verifyNoInteractions(repository);
     }

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -34,7 +35,7 @@ class DomainEventsTest extends BaseTest {
     }
 
     private List<OutboxEvent> about(UUID subject) {
-        return outbox.findOldest(Integer.MAX_VALUE).stream()
+        return outbox.findOldest(Integer.MAX_VALUE, Set.of()).stream()
                 .filter(event -> event.subject().equals(subject.toString()))
                 .toList();
     }

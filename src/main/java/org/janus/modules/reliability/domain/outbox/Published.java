@@ -1,19 +1,14 @@
 package org.janus.modules.reliability.domain.outbox;
 
+import java.util.Set;
+
 /**
- * How much of what was waiting is now published.
+ * What came out of publishing some of the events that wait.
+ *
+ * @param more        whether others may still be waiting
+ * @param stuckTopics the ones that did not take an event, which has to go again later, before the ones after it
  */
-public enum Published {
+public record Published(boolean more, Set<String> stuckTopics) {
 
-    ALL,
-
-    /**
-     * Others may still be waiting.
-     */
-    SOME,
-
-    /**
-     * The broker did not take an event, which has to go again later, before the ones after it.
-     */
-    STUCK
+    public static final Published NOTHING = new Published(false, Set.of());
 }
