@@ -12,6 +12,7 @@ import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -79,7 +80,8 @@ class IdempotencyTest extends BaseTest {
         assertThat(second.asString()).isEqualTo(first.asString());
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("does the work once even when the requests arrive together")
     void concurrentRequests() throws Exception {
         Map<String, Object> role = role(uniqueName());

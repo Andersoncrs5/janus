@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @Tag("integration")
+@Tag("concurrency")
 @DisplayName("Changes of the same row at the same time")
 class ConcurrentChangesTest extends BaseTest {
 

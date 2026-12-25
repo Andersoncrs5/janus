@@ -12,6 +12,7 @@ import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.support.BaseTest;
 import org.janus.support.RedisProfile;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,8 @@ class SharedLimitsTest extends BaseTest {
         assertThat(count(instance, fast).isAllowed()).isFalse();
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("are exact when all requests come at the same time to different instances")
     void sameTime() throws InterruptedException {
         RateLimit limit = new RateLimit(100, Duration.ofHours(1));

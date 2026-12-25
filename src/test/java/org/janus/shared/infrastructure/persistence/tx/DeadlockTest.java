@@ -9,8 +9,8 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.Update;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
@@ -60,7 +60,8 @@ class DeadlockTest extends BaseTest {
         }
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("both end well, because the one that the database gives up runs again")
     void runsAgain() throws Exception {
         UUID one = initRole().getId();

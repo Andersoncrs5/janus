@@ -99,6 +99,7 @@ class LostConnectionsTest extends BaseTest {
     }
 
     @RepeatedTest(3)
+    @Tag("concurrency")
     @DisplayName("a read finds one that works, although more are broken than it tries")
     void reads() throws SQLException {
         UUID id = initRole().getId();

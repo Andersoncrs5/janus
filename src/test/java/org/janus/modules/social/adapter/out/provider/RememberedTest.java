@@ -3,6 +3,7 @@ package org.janus.modules.social.adapter.out.provider;
 import org.janus.modules.social.domain.profile.ProviderException;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -46,7 +47,8 @@ class RememberedTest {
         assertThat(value.newer()).isEqualTo(2);
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("is asked for by one, however many need it")
     void together() throws InterruptedException {
         CountDownLatch start = new CountDownLatch(1);

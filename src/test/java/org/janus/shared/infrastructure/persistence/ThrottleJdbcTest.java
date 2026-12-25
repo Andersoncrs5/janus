@@ -13,6 +13,7 @@ import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -135,7 +136,8 @@ class ThrottleJdbcTest {
         assertThat(atTime.attempt(ACTION, subject, TWICE_A_MINUTE)).isEmpty();
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("does not let attempts through because they come at the same time")
     void concurrentAttempts() throws Exception {
         RateLimit policy = new RateLimit(5, Duration.ofMinutes(1));

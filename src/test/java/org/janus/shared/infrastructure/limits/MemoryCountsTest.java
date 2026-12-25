@@ -3,6 +3,7 @@ package org.janus.shared.infrastructure.limits;
 import org.janus.shared.domain.throttle.RateLimit;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -89,7 +90,8 @@ class MemoryCountsTest {
         assertThat(counter.count("test", "bia", TEN_A_MINUTE)).returns(9, RequestUsage::remaining);
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("lets through exactly as many as it should when all come together")
     void together() throws InterruptedException {
         RateLimit limit = new RateLimit(100, Duration.ofMinutes(1));

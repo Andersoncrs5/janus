@@ -11,6 +11,7 @@ import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -106,7 +107,8 @@ class RefreshTokenTest extends BaseTest {
         tokensOf(refresh(refreshed.refreshToken()));
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("work only once, even when two requests arrive together")
     void single() throws InterruptedException {
         String token = createUserHTTP().refreshToken();

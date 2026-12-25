@@ -6,6 +6,7 @@ import org.janus.modules.reliability.domain.idempotency.IdempotencyRecord;
 import org.janus.modules.reliability.domain.idempotency.IdempotentRequest;
 import org.janus.modules.reliability.port.out.IdempotencyKeyRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -74,7 +75,8 @@ class IdempotencyKeyRepositoryJdbcTest {
         assertThat(repository.find(request)).isEmpty();
     }
 
-    @Test
+    @RepeatedTest(5)
+    @Tag("concurrency")
     @DisplayName("gives the key to only one of many requests that arrive together")
     void concurrentRequests() throws InterruptedException {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
