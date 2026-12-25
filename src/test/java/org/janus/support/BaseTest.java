@@ -46,9 +46,6 @@ import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
 import org.janus.modules.oauth.application.service.client.ClientSecretIssuer;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
-import org.janus.modules.reliability.domain.entity.InboxEntity;
-import org.janus.modules.reliability.port.out.InboxRepository;
-import org.janus.shared.domain.enums.InboxStatusEnum;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
 
@@ -95,9 +92,6 @@ public class BaseTest {
 
     @Inject
     protected UserCredentialsRepository userCredentialRepository;
-
-    @Inject
-    protected InboxRepository inboxRepository;
 
     @Inject
     protected SessionRepositoryJdbc sessionRepository;
@@ -580,22 +574,6 @@ public class BaseTest {
         return permissionRepository.findAll().stream()
                 .filter(permission -> permission.getSlug().equals(slug))
                 .findFirst().orElseThrow().getId();
-    }
-
-    protected InboxEntity createSampleInbox() {
-        InboxEntity inbox = new InboxEntity();
-        inbox.setId(UUID.randomUUID());
-        inbox.setMessageKey("msg-" + UUID.randomUUID());
-        inbox.setConsumerGroup("order-processing-group");
-        inbox.setStatus(InboxStatusEnum.PROCESSING);
-        inbox.setResponsePayload("{\"status\":\"success\"}");
-        inbox.setResponseCode(200);
-        return inbox;
-    }
-
-    protected InboxEntity initInbox() {
-        InboxEntity inbox = createSampleInbox();
-        return inboxRepository.insert(inbox);
     }
 
     protected UserCredentialsEntity createSampleCredentials(UUID userId) {

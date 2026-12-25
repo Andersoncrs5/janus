@@ -217,8 +217,6 @@ janus:
           - "system:metrics:read"
           - "system:settings:read"
           - "dead-letters:*"
-          - "reliability:inbox:read"
-          - "reliability:inbox:retry"
 
       - name: USER
         slug: user
@@ -698,58 +696,6 @@ janus:
         module: "authorization"
         resource: "user-role"
         action: "read"
-        risk-level: "HIGH"
-        is-system: true
-        is-active: true
-
-      # --- Reliability / Inbox ---
-
-      - name: "View Inbox"
-        slug: "reliability:inbox:read"
-        description: "View inbox message records and processing statuses"
-        module: "reliability"
-        resource: "inbox"
-        action: "read"
-        risk-level: "LOW"
-        is-system: true
-        is-active: true
-
-      - name: "Reprocess Inbox Message"
-        slug: "reliability:inbox:reprocess"
-        description: "Manually reprocess an inbox message"
-        module: "reliability"
-        resource: "inbox"
-        action: "reprocess"
-        risk-level: "CRITICAL"
-        is-system: true
-        is-active: true
-
-      - name: "Retry Inbox Message"
-        slug: "reliability:inbox:retry"
-        description: "Retry processing of failed inbox messages"
-        module: "reliability"
-        resource: "inbox"
-        action: "retry"
-        risk-level: "HIGH"
-        is-system: true
-        is-active: true
-
-      - name: "Purge Inbox Records"
-        slug: "reliability:inbox:purge"
-        description: "Permanently remove eligible inbox records"
-        module: "reliability"
-        resource: "inbox"
-        action: "purge"
-        risk-level: "CRITICAL"
-        is-system: true
-        is-active: true
-
-      - name: "Update Inbox Record"
-        slug: "reliability:inbox:update"
-        description: "Update inbox message records and processing information"
-        module: "reliability"
-        resource: "inbox"
-        action: "update"
         risk-level: "HIGH"
         is-system: true
         is-active: true

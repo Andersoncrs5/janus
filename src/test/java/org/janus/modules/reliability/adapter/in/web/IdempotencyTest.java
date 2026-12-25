@@ -136,7 +136,7 @@ class IdempotencyTest extends BaseTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/v1/user/me", "/v1/role", "/v1/permission", "/v1/role-permission", "/v1/inbox"})
+    @ValueSource(strings = {"/v1/user/me", "/v1/role", "/v1/permission", "/v1/role-permission", "/v1/dead-letter"})
     @DisplayName("is not needed to read")
     void reading(String path) {
         given().header("Authorization", "Bearer " + token).get(path).then().statusCode(200);
@@ -161,6 +161,5 @@ class IdempotencyTest extends BaseTest {
                 List.of(UUID.fromString(key))), rs -> rs.getString(1)).orElseThrow();
         assertThat(answer).contains(email);
         assertThat(stored).doesNotContain(email).doesNotContain("a password nobody sees");
-        assertThat(inboxRepository.existsByMessageKey(key)).isFalse();
     }
 }

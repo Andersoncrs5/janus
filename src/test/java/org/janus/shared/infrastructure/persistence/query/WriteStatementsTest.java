@@ -35,8 +35,8 @@ class WriteStatementsTest {
         @Test
         @DisplayName("can ignore rows that already exist")
         void ignoresConflicts() {
-            assertThat(new Insert("inbox").set("message_key", "k").onConflictDoNothing().returning("id").toSql().sql())
-                    .isEqualTo("INSERT INTO inbox (message_key) VALUES (?) ON CONFLICT DO NOTHING RETURNING id");
+            assertThat(new Insert("messages").set("message_key", "k").onConflictDoNothing().returning("id").toSql().sql())
+                    .isEqualTo("INSERT INTO messages (message_key) VALUES (?) ON CONFLICT DO NOTHING RETURNING id");
         }
     }
 
