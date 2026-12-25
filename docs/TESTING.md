@@ -1,6 +1,6 @@
 # Testing
 
-More than 4000 tests check Janus: most of them alone and in milliseconds, the others against a real PostgreSQL, Kafka
+More than 6000 tests check Janus: most of them alone and in milliseconds, the others against a real PostgreSQL, Kafka
 and Redis. They are also the best description of what Janus does, because each of them says it in a sentence.
 
 ## Run them
@@ -40,6 +40,40 @@ npm ci --prefix tools/contracts && npm --prefix tools/contracts run check
 
 The tests of the API compare each answer with its description. An answer, a field or a status that the description does
 not have fails the test that got it, so the description cannot be wrong.
+
+### Would they notice a mistake?
+
+A line that a test runs is not a line that a test checks. [PIT](https://pitest.org) puts more than a thousand small
+mistakes into the rules of the domain, one after the other, such as a `<` for a `<=`, and runs the tests for each of
+them. When they stay green, there is a case missing:
+
+```bash
+./mvnw test-compile -Pmutation                   # some minutes. target/pit-reports/index.html
+```
+
+It fails when the tests miss more than 5% of what they run. It only uses the unit tests, so what only a test with a
+database runs counts as "no coverage", and not against them.
+
+## What a real one does
+
+These use a whole Janus, as its image has it, without limits of requests. GitHub runs them and PIT every Saturday, and
+whenever somebody starts the workflow *Slow checks*.
+
+```bash
+docker compose -f compose.yaml -f tools/unlimited.compose.yaml up --build --detach --wait
+tools/load.sh                                    # a busy day, in a minute. TIME=10m for longer
+tools/zap.sh                                     # attacks, in 10 to 30 minutes. target/zap/zap.html
+docker compose -f compose.yaml -f tools/unlimited.compose.yaml down --volumes
+```
+
+[tools/load/janus.js](../tools/load/janus.js) has, all at once, people who log in, applications that renew their tokens,
+operators who read lists, other systems that change users, and gateways that ask who somebody is and what they may do.
+[k6](https://k6.io) fails when one answer is wrong, or when the slow ones are too slow. The limits are at the beginning
+of the file. They are for the small machines of GitHub, so better ones prove little: measure on your own.
+
+[OWASP ZAP](https://www.zaproxy.org) reads the description of the API and sends to every endpoint what somebody would
+who wants to break in, with the rights of an operator. It fails when it finds something of medium risk or more, and also
+when Janus answers with a 500: then nobody thought of what it sent.
 
 ## Write one
 
@@ -94,16 +128,16 @@ creates users, operators with some permissions, roles and applications, and read
 Some rules are about classes that do not exist yet. Tests find these classes and fail when one breaks the rule, so
 nobody has to remember it:
 
-| Test                                               | What it asks for                                                                                                     |
-|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
-| `ArchitectureTest`                                 | The modules and layers use only what they may. Every change locks its row first                                      |
-| `ModuleLayoutTest`                                 | Every module has [the same layout](ARCHITECTURE.md#5-internal-module-organization), and nobody goes around its ports |
-| `EndpointAccessTest`                               | Every endpoint says who may use it                                                                                   |
-| `EveryInputTest`, `InputFitsTheDatabaseTest`       | [Everything that comes from outside](VALIDATION.md) has a limit                                                      |
-| `FiltersTest`, `EnumsInDatabaseTest`               | All lists have the same [filters](LISTS.md), and the enums are the ones of the database                              |
-| `ApiDescriptionTest`, `AsyncApiTest`, `EventsTest` | Every field and every event has a description                                                                        |
-| `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                                             |
-| `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere                                   |
+| Test                                               | What it asks for                                                                                         |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------|
+| `ArchitectureTest`                                 | The modules and layers use only what they may. Every change locks its row first                          |
+| `ModuleLayoutTest`                                 | Every module has [the same layout](ARCHITECTURE.md#how-a-module-looks), and nobody goes around its ports |
+| `EndpointAccessTest`                               | Every endpoint says who may use it                                                                       |
+| `EveryInputTest`, `InputFitsTheDatabaseTest`       | [Everything that comes from outside](VALIDATION.md) has a limit                                          |
+| `FiltersTest`, `EnumsInDatabaseTest`               | All lists have the same [filters](LISTS.md), and the enums are the ones of the database                  |
+| `ApiDescriptionTest`, `AsyncApiTest`, `EventsTest` | Every field and every event has a description                                                            |
+| `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                                 |
+| `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere                       |
 
 Two more look over the shoulder of every integration test, without being asked: `ApiContract` compares each answer of the
 API with its description, and `EventContract` each event with its JSON Schema in

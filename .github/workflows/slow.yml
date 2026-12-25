@@ -1,0 +1,81 @@
+# What takes too long for every change: attacks on a whole Janus, a busy day, and small mistakes in the code that a test
+# has to notice. Every Saturday, and whenever somebody asks for it
+
+name: Slow checks
+
+on:
+  schedule:
+    - cron: "41 3 * * 6"
+  workflow_dispatch:
+    inputs:
+      time:
+        description: How long the busy day is
+        default: 5m
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutations:
+    name: Mistakes that a test has to notice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/java
+      - run: ./mvnw --batch-mode --no-transfer-progress test-compile -Pmutation
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: mutations
+          path: target/pit-reports
+          if-no-files-found: ignore
+
+  running:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - what: zap
+            name: Attacks, with OWASP ZAP
+          - what: load
+            name: A busy day, with k6
+    env:
+      COMPOSE_FILE: compose.yaml:tools/unlimited.compose.yaml
+      TIME: ${{ inputs.time || '5m' }}
+      WHAT: ${{ matrix.what }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: janus:local
+          cache-from: type=gha
+      - name: Start Janus and everything that it uses
+        run: docker compose up --detach --wait --wait-timeout 180
+      - run: tools/"$WHAT".sh
+      - name: The last lines of Janus
+        if: failure()
+        run: docker compose logs --tail 500 janus
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ matrix.what == 'zap' && !cancelled() }}
+        with:
+          name: zap
+          path: target/zap
+          if-no-files-found: ignore
