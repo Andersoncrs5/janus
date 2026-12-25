@@ -66,8 +66,12 @@ a deployment:
   With `REQUIRE_VERIFIED_EMAIL=true` nobody logs in before that. An account only gets another e-mail when somebody uses
   the link that goes to the new address, and then the old address hears about it. The e-mails never repeat what somebody
   typed, such as a name: anybody can register the address of somebody else.
-- **Security notices:** who confirmed the e-mail gets a message when the password changes, when a second factor or a passkey
-  comes or goes, when there is a new API key, when somebody uses a recovery code, and when a session ends because it
+- **Logins at other systems:** an account is never given to who has the same e-mail at Google or anywhere else. Only its
+  user can add such a login, after a recent one. The way there and back works once, for 10 minutes, in the browser where
+  it began, and Janus checks the signature, the issuer, the audience and the nonce of each ID token
+  ([guide](SOCIAL_LOGIN.md)).
+- **Security notices:** who confirmed the e-mail gets a message when the password changes, when a second factor, a passkey
+  or a login at another system comes or goes, when there is a new API key, when somebody uses a recovery code, and when a session ends because it
   seems to be copied.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use. A browser keeps it in a cookie that no script can read and that changes with each login, and forgets

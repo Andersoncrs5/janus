@@ -70,10 +70,19 @@ Docker or PostgreSQL.
 ## Tests in the Browser
 
 The tests in `e2e` open the pages of Janus in Chromium, on a computer and on a phone. An application that knows nothing
-about Janus, only a library for OpenID Connect, logs its users in there. They also check that everybody can use the pages
-([axe](https://github.com/dequelabs/axe-core)), and fail when the browser complains about anything.
+about Janus, only a library for OpenID Connect, logs its users in there. They also check that everybody can use the
+pages ([axe](https://github.com/dequelabs/axe-core)), and fail when the browser complains about anything.
 
-They need Node.js 22 or newer and Janus running with the profile `dev`:
+They need Node.js 22 or newer and Janus running with the profile `dev`, where people may also log in with the accounts
+of a company that does not exist, which these tests bring along:
+
+```bash
+export JANUS_SOCIAL_OIDC_ACME_NAME=Acme
+export JANUS_SOCIAL_OIDC_ACME_ISSUER=http://localhost:8099
+export JANUS_SOCIAL_OIDC_ACME_CLIENT_ID=janus
+export JANUS_SOCIAL_OIDC_ACME_CLIENT_SECRET=janus-there
+./mvnw quarkus:dev
+```
 
 ```bash
 cd e2e

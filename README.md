@@ -19,6 +19,8 @@ separating web adapters, application use cases, domain entities, and persistence
   that the operator chose ([guide](docs/API_KEYS.md)).
 - **Login for other applications** — an OAuth 2.0 and OpenID Connect provider with its own login pages: single sign-on,
   consent, refresh tokens, tokens for systems, and logout everywhere ([guide](docs/OAUTH.md)).
+- **Login with other accounts** — Google, Microsoft, Apple, Facebook, GitHub, GitLab, LinkedIn, Discord, X and any other
+  OpenID provider, each one on when its settings are there ([guide](docs/SOCIAL_LOGIN.md)).
 - **E-mails** — confirmation of addresses, forgotten passwords, invitations and security notices, which wait in the
   database while the mail server is out.
 - **Events** — other systems hear about users, roles, permissions and sessions through Kafka
@@ -126,18 +128,20 @@ and Swagger UI are typically available at:
 
 People use these in the browser. The links of the e-mails open them, so an application does not have to make its own.
 
-| Page                    | What it is for                                                                     |
-|-------------------------|------------------------------------------------------------------------------------|
-| `/login`                | Log in with a password, and the code of who has a second factor, or with a passkey |
-| `/login/confirm`        | Prove again who one is, when an application wants a recent login                   |
-| `/login/account`        | Choose who goes on, when an application asks for it                                |
-| `/register`             | Create an account, unless `REGISTRATION_ENABLED` is `false`                        |
-| `/logout`               | Log out, which ends the session everywhere                                         |
-| `/account`              | See who is logged in                                                               |
-| `/account/applications` | See which applications use the account and what they may have, and remove them     |
-| `/confirm-email`        | Confirm an e-mail address, or ask for another link to do it                        |
-| `/forgot-password`      | Get a link by e-mail to choose another password                                    |
-| `/reset-password`       | Choose the password, with that link or with the one of an invitation               |
+| Page                     | What it is for                                                                             |
+|--------------------------|--------------------------------------------------------------------------------------------|
+| `/login`                 | Log in with a password, and the code of who has a second factor, or with a passkey         |
+| `/login/with/{provider}` | Log in with an account at another system, such as `google` ([guide](docs/SOCIAL_LOGIN.md)) |
+| `/login/confirm`         | Prove again who one is, when an application wants a recent login                           |
+| `/login/account`         | Choose who goes on, when an application asks for it                                        |
+| `/register`              | Create an account, unless `REGISTRATION_ENABLED` is `false`                                |
+| `/logout`                | Log out, which ends the session everywhere                                                 |
+| `/account`               | See who is logged in                                                                       |
+| `/account/applications`  | See which applications use the account and what they may have, and remove them             |
+| `/account/logins`        | See, add and remove the accounts at other systems with which one logs in                   |
+| `/confirm-email`         | Confirm an e-mail address, or ask for another link to do it                                |
+| `/forgot-password`       | Get a link by e-mail to choose another password                                            |
+| `/reset-password`        | Choose the password, with that link or with the one of an invitation                       |
 
 ## Prerequisites
 
