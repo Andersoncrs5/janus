@@ -1,0 +1,149 @@
+# A tag such as v1.2.0 makes a release: an image for Intel and ARM in the registry of GitHub, signed, with the list of
+# what is in it and the proof of where it was built. docs/RELEASES.md says how to make one, and how to check one
+
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Can this be a release?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      image: ${{ steps.version.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: The tag is the version in pom.xml
+        id: version
+        run: |
+          version=$(./mvnw --quiet help:evaluate -Dexpression=project.version -DforceStdout)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, and the version in pom.xml is $version"
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            # The registry only knows small letters
+            echo "image=ghcr.io/${GITHUB_REPOSITORY,,}"
+          } >> "$GITHUB_OUTPUT"
+      - name: The descriptions of the API and of the events
+        run: |
+          tools/openapi.sh target/openapi
+          cp docs/asyncapi.yaml target/openapi/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts
+          path: target/openapi/*.yaml
+
+  image:
+    name: Image
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write # to put the image in the registry
+      id-token: write # to sign it as this workflow, without a key that somebody must keep
+      attestations: write # to say where it was built
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: names
+        with:
+          images: ${{ needs.check.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+          labels: |
+            org.opencontainers.image.title=Janus
+            org.opencontainers.image.description=Identity and access management
+      - name: Build it for this machine
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: janus:local
+      - name: Nothing dangerous leaves this place
+        run: tools/trivy.sh image janus:local
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build it for all machines, and publish it
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.names.outputs.tags }}
+          labels: ${{ steps.names.outputs.labels }}
+          annotations: ${{ steps.names.outputs.annotations }}
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign it
+        env:
+          IMAGE: ${{ needs.check.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ needs.check.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  release:
+    name: Release
+    needs: [ check, image ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # to create the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+      IMAGE: ${{ needs.check.outputs.image }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: contracts
+          path: contracts
+      - name: Create the release, with what changed since the last one
+        run: |
+          cat > notes.md <<NOTES
+          \`\`\`bash
+          docker pull $IMAGE:$VERSION
+          \`\`\`
+
+          The digest of the image is \`$DIGEST\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" contracts/*.yaml \
+            --repo "$GITHUB_REPOSITORY" --title "Janus $VERSION" --notes-file notes.md --generate-notes --verify-tag
