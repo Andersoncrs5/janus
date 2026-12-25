@@ -46,7 +46,11 @@ there are:
 | `janus_outbound_requests_seconds`             | `system`, `outcome` | How long requests to other systems take, such as `application` for the logouts, and their status, or `failed` when there was no answer                                                                                                                                                                |
 | `janus_request_records_lost_total`            |                     | How many [requests](AUDIT.md#every-request) are only in the log of the application, because the database was out for long                                                                                                                                                                             |
 | `janus_audit_problems`                        |                     | How many places of the audit log somebody changed, by the last check, which one of the instances makes every night                                                                                                                                                                                    |
-| `janus_job_runs_seconds`                      | `name`, `outcome`   | How often each [job](JOBS.md) ran, how long it took, and whether it `succeeded` or `failed`                                                                                                                                                                                                           |
+| `janus_job_runs_seconds`                      | `name`, `outcome`   | How often each [job](JOBS.md) ran, how long it took, and whether it `succeeded`, `failed` or was `postponed` until another attempt                                                                                                                                                                    |
+
+What stands between Janus and another system ([Resilience](RESILIENCE.md)) has metrics, too, whose names begin with
+`ft_`. The label `method` says which system it is: `ft_retry_retries_total` counts the attempts after the first,
+`ft_timeout_calls_total{timedOut="true"}` the answers that took too long, and `ft_circuitbreaker_opened_total` the pauses.
 
 The steps of `http_server_requests_seconds_bucket` add up over many instances, so that *95 % of the requests take less
 than this* is true for all of them together. Prometheus also gets the trace of one request for each step: a point on the
@@ -80,31 +84,63 @@ Each line says which trace it belongs to and who asked:
 trace and the user as fields of their own. No password, token or code is in the log, but ids and addresses are:
 [Protect the logs](SECURITY.md#3-protect-the-logs).
 
+## The systems around it
+
+A Janus that is slow or refuses to work is often a database, a Redis or a machine with too much to do. Each of them has
+an exporter, which makes metrics out of what it says about itself:
+
+| Job          | What it looks at                                              | Exporter                                                                       |
+|--------------|---------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `postgres`   | Connections, locks, tables and the statements that take long  | [postgres_exporter](https://github.com/prometheus-community/postgres_exporter) |
+| `redis`      | Memory, commands and counts that it had to forget             | [redis_exporter](https://github.com/oliver006/redis_exporter)                  |
+| `kafka`      | Brokers, topics, copies, and how far behind each reader is    | [kafka-exporter](https://github.com/danielqsj/kafka_exporter)                  |
+| `containers` | Processor, memory and network of each container               | [cAdvisor](https://github.com/google/cadvisor)                                 |
+| `machines`   | Processor, memory, disks and network of the machine           | [node_exporter](https://github.com/prometheus/node_exporter)                   |
+| `watchers`   | Prometheus, Alertmanager, Grafana, Loki, Tempo, the collector | None: they have metrics of their own                                           |
+
+With your own Prometheus, take [`prometheus.yml`](../deploy/prometheus/prometheus.yml) as an example. The dashboards and
+the alerts look for these names of the jobs.
+
+The exporter of PostgreSQL needs a user. [`monitor.sql`](../deploy/postgres/monitor.sql) makes `janus_monitor`, who sees
+how the database is and nothing of what is in the tables. It also turns on `pg_stat_statements`, which knows the
+statements without their values.
+
 ## See it
 
-This starts Janus with a collector, Prometheus, Tempo, Loki, Alertmanager and Grafana, already connected:
+This starts Janus with the exporters, a collector, Prometheus, Tempo, Loki, Alertmanager and Grafana, already connected:
 
 ```bash
-docker compose -f compose.yaml -f compose.observability.yaml up --build
+docker compose -f compose.yaml -f compose.observability.yaml up --build --wait
 ```
 
-At <http://localhost:3001> there are three dashboards:
+It says when everything is healthy. At <http://localhost:3001> there are these dashboards:
 
-| Dashboard          | What it answers                                                                     |
-|--------------------|-------------------------------------------------------------------------------------|
-| Janus: Service     | Does it work, how fast is it, which endpoint is slow, and what does the log say?    |
-| Janus: Who gets in | Who logs in, who is refused and why, and does it look like an attack?               |
-| Janus: Background  | What waits in the queues, did the jobs run, and do the systems around Janus answer? |
+| Dashboard          | What it answers                                                                                    |
+|--------------------|----------------------------------------------------------------------------------------------------|
+| Janus: Service     | Does it work, how fast is it, which endpoint is slow, how does it cope, and what does the log say? |
+| Janus: Who gets in | Who logs in, who is refused and why, and does it look like an attack?                              |
+| Janus: Background  | What waits in the queues, did the jobs run, and do the systems around Janus answer?                |
+| Janus: PostgreSQL  | Is the database the reason, and which statement, table or lock is it?                              |
+| Janus: Redis       | Do the instances count together, and is there enough room for it?                                  |
+| Janus: Kafka       | Do the events get out, who reads them, and who is behind?                                          |
+| Janus: Machines    | Which container needs how much, and what do the machines have left?                                |
 
 They take any Prometheus and any Loki, so you can import the files of
 [`deploy/grafana/dashboards`](../deploy/grafana/dashboards) into your own Grafana.
 
+*Janus: Machines* only shows the machine, and no containers? Then Docker keeps its containerd somewhere else.
+`ls /run/containerd/containerd.sock /var/run/docker/containerd/containerd.sock` finds it, and `CONTAINERD_SOCKET` tells
+Compose where it is.
+
 ## Hear about it
 
-[`deploy/prometheus/alerts.yml`](../deploy/prometheus/alerts.yml) has the alerts. They look for the scrape job `janus`.
-Each one links to its chapter in the [Runbooks](RUNBOOKS.md), which says what to look at and what to do.
+[`deploy/prometheus/alerts.yml`](../deploy/prometheus/alerts.yml) has the alerts, for Janus and for what it needs. Each
+one links to its chapter in the [Runbooks](RUNBOOKS.md), which says what to look at and what to do.
 
-Who gets them is up to Alertmanager. In the example each alert is an e-mail in Mailpit, at <http://localhost:8025>.
+Prometheus tells [Alertmanager](../deploy/alertmanager/alertmanager.yml), which decides who hears about it. In the
+example each alert is an e-mail in Mailpit, at <http://localhost:8025>. Who knows the reason does not hear about what
+follows from it: while the database is out, there is one alert and not ten. The silences, and who already heard about
+what, are in a volume, so they are still there after a restart.
 
 What they do is tested, too:
 

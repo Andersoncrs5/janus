@@ -33,6 +33,42 @@
       "includeVars": true,
       "targetBlank": false,
       "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "PostgreSQL",
+      "url": "/d/janus-postgres",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Redis",
+      "url": "/d/janus-redis",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Kafka",
+      "url": "/d/janus-kafka",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Machines",
+      "url": "/d/janus-machines",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
     }
   ],
   "annotations": {

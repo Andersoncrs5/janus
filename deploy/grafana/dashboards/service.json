@@ -33,6 +33,42 @@
       "includeVars": true,
       "targetBlank": false,
       "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "PostgreSQL",
+      "url": "/d/janus-postgres",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Redis",
+      "url": "/d/janus-redis",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Kafka",
+      "url": "/d/janus-kafka",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
+    },
+    {
+      "type": "link",
+      "title": "Machines",
+      "url": "/d/janus-machines",
+      "keepTime": true,
+      "includeVars": false,
+      "targetBlank": false,
+      "icon": "dashboard"
     }
   ],
   "annotations": {
@@ -190,7 +226,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "count(ALERTS{service=\"janus\", alertstate=\"firing\"}) or vector(0)",
+          "expr": "count(ALERTS{alertname=~\"Janus.*\", alertstate=\"firing\"}) or vector(0)",
           "legendFormat": "",
           "editorMode": "code"
         }
@@ -795,7 +831,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\", outcome=\"SERVER_ERROR\"}[$__range])) / sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range])) or 0 * sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range]))",
+          "expr": "(sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\", outcome=\"SERVER_ERROR\"}[$__range])) / sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range])) or 0 * sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range]))) and sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range])) > 0",
           "legendFormat": "",
           "editorMode": "code",
           "format": "table",
@@ -808,7 +844,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "histogram_quantile(0.95, sum by (method, uri, le) (rate(http_server_requests_seconds_bucket{job=\"janus\", instance=~\"$instance\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (method, uri, le) (rate(http_server_requests_seconds_bucket{job=\"janus\", instance=~\"$instance\"}[$__range]))) and sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range])) > 0",
           "legendFormat": "",
           "editorMode": "code",
           "format": "table",
@@ -821,7 +857,7 @@
             "type": "prometheus",
             "uid": "${metrics}"
           },
-          "expr": "max by (method, uri) (max_over_time(http_server_requests_seconds_max{job=\"janus\", instance=~\"$instance\"}[$__range]))",
+          "expr": "max by (method, uri) (max_over_time(http_server_requests_seconds_max{job=\"janus\", instance=~\"$instance\"}[$__range])) and sum by (method, uri) (increase(http_server_requests_seconds_count{job=\"janus\", instance=~\"$instance\"}[$__range])) > 0",
           "legendFormat": "",
           "editorMode": "code",
           "format": "table",
@@ -1215,19 +1251,707 @@
     },
     {
       "id": 15,
+      "type": "timeseries",
+      "title": "Processor",
+      "description": "The part of all processors of the machine that each instance uses",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "process_cpu_usage{job=\"janus\", instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 90000,
+            "axisBorderShow": false,
+            "axisSoftMax": 0.01,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Threads",
+      "description": "More and more of them mean that something waits and never ends",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 31,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (instance) (jvm_threads_live_threads{job=\"janus\", instance=~\"$instance\"})",
+          "legendFormat": "{{instance}}",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 90000,
+            "axisBorderShow": false,
+            "axisSoftMax": 5,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Requests at the same time",
+      "description": "What the instances work on right now",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 31,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (instance) (http_server_active_requests{job=\"janus\", instance=~\"$instance\"})",
+          "legendFormat": "{{instance}}",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 90000,
+            "axisBorderShow": false,
+            "axisSoftMax": 5,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "row",
+      "title": "How it copes",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Systems around it",
+      "description": "Whether they answer. PostgreSQL, Redis, Kafka and Machines have dashboards of their own",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "max by (system) (label_replace(pg_up{job=\"postgres\"}, \"system\", \"PostgreSQL\", \"\", \"\") or label_replace(redis_up{job=\"redis\"}, \"system\", \"Redis\", \"\", \"\") or label_replace(clamp_max(kafka_brokers{job=\"kafka\"}, 1), \"system\", \"Kafka\", \"\", \"\"))",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Out",
+                        "color": "#dc3c3d",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Answers",
+                        "color": "#0aac23",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "system": "System",
+              "Value": "State"
+            },
+            "indexByName": {
+              "system": 0,
+              "Value": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "Database: what went again",
+      "description": "Two transactions got in the way of each other, or a connection broke. Nobody noticed, unless it is a lot",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 40,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "60 * sum by (reason) (rate(janus_database_retries_total{job=\"janus\", instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "{{reason}}",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 90000,
+            "axisBorderShow": false,
+            "axisSoftMax": 5,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "conflict"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "connection"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Other systems: attempts after the first",
+      "description": "In a minute, by the system that did not answer at once",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 40,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "60 * sum by (method) (rate(ft_retry_retries_total{job=\"janus\", instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "{{method}}",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "linear",
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": 90000,
+            "axisBorderShow": false,
+            "axisSoftMax": 5,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "type": "table",
+      "title": "Guards",
+      "description": "What is in the way of a system that does not answer, in the time above. A pause means that Janus does not even ask",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${metrics}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (method) (increase(ft_invocations_total{job=\"janus\", instance=~\"$instance\"}[$__range]))",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (method) (increase(ft_retry_retries_total{job=\"janus\", instance=~\"$instance\"}[$__range]))",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (method) (increase(ft_timeout_calls_total{job=\"janus\", instance=~\"$instance\", timedOut=\"true\"}[$__range]))",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "sum by (method) (increase(ft_circuitbreaker_opened_total{job=\"janus\", instance=~\"$instance\"}[$__range]))",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${metrics}"
+          },
+          "expr": "max by (method) (ft_circuitbreaker_state_current{job=\"janus\", instance=~\"$instance\", state=\"open\"})",
+          "legendFormat": "",
+          "editorMode": "code",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Calls"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Again"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Too slow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pauses"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Has a pause now"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "No",
+                        "color": "#0aac23",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Yes",
+                        "color": "#dc3c3d",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Calls",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "method": "System",
+              "Value #A": "Calls",
+              "Value #B": "Again",
+              "Value #C": "Too slow",
+              "Value #D": "Pauses",
+              "Value #E": "Has a pause now"
+            },
+            "indexByName": {
+              "method": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 23,
       "type": "row",
       "title": "What it says",
       "collapsed": false,
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 56,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 16,
+      "id": 24,
       "type": "logs",
       "title": "Warnings and errors",
       "description": "Open a line to get to its trace",
@@ -1237,7 +1961,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 57,
         "w": 24,
         "h": 9
       },
