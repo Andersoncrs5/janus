@@ -14,7 +14,23 @@ alerting:
       static_configs: [ { targets: [ alertmanager:9093 ] } ]
 
 scrape_configs:
-  # The alerts look for this name. In Kubernetes a PodMonitor called janus gives it too
+  # The alerts and the dashboards look for these names. In Kubernetes a PodMonitor called janus gives the first one too
   - job_name: janus
     metrics_path: /q/metrics
     static_configs: [ { targets: [ janus:9000 ] } ]
+
+  - job_name: postgres
+    static_configs: [ { targets: [ postgres-exporter:9187 ] } ]
+  - job_name: redis
+    static_configs: [ { targets: [ redis-exporter:9121 ] } ]
+  - job_name: kafka
+    static_configs: [ { targets: [ kafka-exporter:9308 ] } ]
+  - job_name: containers
+    static_configs: [ { targets: [ cadvisor:8080 ] } ]
+  - job_name: machines
+    static_configs: [ { targets: [ node-exporter:9100 ] } ]
+
+  # What watches the others has to be watched too
+  - job_name: watchers
+    static_configs:
+      - targets: [ localhost:9090, alertmanager:9093, grafana:3000, loki:3100, tempo:3200, collector:8888 ]

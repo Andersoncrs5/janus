@@ -7,7 +7,8 @@
 #
 # The files in deploy work outside of Compose too: they only expect the names of the services.
 #
-# Tempo and the collector have nothing inside that could ask them how they are
+# Tempo, the collector and the exporter of Redis have nothing inside that could ask them how they are. Prometheus does it
+# for them, as for all the others: http://localhost:9090/targets
 
 services:
   janus:
@@ -15,6 +16,10 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=compose
       LOG_JSON: "true"
+
+  postgres:
+    # Says which statements take the time, but not those that may have a password in them, such as CREATE ROLE
+    command: [ postgres, -c, shared_preload_libraries=pg_stat_statements, -c, pg_stat_statements.track_utility=off ]
 
   # Takes the traces and the logs of Janus, and gives them to who keeps them
   collector:
@@ -107,6 +112,84 @@ services:
       prometheus: { condition: service_healthy }
       loki: { condition: service_healthy }
       tempo: { condition: service_started }
+
+  # The systems around Janus say how they are in ways of their own. Each of these makes metrics out of it
+
+  # Makes the user that reads the metrics of PostgreSQL, also in a database that is older than this file. Then it is done
+  postgres-monitor:
+    image: postgres:17-alpine
+    command: [ psql, -q, -v, ON_ERROR_STOP=1, -v, password=monitor, -f, /monitor.sql ]
+    environment: { PGHOST: postgres, PGUSER: janus, PGPASSWORD: janus, PGDATABASE: janus }
+    volumes:
+      - ./deploy/postgres/monitor.sql:/monitor.sql:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    command:
+      - --collector.long_running_transactions
+      - --collector.stat_statements
+      - --collector.stat_statements.include_query
+      - --collector.stat_statements.query_length=200
+    environment:
+      DATA_SOURCE_URI: postgres:5432/janus?sslmode=disable
+      DATA_SOURCE_USER: janus_monitor
+      DATA_SOURCE_PASS: monitor
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9187/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      postgres-monitor: { condition: service_completed_successfully }
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis: { condition: service_healthy }
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.12.0
+    command: [ --kafka.server=kafka:19092, --topic.exclude=^__ ]
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9308/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  # Each container, by its name. It has to see the files of the machine for that, and changes none of them.
+  # Does it only show the machine? Then Docker keeps its containerd somewhere else, and CONTAINERD_SOCKET has to say where
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    command:
+      - --containerd=${CONTAINERD_SOCKET:-/run/containerd/containerd.sock}
+      - --docker_only=true
+      - --store_container_labels=false
+      - --housekeeping_interval=15s
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+
+  # The machine itself. With Docker Desktop that is the one that Docker runs in, and not yours
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command: [ --path.rootfs=/host ]
+    # Else it only knows the disks of its own container
+    pid: host
+    volumes:
+      - /:/host:ro
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9100/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
 
 volumes:
   tempo:
