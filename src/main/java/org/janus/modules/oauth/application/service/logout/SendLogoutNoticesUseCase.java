@@ -11,11 +11,12 @@ import org.janus.modules.oauth.port.out.LogoutSender;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.background.Background;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.Optional;
 
 /**
  * Not a transaction, so that nothing in the database waits for an application. An application may hear the same twice,
@@ -26,6 +27,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
 
+    private static final String QUEUE = "logout-notices";
     private static final int AT_A_TIME = 50;
 
     /**
@@ -40,6 +42,7 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
     private final LogoutTokenIssuer tokens;
     private final LogoutSender sender;
     private final Background background;
+    private final DeliveryMetrics deliveries;
     private final Clock clock;
 
     @Override
@@ -52,11 +55,18 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
         OAuthClientEntity client = clients.findById(notice.login().clientId())
                 .filter(OAuthClientEntity::hearsLogouts)
                 .orElse(null);
-        Optional<String> problem = client == null
-                ? Optional.empty()
-                : sender.send(client.getBackchannelLogoutUri(), tokens.issue(client, notice.login()));
-        problem.ifPresentOrElse(
-                reason -> tryLater(notice, client.getClientId(), reason), () -> repository.delete(notice.id()));
+        if (client == null) {
+            repository.delete(notice.id());
+            return;
+        }
+        String token = tokens.issue(client, notice.login());
+        String problem = sender.send(client.getBackchannelLogoutUri(), token).orElse(null);
+        if (problem != null) {
+            tryLater(notice, client.getClientId(), problem);
+            return;
+        }
+        repository.delete(notice.id());
+        deliveries.count(QUEUE, Outcome.DELIVERED);
     }
 
     private void tryLater(LogoutNotice notice, String clientId, String reason) {
@@ -64,10 +74,12 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
         if (next.isBefore(notice.expiresAt())) {
             log.warn("{} did not take a logout, and hears it again later: {}", clientId, reason);
             repository.postpone(notice.id(), next);
+            deliveries.count(QUEUE, Outcome.POSTPONED);
             return;
         }
         log.error("{} did not take a logout in {} attempts, so nobody tells it anymore: {}",
                 clientId, notice.attempts(), reason);
         repository.delete(notice.id());
+        deliveries.count(QUEUE, Outcome.GIVEN_UP);
     }
 }

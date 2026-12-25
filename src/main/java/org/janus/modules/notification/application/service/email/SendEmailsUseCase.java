@@ -9,6 +9,8 @@ import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
 import org.janus.shared.domain.retry.DoublingDelay;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -31,9 +33,12 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
 
     private static final DoublingDelay WAIT = new DoublingDelay(Duration.ofSeconds(30), Duration.ofHours(1));
 
+    private static final String QUEUE = "emails";
+
     private final EmailRepository repository;
     private final EmailContents contents;
     private final EmailSender sender;
+    private final DeliveryMetrics deliveries;
     private final Clock clock;
 
     @Override
@@ -49,11 +54,13 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
      * @return whether it is worth to go on with the others
      */
     private boolean deliver(QueuedEmail email) {
-        if (sender.send(email.id(), contents.open(email)) == Delivery.FAILED) {
+        Delivery delivery = sender.send(email.id(), contents.open(email));
+        if (delivery == Delivery.FAILED) {
             tryLater(email);
             return false;
         }
         repository.delete(email.id());
+        deliveries.count(QUEUE, delivery == Delivery.SENT ? Outcome.DELIVERED : Outcome.REFUSED);
         return true;
     }
 
@@ -61,9 +68,11 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
         OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.after(email.attempts()));
         if (next.isBefore(email.expiresAt())) {
             repository.postpone(email.id(), next);
+            deliveries.count(QUEUE, Outcome.POSTPONED);
             return;
         }
         repository.delete(email.id());
+        deliveries.count(QUEUE, Outcome.GIVEN_UP);
         log.error("E-mail {} was not sent in {} attempts, and is of no use anymore", email.id(), email.attempts());
     }
 }

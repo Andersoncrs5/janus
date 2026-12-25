@@ -5,6 +5,8 @@ import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,9 @@ class SendEmailsUseCaseTest {
     @Mock
     EmailSender sender;
 
+    @Mock
+    DeliveryMetrics deliveries;
+
     @Spy
     TestClock clock = new TestClock();
 
@@ -75,11 +80,12 @@ class SendEmailsUseCaseTest {
 
         useCase.execute();
 
-        InOrder order = inOrder(repository, sender);
+        InOrder order = inOrder(repository, sender, deliveries);
         for (QueuedEmail email : List.of(first, second)) {
             order.verify(repository).claim(clock.now(), clock.now().plusMinutes(2));
             order.verify(sender).send(email.id(), EMAIL);
             order.verify(repository).delete(email.id());
+            order.verify(deliveries).count("emails", Outcome.DELIVERED);
         }
         order.verify(repository).claim(any(), any());
         order.verifyNoMoreInteractions();
@@ -106,6 +112,7 @@ class SendEmailsUseCaseTest {
         useCase.execute();
 
         verify(repository).postpone(email.id(), clock.now().plus(wait));
+        verify(deliveries).count("emails", Outcome.POSTPONED);
         verify(repository, never()).delete(any());
         verify(repository, times(1)).claim(any(), any());
     }
@@ -122,6 +129,7 @@ class SendEmailsUseCaseTest {
 
         verify(repository).delete(email.id());
         verify(repository, never()).postpone(any(), any());
+        verify(deliveries).count("emails", Outcome.GIVEN_UP);
     }
 
     @Test
@@ -136,7 +144,9 @@ class SendEmailsUseCaseTest {
         useCase.execute();
 
         verify(repository).delete(refused.id());
+        verify(deliveries).count("emails", Outcome.REFUSED);
         verify(repository).delete(other.id());
+        verify(deliveries).count("emails", Outcome.DELIVERED);
         verify(repository, never()).postpone(any(), any());
     }
 }

@@ -9,6 +9,8 @@ import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.LogoutSender;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.infrastructure.background.Background;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.support.CapturedLog;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -65,6 +67,8 @@ class SendLogoutNoticesUseCaseTest {
     LogoutSender sender;
     @Mock
     Background background;
+    @Mock
+    DeliveryMetrics deliveries;
     @Spy
     TestClock clock = new TestClock();
 
@@ -119,6 +123,7 @@ class SendLogoutNoticesUseCaseTest {
             order.verify(repository).delete(notice.id());
         }
         verify(repository, never()).postpone(any(), any());
+        verify(deliveries, times(2)).count("logout-notices", Outcome.DELIVERED);
     }
 
     @ParameterizedTest(name = "after attempt {0} waits {1}")
@@ -132,6 +137,7 @@ class SendLogoutNoticesUseCaseTest {
         execute(1);
 
         verify(repository).postpone(notice.id(), NOW.plus(wait));
+        verify(deliveries).count("logout-notices", Outcome.POSTPONED);
         verify(repository, never()).delete(any());
     }
 
@@ -151,6 +157,7 @@ class SendLogoutNoticesUseCaseTest {
         }
         verify(repository).delete(notice.id());
         verify(repository, never()).postpone(any(), any());
+        verify(deliveries).count("logout-notices", Outcome.GIVEN_UP);
     }
 
     static Stream<Arguments> deaf() {
@@ -171,6 +178,6 @@ class SendLogoutNoticesUseCaseTest {
         execute(1);
 
         verify(repository).delete(notice.id());
-        verifyNoInteractions(tokens, sender);
+        verifyNoInteractions(tokens, sender, deliveries);
     }
 }

@@ -4,6 +4,8 @@ import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.OutboxRepository;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,6 +45,9 @@ class PublishEventsUseCaseTest {
     @Mock
     EventPublisher publisher;
 
+    @Mock
+    DeliveryMetrics deliveries;
+
     @InjectMocks
     PublishEventsUseCase useCase;
 
@@ -68,11 +73,12 @@ class PublishEventsUseCaseTest {
 
         assertThat(useCase.execute()).isEqualTo(expected);
 
-        InOrder order = inOrder(lock, repository, publisher);
+        InOrder order = inOrder(lock, repository, publisher, deliveries);
         order.verify(lock).tryAcquire("janus.outbox");
         order.verify(repository).findOldest(BATCH);
         order.verify(publisher).publish(events);
         order.verify(repository).delete(ids(events));
+        order.verify(deliveries).count("events", Outcome.DELIVERED, waiting);
     }
 
     @Test
@@ -84,6 +90,8 @@ class PublishEventsUseCaseTest {
         assertThat(useCase.execute()).isEqualTo(Published.STUCK);
 
         verify(repository).delete(ids(events.subList(0, 2)));
+        verify(deliveries).count("events", Outcome.DELIVERED, 2);
+        verify(deliveries).count("events", Outcome.POSTPONED);
     }
 
     @Test
@@ -103,7 +111,7 @@ class PublishEventsUseCaseTest {
 
         assertThat(useCase.execute()).isEqualTo(Published.ALL);
 
-        verifyNoInteractions(publisher);
+        verifyNoInteractions(publisher, deliveries);
         verify(repository, never()).delete(any());
     }
 
