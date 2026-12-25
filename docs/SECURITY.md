@@ -167,6 +167,28 @@ somebody takes the protection away, and the ones in bold find new endpoints, tab
   server or another system answers goes there in one line, without control characters and without the first half of
   the e-mails in it.
 
+## What looks for holes
+
+GitHub runs these on every change of the main branches, on every pull request for them and every Monday, because a
+library that is good today may not be tomorrow. All of them are free, and what they find is in the tab "Security" of
+the repository.
+
+| What                                                                          | Looks at                                                | On your machine                                                           |
+|-------------------------------------------------------------------------------|---------------------------------------------------------|---------------------------------------------------------------------------|
+| [OWASP Dependency-Check](https://dependency-check.github.io/DependencyCheck/) | The libraries, in the database of the NVD               | `tools/dependency-check.sh`, after `./mvnw package -DskipTests`           |
+| [Trivy](https://trivy.dev)                                                    | The libraries, in the database of GitHub and others     | `tools/trivy.sh libraries`, after the same                                |
+| Trivy                                                                         | The image, with the system in it                        | `tools/trivy.sh image janus:local`, after `docker build -t janus:local .` |
+| Trivy                                                                         | Dockerfiles, Compose files, packages of Node.js         | `tools/trivy.sh files`                                                    |
+| [Gitleaks](https://gitleaks.io)                                               | Passwords and keys in every commit there ever was       | `tools/gitleaks.sh`                                                       |
+| [CodeQL](https://codeql.github.com)                                           | The code, in Java, JavaScript, Python and the workflows |                                                                           |
+| Find Security Bugs                                                            | The code in Java                                        | `./mvnw verify -Pquality -DskipTests`                                     |
+| [zizmor](https://docs.zizmor.sh)                                              | The workflows                                           | `pipx run zizmor --persona=pedantic .github`                              |
+| Dependency review                                                             | What a pull request adds                                |                                                                           |
+| [OpenSSF Scorecard](https://scorecard.dev)                                    | How the repository is looked after                      |                                                                           |
+
+A vulnerability of 7 or more out of 10 stops the change, and with Trivy a serious one that has a fix. When a tool takes
+a library for something else, say so in `config/dependency-check.xml`, with the reason.
+
 ## Before other people use it
 
 What Janus cannot do for itself:

@@ -2,11 +2,12 @@
 # Looks for vulnerabilities, secrets and careless settings with Trivy:
 #
 #   tools/trivy.sh files              Dockerfiles, Compose files, packages of Node.js, secrets
+#   tools/trivy.sh libraries          the libraries of Java, after ./mvnw package -DskipTests
 #   tools/trivy.sh image janus:local  what the image brings along, the libraries of Java with it
 #
 # Fails when something serious has a fix. The whole answer stays in target/trivy, also as SARIF for GitHub.
 set -euo pipefail
-what=${1:?files or image?}
+what=${1:?files, libraries or image?}
 cd "$(dirname "$0")/.."
 mkdir -p target/trivy
 
@@ -16,15 +17,18 @@ trivy() {
 
 case $what in
     files)
-        # Maven Central does not answer when Trivy asks for all parents of pom.xml, and the image has the real libraries
+        # Maven Central does not answer when Trivy asks for all parents of pom.xml. The other two have the real libraries
         scan=(filesystem --scanners "vuln,secret,misconfig"
             --skip-files pom.xml --skip-dirs target --skip-dirs "**/node_modules" .)
+        ;;
+    libraries)
+        scan=(rootfs --scanners vuln target/quarkus-app)
         ;;
     image)
         scan=(image --scanners "vuln,secret,misconfig" "${2:?Which image?}")
         ;;
     *)
-        echo "files or image?" >&2
+        echo "files, libraries or image?" >&2
         exit 2
         ;;
 esac

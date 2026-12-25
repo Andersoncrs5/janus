@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What OWASP Dependency-Check takes for something else. It compares the names of the libraries with the names of the
+     products in the database of vulnerabilities, and some of them are called like a product that is not in Janus.
+
+     The names of the products are regular expressions that end after the name. A plain one also hides all products whose
+     name only begins with it, such as the driver postgresql_jdbc_driver behind the server postgresql.
+
+     Each rule says why it is there. A real vulnerability never belongs here without a date on which the rule ends -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+
+    <!-- Products that are not in Janus at all -->
+    <suppress>
+        <notes>The server. The driver that Janus has is another product, postgresql_jdbc_driver</notes>
+        <cpe regex="true">cpe:/a:postgresql:postgresql(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>The server. Janus only writes metrics in its format</notes>
+        <cpe regex="true">cpe:/a:prometheus:prometheus(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>The application server. Janus has wildfly-common, a few helpers of the same authors</notes>
+        <cpe regex="true">cpe:/a:redhat:wildfly(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>Another product of the same authors as wildfly-common</notes>
+        <cpe regex="true">cpe:/a:redhat:jboss_enterprise_application_platform(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>An application server that also uses the API of MicroProfile</notes>
+        <cpe regex="true">cpe:/a:payara:payara(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>An application server. Janus has Expressly, the expression language, which has its own versions</notes>
+        <cpe regex="true">cpe:/a:eclipse:glassfish(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>The editor. Janus has Parsson, which reads JSON</notes>
+        <cpe regex="true">cpe:/a:eclipse:eclipse_ide(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>A tool for tests in PHP and one for JavaScript. Janus has SmallRye Mutiny</notes>
+        <cpe regex="true">cpe:/a:mutiny:mutiny(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>A package of Node.js. Janus has Hibernate Validator</notes>
+        <cpe regex="true">cpe:/a:validator:validator(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>The scripts of one person. Janus has cron-utils and other libraries with this word in the name</notes>
+        <cpe regex="true">cpe:/a:utils_project:utils(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>The libraries for Go and for Node.js. Trivy knows the ones for Java by their real names</notes>
+        <cpe regex="true">cpe:/a:opentelemetry:opentelemetry(:.*)?</cpe>
+    </suppress>
+
+    <!-- Libraries with their own versions, which are compared with the versions of a bigger one -->
+    <suppress>
+        <notes>They belong to Quarkus, and count their versions from one again</notes>
+        <filePath regex="true">.*/(io\.quarkiverse\.|io\.quarkus\.security\.|io\.quarkus\.quarkus-fs-util).*</filePath>
+        <cpe regex="true">cpe:/a:quarkus:quarkus(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>They use Netty, and have versions of their own. Netty itself is still compared</notes>
+        <filePath regex="true">.*/(io\.grpc\.|io\.quarkus\.|io\.netty\.netty-tcnative).*</filePath>
+        <cpe regex="true">cpe:/a:netty:netty(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>It has the version of Quarkus, not the one of Hibernate Validator, which is still compared</notes>
+        <filePath regex="true">.*/io\.quarkus\.quarkus-hibernate-validator.*</filePath>
+        <cpe regex="true">cpe:/a:hibernate:hibernate-validator(:.*)?</cpe>
+    </suppress>
+    <suppress>
+        <notes>Two classes that Guava has in a file of their own</notes>
+        <filePath regex="true">.*/com\.google\.guava\.failureaccess.*</filePath>
+        <cpe regex="true">cpe:/a:google:guava(:.*)?</cpe>
+    </suppress>
+
+    <!-- Vulnerabilities of the same product in another language -->
+    <suppress>
+        <notes>The function ParseDict of Python</notes>
+        <filePath regex="true">.*/com\.google\.protobuf\..*</filePath>
+        <cve>CVE-2026-0994</cve>
+    </suppress>
+
+    <!-- Real, but not here. Each of these comes back on its day -->
+    <suppress until="2027-06-30Z">
+        <notes>DOMPurify inside Swagger UI, which cleans what others wrote. The page of Janus only shows the description
+            of its own API, which nobody else writes, and API_DOCS_ENABLED=false takes it away</notes>
+        <filePath regex="true">.*swagger-ui-bundle\.js</filePath>
+        <vulnerabilityName regex="true">.*</vulnerabilityName>
+    </suppress>
+</suppressions>
