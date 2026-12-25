@@ -104,7 +104,7 @@ class LoginWithPasskeyUseCaseTest {
                 .returns("invalid_passkey", Result::getCode)
                 .returns("cannot be trusted", Result::getError);
 
-        verify(journal).refusedPasskey("invalid_passkey");
+        verify(journal).refused("invalid_passkey");
         verifyNoInteractions(findUserById, openSession);
     }
 
@@ -117,7 +117,7 @@ class LoginWithPasskeyUseCaseTest {
         assertThat(useCase.execute(CREDENTIAL, CLIENT))
                 .returns(401, Result::getStatus)
                 .returns("unknown_passkey", Result::getCode);
-        verify(journal).refusedPasskey("unknown_passkey");
+        verify(journal).refused("unknown_passkey");
         verifyNoInteractions(openSession);
     }
 }

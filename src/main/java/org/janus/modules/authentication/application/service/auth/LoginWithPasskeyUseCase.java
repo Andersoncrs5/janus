@@ -53,7 +53,7 @@ public class LoginWithPasskeyUseCase implements ILoginWithPasskeyUseCase {
     }
 
     private Result<OpenedSession> refuse(String code, String reason) {
-        journal.refusedPasskey(code);
+        journal.refused(code);
         return Result.<OpenedSession>unauthorized(reason).withCode(code);
     }
 }

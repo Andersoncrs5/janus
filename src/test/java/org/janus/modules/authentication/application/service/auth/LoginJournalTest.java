@@ -105,7 +105,7 @@ class LoginJournalTest {
     @Test
     @DisplayName("tells about a passkey of nobody, which cannot be an attempt because it has no e-mail")
     void unknownPasskey() {
-        journal.refusedPasskey("unknown_passkey");
+        journal.refused("unknown_passkey");
 
         verify(refusals).fire(new LoginRefused(null, "unknown_passkey"));
         verifyNoInteractions(attempts);

@@ -53,9 +53,10 @@ public class LoginJournal {
     }
 
     /**
-     * A passkey says who the user is only when it is right, so there is no account that somebody tried to enter.
+     * For when nobody knows which account somebody tried to enter: a passkey and an account at another system say it
+     * only when they are right.
      */
-    public void refusedPasskey(String reason) {
+    public void refused(String reason) {
         refusals.fire(new LoginRefused(null, reason));
     }
 

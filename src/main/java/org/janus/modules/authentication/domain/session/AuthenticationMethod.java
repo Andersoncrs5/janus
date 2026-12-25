@@ -14,7 +14,11 @@ public enum AuthenticationMethod {
 
     PASSWORD("pwd", false),
     ONE_TIME_CODE("otp", false),
-    PASSKEY("pop", true);
+    PASSKEY("pop", true),
+    /**
+     * An account at another system. The standard has no name for it, and this is the one that others use.
+     */
+    FEDERATED("fed", false);
 
     private final String reference;
 
