@@ -8,10 +8,13 @@ import jakarta.inject.Inject;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.alert.port.in.notice.ITellOfUnusualLoginUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.SessionStarted;
+import org.janus.modules.authentication.domain.event.UnusualLogin;
+import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserUpdated;
@@ -23,6 +26,7 @@ import org.janus.modules.passkey.domain.event.PasskeyAdded;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
 import org.janus.modules.social.domain.event.SocialLoginAdded;
 import org.janus.modules.social.domain.event.SocialLoginRemoved;
+import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +37,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -53,6 +58,8 @@ class SecurityEventsTest {
     ISendNoticeUseCase sendNotice;
     @InjectMock
     IRemindOfExpiringKeyUseCase remind;
+    @InjectMock
+    ITellOfUnusualLoginUseCase tellOfUnusualLogin;
 
     @Inject
     Event<DomainEvent> events;
@@ -89,6 +96,18 @@ class SecurityEventsTest {
         events.fire(new UserUpdated(USER, List.of("username")));
         events.fire(new RoleChanged(OTHER, Change.CREATED));
 
+        verifyNoInteractions(sendNotice);
+    }
+
+    @Test
+    @DisplayName("asks the user whether an unusual login was theirs")
+    void asks() {
+        UnusualLogin event = new UnusualLogin(
+                USER, OTHER, Set.of(LoginOddity.NEW_PLACE), new ClientInfo("203.0.113.9", "Firefox"));
+
+        events.fire(event);
+
+        verify(tellOfUnusualLogin).execute(event);
         verifyNoInteractions(sendNotice);
     }
 

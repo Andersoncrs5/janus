@@ -71,8 +71,12 @@ a deployment:
   it began, and Janus checks the signature, the issuer, the audience and the nonce of each ID token
   ([guide](SOCIAL_LOGIN.md)).
 - **Security notices:** who confirmed the e-mail gets a message when the password changes, when a second factor, a passkey
-  or a login at another system comes or goes, when there is a new API key, when somebody uses a recovery code, and when a session ends because it
-  seems to be copied.
+  or a login at another system comes or goes, when there is a new API key, when somebody uses a recovery code, and when
+  a session ends because it seems to be copied. [Notifications](NOTIFICATIONS.md#the-templates) lists them.
+- **Unusual logins:** Janus compares each login with the sessions of the last 90 days. The user hears about one from
+  another part of the network or with another browser. Both at once, or five wrong passwords or codes right before, are
+  suspicious: that message is urgent, and may go by SMS too. The message says the browser in words of Janus, never in
+  those of the program, which could be a message of who got in. No other system is asked where an address is.
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use. A browser keeps it in a cookie that no script can read and that changes with each login, and forgets
   it when it closes or after two hours without use, unless the user asks to stay logged in.
