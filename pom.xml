@@ -32,6 +32,9 @@
         <jsoup.version>1.24.1</jsoup.version>
         <jacoco.version>0.8.16</jacoco.version>
 
+        <!-- What looks at the code -->
+        <spotless.version>3.12.0</spotless.version>
+
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
         <argLine>-XX:TieredStopAtLevel=1</argLine>
     </properties>
@@ -301,6 +304,39 @@
                             <version>${mapstruct.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <!-- ./mvnw spotless:apply puts everything in order, and spotless:check complains -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>${spotless.version}</version>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/main/java/**/*.java</include>
+                            <include>src/test/java/**/*.java</include>
+                        </includes>
+                        <removeUnusedImports>
+                            <engine>cleanthat-javaparser-unnecessaryimport</engine>
+                        </removeUnusedImports>
+                        <importOrder>
+                            <order>,java|javax,\#</order>
+                        </importOrder>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
+                        <indent>
+                            <spaces>true</spaces>
+                            <spacesPerTab>4</spacesPerTab>
+                        </indent>
+                    </java>
+                    <pom>
+                        <includes>
+                            <include>pom.xml</include>
+                        </includes>
+                        <trimTrailingWhitespace/>
+                        <endWithNewline/>
+                    </pom>
                 </configuration>
             </plugin>
             <plugin>
