@@ -935,6 +935,9 @@ janus:
   janus:
     events:
       enabled: ${EVENTS_ENABLED:true}
+    rate-limits:
+      # Everybody who tries something comes from this machine
+      exempt: ${RATE_LIMIT_EXEMPT:127.0.0.1,::1}
     bootstrap:
       master:
         password: MasterPassword123!
