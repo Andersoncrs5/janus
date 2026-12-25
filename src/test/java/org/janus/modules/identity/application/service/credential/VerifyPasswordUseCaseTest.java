@@ -90,6 +90,16 @@ class VerifyPasswordUseCaseTest {
     }
 
     @Test
+    @DisplayName("knows who has a password at all")
+    void isThereOne() {
+        when(repository.findByUserId(USER))
+                .thenReturn(Optional.of(new UserCredentialsEntity()), Optional.empty());
+
+        assertThat(useCase.isThereOne(USER)).isTrue();
+        assertThat(useCase.isThereOne(USER)).isFalse();
+    }
+
+    @Test
     @DisplayName("never takes the password that it compares with when there is nobody")
     void decoy() {
         lenient().when(passwordEncoder.matches(neverUsed.getValue(), "decoy")).thenReturn(true);

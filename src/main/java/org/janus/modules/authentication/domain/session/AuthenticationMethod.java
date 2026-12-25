@@ -28,9 +28,11 @@ public enum AuthenticationMethod {
     private final boolean multiFactor;
 
     /**
-     * @return whether these are worth two factors when somebody uses them together
+     * @return whether these are worth two factors when somebody uses them together. The password and an account at
+     *         another system are two ways to give the first one
      */
     public static boolean areMultiFactor(Set<AuthenticationMethod> methods) {
-        return methods.size() > 1 || methods.stream().anyMatch(AuthenticationMethod::isMultiFactor);
+        return methods.contains(ONE_TIME_CODE) && methods.size() > 1
+                || methods.stream().anyMatch(AuthenticationMethod::isMultiFactor);
     }
 }

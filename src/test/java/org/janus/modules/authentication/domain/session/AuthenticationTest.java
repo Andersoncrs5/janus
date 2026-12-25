@@ -28,11 +28,20 @@ class AuthenticationTest {
     }
 
     @Test
-    @DisplayName("has more than one factor when there are two methods, or one that is worth two")
+    @DisplayName("has more than one factor when there is a code too, or a method that is worth two")
     void multiFactor() {
         assertThat(with(AuthenticationMethod.PASSWORD).isMultiFactor()).isFalse();
         assertThat(with(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE).isMultiFactor()).isTrue();
         assertThat(with(AuthenticationMethod.PASSKEY).isMultiFactor()).isTrue();
+        assertThat(with(AuthenticationMethod.FEDERATED).isMultiFactor()).isFalse();
+        assertThat(with(AuthenticationMethod.FEDERATED, AuthenticationMethod.ONE_TIME_CODE).isMultiFactor()).isTrue();
+    }
+
+    @Test
+    @DisplayName("needs a second factor for more than one, and not two ways to give the first one")
+    void twoFirstFactors() {
+        assertThat(AuthenticationMethod.areMultiFactor(
+                Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.FEDERATED))).isFalse();
     }
 
     @Test

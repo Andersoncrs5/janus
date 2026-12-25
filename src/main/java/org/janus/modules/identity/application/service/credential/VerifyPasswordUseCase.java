@@ -43,4 +43,9 @@ public class VerifyPasswordUseCase implements IVerifyPasswordUseCase {
         }
         return true;
     }
+
+    @Override
+    public boolean isThereOne(UUID userId) {
+        return repository.findByUserId(userId).isPresent();
+    }
 }

@@ -10,4 +10,9 @@ public interface IVerifyPasswordUseCase {
      * @param userId {@code null} when there is no such user, and then no password is right
      */
     boolean execute(UUID userId, String password);
+
+    /**
+     * @return whether the user has a password. Who logs in with something else may have none
+     */
+    boolean isThereOne(UUID userId);
 }
