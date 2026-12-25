@@ -136,6 +136,7 @@ janus:
     send-emails-every: 2s
     send-logout-notices-every: 1s
     measure-queues-every: 15s
+    save-requests-every: 1s
     look-for-due-jobs-every: 5s
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
@@ -211,6 +212,13 @@ janus:
     keep-inbox-for: ${KEEP_INBOX_FOR:P30D}
     keep-job-runs-for: ${KEEP_JOB_RUNS_FOR:P90D}
     keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
+    keep-request-log-for: ${KEEP_REQUEST_LOG_FOR:P30D}
+
+  # Who asked for what, and what became of it
+  request-log:
+    lines: ${REQUEST_LOG_LINES:true}
+    save: ${REQUEST_LOG_SAVE:true}
+    skip: ${REQUEST_LOG_SKIP:/q/,/.well-known/}
 
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
   links:
@@ -260,6 +268,7 @@ janus:
           - "oauth-clients:*"
           - "connected-applications:*"
           - "audit:*"
+          - "request-log:*"
           - "access:read"
           - "system:metrics:read"
           - "system:settings:read"
@@ -558,6 +567,16 @@ janus:
         description: "View access logs and critical actions"
         module: "audit"
         resource: "audit-log"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "View Request Log"
+        slug: "request-log:read"
+        description: "View who asked Janus for what, and what became of it"
+        module: "activity"
+        resource: "request-log"
         action: "read"
         risk-level: "MEDIUM"
         is-system: true

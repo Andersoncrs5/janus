@@ -37,4 +37,10 @@ public interface HousekeepingProperties {
      */
     @WithDefault("P90D")
     Duration keepDeadLettersFor();
+
+    /**
+     * How long to know who asked for what.
+     */
+    @WithDefault("P30D")
+    Duration keepRequestLogFor();
 }

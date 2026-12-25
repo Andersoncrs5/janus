@@ -114,6 +114,7 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 | `KEEP_INBOX_FOR`          | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
 | `KEEP_JOB_RUNS_FOR`       | `P90D`  | How long to know when each [job](JOBS.md) ran, and what it did                                                                                                |
 | `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
+| `KEEP_REQUEST_LOG_FOR`    | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
 
 ## Telemetry
 
@@ -123,6 +124,9 @@ Health and metrics are on port 9000 (`QUARKUS_MANAGEMENT_PORT`), which is only f
 | Variable            | Default             | What it is                                                                                  |
 |---------------------|---------------------|---------------------------------------------------------------------------------------------|
 | `LOG_JSON`          | `false`             | Whether each line of the log is a JSON object, for what collects the logs of the containers |
+| `REQUEST_LOG_LINES` | `true`              | Whether the log has a line for each request                                                 |
+| `REQUEST_LOG_SAVE`  | `true`              | Whether the database keeps the requests, for `/v1/request-log`                              |
+| `REQUEST_LOG_SKIP`  | `/q/,/.well-known/` | How the paths start that neither of them has, because machines ask for them all day         |
 
 Janus tells an OpenTelemetry collector about its traces and logs, when it knows where one is.
 

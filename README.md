@@ -25,6 +25,10 @@ separating web adapters, application use cases, domain entities, and persistence
   ([guide](docs/EVENTS.md)).
 - **Audit log** — who changed what, when and from where, and what was refused, in signed records that nobody changes
   without leaving a trace ([guide](docs/AUDIT.md)).
+- **Log of the requests** — who asked for what, from where and with what result, in the database, in every line of the log
+  and in the traces ([guide](docs/AUDIT.md#every-request)).
+- **Resilience** — limits of requests, timeouts, retries, circuit breakers and queues, so that Janus stays up while
+  something around it does not ([guide](docs/RESILIENCE.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
   retries safely.
 - **Events and commands** — An outbox tells other systems through Kafka what changed, an inbox takes commands from them
@@ -109,6 +113,7 @@ The API uses JSON request and response bodies. Most protected resources require 
 | Scheduled jobs               | `/v1/job`                           | See when the jobs run and what they did, start one, pause it or change its schedule ([guide](docs/JOBS.md))                                                                              |
 | Signing keys                 | `/v1/signing-key`                   | See, rotate and revoke the keys that sign the tokens, which are public at `/.well-known/jwks.json`                                                                                       |
 | Audit log                    | `/v1/audit-log`                     | See what you did and what happened to your account; as an operator, see who changed what, when and from where, export it, and check that nobody changed the log ([guide](docs/AUDIT.md)) |
+| Request log                  | `/v1/request-log`                   | As an operator, see who asked for what, and what became of it ([guide](docs/AUDIT.md#every-request))                                                                                     |
 
 The full endpoint contract should be treated as the source of truth. In Quarkus development mode, the OpenAPI document
 and Swagger UI are typically available at:
