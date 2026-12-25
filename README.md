@@ -9,8 +9,8 @@ separating web adapters, application use cases, domain entities, and persistence
 
 ## Features
 
-- **Identity and authentication** — registration, login with a password or a passkey, second factor, access tokens signed
-  with rotating RSA keys, and Argon2id password hashing.
+- **Identity and authentication** — registration, login with a password or a passkey, second factor, access tokens
+  signed with rotating RSA keys, and Argon2id password hashing.
 - **Authorization and access control** — roles, permissions, user-role assignments, role-permission assignments, and
   permission checks at the application boundary.
 - **Token and login security** — refresh-token revocation/deletion, session and refresh-token domain services, and
@@ -30,10 +30,10 @@ separating web adapters, application use cases, domain entities, and persistence
   without leaving a trace ([guide](docs/AUDIT.md)).
 - **Support without passwords** — an operator sees what a user sees for fifteen minutes, with a reason, a message to the
   user and the name of the operator in every record ([guide](docs/IMPERSONATION.md)).
-- **Personal data** — users take a copy of everything that Janus knows about them, or have it erased, as the LGPD and the
-  GDPR ask ([guide](docs/PERSONAL_DATA.md)).
-- **Log of the requests** — who asked for what, from where and with what result, in the database, in every line of the log
-  and in the traces ([guide](docs/AUDIT.md#every-request)).
+- **Personal data** — users take a copy of everything that Janus knows about them, or have it erased, as the LGPD and
+  the GDPR ask ([guide](docs/PERSONAL_DATA.md)).
+- **Log of the requests** — who asked for what, from where and with what result, in the database, in every line of the
+  log and in the traces ([guide](docs/AUDIT.md#every-request)).
 - **Resilience** — limits of requests, which many instances share in a Redis, timeouts, retries, circuit breakers and
   queues, so that Janus stays up while something around it does not ([guide](docs/RESILIENCE.md)).
 - **Idempotent requests** — an `Idempotency-Key`-based mechanism is available on selected endpoints to help handle
@@ -160,6 +160,22 @@ People use these in the browser. The links of the e-mails open them, so an appli
 - Docker, if you want to run PostgreSQL in a container
 - OpenSSL, to generate the encryption key outside development
 
+## See It Work
+
+With Docker, and nothing else, this starts Janus with PostgreSQL, Kafka, Redis and a mail server that keeps all e-mails
+for itself:
+
+```bash
+docker compose up --build
+```
+
+| Where                            | What                                                               |
+|----------------------------------|--------------------------------------------------------------------|
+| <http://localhost:8080/account>  | The pages: log in as `admin@janus.local` with `MasterPassword123!` |
+| <http://localhost:8080/docs>     | The API, to read and to try                                        |
+| <http://localhost:8025>          | The e-mails that Janus sends                                       |
+| <http://localhost:9000/q/health> | How it is                                                          |
+
 ## Getting Started
 
 ### 1. Clone the repository
@@ -173,24 +189,19 @@ Replace `<repository-url>` with the repository's Git URL.
 
 ### 2. Start PostgreSQL
 
-The repository does not include a Docker Compose file. You can start a local PostgreSQL instance with Docker:
+[`compose.yaml`](compose.yaml) has everything that Janus can use. For the development mode the database is enough, and
+`kafka`, `redis` and `mailpit` are there when you need them:
 
 ```bash
-docker run --name janus-postgres \
-  -e POSTGRES_DB=janus \
-  -e POSTGRES_USER=janus \
-  -e POSTGRES_PASSWORD=change-me \
-  -p 5432:5432 \
-  -d postgres:17
+docker compose up -d postgres
 ```
 
-Set the connection details for the application. Replace the example password with a strong local value matching the
-container configuration:
+Tell the application where it is:
 
 ```bash
 export QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5432/janus
 export QUARKUS_DATASOURCE_USERNAME=janus
-export QUARKUS_DATASOURCE_PASSWORD='change-me'
+export QUARKUS_DATASOURCE_PASSWORD=janus
 ```
 
 Flyway is configured to apply the SQL migrations in `src/main/resources/db/migrations` during startup.
@@ -212,11 +223,11 @@ Everywhere else the application has no default for these and does not start with
 | `QUARKUS_DATASOURCE_PASSWORD`     | Password of the database                                                         |
 
 `JANUS_BOOTSTRAP_MASTER_EMAIL`, `JANUS_BOOTSTRAP_MASTER_USERNAME` and `JANUS_BOOTSTRAP_MASTER_FULL_NAME` change who the
-master user is. Use an e-mail address that you control. The master user is there to let the others in: once somebody else
-has the role `master`, you may delete it. If nobody has the role anymore, the next start creates the user again.
+master user is. Use an e-mail address that you control. The master user is there to let the others in: once somebody
+else has the role `master`, you may delete it. If nobody has the role anymore, the next start creates the user again.
 
-[Configuration](docs/CONFIGURATION.md) has everything else, such as the mail server, the sites that may call the API, the
-second factor for operators and the events for other systems.
+[Configuration](docs/CONFIGURATION.md) has everything else, such as the mail server, the sites that may call the API,
+the second factor for operators and the events for other systems.
 
 The RSA keys that sign the tokens are created by the application, which stores them encrypted and publishes the public
 halves at `/.well-known/jwks.json`.
