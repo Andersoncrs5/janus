@@ -151,6 +151,10 @@ janus:
     linkedin:
       client-id: ${LINKEDIN_CLIENT_ID:}
       client-secret: ${LINKEDIN_CLIENT_SECRET:}
+    gitlab:
+      client-id: ${GITLAB_CLIENT_ID:}
+      client-secret: ${GITLAB_CLIENT_SECRET:}
+      address: ${GITLAB_ADDRESS:https://gitlab.com}
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:

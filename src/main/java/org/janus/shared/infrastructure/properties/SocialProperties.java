@@ -19,6 +19,8 @@ public interface SocialProperties {
 
     Client linkedin();
 
+    Gitlab gitlab();
+
     /**
      * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
      */
@@ -41,6 +43,15 @@ public interface SocialProperties {
          */
         @WithDefault("common")
         String tenant();
+    }
+
+    interface Gitlab extends Client {
+
+        /**
+         * Another one for a GitLab of your own.
+         */
+        @WithDefault("https://gitlab.com")
+        String address();
     }
 
     interface OpenId extends Client {

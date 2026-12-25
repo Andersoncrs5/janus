@@ -49,15 +49,18 @@ People may get in with an account that they have at one of these systems. Each o
 secret that it gives to who registers Janus there; the address to register is
 `{JANUS_ISSUER}/login/with/{provider}/callback`, for example `https://id.example.com/login/with/google/callback`.
 
-| Variable                  | Default  | What it is                                                                                                                                                                                  |
-|---------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `GOOGLE_CLIENT_ID`        |          | Google, from the [Google Cloud console](https://console.cloud.google.com/apis/credentials)                                                                                                  |
-| `GOOGLE_CLIENT_SECRET`    |          | Its secret                                                                                                                                                                                  |
-| `MICROSOFT_CLIENT_ID`     |          | Microsoft, from the [Entra admin center](https://entra.microsoft.com) under App registrations                                                                                               |
-| `MICROSOFT_CLIENT_SECRET` |          | Its secret. It has an end: write down when                                                                                                                                                  |
-| `MICROSOFT_TENANT`        | `common` | Who may log in: `common` is everybody, `organizations` only who has an account at work or at school, `consumers` only the others, and the id or a domain of a company only the people of it |
-| `LINKEDIN_CLIENT_ID`      |          | LinkedIn, from the [developer portal](https://www.linkedin.com/developers/apps), with the product "Sign In with LinkedIn using OpenID Connect"                                              |
-| `LINKEDIN_CLIENT_SECRET`  |          | Its secret                                                                                                                                                                                  |
+| Variable                  | Default              | What it is                                                                                                                                                                                  |
+|---------------------------|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `GOOGLE_CLIENT_ID`        |                      | Google, from the [Google Cloud console](https://console.cloud.google.com/apis/credentials)                                                                                                  |
+| `GOOGLE_CLIENT_SECRET`    |                      | Its secret                                                                                                                                                                                  |
+| `MICROSOFT_CLIENT_ID`     |                      | Microsoft, from the [Entra admin center](https://entra.microsoft.com) under App registrations                                                                                               |
+| `MICROSOFT_CLIENT_SECRET` |                      | Its secret. It has an end: write down when                                                                                                                                                  |
+| `MICROSOFT_TENANT`        | `common`             | Who may log in: `common` is everybody, `organizations` only who has an account at work or at school, `consumers` only the others, and the id or a domain of a company only the people of it |
+| `LINKEDIN_CLIENT_ID`      |                      | LinkedIn, from the [developer portal](https://www.linkedin.com/developers/apps), with the product "Sign In with LinkedIn using OpenID Connect"                                              |
+| `LINKEDIN_CLIENT_SECRET`  |                      | Its secret                                                                                                                                                                                  |
+| `GITLAB_CLIENT_ID`        |                      | GitLab, from [your applications](https://gitlab.com/-/user_settings/applications), with the scopes `openid`, `email` and `profile`                                                          |
+| `GITLAB_CLIENT_SECRET`    |                      | Its secret                                                                                                                                                                                  |
+| `GITLAB_ADDRESS`          | `https://gitlab.com` | The address of a GitLab of your own                                                                                                                                                         |
 
 Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
 you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.
