@@ -11,6 +11,7 @@ import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.CapturedLog;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
@@ -54,6 +55,7 @@ import static org.mockito.Mockito.when;
 class SendLogoutNoticesUseCaseTest {
 
     private static final OffsetDateTime NOW = TestClock.START.atOffset(ZoneOffset.UTC);
+    private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
     private static final String ADDRESS = "https://shop.example.org/logged-out";
     private static final OAuthClientEntity SHOP = shop().build();
 
@@ -85,7 +87,7 @@ class SendLogoutNoticesUseCaseTest {
     private static LogoutNotice notice(OAuthClientEntity client, int attempts) {
         return new LogoutNotice(UUID.randomUUID(),
                 new ApplicationLogin(client.getId(), UUID.randomUUID(), UUID.randomUUID()),
-                attempts, NOW, NOW.plusDays(1));
+                attempts, NOW, NOW, NOW.plusDays(1), TRACEPARENT);
     }
 
     private void claimed(LogoutNotice... notices) {
@@ -158,6 +160,21 @@ class SendLogoutNoticesUseCaseTest {
         verify(repository).delete(notice.id());
         verify(repository, never()).postpone(any(), any());
         verify(deliveries).count("logout-notices", Outcome.GIVEN_UP);
+    }
+
+    @Test
+    @DisplayName("tells a notice in the trace of the request that it comes from")
+    void traces() {
+        claimed(notice(SHOP, 1));
+        when(clients.findById(SHOP.getId())).thenAnswer(_ -> {
+            assertThat(RequestTrace.current()).isEqualTo(TRACEPARENT);
+            return Optional.empty();
+        });
+
+        execute(1);
+
+        verify(clients).findById(SHOP.getId());
+        assertThat(RequestTrace.current()).isNull();
     }
 
     static Stream<Arguments> deaf() {

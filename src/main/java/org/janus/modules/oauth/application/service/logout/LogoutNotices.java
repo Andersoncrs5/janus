@@ -8,6 +8,7 @@ import org.janus.modules.oauth.domain.logout.ApplicationLogin;
 import org.janus.modules.oauth.domain.logout.LogoutNotice;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -41,7 +42,8 @@ public class LogoutNotices {
                 .map(ApplicationLogin::of)
                 .distinct()
                 .filter(login -> listening.contains(login.clientId()))
-                .map(login -> new LogoutNotice(UUID.randomUUID(), login, 0, now, now.plus(USEFUL_FOR)))
+                .map(login -> new LogoutNotice(
+                        UUID.randomUUID(), login, 0, now, now, now.plus(USEFUL_FOR), RequestTrace.current()))
                 .forEach(repository::insert);
     }
 

@@ -1,5 +1,6 @@
 package org.janus.modules.notification.application.service.email;
 
+import io.opentelemetry.context.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +12,7 @@ import org.janus.modules.notification.port.out.EmailSender;
 import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -54,14 +56,16 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
      * @return whether it is worth to go on with the others
      */
     private boolean deliver(QueuedEmail email) {
-        Delivery delivery = sender.send(email.id(), contents.open(email));
-        if (delivery == Delivery.FAILED) {
-            tryLater(email);
-            return false;
+        try (Scope _ = RequestTrace.resume(email.traceparent())) {
+            Delivery delivery = sender.send(email.id(), contents.open(email));
+            if (delivery == Delivery.FAILED) {
+                tryLater(email);
+                return false;
+            }
+            repository.delete(email.id());
+            deliveries.count(QUEUE, delivery == Delivery.SENT ? Outcome.DELIVERED : Outcome.REFUSED);
+            return true;
         }
-        repository.delete(email.id());
-        deliveries.count(QUEUE, delivery == Delivery.SENT ? Outcome.DELIVERED : Outcome.REFUSED);
-        return true;
     }
 
     private void tryLater(QueuedEmail email) {

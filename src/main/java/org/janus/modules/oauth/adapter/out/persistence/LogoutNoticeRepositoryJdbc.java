@@ -37,8 +37,10 @@ public class LogoutNoticeRepositoryJdbc implements LogoutNoticeRepository, HasOl
                 .set("user_id", notice.login().userId())
                 .set("session_id", notice.login().sessionId())
                 .set("attempts", notice.attempts())
+                .set("created_at", notice.createdAt())
                 .set("next_attempt_at", notice.nextAttemptAt())
                 .set("expires_at", notice.expiresAt())
+                .set("traceparent", notice.traceparent())
                 .toSql());
     }
 
@@ -70,8 +72,10 @@ public class LogoutNoticeRepositoryJdbc implements LogoutNoticeRepository, HasOl
                         rs.getObject("user_id", UUID.class),
                         rs.getObject("session_id", UUID.class)),
                 rs.getInt("attempts"),
+                rs.getObject("created_at", OffsetDateTime.class),
                 rs.getObject("next_attempt_at", OffsetDateTime.class),
-                rs.getObject("expires_at", OffsetDateTime.class));
+                rs.getObject("expires_at", OffsetDateTime.class),
+                rs.getString("traceparent"));
     }
 
     @Override

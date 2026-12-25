@@ -1,5 +1,6 @@
 package org.janus.modules.oauth.application.service.logout;
 
+import io.opentelemetry.context.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +14,7 @@ import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -48,7 +50,13 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
     @Override
     public void execute() {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        repository.claim(now, now.plus(CLAIM), AT_A_TIME).forEach(notice -> background.run(() -> tell(notice)));
+        repository.claim(now, now.plus(CLAIM), AT_A_TIME).forEach(notice -> background.run(() -> resume(notice)));
+    }
+
+    private void resume(LogoutNotice notice) {
+        try (Scope _ = RequestTrace.resume(notice.traceparent())) {
+            tell(notice);
+        }
     }
 
     private void tell(LogoutNotice notice) {

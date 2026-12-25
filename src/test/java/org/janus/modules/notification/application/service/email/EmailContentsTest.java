@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -54,7 +53,7 @@ class EmailContentsTest {
 
         verify(cipher).encrypt(text.capture(), eq("email:" + ID));
         when(cipher.decrypt("sealed", "email:" + ID)).thenReturn(text.getValue());
-        assertThat(contents.open(new QueuedEmail(ID, "sealed", 1, OffsetDateTime.now(), OffsetDateTime.now())))
+        assertThat(contents.open(QueuedEmail.builder().id(ID).content("sealed").build()))
                 .isEqualTo(EMAIL);
     }
 

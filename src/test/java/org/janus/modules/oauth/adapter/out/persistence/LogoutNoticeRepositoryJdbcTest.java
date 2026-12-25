@@ -33,13 +33,14 @@ class LogoutNoticeRepositoryJdbcTest extends BaseTest {
     private LogoutNotice waiting(@Nullable UUID sessionId, OffsetDateTime nextAttemptAt, OffsetDateTime expiresAt) {
         UUID clientId = oauthClients.insert(OAuthClientSamples.webApp().build()).getId();
         LogoutNotice notice = new LogoutNotice(UUID.randomUUID(),
-                new ApplicationLogin(clientId, UUID.randomUUID(), sessionId), 0, nextAttemptAt, expiresAt);
+                new ApplicationLogin(clientId, UUID.randomUUID(), sessionId), 0, NOW, nextAttemptAt, expiresAt,
+                "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
         repository.insert(notice);
         return notice;
     }
 
     private static LogoutNotice claimed(LogoutNotice notice) {
-        return new LogoutNotice(notice.id(), notice.login(), 1, CLAIMED_UNTIL, notice.expiresAt());
+        return notice.toBuilder().attempts(1).nextAttemptAt(CLAIMED_UNTIL).build();
     }
 
     @Test

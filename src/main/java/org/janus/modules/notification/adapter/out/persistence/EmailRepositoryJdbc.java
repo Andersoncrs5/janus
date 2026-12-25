@@ -34,8 +34,10 @@ public class EmailRepositoryJdbc implements EmailRepository, HasOldRows, HasQueu
                 .set("id", email.id())
                 .set("content", email.content())
                 .set("attempts", email.attempts())
+                .set("created_at", email.createdAt())
                 .set("next_attempt_at", email.nextAttemptAt())
                 .set("expires_at", email.expiresAt())
+                .set("traceparent", email.traceparent())
                 .toSql());
     }
 
@@ -64,8 +66,10 @@ public class EmailRepositoryJdbc implements EmailRepository, HasOldRows, HasQueu
                 rs.getObject("id", UUID.class),
                 rs.getString("content"),
                 rs.getInt("attempts"),
+                rs.getObject("created_at", OffsetDateTime.class),
                 rs.getObject("next_attempt_at", OffsetDateTime.class),
-                rs.getObject("expires_at", OffsetDateTime.class));
+                rs.getObject("expires_at", OffsetDateTime.class),
+                rs.getString("traceparent"));
     }
 
     @Override

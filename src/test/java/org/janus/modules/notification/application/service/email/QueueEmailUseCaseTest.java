@@ -1,8 +1,10 @@
 package org.janus.modules.notification.application.service.email;
 
+import io.opentelemetry.context.Scope;
 import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.modules.notification.port.out.EmailRepository;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,9 @@ import static org.mockito.Mockito.when;
 @DisplayName("QueueEmailUseCase")
 class QueueEmailUseCaseTest {
 
-    private static final EmailMessage EMAIL = new EmailMessage("ana@example.org", "Reset your password", List.of("Somebody asked."),
+    private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    private static final EmailMessage EMAIL = new EmailMessage(
+            "ana@example.org", "Reset your password", List.of("Somebody asked."),
             new EmailMessage.Action("Choose a new password", "https://id.janus.org/reset?token=secret"), List.of("Bye."));
 
     @Mock
@@ -51,16 +55,18 @@ class QueueEmailUseCaseTest {
     ArgumentCaptor<QueuedEmail> queued;
 
     @Test
-    @DisplayName("keeps the e-mail sealed until its time to go, which is now")
+    @DisplayName("keeps the e-mail sealed until its time to go, which is now, with the request that it comes from")
     void queues() {
         when(contents.seal(any(), eq(EMAIL))).thenReturn("sealed");
 
-        useCase.execute(EMAIL, Duration.ofMinutes(30));
+        try (Scope _ = RequestTrace.resume(TRACEPARENT)) {
+            useCase.execute(EMAIL, Duration.ofMinutes(30));
+        }
 
         InOrder order = inOrder(contents, repository);
         order.verify(contents).seal(sealedFor.capture(), eq(EMAIL));
         order.verify(repository).insert(queued.capture());
         assertThat(queued.getValue()).isEqualTo(new QueuedEmail(
-                sealedFor.getValue(), "sealed", 0, clock.now(), clock.now().plusMinutes(30)));
+                sealedFor.getValue(), "sealed", 0, clock.now(), clock.now(), clock.now().plusMinutes(30), TRACEPARENT));
     }
 }

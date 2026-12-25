@@ -1,5 +1,6 @@
 package org.janus.modules.oauth.application.service.logout;
 
+import io.opentelemetry.context.Scope;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -8,6 +9,7 @@ import org.janus.modules.oauth.domain.logout.ApplicationLogin;
 import org.janus.modules.oauth.domain.logout.LogoutNotice;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,7 @@ import static org.mockito.Mockito.when;
 class LogoutNoticesTest {
 
     private static final OffsetDateTime NOW = TestClock.START.atOffset(ZoneOffset.UTC);
+    private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
     private static final OAuthClientEntity SHOP = listening().build();
     private static final OAuthClientEntity WIKI = listening().build();
 
@@ -76,7 +79,9 @@ class LogoutNoticesTest {
         UserGrant ofAnotherClient = grant.toBuilder().clientId(WIKI.getId()).build();
         when(clients.findAllByIds(Set.of(SHOP.getId(), WIKI.getId()))).thenReturn(List.of(SHOP, WIKI));
 
-        notices.tell(List.of(grant, again, ofAnotherSession, ofAnotherClient));
+        try (Scope _ = RequestTrace.resume(TRACEPARENT)) {
+            notices.tell(List.of(grant, again, ofAnotherSession, ofAnotherClient));
+        }
 
         verify(repository, times(3)).insert(notice.capture());
         assertThat(notice.getAllValues()).extracting(LogoutNotice::login).containsExactly(
@@ -85,7 +90,9 @@ class LogoutNoticesTest {
                 new ApplicationLogin(WIKI.getId(), grant.userId(), grant.sessionId()));
         assertThat(notice.getAllValues()).allSatisfy(each -> assertThat(each)
                 .returns(0, LogoutNotice::attempts)
+                .returns(NOW, LogoutNotice::createdAt)
                 .returns(NOW, LogoutNotice::nextAttemptAt)
+                .returns(TRACEPARENT, LogoutNotice::traceparent)
                 .returns(NOW.plusDays(1), LogoutNotice::expiresAt));
         assertThat(notice.getAllValues()).extracting(LogoutNotice::id).doesNotHaveDuplicates();
     }

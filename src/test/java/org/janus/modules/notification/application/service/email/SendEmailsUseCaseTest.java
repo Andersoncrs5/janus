@@ -7,6 +7,7 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -39,7 +41,9 @@ import static org.mockito.Mockito.when;
 @DisplayName("SendEmailsUseCase")
 class SendEmailsUseCaseTest {
 
-    private static final EmailMessage EMAIL = new EmailMessage("ana@example.org", "Hello", List.of("Hi."), null, List.of());
+    private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
+    private static final EmailMessage EMAIL =
+            new EmailMessage("ana@example.org", "Hello", List.of("Hi."), null, List.of());
 
     @Mock
     EmailRepository repository;
@@ -60,7 +64,8 @@ class SendEmailsUseCaseTest {
     SendEmailsUseCase useCase;
 
     private QueuedEmail queued(int attempts) {
-        return new QueuedEmail(UUID.randomUUID(), "sealed", attempts, clock.now(), clock.now().plusDays(1));
+        return new QueuedEmail(UUID.randomUUID(), "sealed", attempts,
+                clock.now().minusHours(1), clock.now(), clock.now().plusDays(1), TRACEPARENT);
     }
 
     private void givenQueue(QueuedEmail first, QueuedEmail... others) {
@@ -92,6 +97,21 @@ class SendEmailsUseCaseTest {
     }
 
     @Test
+    @DisplayName("sends each e-mail in the trace of the request that it comes from")
+    void traces() {
+        givenQueue(queued(1));
+        when(sender.send(any(), any())).thenAnswer(_ -> {
+            assertThat(RequestTrace.current()).isEqualTo(TRACEPARENT);
+            return Delivery.SENT;
+        });
+
+        useCase.execute();
+
+        verify(deliveries).count("emails", Outcome.DELIVERED);
+        assertThat(RequestTrace.current()).isNull();
+    }
+
+    @Test
     @DisplayName("does nothing when no e-mail waits")
     void nothing() {
         when(repository.claim(any(), any())).thenReturn(Optional.empty());
@@ -120,8 +140,7 @@ class SendEmailsUseCaseTest {
     @Test
     @DisplayName("gives up when the next attempt would come too late")
     void tooLate() {
-        QueuedEmail email = new QueuedEmail(
-                UUID.randomUUID(), "sealed", 1, clock.now(), clock.now().plusSeconds(30));
+        QueuedEmail email = queued(1).toBuilder().expiresAt(clock.now().plusSeconds(30)).build();
         givenQueue(email);
         when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.FAILED);
 

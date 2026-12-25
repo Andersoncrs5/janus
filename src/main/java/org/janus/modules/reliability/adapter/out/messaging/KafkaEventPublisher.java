@@ -1,12 +1,8 @@
 package org.janus.modules.reliability.adapter.out.messaging;
 
-import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator;
-import io.opentelemetry.context.Context;
-import io.opentelemetry.context.propagation.TextMapGetter;
 import io.smallrye.reactive.messaging.MutinyEmitter;
 import io.smallrye.reactive.messaging.TracingMetadata;
 import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
-import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.InvalidRecordException;
@@ -20,6 +16,7 @@ import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
 import org.janus.shared.infrastructure.json.JsonCodec;
+import org.janus.shared.infrastructure.observability.RequestTrace;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.nio.charset.StandardCharsets;
@@ -47,18 +44,6 @@ public class KafkaEventPublisher implements EventPublisher {
      */
     private static final Set<Class<? extends Throwable>> HOPELESS =
             Set.of(RecordTooLargeException.class, InvalidRecordException.class, SerializationException.class);
-
-    private static final TextMapGetter<OutboxEvent> TRACE = new TextMapGetter<>() {
-        @Override
-        public Iterable<String> keys(OutboxEvent event) {
-            return List.of("traceparent");
-        }
-
-        @Override
-        public @Nullable String get(@Nullable OutboxEvent event, String key) {
-            return "traceparent".equals(key) && event != null ? event.traceparent() : null;
-        }
-    };
 
     private final MutinyEmitter<String> emitter;
     private final JsonCodec json;
@@ -109,7 +94,7 @@ public class KafkaEventPublisher implements EventPublisher {
                                 .withHeaders(new RecordHeaders().add("content-type",
                                         CloudEvent.CONTENT_TYPE.getBytes(StandardCharsets.UTF_8)))
                                 .build(),
-                        TracingMetadata.withCurrent(contextOf(event)))))
+                        TracingMetadata.withCurrent(RequestTrace.of(event.traceparent())))))
                 .subscribeAsCompletionStage();
     }
 
@@ -140,12 +125,5 @@ public class KafkaEventPublisher implements EventPublisher {
         log.warn("Kafka did not take an event for {}, which goes again later: {}",
                 event.topic(), String.valueOf(problem));
         return false;
-    }
-
-    /**
-     * Puts the message in the trace of the request that caused the event, which ended before.
-     */
-    private static Context contextOf(OutboxEvent event) {
-        return W3CTraceContextPropagator.getInstance().extract(Context.root(), event, TRACE);
     }
 }

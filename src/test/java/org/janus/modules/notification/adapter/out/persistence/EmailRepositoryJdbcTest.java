@@ -14,6 +14,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("EmailRepositoryJdbc")
 class EmailRepositoryJdbcTest {
 
-    private static final OffsetDateTime NOW = OffsetDateTime.now().truncatedTo(ChronoUnit.MICROS);
+    private static final OffsetDateTime NOW = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
     private static final OffsetDateTime CLAIMED_UNTIL = NOW.plusMinutes(2);
 
     @Inject
@@ -42,7 +43,8 @@ class EmailRepositoryJdbcTest {
     }
 
     private QueuedEmail queued(OffsetDateTime nextAttemptAt, OffsetDateTime expiresAt) {
-        QueuedEmail email = new QueuedEmail(UUID.randomUUID(), "sealed", 0, nextAttemptAt, expiresAt);
+        QueuedEmail email = new QueuedEmail(UUID.randomUUID(), "sealed", 0, NOW, nextAttemptAt, expiresAt,
+                "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
         repository.insert(email);
         return email;
     }
@@ -54,7 +56,7 @@ class EmailRepositoryJdbcTest {
         QueuedEmail first = queued(NOW.minusSeconds(2), NOW.plusHours(1));
 
         assertThat(repository.claim(NOW, CLAIMED_UNTIL))
-                .contains(new QueuedEmail(first.id(), "sealed", 1, CLAIMED_UNTIL, first.expiresAt()));
+                .contains(first.toBuilder().attempts(1).nextAttemptAt(CLAIMED_UNTIL).build());
         assertThat(repository.claim(NOW, CLAIMED_UNTIL)).map(QueuedEmail::id).contains(second.id());
         assertThat(repository.claim(NOW, CLAIMED_UNTIL)).isEmpty();
 
