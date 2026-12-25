@@ -1,0 +1,10 @@
+# Janus without limits of requests, for the tests that ask for a lot at once:
+#
+#   docker compose -f compose.yaml -f tools/unlimited.compose.yaml up --build --wait
+#   tools/load.sh
+#   tools/zap.sh
+
+services:
+  janus:
+    environment:
+      RATE_LIMIT_ENABLED: "false"

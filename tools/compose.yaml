@@ -47,6 +47,12 @@ services:
     <<: *tool
     image: tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf
 
+  # Uses a Janus that runs on this machine
+  k6:
+    <<: *tool
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    network_mode: host
+
   # The only one without a digest: the database is in the image, and a digest would keep the one of that day for ever.
   # That is why it gets no network either
   dependency-check:
