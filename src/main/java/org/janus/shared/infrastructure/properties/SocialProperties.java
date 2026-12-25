@@ -15,6 +15,8 @@ public interface SocialProperties {
 
     Client google();
 
+    Microsoft microsoft();
+
     /**
      * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
      */
@@ -28,6 +30,15 @@ public interface SocialProperties {
         Optional<String> clientId();
 
         Optional<String> clientSecret();
+    }
+
+    interface Microsoft extends Client {
+
+        /**
+         * The id or a domain of a company, or {@code common} for everybody.
+         */
+        @WithDefault("common")
+        String tenant();
     }
 
     interface OpenId extends Client {

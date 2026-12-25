@@ -2,6 +2,7 @@ package org.janus.modules.social.adapter.out.provider;
 
 import io.smallrye.config.EnvConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
+import org.janus.modules.social.domain.visit.ProviderRequest;
 import org.janus.modules.social.port.out.SocialProvider;
 import org.janus.shared.infrastructure.properties.SocialProperties;
 import org.janus.support.ConfigMappings;
@@ -12,7 +13,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.net.URI;
+import java.net.http.HttpRequest;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -20,16 +24,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 
 @DisplayName("ConfiguredProviders")
 class ConfiguredProvidersTest {
 
     private static ConfiguredProviders providers(Map<String, String> settings) {
+        return providers(settings, mock(ProviderHttp.class));
+    }
+
+    private static ConfiguredProviders providers(Map<String, String> settings, ProviderHttp http) {
         Map<String, String> properties = new HashMap<>();
         settings.forEach((name, value) -> properties.put("janus.social." + name, value));
         return new ConfiguredProviders(
-                ConfigMappings.of(SocialProperties.class, properties), mock(ProviderHttp.class), new TestClock());
+                ConfigMappings.of(SocialProperties.class, properties), http, new TestClock());
     }
 
     @Test
@@ -52,6 +62,47 @@ class ConfiguredProvidersTest {
         assertThat(providers.find("google")).hasValueSatisfying(
                 google -> assertThat(google).isInstanceOf(OidcProvider.class));
         assertThat(providers.find("github")).isEmpty();
+    }
+
+    /**
+     * @return where people log in, when the page for it of an OpenID provider is where its metadata are
+     */
+    private static URI loginAddress(String id, Map<String, String> settings) {
+        ProviderHttp http = mock();
+        lenient().when(http.ask(any(), any())).then(call -> {
+            String page = call.<HttpRequest>getArgument(1).uri().toString();
+            return Map.of("issuer", page.replace("/.well-known/openid-configuration", ""),
+                    "authorization_endpoint", page);
+        });
+        return providers(settings, http).find(id).orElseThrow().loginAddress(
+                new ProviderRequest("state", "nonce", "verifier", "https://id.example.org/callback"));
+    }
+
+    static Stream<Arguments> loginPages() {
+        return Stream.of(
+                argumentSet("Google", "google",
+                        Map.of("google.client-id", "janus", "google.client-secret", "secret"),
+                        "https://accounts.google.com/.well-known/openid-configuration?",
+                        List.of("scope=openid+email+profile", "prompt=select_account", "code_challenge_method=S256")),
+                argumentSet("Microsoft", "microsoft",
+                        Map.of("microsoft.client-id", "janus", "microsoft.client-secret", "secret"),
+                        "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration?",
+                        List.of("scope=openid+email+profile", "prompt=select_account", "code_challenge_method=S256")),
+                argumentSet("the Microsoft of a company", "microsoft",
+                        Map.of("microsoft.client-id", "janus", "microsoft.client-secret", "secret",
+                                "microsoft.tenant", "contoso.com"),
+                        "https://login.microsoftonline.com/contoso.com/v2.0/.well-known/openid-configuration?",
+                        List.of("response_type=code")));
+    }
+
+    @ParameterizedTest
+    @MethodSource("loginPages")
+    @DisplayName("sends people to ")
+    void loginPages(String id, Map<String, String> settings, String start, List<String> parameters) {
+        assertThat(loginAddress(id, settings).toString())
+                .startsWith(start)
+                .contains(parameters)
+                .contains("client_id=janus", "redirect_uri=https%3A%2F%2Fid.example.org%2Fcallback", "state=state");
     }
 
     @Test
