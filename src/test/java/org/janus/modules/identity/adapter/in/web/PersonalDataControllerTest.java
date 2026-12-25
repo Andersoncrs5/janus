@@ -18,6 +18,8 @@ import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.support.BaseTest;
+import org.janus.support.WholeDatabase;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -53,6 +55,13 @@ class PersonalDataControllerTest extends BaseTest {
     @Inject
     EraseDeletedUsersJob eraseDeletedUsers;
 
+    private WholeDatabase database;
+
+    @BeforeEach
+    void lookAtEverything() {
+        database = new WholeDatabase(jdbc);
+    }
+
     /**
      * @return a user with something in as many tables as possible
      */
@@ -68,23 +77,6 @@ class PersonalDataControllerTest extends BaseTest {
         loginAttemptRepository.insert(LoginAttemptEntity.builder()
                 .emailAttempted(user.user().getEmail()).success(false).failureReason("invalid_credentials").build());
         return user;
-    }
-
-    /**
-     * @return the tables where the text is, in any column
-     */
-    private List<String> tablesWith(String text) {
-        return tables().stream()
-                .filter(table -> jdbc.exists(new SqlStatement(
-                        "SELECT EXISTS (SELECT 1 FROM %1$s WHERE to_jsonb(%1$s)::text ILIKE ?)".formatted(table),
-                        List.of("%" + text + "%"))))
-                .toList();
-    }
-
-    private List<String> tables() {
-        return jdbc.list(new SqlStatement("""
-                SELECT table_name FROM information_schema.tables
-                WHERE table_schema = 'public' AND table_type = 'BASE TABLE'""", List.of()), rs -> rs.getString(1));
     }
 
     private static ValidatableResponse copy(TokenResponse user) {
@@ -142,16 +134,16 @@ class PersonalDataControllerTest extends BaseTest {
     void erases() {
         TokenResponse user = createBusyUser();
         UUID id = user.user().getId();
-        assertThat(tablesWith(user.user().getEmail())).contains("users", "login_attempts", "social_logins");
+        assertThat(database.tablesWith(user.user().getEmail())).contains("users", "login_attempts", "social_logins");
 
         as(user).delete("/v1/user/me/data").then().statusCode(200).body("message", equalTo("User forgotten!"));
 
-        assertThat(tablesWith(user.user().getEmail())).isEmpty();
-        assertThat(tablesWith(user.user().getUsername())).isEmpty();
-        assertThat(tablesWith("at-google-" + id)).isEmpty();
+        assertThat(database.tablesWith(user.user().getEmail())).isEmpty();
+        assertThat(database.tablesWith(user.user().getUsername())).isEmpty();
+        assertThat(database.tablesWith("at-google-" + id)).isEmpty();
         List<String> mayStay = repositories.stream().map(HasPersonalData::personalData)
                 .filter(data -> data.stays() || data.change() != null).map(PersonalData::table).toList();
-        assertThat(tablesWith(id.toString()))
+        assertThat(database.tablesWith(id.toString()))
                 .contains("users", "sessions", "audit_logs")
                 .as("the outbox still has to tell the others that the user is gone")
                 .allSatisfy(table -> assertThat(table).satisfiesAnyOf(
@@ -202,8 +194,8 @@ class PersonalDataControllerTest extends BaseTest {
 
         assertThat(eraseDeletedUsers.run().isGood()).isTrue();
 
-        assertThat(tablesWith(longGone.getEmail())).isEmpty();
-        assertThat(tablesWith(justGone.getEmail())).contains("users");
+        assertThat(database.tablesWith(longGone.getEmail())).isEmpty();
+        assertThat(database.tablesWith(justGone.getEmail())).contains("users");
     }
 
     @Test

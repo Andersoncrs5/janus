@@ -15,8 +15,19 @@ public final class CapturedLog extends Handler implements AutoCloseable {
     private final Logger logger;
 
     public CapturedLog(Class<?> source) {
-        this.logger = Logger.getLogger(source.getName());
+        this(source.getName());
+    }
+
+    private CapturedLog(String name) {
+        this.logger = Logger.getLogger(name);
         logger.addHandler(this);
+    }
+
+    /**
+     * What anybody writes, the libraries too.
+     */
+    public static CapturedLog ofEverything() {
+        return new CapturedLog("");
     }
 
     @Override
