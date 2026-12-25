@@ -163,6 +163,7 @@ class SharedLimitsTest extends BaseTest {
     @Test
     @DisplayName("stop no request while Redis does not answer")
     void paused() {
+        given().when().get("/.well-known/jwks.json").then().statusCode(200);
         double before = fallbacks();
         ask("CLIENT", "PAUSE", "2500", "ALL");
 
