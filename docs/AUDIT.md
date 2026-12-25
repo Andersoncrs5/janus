@@ -62,7 +62,7 @@ curl -G "$JANUS/v1/audit-log" -H "Authorization: Bearer $TOKEN" -d "actorId=$OPE
   the first and the last records cannot disappear either.
 - **The database** refuses to update a record that has its number. That stops mistakes, not somebody who wants to do it.
 
-A job reads the whole log every night, at 04:10, and `GET /v1/audit-log/integrity` does it at any time:
+A [job](JOBS.md) reads the whole log every night, at 04:10, and `GET /v1/audit-log/integrity` does it at any time:
 
 | Problem       | What it means                                                                       |
 |---------------|-------------------------------------------------------------------------------------|
@@ -75,9 +75,9 @@ A job reads the whole log every night, at 04:10, and `GET /v1/audit-log/integrit
 Who has the database **and** `JANUS_ENCRYPTION_KEY` can write another log, and who deletes all of it leaves a log that looks
 new. Against both there is something to keep in another place, where who administers the database cannot reach it:
 
-- The log of the application. When all is well, the job of the night writes how many records there are and the hash of the
-  last one: `The audit log is intact: it has 1284 records, and the hash of the last one, 1284, is n4bQ…`. If the
-  record 1284 has another hash next month, or is not there, somebody wrote another log.
+- The log of the application. When all is well, the job of the night writes how many records there are and the hash
+  of the last one: `The audit log is intact: it has 1284 records, and the hash of the last one, 1284, is n4bQ…`. If
+  the record 1284 has another hash next month, or is not there, somebody wrote another log.
 - An export, now and then.
 
 And keep `JANUS_ENCRYPTION_KEY` out of the backups of the database.

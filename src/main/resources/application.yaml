@@ -233,6 +233,7 @@ janus:
           - "system:settings:read"
           - "dead-letters:*"
           - "inbox:read"
+          - "jobs:*"
 
       - name: USER
         slug: user
@@ -527,6 +528,37 @@ janus:
         resource: "audit-log"
         action: "read"
         risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      # --- Jobs ---
+      - name: "View Jobs"
+        slug: "jobs:read"
+        description: "View the jobs of Janus, when they run and what they did"
+        module: "job"
+        resource: "job"
+        action: "read"
+        risk-level: "LOW"
+        is-system: true
+        is-active: true
+
+      - name: "Run Jobs"
+        slug: "jobs:run"
+        description: "Start a job without waiting until it is time"
+        module: "job"
+        resource: "job"
+        action: "run"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Update Jobs"
+        slug: "jobs:update"
+        description: "Pause a job, or change when it runs"
+        module: "job"
+        resource: "job"
+        action: "update"
+        risk-level: "HIGH"
         is-system: true
         is-active: true
 

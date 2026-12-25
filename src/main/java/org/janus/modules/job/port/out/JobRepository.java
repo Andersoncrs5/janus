@@ -12,6 +12,11 @@ public interface JobRepository {
     Optional<JobState> find(String name);
 
     /**
+     * Nobody else changes it until the transaction ends.
+     */
+    Optional<JobState> take(String name);
+
+    /**
      * @return the ones with these names, in alphabetical order
      */
     List<JobState> findAll(Set<String> names);

@@ -153,13 +153,14 @@ The `data` of all of them has the id of the subject. The third column has what e
 
 These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
 
-| Type                              | Subject | What happened                                                |
-|-----------------------------------|---------|--------------------------------------------------------------|
-| `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                  |
-| `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again |
-| `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away |
-| `org.janus.job.requested`         | job     | An operator started a job                                    |
-| `org.janus.job.failed`            | job     | A job failed, or the instance that ran it is gone            |
+| Type                              | Subject | What happened                                                                 |
+|-----------------------------------|---------|-------------------------------------------------------------------------------|
+| `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                                   |
+| `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again                  |
+| `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away                  |
+| `org.janus.job.updated`           | job     | An operator paused a [job](JOBS.md), went on with it, or changed when it runs |
+| `org.janus.job.requested`         | job     | An operator started a job                                                     |
+| `org.janus.job.failed`            | job     | A job failed, or the instance that ran it is gone                             |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.

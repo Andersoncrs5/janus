@@ -2,6 +2,7 @@ package org.janus.architecture;
 
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import jakarta.annotation.Nullable;
 import org.janus.shared.domain.event.Change;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.event.InternalEvent;
@@ -59,13 +60,20 @@ class EventsTest {
     private static DomainEvent create(Class<?> event, Change change) {
         Constructor<?> constructor = event.getDeclaredConstructors()[0];
         Object[] arguments = Arrays.stream(constructor.getParameterTypes())
-                .map(type -> type == Change.class ? change : null)
+                .map(type -> valueOf(type, change))
                 .toArray();
         try {
             return (DomainEvent) constructor.newInstance(arguments);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static @Nullable Object valueOf(Class<?> type, Change change) {
+        if (type == boolean.class) {
+            return false;
+        }
+        return type == Change.class ? change : null;
     }
 
     @ParameterizedTest

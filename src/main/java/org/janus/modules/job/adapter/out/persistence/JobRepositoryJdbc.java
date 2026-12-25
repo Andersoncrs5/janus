@@ -32,6 +32,12 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
     }
 
     @Override
+    public Optional<JobState> take(String name) {
+        return jdbc.first(new SqlStatement("SELECT * FROM cron_jobs WHERE name = ? FOR UPDATE", List.of(name)),
+                JobRepositoryJdbc::mapRow);
+    }
+
+    @Override
     public List<JobState> findAll(Set<String> names) {
         return jdbc.list(new Select(TABLE).whereIn("name", names).orderBy("name").toSql(), JobRepositoryJdbc::mapRow);
     }

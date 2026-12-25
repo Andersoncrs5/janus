@@ -48,6 +48,7 @@ class JobRepositoriesJdbcTest {
         assertThat(jobs.find("clean")).contains(clean);
         jobs.save(changed);
         assertThat(jobs.find("clean")).contains(changed);
+        assertThat(jobs.take("clean")).contains(changed);
         assertThat(jobs.findAll(Set.of("clean", "cook"))).containsExactly(changed);
         assertThat(jobs.find("cook")).isEmpty();
     }
