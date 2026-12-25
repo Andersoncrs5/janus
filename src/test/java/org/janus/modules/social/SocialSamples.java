@@ -2,6 +2,7 @@ package org.janus.modules.social;
 
 import org.janus.modules.social.domain.entity.SocialLoginEntity;
 import org.janus.modules.social.domain.profile.SocialProfile;
+import org.janus.modules.social.domain.visit.Errand;
 
 import java.util.UUID;
 
@@ -25,5 +26,9 @@ public final class SocialSamples {
                 .subject("1077")
                 .label("ana@example.org")
                 .build();
+    }
+
+    public static Errand errand() {
+        return new Errand("/account", true, null);
     }
 }
