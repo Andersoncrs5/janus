@@ -28,7 +28,7 @@ public class ConfiguredProviders implements SocialProviders {
     /**
      * The ones that have settings of their own.
      */
-    private static final Set<String> KNOWN = Set.of("google", "microsoft");
+    private static final Set<String> KNOWN = Set.of("google", "microsoft", "linkedin");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -42,7 +42,8 @@ public class ConfiguredProviders implements SocialProviders {
         this.clock = clock;
         Stream<Optional<SocialProvider>> known = Stream.of(
                 google(properties.google()),
-                microsoft(properties.microsoft()));
+                microsoft(properties.microsoft()),
+                linkedin(properties.linkedin()));
         Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(other -> another(other.getKey(), other.getValue()));
@@ -70,6 +71,14 @@ public class ConfiguredProviders implements SocialProviders {
                 .issuer("https://login.microsoftonline.com/%s/v2.0".formatted(client.tenant()))
                 .more(Map.of("prompt", "select_account"))
                 .quirks(Set.of(Quirk.ISSUER_FROM_METADATA, Quirk.EMAIL_OF_ANYBODY)));
+    }
+
+    private Optional<SocialProvider> linkedin(SocialProperties.Client client) {
+        return openId("linkedin", "linkedin", client, settings -> settings
+                .name("LinkedIn")
+                .issuer("https://www.linkedin.com/oauth")
+                .quirks(Set.of(Quirk.ISSUER_FROM_METADATA, Quirk.FORGETS_NONCE,
+                        Quirk.WITHOUT_PKCE, Quirk.SECRET_IN_FORM)));
     }
 
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {

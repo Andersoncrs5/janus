@@ -148,6 +148,9 @@ janus:
       client-id: ${MICROSOFT_CLIENT_ID:}
       client-secret: ${MICROSOFT_CLIENT_SECRET:}
       tenant: ${MICROSOFT_TENANT:common}
+    linkedin:
+      client-id: ${LINKEDIN_CLIENT_ID:}
+      client-secret: ${LINKEDIN_CLIENT_SECRET:}
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:

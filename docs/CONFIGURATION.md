@@ -56,6 +56,8 @@ secret that it gives to who registers Janus there; the address to register is
 | `MICROSOFT_CLIENT_ID`     |          | Microsoft, from the [Entra admin center](https://entra.microsoft.com) under App registrations                                                                                               |
 | `MICROSOFT_CLIENT_SECRET` |          | Its secret. It has an end: write down when                                                                                                                                                  |
 | `MICROSOFT_TENANT`        | `common` | Who may log in: `common` is everybody, `organizations` only who has an account at work or at school, `consumers` only the others, and the id or a domain of a company only the people of it |
+| `LINKEDIN_CLIENT_ID`      |          | LinkedIn, from the [developer portal](https://www.linkedin.com/developers/apps), with the product "Sign In with LinkedIn using OpenID Connect"                                              |
+| `LINKEDIN_CLIENT_SECRET`  |          | Its secret                                                                                                                                                                                  |
 
 Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
 you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.
