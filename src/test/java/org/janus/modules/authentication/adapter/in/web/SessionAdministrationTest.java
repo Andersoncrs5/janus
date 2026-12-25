@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.net.URL;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.as;
@@ -40,6 +41,11 @@ class SessionAdministrationTest extends BaseTest {
                 .extract().path("content[0].id");
     }
 
+    private static TokenResponse logInAgain(TokenResponse somebody) {
+        return request().body(Map.of("email", somebody.user().getEmail(), "password", PASSWORD)).post("/v1/auth/login")
+                .then().statusCode(200).extract().jsonPath().getObject("data", LoginResponse.class).tokens();
+    }
+
     private static boolean works(TokenResponse caller) {
         return as(caller).get("/v1/user/me").statusCode() == 200;
     }
@@ -57,11 +63,32 @@ class SessionAdministrationTest extends BaseTest {
     }
 
     @Test
-    @DisplayName("ends one session")
+    @DisplayName("sees one session, also when it is over")
+    void finds() {
+        String session = sessionOf(user);
+
+        as(operator).get(URL + "/" + session).then()
+                .statusCode(200)
+                .body("data.id", equalTo(session))
+                .body("data.userId", equalTo(user.user().getId().toString()))
+                .body("data.isRevoked", equalTo(false));
+
+        as(operator).delete(URL + "/" + session).then().statusCode(200);
+        as(operator).get(URL + "/" + session).then().statusCode(200).body("data.isRevoked", equalTo(true));
+    }
+
+    @Test
+    @DisplayName("ends one session, with everything that it gave, and only once")
     void endsOne() {
-        as(operator).delete(URL + "/" + sessionOf(user)).then().statusCode(200);
+        String session = sessionOf(user);
+        TokenResponse elsewhere = logInAgain(user);
+
+        as(operator).delete(URL + "/" + session).then().statusCode(200);
 
         assertThat(works(user)).isFalse();
+        assertThat(works(elsewhere)).isTrue();
+        request().body(Map.of("refreshToken", user.refreshToken())).post("/v1/auth/refresh").then().statusCode(401);
+        as(operator).delete(URL + "/" + session).then().statusCode(404);
     }
 
     @Test
@@ -87,6 +114,7 @@ class SessionAdministrationTest extends BaseTest {
     @Test
     @DisplayName("gets 404 for a session that does not exist")
     void unknown() {
+        as(operator).get(URL + "/" + UUID.randomUUID()).then().statusCode(404);
         as(operator).delete(URL + "/" + UUID.randomUUID()).then().statusCode(404);
     }
 }

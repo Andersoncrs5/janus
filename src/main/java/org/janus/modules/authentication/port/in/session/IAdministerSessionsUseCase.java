@@ -15,6 +15,8 @@ public interface IAdministerSessionsUseCase {
 
     Page<SessionEntity> find(SessionFilterDTO filter);
 
+    Result<SessionEntity> findById(UUID sessionId);
+
     Result<Void> end(UUID sessionId, Caller operator);
 
     /**

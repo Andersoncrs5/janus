@@ -80,8 +80,9 @@ class AdministerSessionsUseCaseTest {
     void unknownSession() {
         when(repository.findById(SESSION.getId())).thenReturn(Optional.empty());
 
+        assertThat(useCase.findById(SESSION.getId()).getStatus()).isEqualTo(404);
         assertThat(useCase.end(SESSION.getId(), OPERATOR).getStatus()).isEqualTo(404);
-        verifyNoInteractions(limits);
+        verifyNoInteractions(limits, sessions);
     }
 
     @Test
@@ -91,6 +92,15 @@ class AdministerSessionsUseCaseTest {
         when(sessions.endAll(USER)).thenReturn(3);
 
         assertThat(useCase.endAll(USER, OPERATOR).getData()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("finds a session without touching it")
+    void findsOne() {
+        when(repository.findById(SESSION.getId())).thenReturn(Optional.of(SESSION));
+
+        assertThat(useCase.findById(SESSION.getId()).getData()).isSameAs(SESSION);
+        verifyNoInteractions(limits, sessions);
     }
 
     @Test

@@ -52,6 +52,17 @@ public class SessionController {
         return Responses.page(Result.ok(administration.find(filter)), SessionDTO::of);
     }
 
+    @GET
+    @Path("/{id}")
+    @RunOnVirtualThread
+    @RequiresPermission("sessions:read")
+    @Operation(summary = "Find a session")
+    @APIResponse(responseCode = "200", description = "The session, also when it is over")
+    @APIResponse(responseCode = "404", description = "There is no such session")
+    public RestResponse<Answer<SessionDTO>> findById(@PathParam("id") UUID id) {
+        return Responses.of(administration.findById(id).map(SessionDTO::of), "Session found!");
+    }
+
     @DELETE
     @Path("/{id}")
     @Idempotent

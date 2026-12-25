@@ -29,11 +29,16 @@ public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
     }
 
     @Override
+    public Result<SessionEntity> findById(UUID sessionId) {
+        return repository.findById(sessionId).map(Result::ok).orElseGet(AdministerSessionsUseCase::unknown);
+    }
+
+    @Override
     @ResultTransaction
     public Result<Void> end(UUID sessionId, Caller operator) {
         SessionEntity session = repository.findById(sessionId).orElse(null);
         if (session == null) {
-            return Result.notFound("Session not found");
+            return unknown();
         }
         return limits.checkUser(session.getUserId(), operator)
                 .flatMap(allowed -> sessions.end(session.getUserId(), sessionId));
@@ -44,5 +49,9 @@ public class AdministerSessionsUseCase implements IAdministerSessionsUseCase {
     public Result<Integer> endAll(UUID userId, Caller operator) {
         return limits.checkUser(userId, operator)
                 .flatMap(allowed -> Result.ok(sessions.endAll(userId)));
+    }
+
+    private static <T> Result<T> unknown() {
+        return Result.notFound("Session not found");
     }
 }
