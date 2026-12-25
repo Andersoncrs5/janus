@@ -1,0 +1,3 @@
+# https://redocly.com/docs/cli/rules
+extends:
+  - recommended

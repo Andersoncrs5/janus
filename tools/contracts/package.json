@@ -1,0 +1,14 @@
+{
+  "name": "janus-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "openapi": "redocly lint --config redocly.yaml ../../target/openapi/openapi.yaml",
+    "asyncapi": "node asyncapi.js ../../docs/asyncapi.yaml",
+    "check": "npm run asyncapi && npm run openapi"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "3.6.6",
+    "@redocly/cli": "2.99.0"
+  }
+}
