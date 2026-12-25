@@ -30,7 +30,7 @@ public class ConfiguredProviders implements SocialProviders {
      * The ones that have settings of their own.
      */
     private static final Set<String> KNOWN =
-            Set.of("google", "microsoft", "apple", "github", "gitlab", "linkedin", "discord");
+            Set.of("google", "microsoft", "apple", "facebook", "github", "gitlab", "linkedin", "discord");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -48,6 +48,7 @@ public class ConfiguredProviders implements SocialProviders {
                 google(properties.google()),
                 microsoft(properties.microsoft()),
                 apple(properties.apple()),
+                facebook(properties.facebook()),
                 github(properties.github()),
                 gitlab(properties.gitlab()),
                 linkedin(properties.linkedin()),
@@ -146,6 +147,17 @@ public class ConfiguredProviders implements SocialProviders {
                 .loginPage("https://discord.com/oauth2/authorize")
                 .tokenPage(api + "/oauth2/token")
                 .scope("identify email"));
+    }
+
+    private Optional<SocialProvider> facebook(SocialProperties.Client client) {
+        String api = "https://graph.facebook.com/v25.0";
+        return oauth("facebook", client, new FacebookAccounts(api, client.clientSecret().orElse(""), http),
+                settings -> settings
+                        .name("Facebook")
+                        .loginPage("https://www.facebook.com/v25.0/dialog/oauth")
+                        .tokenPage(api + "/oauth/access_token")
+                        .scope("email,public_profile")
+                        .quirks(Set.of(Quirk.WITHOUT_PKCE)));
     }
 
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {

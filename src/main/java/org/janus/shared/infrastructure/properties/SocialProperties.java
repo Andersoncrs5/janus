@@ -27,6 +27,8 @@ public interface SocialProperties {
 
     Client discord();
 
+    Client facebook();
+
     /**
      * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
      */
