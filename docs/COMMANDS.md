@@ -83,7 +83,7 @@ The rules are the ones of the API: an application needs the same permission, and
 | `role-permission.create` | `role-permissions:assign` | `role` (slug), `permission` (slug), `effect`, `conditions`, `expiresAt` | role       |
 | `role-permission.delete` | `role-permissions:revoke` | `role` (slug), `permission` (slug)                                      | role       |
 
-[asyncapi.yaml](asyncapi.yaml) says for programs which fields each command has.
+[asyncapi.yaml](../src/main/resources/META-INF/asyncapi.yaml) says for programs which fields each command has.
 
 ## Hear how it went
 

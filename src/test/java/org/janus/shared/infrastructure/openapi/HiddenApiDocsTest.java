@@ -17,7 +17,7 @@ import static io.restassured.RestAssured.when;
 class HiddenApiDocsTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/docs", "/q/openapi", "/q/swagger-ui/"})
+    @ValueSource(strings = {"/docs", "/asyncapi.yaml", "/q/openapi", "/q/swagger-ui/"})
     @DisplayName("shows nothing when the settings say no")
     void hidden(String path) {
         when().get(path).then().statusCode(404);

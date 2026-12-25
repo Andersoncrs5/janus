@@ -47,7 +47,7 @@ jobs:
       - name: The descriptions of the API and of the events
         run: |
           tools/openapi.sh target/openapi
-          cp docs/asyncapi.yaml target/openapi/
+          cp src/main/resources/META-INF/asyncapi.yaml target/openapi/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contracts

@@ -44,8 +44,8 @@ and let Kafka forget the messages after an hour, as above.
 ## What a message looks like
 
 A [CloudEvent](https://cloudevents.io) 1.0, like the [events](EVENTS.md#what-a-message-looks-like), with the id of the
-user as the key: the messages about somebody arrive in order. [asyncapi.yaml](asyncapi.yaml) describes them for
-programs.
+user as the key: the messages about somebody arrive in order.
+[asyncapi.yaml](../src/main/resources/META-INF/asyncapi.yaml) describes them for programs.
 
 ```json
 {

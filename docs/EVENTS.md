@@ -39,8 +39,10 @@ the past.
 
 ## What a message looks like
 
-[asyncapi.yaml](asyncapi.yaml) describes all topics and messages for programs, in [AsyncAPI](https://www.asyncapi.com)
-3. Many tools show it as a page or generate code from it.
+[asyncapi.yaml](../src/main/resources/META-INF/asyncapi.yaml) describes all topics and messages for programs, in
+[AsyncAPI](https://www.asyncapi.com)
+3. Many tools show it as a page or generate code from it. A Janus that runs gives its own version away at
+`/asyncapi.yaml`, without a token, so a consumer can check what it gets with the JSON Schema of each message.
 
 Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, with the header
 `content-type: application/cloudevents+json`. All of them have the same structure:

@@ -48,7 +48,7 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
  */
 @Tag("unit")
 @Tag("contract")
-@DisplayName("docs/asyncapi.yaml")
+@DisplayName("src/main/resources/META-INF/asyncapi.yaml")
 class AsyncApiTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -57,7 +57,7 @@ class AsyncApiTest {
 
     @BeforeAll
     static void readDocument() throws IOException {
-        document = MAPPER.valueToTree(new Yaml().load(Files.readString(Path.of("docs/asyncapi.yaml"))));
+        document = MAPPER.valueToTree(new Yaml().load(Files.readString(Path.of("src/main/resources/META-INF/asyncapi.yaml"))));
     }
 
     /**

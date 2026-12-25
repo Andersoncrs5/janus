@@ -215,7 +215,7 @@ the logs.
 
 | Variable           | Default | What it is                                                                                                                                                        |
 |--------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `API_DOCS_ENABLED` | `true`  | Whether anybody may read `/docs` (Scalar), `/q/swagger-ui` and `/q/openapi`. They tell nothing of data |
+| `API_DOCS_ENABLED` | `true`  | Whether anybody may read `/docs` (Scalar), `/q/swagger-ui`, `/q/openapi` and `/asyncapi.yaml`, the contract of the [events](EVENTS.md). They tell nothing of data |
 
 ## Telemetry
 

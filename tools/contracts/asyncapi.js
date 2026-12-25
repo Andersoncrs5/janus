@@ -1,4 +1,4 @@
-// Is the description of the events good? node asyncapi.js ../../docs/asyncapi.yaml
+// Is the description of the events good? node asyncapi.js ../../src/main/resources/META-INF/asyncapi.yaml
 import { readFile } from 'node:fs/promises';
 import { Parser } from '@asyncapi/parser';
 

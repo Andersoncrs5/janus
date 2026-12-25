@@ -194,7 +194,7 @@ janus:
   brand:
     name: ${BRAND_NAME:Janus}
 
-  # The description of the API at /docs, /q/swagger-ui and /q/openapi
+  # The description of the API at /docs, /q/swagger-ui and /q/openapi, and the one of the events at /asyncapi.yaml
   api-docs:
     enabled: ${API_DOCS_ENABLED:true}
 

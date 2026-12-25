@@ -152,7 +152,7 @@ jobs:
           name: contracts
           path: |
             target/openapi/openapi.yaml
-            docs/asyncapi.yaml
+            src/main/resources/META-INF/asyncapi.yaml
           retention-days: 7
 
   browser:
