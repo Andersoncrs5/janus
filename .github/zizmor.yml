@@ -1,0 +1,4 @@
+rules:
+  # "$/" instead of "./" is so new that not every tool reads it
+  self-repository:
+    disable: true

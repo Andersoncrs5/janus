@@ -1,0 +1,215 @@
+# Is this change good? Every branch with a feature and every pull request gets an answer.
+# Protect the branch master with the check "Good to merge", which waits for all of these
+
+name: CI
+
+on:
+  push:
+    branches: [ master, development, "feature/**" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # On master every commit has its own answer
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+env:
+  MAVEN_ARGS: --batch-mode --no-transfer-progress
+
+jobs:
+  files:
+    name: Workflows, guides, alerts and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A secret in an old commit is still a secret
+          fetch-depth: 0
+      - run: tools/lint.sh
+      - name: Workflows, with the eyes of an attacker
+        run: pipx run zizmor==1.33.1 --offline --persona=pedantic .github
+
+  quality:
+    name: Quality of the code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/java
+      - name: Format
+        run: ./mvnw spotless:check
+      - name: Checkstyle, PMD, CPD, SpotBugs and Find Security Bugs
+        run: ./mvnw verify -Pquality -DskipTests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: quality
+          path: |
+            target/checkstyle-result.xml
+            target/pmd.xml
+            target/cpd.xml
+            target/spotbugsXml.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test:
+    name: Tests ${{ matrix.part }}/4
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      # What the other parts say is worth knowing too
+      fail-fast: false
+      matrix:
+        part: [ 1, 2, 3, 4 ]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/java
+      - run: >
+          ./mvnw test -Pcoverage
+          -Dcoverage.file="$PWD/target/coverage/part-$PART.exec"
+          -Dtest="$(tools/test-parts.py "$PART/4")"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: tests-${{ matrix.part }}
+          path: |
+            target/coverage/*.exec
+            target/surefire-reports/TEST-*.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  coverage:
+    name: Results and coverage
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/java
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tests-*
+          path: target
+          merge-multiple: true
+      - name: Coverage of all parts together
+        run: ./mvnw compile jacoco:merge@merge jacoco:report@report -Pcoverage
+      - name: What the tests say
+        if: always()
+        run: tools/test-summary.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Is it enough?
+        if: needs.test.result == 'success'
+        run: ./mvnw jacoco:check@minimum -Pcoverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: target/site/jacoco
+          retention-days: 7
+
+  contracts:
+    name: Descriptions of the API and of the events
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/java
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Write the description of the API
+        run: tools/openapi.sh target/openapi
+      - name: Are both good?
+        env:
+          REDOCLY_TELEMETRY: "off"
+        run: |
+          npm ci --prefix tools/contracts
+          npm --prefix tools/contracts run check
+      - name: What changes for those who use the API
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: tools/api-changes.sh "$BASE" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contracts
+          path: |
+            target/openapi/openapi.yaml
+            docs/asyncapi.yaml
+          retention-days: 7
+
+  browser:
+    name: Image, and the pages in a browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: compose.yaml:e2e/compose.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: janus:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Start Janus and everything that it uses
+        run: docker compose up --detach --wait --wait-timeout 180
+      - name: Install the browser
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Use the pages
+        working-directory: e2e
+        run: npm test
+      - name: The last lines of Janus
+        if: failure()
+        run: docker compose logs --tail 200 janus
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  good:
+    name: Good to merge
+    if: always()
+    needs: [ files, quality, test, coverage, contracts, browser ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      - run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do
+            test "$result" = success
+          done
