@@ -1,9 +1,9 @@
 package org.janus.modules.audit.domain.chain;
 
 import org.janus.modules.audit.AuditSamples;
-import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.domain.record.Outcome;
+import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -3,9 +3,9 @@ package org.janus.modules.audit.adapter.out.persistence;
 import org.janus.modules.audit.domain.chain.ChainPlace;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.chain.SignedRecord;
-import org.janus.modules.audit.domain.record.Actor;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.domain.record.Outcome;
+import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 
 import java.sql.ResultSet;

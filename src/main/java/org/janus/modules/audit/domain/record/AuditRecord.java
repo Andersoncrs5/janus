@@ -2,6 +2,7 @@ package org.janus.modules.audit.domain.record;
 
 import jakarta.annotation.Nullable;
 import lombok.Builder;
+import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.ClientInfo;
 
 import java.time.OffsetDateTime;

@@ -1,7 +1,6 @@
-package org.janus.modules.audit.domain.record;
+package org.janus.shared.domain.client;
 
 import jakarta.annotation.Nullable;
-import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.security.Caller;
 
 import java.util.UUID;

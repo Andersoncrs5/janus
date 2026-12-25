@@ -1,7 +1,5 @@
-package org.janus.modules.audit.domain.record;
+package org.janus.shared.domain.client;
 
-import org.janus.shared.domain.client.ClientInfo;
-import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
