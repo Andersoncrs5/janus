@@ -1,12 +1,12 @@
-package org.janus.modules.bootstrap;
+package org.janus.modules.bootstrap.application.service;
 
-import io.quarkus.runtime.StartupEvent;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.authorization.domain.access.SystemRoles;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.AccessRepository;
+import org.janus.modules.bootstrap.port.in.ICreateFirstRecordsUseCase;
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
@@ -22,10 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @QuarkusTest
 @Tag("integration")
 @DisplayName("The first records of the application")
-class BootstrapTest extends BaseTest {
+class FirstRecordsTest extends BaseTest {
 
     @Inject
-    ApplicationBootstrap bootstrap;
+    ICreateFirstRecordsUseCase firstRecords;
 
     @Inject
     BootstrapProperties properties;
@@ -79,7 +79,7 @@ class BootstrapTest extends BaseTest {
                 rolePermissionRepository.count(), userRoleRepository.count(), userRepository.count());
         List<Long> before = counts.get();
 
-        bootstrap.onStart(new StartupEvent());
+        firstRecords.execute();
 
         assertThat(counts.get()).isEqualTo(before);
     }

@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service;
+package org.janus.modules.bootstrap.application.service;
 
 import org.janus.shared.infrastructure.properties.BootstrapProperties;
 import org.janus.support.ConfigMappings;

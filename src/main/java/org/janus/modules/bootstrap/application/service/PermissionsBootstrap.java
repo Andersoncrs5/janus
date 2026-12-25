@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service;
+package org.janus.modules.bootstrap.application.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;

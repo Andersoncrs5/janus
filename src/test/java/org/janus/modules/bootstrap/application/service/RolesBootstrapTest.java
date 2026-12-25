@@ -1,4 +1,4 @@
-package org.janus.modules.bootstrap.service;
+package org.janus.modules.bootstrap.application.service;
 
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.out.RoleRepository;

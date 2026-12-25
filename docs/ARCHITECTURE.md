@@ -160,8 +160,8 @@ groundwork rather than evidence of a finished event-publishing mechanism.
 
 **Package:** `org.janus.modules.bootstrap`
 
-`ApplicationBootstrap` listens for the Quarkus startup event and runs initialization use cases for system roles,
-permissions, role-permission relationships, a master user, and the user's role assignments.
+`ApplicationStart` listens for the Quarkus startup event, and `CreateFirstRecordsUseCase` runs initialization use cases
+for system roles, permissions, role-permission relationships, a master user, and the user's role assignments.
 
 Bootstrap values are configured in `application.yaml`. Initial credentials must be replaced or supplied securely for
 each environment; default or sample credentials must never be reused in production.
@@ -250,9 +250,9 @@ sequenceDiagram
 Whatever the outcome is, the use case records the attempt. The login is not one transaction, because a refused one must
 not undo what it counted and recorded.
 
-The `keys` module signs the access token with a key that it manages. The token names the user, the session, the roles and
-the permission slugs. Janus itself reads the permissions in force on each request; those in the token are for services
-that verify it on their own with the keys of `/.well-known/jwks.json`.
+The `keys` module signs the access token with a key that it manages. The token names the user, the session, the roles
+and the permission slugs. Janus itself reads the permissions in force on each request; those in the token are for
+services that verify it on their own with the keys of `/.well-known/jwks.json`.
 
 ## 7. Persistence and Schema Evolution
 

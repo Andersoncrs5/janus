@@ -1,27 +1,19 @@
-package org.janus.modules.bootstrap;
+package org.janus.modules.bootstrap.application.service;
 
-import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.modules.bootstrap.service.JobsBootstrap;
-import org.janus.modules.bootstrap.service.MasterUserBootstrap;
-import org.janus.modules.bootstrap.service.PermissionsBootstrap;
-import org.janus.modules.bootstrap.service.RolePermissionsBootstrap;
-import org.janus.modules.bootstrap.service.RolesBootstrap;
-import org.janus.modules.bootstrap.service.SigningKeysBootstrap;
+import org.janus.modules.bootstrap.port.in.ICreateFirstRecordsUseCase;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 /**
- * Creates the records that the application needs to work. Instances that start together take turns, and either all
- * the records are created or none is.
+ * Instances that start together take turns, and either all the records are created or none is.
  */
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class ApplicationBootstrap {
+public class CreateFirstRecordsUseCase implements ICreateFirstRecordsUseCase {
 
     private final AdvisoryLock lock;
     private final SigningKeysBootstrap signingKeys;
@@ -31,8 +23,9 @@ public class ApplicationBootstrap {
     private final MasterUserBootstrap masterUser;
     private final JobsBootstrap jobs;
 
+    @Override
     @ResultTransaction
-    public void onStart(@Observes StartupEvent event) {
+    public void execute() {
         lock.acquire("janus.bootstrap");
         signingKeys.execute();
         roles.execute();
