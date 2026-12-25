@@ -1,0 +1,1624 @@
+asyncapi: '3.1.0'
+info:
+  title: Janus events and commands
+  version: '1.0.0'
+  description: |
+    What Janus tells other systems through Kafka, and what they can ask it for. The guides are EVENTS.md and COMMANDS.md.
+    Every message is a CloudEvent 1.0 in structured mode. New types and new fields may come at any time, so ignore the
+    ones that you do not know.
+  license:
+    name: MIT
+defaultContentType: application/cloudevents+json
+servers:
+  kafka:
+    host: localhost:9092
+    protocol: kafka
+    description: KAFKA_BOOTSTRAP_SERVERS says where it is
+channels:
+  user:
+    address: janus.user
+    description: What happened to a user. EVENTS_USER_TOPIC gives it another name.
+    messages:
+      UserEvent:
+        $ref: '#/components/messages/UserEvent'
+  userRole:
+    address: janus.user-role
+    description: Who has which role. EVENTS_USER_ROLE_TOPIC gives it another name.
+    messages:
+      UserRoleEvent:
+        $ref: '#/components/messages/UserRoleEvent'
+  role:
+    address: janus.role
+    description: What happened to a role. EVENTS_ROLE_TOPIC gives it another name.
+    messages:
+      RoleEvent:
+        $ref: '#/components/messages/RoleEvent'
+  rolePermission:
+    address: janus.role-permission
+    description: What each role may do. EVENTS_ROLE_PERMISSION_TOPIC gives it another name.
+    messages:
+      RolePermissionEvent:
+        $ref: '#/components/messages/RolePermissionEvent'
+  permission:
+    address: janus.permission
+    description: What happened to a permission. EVENTS_PERMISSION_TOPIC gives it another name.
+    messages:
+      PermissionEvent:
+        $ref: '#/components/messages/PermissionEvent'
+  session:
+    address: janus.session
+    description: Logins and their end. EVENTS_SESSION_TOPIC gives it another name.
+    messages:
+      SessionEvent:
+        $ref: '#/components/messages/SessionEvent'
+  apiKey:
+    address: janus.api-key
+    description: What happened to an API key. EVENTS_API_KEY_TOPIC gives it another name.
+    messages:
+      ApiKeyEvent:
+        $ref: '#/components/messages/ApiKeyEvent'
+  oauthClient:
+    address: janus.oauth-client
+    description: What happened to an application. EVENTS_OAUTH_CLIENT_TOPIC gives it another name.
+    messages:
+      OauthClientEvent:
+        $ref: '#/components/messages/OauthClientEvent'
+  commandResult:
+    address: janus.command-result
+    description: What became of a command. EVENTS_COMMAND_RESULT_TOPIC gives it another name.
+    messages:
+      CommandResultEvent:
+        $ref: '#/components/messages/CommandResultEvent'
+  signingKey:
+    address: janus.signing-key
+    description: What happened to a key that signs tokens. EVENTS_SIGNING_KEY_TOPIC gives it another name.
+    messages:
+      SigningKeyEvent:
+        $ref: '#/components/messages/SigningKeyEvent'
+  commands:
+    address: janus.commands
+    description: What applications ask for. COMMANDS_TOPIC gives it another name.
+    messages:
+      UserCreateCommand:
+        $ref: '#/components/messages/UserCreateCommand'
+      UserActivateCommand:
+        $ref: '#/components/messages/UserActivateCommand'
+      UserDeactivateCommand:
+        $ref: '#/components/messages/UserDeactivateCommand'
+      UserDeleteCommand:
+        $ref: '#/components/messages/UserDeleteCommand'
+      RoleCreateCommand:
+        $ref: '#/components/messages/RoleCreateCommand'
+      PermissionCreateCommand:
+        $ref: '#/components/messages/PermissionCreateCommand'
+      UserRoleCreateCommand:
+        $ref: '#/components/messages/UserRoleCreateCommand'
+      UserRoleDeleteCommand:
+        $ref: '#/components/messages/UserRoleDeleteCommand'
+      RolePermissionCreateCommand:
+        $ref: '#/components/messages/RolePermissionCreateCommand'
+      RolePermissionDeleteCommand:
+        $ref: '#/components/messages/RolePermissionDeleteCommand'
+operations:
+  tellUser:
+    action: send
+    summary: What happened to a user
+    channel:
+      $ref: '#/channels/user'
+  tellUserRole:
+    action: send
+    summary: Who has which role
+    channel:
+      $ref: '#/channels/userRole'
+  tellRole:
+    action: send
+    summary: What happened to a role
+    channel:
+      $ref: '#/channels/role'
+  tellRolePermission:
+    action: send
+    summary: What each role may do
+    channel:
+      $ref: '#/channels/rolePermission'
+  tellPermission:
+    action: send
+    summary: What happened to a permission
+    channel:
+      $ref: '#/channels/permission'
+  tellSession:
+    action: send
+    summary: Logins and their end
+    channel:
+      $ref: '#/channels/session'
+  tellApiKey:
+    action: send
+    summary: What happened to an API key
+    channel:
+      $ref: '#/channels/apiKey'
+  tellOauthClient:
+    action: send
+    summary: What happened to an application
+    channel:
+      $ref: '#/channels/oauthClient'
+  tellCommandResult:
+    action: send
+    summary: What became of a command
+    channel:
+      $ref: '#/channels/commandResult'
+  tellSigningKey:
+    action: send
+    summary: What happened to a key that signs tokens
+    channel:
+      $ref: '#/channels/signingKey'
+  takeCommands:
+    action: receive
+    summary: Does what an application asks for, once
+    channel:
+      $ref: '#/channels/commands'
+    reply:
+      channel:
+        $ref: '#/channels/commandResult'
+components:
+  messages:
+    UserEvent:
+      name: UserEvent
+      title: What happened to a user
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.user.created
+              - org.janus.user.updated
+              - org.janus.user.activated
+              - org.janus.user.deactivated
+              - org.janus.user.deleted
+              - org.janus.user.password-changed
+              - org.janus.user.email-verified
+              - org.janus.user.email-changed
+              - org.janus.user.mfa-enabled
+              - org.janus.user.mfa-disabled
+              - org.janus.user.recovery-codes-renewed
+              - org.janus.user.recovery-code-used
+              - org.janus.user.passkey-added
+              - org.janus.user.passkey-removed
+              - org.janus.user.application-allowed
+              - org.janus.user.application-opened
+              - org.janus.user.application-closed
+              - org.janus.user.application-removed
+              - org.janus.user.application-token-reused
+              - org.janus.user.snapshot
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              userId:
+                type: string
+                format: uuid
+              passkeyId:
+                type: string
+                format: uuid
+                description: The passkey that came or went
+              clientId:
+                type: string
+                description: The application that it is about
+              sessionId:
+                type: string
+                format: uuid
+                description: The login
+              grantId:
+                type: string
+                format: uuid
+                description: What the user let the application have
+              scopes:
+                type: array
+                items:
+                  type: string
+                description: What the application may do for the user
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/User'
+                  - type: 'null'
+    UserRoleEvent:
+      name: UserRoleEvent
+      title: Who has which role
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.user-role.created
+              - org.janus.user-role.deleted
+              - org.janus.user-role.snapshot
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              userId:
+                type: string
+                format: uuid
+              roleId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/RolesOfUser'
+                  - type: 'null'
+    RoleEvent:
+      name: RoleEvent
+      title: What happened to a role
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.role.created
+              - org.janus.role.updated
+              - org.janus.role.deleted
+              - org.janus.role.snapshot
+          subject:
+            type: string
+            description: The role. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              roleId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/Role'
+                  - type: 'null'
+    RolePermissionEvent:
+      name: RolePermissionEvent
+      title: What each role may do
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.role-permission.created
+              - org.janus.role-permission.updated
+              - org.janus.role-permission.deleted
+              - org.janus.role-permission.snapshot
+          subject:
+            type: string
+            description: The role. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              roleId:
+                type: string
+                format: uuid
+              permissionId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/PermissionsOfRole'
+                  - type: 'null'
+    PermissionEvent:
+      name: PermissionEvent
+      title: What happened to a permission
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.permission.created
+              - org.janus.permission.updated
+              - org.janus.permission.deleted
+              - org.janus.permission.snapshot
+          subject:
+            type: string
+            description: The permission. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              permissionId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/Permission'
+                  - type: 'null'
+    SessionEvent:
+      name: SessionEvent
+      title: Logins and their end
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.session.started
+              - org.janus.session.ended
+              - org.janus.session.refresh-token-reused
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+            properties:
+              userId:
+                type: string
+                format: uuid
+              sessionId:
+                type: string
+                format: uuid
+              actor:
+                $ref: '#/components/schemas/Actor'
+    ApiKeyEvent:
+      name: ApiKeyEvent
+      title: What happened to an API key
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.api-key.created
+              - org.janus.api-key.revoked
+              - org.janus.api-key.expiring
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+            properties:
+              userId:
+                type: string
+                format: uuid
+              keyId:
+                type: string
+                format: uuid
+              start:
+                type: string
+                description: How the key starts, which its owner knows it by
+              expiresAt:
+                type: string
+                format: date-time
+              actor:
+                $ref: '#/components/schemas/Actor'
+    OauthClientEvent:
+      name: OauthClientEvent
+      title: What happened to an application
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.oauth-client.created
+              - org.janus.oauth-client.updated
+              - org.janus.oauth-client.deleted
+              - org.janus.oauth-client.secret-added
+              - org.janus.oauth-client.secret-removed
+              - org.janus.oauth-client.snapshot
+          subject:
+            type: string
+            description: The application, by its id and not by its client_id. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              id:
+                type: string
+                format: uuid
+              clientId:
+                type: string
+              secretId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/Application'
+                  - type: 'null'
+    CommandResultEvent:
+      name: CommandResultEvent
+      title: What became of a command
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.command-result.completed
+              - org.janus.command-result.refused
+          subject:
+            type: string
+            description: The id of the command. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+            properties:
+              commandId:
+                type: string
+              source:
+                type: string
+              command:
+                type: string
+              resultId:
+                type: string
+                format: uuid
+                description: What the command was done to
+              code:
+                type: string
+                description: Why it was refused, for programs
+              reason:
+                type: string
+                description: Why it was refused, for people
+              actor:
+                $ref: '#/components/schemas/Actor'
+    SigningKeyEvent:
+      name: SigningKeyEvent
+      title: What happened to a key that signs tokens
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.signing-key.created
+              - org.janus.signing-key.revoked
+          subject:
+            type: string
+            description: The kid of the key. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+            properties:
+              kid:
+                type: string
+              actor:
+                $ref: '#/components/schemas/Actor'
+    UserCreateCommand:
+      name: UserCreateCommand
+      title: Creates a user, who chooses a password with the link in an e-mail
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user.create
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/NewUser'
+    UserActivateCommand:
+      name: UserActivateCommand
+      title: Lets a user log in again
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user.activate
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/ExistingUser'
+    UserDeactivateCommand:
+      name: UserDeactivateCommand
+      title: Ends all logins of a user, who cannot log in anymore
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user.deactivate
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/ExistingUser'
+    UserDeleteCommand:
+      name: UserDeleteCommand
+      title: Deletes a user
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user.delete
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/ExistingUser'
+    RoleCreateCommand:
+      name: RoleCreateCommand
+      title: Creates a role
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.role.create
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/NewRole'
+    PermissionCreateCommand:
+      name: PermissionCreateCommand
+      title: Creates a permission
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.permission.create
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/NewPermission'
+    UserRoleCreateCommand:
+      name: UserRoleCreateCommand
+      title: Gives a role to a user
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user-role.create
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/NewUserRole'
+    UserRoleDeleteCommand:
+      name: UserRoleDeleteCommand
+      title: Takes a role from a user
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.user-role.delete
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/OldUserRole'
+    RolePermissionCreateCommand:
+      name: RolePermissionCreateCommand
+      title: Lets a role do something, or forbids it
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.role-permission.create
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/NewRolePermission'
+    RolePermissionDeleteCommand:
+      name: RolePermissionDeleteCommand
+      title: Takes a permission from a role
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/CommandHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            maxLength: 200
+            description: Janus does a command of an application with the same id only once
+          source:
+            type: string
+            maxLength: 500
+            description: What the application calls itself
+          type:
+            type: string
+            enum:
+              - org.janus.role-permission.delete
+          datacontenttype:
+            const: application/json
+          data:
+            $ref: '#/components/schemas/OldRolePermission'
+  schemas:
+    EventHeaders:
+      type: object
+      properties:
+        content-type:
+          const: application/cloudevents+json
+        traceparent:
+          type: string
+          description: The trace of the request, as in the W3C trace context
+    CommandHeaders:
+      type: object
+      required:
+        - authorization
+      properties:
+        authorization:
+          type: string
+          pattern: ^Bearer .+$
+          description: Bearer and the access token of the application, for the audience janus
+        traceparent:
+          type: string
+          description: The trace of the request, as in the W3C trace context
+    Actor:
+      type: object
+      description: Who did it. ANONYMOUS and SYSTEM have no id.
+      required:
+        - type
+        - id
+      properties:
+        type:
+          type: string
+          enum:
+            - USER
+            - API_KEY
+            - APPLICATION
+            - DELEGATED
+            - ANONYMOUS
+            - SYSTEM
+        id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    User:
+      type: object
+      description: E-mail, username and full name are null when EVENTS_PERSONAL_DATA is false.
+      required:
+        - id
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        email:
+          type:
+            - string
+            - 'null'
+          format: email
+        username:
+          type:
+            - string
+            - 'null'
+        fullName:
+          type:
+            - string
+            - 'null'
+        isActive:
+          type: boolean
+        isEmailVerified:
+          type: boolean
+        lastLoginAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    Role:
+      type: object
+      required:
+        - id
+        - slug
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        slug:
+          type: string
+        isSystem:
+          type: boolean
+        isActive:
+          type: boolean
+    Permission:
+      type: object
+      required:
+        - id
+        - slug
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        module:
+          type: string
+        resource:
+          type: string
+        action:
+          type: string
+        riskLevel:
+          type: string
+          enum:
+            - LOW
+            - MEDIUM
+            - HIGH
+            - CRITICAL
+        isActive:
+          type: boolean
+        isSystem:
+          type: boolean
+        metadata:
+          type:
+            - string
+            - 'null'
+          description: JSON
+        createdBy:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    RolesOfUser:
+      type: object
+      description: All the roles of the user.
+      required:
+        - userId
+        - roles
+      properties:
+        userId:
+          type: string
+          format: uuid
+        roles:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - slug
+            properties:
+              id:
+                type: string
+                format: uuid
+              slug:
+                type: string
+              expiresAt:
+                type:
+                  - string
+                  - 'null'
+                format: date-time
+    PermissionsOfRole:
+      type: object
+      description: Everything that the role may do, or must not do.
+      required:
+        - roleId
+        - permissions
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        permissions:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - slug
+              - effect
+            properties:
+              id:
+                type: string
+                format: uuid
+              slug:
+                type: string
+              effect:
+                type: string
+                enum:
+                  - ALLOW
+                  - DENY
+                description: DENY wins
+              conditions:
+                description: When it counts, null means always
+              expiresAt:
+                type:
+                  - string
+                  - 'null'
+                format: date-time
+    Application:
+      type: object
+      required:
+        - id
+        - clientId
+        - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - CONFIDENTIAL
+            - PUBLIC
+        grantTypes:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        audiences:
+          type: array
+          items:
+            type: string
+        redirectUris:
+          type: array
+          items:
+            type: string
+        postLogoutRedirectUris:
+          type: array
+          items:
+            type: string
+        backchannelLogoutUri:
+          type:
+            - string
+            - 'null'
+        homePage:
+          type:
+            - string
+            - 'null'
+        privacyPolicy:
+          type:
+            - string
+            - 'null'
+        terms:
+          type:
+            - string
+            - 'null'
+        requiresPkce:
+          type: boolean
+        isTrusted:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+    NewUser:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        username:
+          type: string
+          maxLength: 100
+        fullName:
+          type: string
+          maxLength: 150
+      additionalProperties: false
+    ExistingUser:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: string
+          format: uuid
+    NewRole:
+      type: object
+      required:
+        - name
+        - slug
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        slug:
+          type: string
+          maxLength: 150
+    NewPermission:
+      type: object
+      required:
+        - name
+        - slug
+        - module
+        - resource
+        - action
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        slug:
+          type: string
+          maxLength: 150
+          pattern: ^[a-z0-9_:-]+$
+        description:
+          type: string
+          maxLength: 500
+        module:
+          type: string
+          maxLength: 50
+        resource:
+          type: string
+          maxLength: 50
+        action:
+          type: string
+          maxLength: 50
+          pattern: ^[a-z0-9_-]+$
+        riskLevel:
+          type: string
+          enum:
+            - LOW
+            - MEDIUM
+            - HIGH
+            - CRITICAL
+          default: LOW
+        isActive:
+          type: boolean
+          default: true
+        metadata:
+          type: string
+          description: JSON
+    NewUserRole:
+      type: object
+      required:
+        - userId
+        - role
+      properties:
+        userId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          description: Slug of the role
+        expiresAt:
+          type: string
+          format: date-time
+          description: Never, if it is not there
+    OldUserRole:
+      type: object
+      required:
+        - userId
+        - role
+      properties:
+        userId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          description: Slug of the role
+    NewRolePermission:
+      type: object
+      required:
+        - role
+        - permission
+      properties:
+        role:
+          type: string
+          description: Slug of the role
+        permission:
+          type: string
+          description: Slug of the permission
+        effect:
+          type: string
+          enum:
+            - ALLOW
+            - DENY
+          default: ALLOW
+        conditions:
+          type: string
+          description: JSON
+        expiresAt:
+          type: string
+          format: date-time
+          description: Never, if it is not there
+    OldRolePermission:
+      type: object
+      required:
+        - role
+        - permission
+      properties:
+        role:
+          type: string
+          description: Slug of the role
+        permission:
+          type: string
+          description: Slug of the permission

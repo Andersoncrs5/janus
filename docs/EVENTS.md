@@ -36,6 +36,9 @@ past.
 
 ## What a message looks like
 
+[asyncapi.yaml](asyncapi.yaml) describes all topics and messages for programs, in [AsyncAPI](https://www.asyncapi.com) 3.
+Many tools show it as a page or generate code from it.
+
 Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, with the header
 `content-type: application/cloudevents+json`. All of them have the same structure:
 

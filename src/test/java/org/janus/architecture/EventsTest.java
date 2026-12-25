@@ -47,14 +47,20 @@ class EventsTest {
         return typesOf(DomainEvent.class);
     }
 
-    private static Stream<String> typesOf(Class<? extends DomainEvent> events) {
+    static Stream<String> typesOf(Class<? extends DomainEvent> events) {
+        return events(events).map(DomainEvent::type).distinct();
+    }
+
+    /**
+     * @return one of each type, which says nothing
+     */
+    static Stream<DomainEvent> events(Class<? extends DomainEvent> events) {
         return new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("org.janus").stream()
                 .filter(type -> type.isAssignableTo(events) && !type.isInterface())
-                .flatMap(type -> Arrays.stream(Change.values()).map(change -> create(type.reflect(), change).type()))
-                .distinct()
-                .filter(type -> !type.equals(NEVER_HAPPENS));
+                .flatMap(type -> Arrays.stream(Change.values()).map(change -> create(type.reflect(), change)))
+                .filter(event -> !event.type().equals(NEVER_HAPPENS));
     }
 
     private static DomainEvent create(Class<?> event, Change change) {
