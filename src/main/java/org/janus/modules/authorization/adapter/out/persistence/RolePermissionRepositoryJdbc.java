@@ -27,7 +27,8 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.en
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.jsonb;
 
 @ApplicationScoped
-public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePermissionEntity> implements RolePermissionRepository {
+public class RolePermissionRepositoryJdbc extends GenericJdbcRepository<RolePermissionEntity>
+        implements RolePermissionRepository {
 
     private static final String EFFECT = "permission_effect_enum";
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > ?";

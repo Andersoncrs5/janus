@@ -32,6 +32,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.na
 
 @ApplicationScoped
 public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
+
         implements SessionRepository, HasOldRows, HasPersonalData {
 
     @Inject

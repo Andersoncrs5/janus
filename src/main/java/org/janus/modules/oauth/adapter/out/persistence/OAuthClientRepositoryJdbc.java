@@ -24,6 +24,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.te
 
 @ApplicationScoped
 public class OAuthClientRepositoryJdbc extends GenericJdbcRepository<OAuthClientEntity>
+
         implements OAuthClientRepository {
 
     @Override

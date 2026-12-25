@@ -28,7 +28,8 @@ import java.util.UUID;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity> implements ApiKeyRepository, HasOldRows, HasPersonalData {
+public class ApiKeyRepositoryJdbc extends GenericJdbcRepository<ApiKeyEntity>
+        implements ApiKeyRepository, HasOldRows, HasPersonalData {
 
     @Inject
     HousekeepingProperties housekeeping;

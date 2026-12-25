@@ -13,8 +13,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Counts requests in the memory of this instance, which costs next to nothing. The requests of a limit come back little by little, one share
- * of the window at a time, so nobody can send twice as many around the end of a window.
+ * Counts requests in the memory of this instance, which costs next to nothing. The requests of a limit come back
+ * little by little, one share of the window at a time, so nobody can send twice as many around the end of a window.
  */
 @ApplicationScoped
 @RequiredArgsConstructor

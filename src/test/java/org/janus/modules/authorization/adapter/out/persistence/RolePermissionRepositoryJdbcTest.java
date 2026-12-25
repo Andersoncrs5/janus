@@ -125,7 +125,8 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
             RoleEntity role = initRole();
             PermissionEntity permission = initPermission(user.getId());
 
-            RolePermissionEntity entity = repository.save(createRolePermissionEntity(role.getId(), permission.getId(), user.getId()));
+            RolePermissionEntity entity = repository.save(
+                    createRolePermissionEntity(role.getId(), permission.getId(), user.getId()));
 
             entity.setEffect(PermissionEffectEnum.DENY);
             RolePermissionEntity updated = repository.save(entity);
@@ -139,7 +140,8 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
             RoleEntity role = initRole();
             PermissionEntity permission = initPermission(user.getId());
 
-            RolePermissionEntity entity = repository.save(createRolePermissionEntity(role.getId(), permission.getId(), user.getId()));
+            RolePermissionEntity entity = repository.save(
+                    createRolePermissionEntity(role.getId(), permission.getId(), user.getId()));
 
             entity.setVersion(99L);
 

@@ -29,7 +29,8 @@ import static org.mockito.Mockito.when;
 class EmailContentsTest {
 
     private static final UUID ID = UUID.randomUUID();
-    private static final EmailMessage EMAIL = new EmailMessage("ana@example.org", "Reset your password", List.of("Somebody asked."),
+    private static final EmailMessage EMAIL = new EmailMessage(
+            "ana@example.org", "Reset your password", List.of("Somebody asked."),
             new EmailMessage.Action("Choose a new password", "https://id.janus.org/reset?token=secret"), List.of("Bye."));
 
     @Mock

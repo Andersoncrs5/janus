@@ -1,7 +1,11 @@
 package org.janus.modules.authentication.application.dto.session;
 
 import jakarta.ws.rs.QueryParam;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 import org.janus.shared.domain.base.FilterBaseDTO;
 

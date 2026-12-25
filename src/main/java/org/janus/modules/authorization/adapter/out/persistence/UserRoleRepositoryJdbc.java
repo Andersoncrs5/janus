@@ -18,7 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity> implements UserRoleRepository, HasPersonalData {
+public class UserRoleRepositoryJdbc extends GenericJdbcRepository<UserRoleEntity>
+        implements UserRoleRepository, HasPersonalData {
 
     private static final String NOT_EXPIRED = "expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP";
 

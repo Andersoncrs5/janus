@@ -21,10 +21,12 @@ public record UpdatePermissionDTO(
         String description,
 
         @Size(max = 50)
-        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        @Pattern(regexp = PermissionPart.FORMAT,
+                message = "must start with a letter and have only letters, numbers, hyphens and underscores")
         String module,
         @Size(max = 50)
-        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        @Pattern(regexp = PermissionPart.FORMAT,
+                message = "must start with a letter and have only letters, numbers, hyphens and underscores")
         String resource,
 
         @Size(max = 50)

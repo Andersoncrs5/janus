@@ -22,11 +22,13 @@ public record CreatePermissionDTO(
 
         @NotNull
         @Size(max = 50)
-        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        @Pattern(regexp = PermissionPart.FORMAT,
+                message = "must start with a letter and have only letters, numbers, hyphens and underscores")
         String module,
         @NotNull
         @Size(max = 50)
-        @Pattern(regexp = PermissionPart.FORMAT, message = "must start with a letter and have only letters, numbers, hyphens and underscores")
+        @Pattern(regexp = PermissionPart.FORMAT,
+                message = "must start with a letter and have only letters, numbers, hyphens and underscores")
         String resource,
 
         @NotBlank
@@ -43,7 +45,11 @@ public record CreatePermissionDTO(
     public CreatePermissionDTO {
         module = PermissionPart.normalize(module);
         resource = PermissionPart.normalize(resource);
-        if (riskLevel == null) riskLevel = PermissionRiskLevel.LOW;
-        if (isActive == null) isActive = true;
+        if (riskLevel == null) {
+            riskLevel = PermissionRiskLevel.LOW;
+        }
+        if (isActive == null) {
+            isActive = true;
+        }
     }
 }

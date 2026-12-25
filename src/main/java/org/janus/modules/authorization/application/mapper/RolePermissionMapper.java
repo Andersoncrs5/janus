@@ -5,7 +5,11 @@ import org.janus.modules.authorization.application.dto.rolepermission.RolePermis
 import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
-import org.mapstruct.*;
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 import java.util.List;
 

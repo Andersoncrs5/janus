@@ -60,7 +60,8 @@ class IdempotentRequestsUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new IdempotentRequestsUseCase(
-                repository, cipher, new JsonCodec(new ObjectMapper()), ConfigMappings.of(IdempotencyProperties.class, Map.of()), clock);
+                repository, cipher, new JsonCodec(new ObjectMapper()),
+                ConfigMappings.of(IdempotencyProperties.class, Map.of()), clock);
         lenient().when(cipher.encrypt(any(), any())).then(call -> "encrypted " + call.getArgument(0));
         lenient().when(cipher.decrypt(any(), any()))
                 .then(call -> call.<String>getArgument(0).substring("encrypted ".length()));

@@ -83,7 +83,7 @@ class OpenSessionUseCaseTest {
     ArgumentCaptor<SessionEntity> session;
 
     @Test
-    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit, and tells the others")
+    @DisplayName("records where the user came from and how they logged in, ends the sessions above the limit, tells the others")
     void opensSession() {
         SessionEntity stored = SessionEntity.builder().id(UUID.randomUUID()).build();
         when(recordLogin.execute(USER.getId(), OffsetDateTime.now(clock))).thenReturn(true);

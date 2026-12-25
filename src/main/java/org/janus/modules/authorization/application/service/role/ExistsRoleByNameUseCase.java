@@ -15,8 +15,9 @@ public class ExistsRoleByNameUseCase implements IExistsRoleByNameUseCase {
     @Override
     @ResultTransaction
     public Result<Boolean> execute(String name) {
-        if (name == null || name.isBlank())
+        if (name == null || name.isBlank()) {
             return Result.badRequest("Name is required");
+        }
 
         return Result.ok(repository.existsByName(name));
     }

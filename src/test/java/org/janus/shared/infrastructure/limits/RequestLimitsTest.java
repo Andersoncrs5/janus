@@ -70,7 +70,8 @@ class RequestLimitsTest {
 
         limits.request(new ClientInfo("2001:db8:1:2::1", null));
 
-        assertThat(usageOf(limits.request(new ClientInfo("2001:db8:1:2:ffff::9", null))).map(RequestUsage::remaining)).hasValue(1);
+        assertThat(usageOf(limits.request(new ClientInfo("2001:db8:1:2:ffff::9", null))).map(RequestUsage::remaining))
+                .hasValue(1);
         assertThat(usageOf(limits.request(new ClientInfo("2001:db8:1:3::1", null))).map(RequestUsage::remaining)).hasValue(2);
     }
 

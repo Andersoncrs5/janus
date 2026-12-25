@@ -25,7 +25,8 @@ import java.util.UUID;
 import static java.util.Objects.requireNonNullElse;
 
 @ApplicationScoped
-public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity> implements UserRepository, HasOldRows, HasPersonalData {
+public class UserRepositoryJdbc extends GenericJdbcRepository<UserEntity>
+        implements UserRepository, HasOldRows, HasPersonalData {
 
     @Inject
     HousekeepingProperties housekeeping;

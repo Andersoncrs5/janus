@@ -17,7 +17,9 @@ public class FindPermissionByIdUseCase implements IFindPermissionByIdUseCase {
 
     @Override
     public Result<PermissionEntity> execute(UUID id) {
-        if (id == null) return Result.badRequest("Permission id should be defined");
+        if (id == null) {
+            return Result.badRequest("Permission id should be defined");
+        }
 
         PermissionEntity permission = repository.findById(id).orElse(null);
 

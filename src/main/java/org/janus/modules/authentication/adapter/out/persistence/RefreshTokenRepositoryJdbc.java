@@ -18,7 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity> implements RefreshTokenRepository, HasOldRows, HasPersonalData {
+public class RefreshTokenRepositoryJdbc extends GenericJdbcRepository<RefreshTokenEntity>
+        implements RefreshTokenRepository, HasOldRows, HasPersonalData {
 
     @Override
     public Optional<RefreshTokenEntity> findByTokenHash(String tokenHash) {

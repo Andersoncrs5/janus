@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 public class ClientSecretRepositoryJdbc extends GenericJdbcRepository<ClientSecretEntity>
+
         implements ClientSecretRepository {
 
     private static final String WORKS = "(expires_at IS NULL OR expires_at > ?)";

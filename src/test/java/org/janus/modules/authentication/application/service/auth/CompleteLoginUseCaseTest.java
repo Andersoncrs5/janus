@@ -67,7 +67,8 @@ class CompleteLoginUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(challenges.find("mfa")).thenReturn(Optional.of(new WaitingLogin(USER.getId(), AuthenticationMethod.PASSWORD)));
+        lenient().when(challenges.find("mfa"))
+                .thenReturn(Optional.of(new WaitingLogin(USER.getId(), AuthenticationMethod.PASSWORD)));
         lenient().when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
     }
 

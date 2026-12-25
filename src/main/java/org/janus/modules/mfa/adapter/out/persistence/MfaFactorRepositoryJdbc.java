@@ -17,7 +17,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEntity> implements MfaFactorRepository, HasPersonalData {
+public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEntity>
+        implements MfaFactorRepository, HasPersonalData {
 
     @Override
     public Optional<MfaFactorEntity> findByUserId(UUID userId) {

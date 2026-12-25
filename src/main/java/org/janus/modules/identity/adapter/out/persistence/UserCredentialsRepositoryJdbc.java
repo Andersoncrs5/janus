@@ -14,7 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @ApplicationScoped
-public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCredentialsEntity> implements UserCredentialsRepository, HasPersonalData {
+public class UserCredentialsRepositoryJdbc extends GenericJdbcRepository<UserCredentialsEntity>
+        implements UserCredentialsRepository, HasPersonalData {
 
     @Override
     public Optional<UserCredentialsEntity> findByUserId(UUID userId) {

@@ -20,7 +20,8 @@ import java.util.UUID;
 import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.textsOf;
 
 @ApplicationScoped
-public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity> implements PasskeyRepository, HasPersonalData {
+public class PasskeyRepositoryJdbc extends GenericJdbcRepository<PasskeyEntity>
+        implements PasskeyRepository, HasPersonalData {
 
     @Override
     public List<PasskeyEntity> findByUserId(UUID userId) {

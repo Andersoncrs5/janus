@@ -18,6 +18,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 public class SocialLoginRepositoryJdbc extends GenericJdbcRepository<SocialLoginEntity>
+
         implements SocialLoginRepository, HasPersonalData {
 
     @Override

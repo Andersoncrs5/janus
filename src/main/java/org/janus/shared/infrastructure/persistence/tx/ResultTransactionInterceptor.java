@@ -61,6 +61,7 @@ public class ResultTransactionInterceptor {
         return Duration.ofMillis(SHORTEST_PAUSE + ThreadLocalRandom.current().nextInt(PAUSE_STEP * attempt));
     }
 
+    @SuppressWarnings("checkstyle:IllegalCatch") // Whatever goes wrong, the transaction must not stay
     private Object runOnce(InvocationContext context) throws Exception {
         transactionManager.begin();
         Object returned;
@@ -80,6 +81,7 @@ public class ResultTransactionInterceptor {
         return returned;
     }
 
+    @SuppressWarnings("checkstyle:IllegalCatch") // Whatever goes wrong, the transaction must not stay
     private Object join(InvocationContext context) throws Exception {
         try {
             return context.proceed();

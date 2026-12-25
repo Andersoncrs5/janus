@@ -25,7 +25,8 @@ class ChainedRecordTest {
     @Test
     @DisplayName("has a hash that everybody can calculate, today and in years")
     void hash() {
-        assertThat(chain).extracting(ChainedRecord::hash).containsExactly("jHBZMiZvGCB7po6jNUSGxPrTlHNVJe9LxovWDu8hr50", "z7V_ZCkYoLaysGH4ly6KUsoH5MDVmxbPhppVXmBUCE0");
+        assertThat(chain).extracting(ChainedRecord::hash).containsExactly(
+                "jHBZMiZvGCB7po6jNUSGxPrTlHNVJe9LxovWDu8hr50", "z7V_ZCkYoLaysGH4ly6KUsoH5MDVmxbPhppVXmBUCE0");
         assertThat(chain).allMatch(ChainedRecord::hasRightHash);
     }
 
