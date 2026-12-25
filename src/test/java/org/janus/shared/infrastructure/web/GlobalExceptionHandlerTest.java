@@ -9,6 +9,7 @@ import org.janus.modules.authentication.port.in.auth.ILoginUseCase;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.exception.UnavailableException;
+import org.janus.support.contract.OutsideTheContract;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @QuarkusTest
+@OutsideTheContract
 @DisplayName("GlobalExceptionHandler")
 class GlobalExceptionHandlerTest {
 
