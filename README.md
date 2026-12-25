@@ -254,19 +254,19 @@ The tests in [`e2e`](e2e) use Janus in a real browser, as people and other appli
 
 ## Packaging and Docker
 
-Build the application package:
+The [`Dockerfile`](Dockerfile) builds the image from the source, without a JDK on your machine:
 
 ```bash
-./mvnw package
+docker build -t janus:local .
 ```
 
-Build the provided JVM container image:
+The image runs as a user without a name and writes nothing but to `/tmp`, where Java puts the native library of Argon2.
+So it works with a file system that is `read-only`, and with a `/tmp` that is not `noexec`. Port 8080 is for everybody,
+and port 9000 (health and metrics) only for operators. It needs the variables of
+[Configure the secrets](#3-configure-the-secrets).
 
-```bash
-docker build -f src/main/docker/Dockerfile.jvm -t janus:local .
-```
-
-The image needs the variables of [Configure the secrets](#3-configure-the-secrets).
+`./mvnw package` builds only the application, in `target/quarkus-app`, and `src/main/docker/Dockerfile.jvm` makes an
+image from that.
 
 ## Current Scope Notes
 
