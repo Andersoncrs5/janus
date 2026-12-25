@@ -1,6 +1,5 @@
 package org.janus.modules.oauth.adapter.in.web;
 
-import jakarta.annotation.Nullable;
 import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 import org.janus.shared.domain.result.Result;
@@ -10,20 +9,9 @@ import org.janus.shared.domain.result.Result;
  */
 final class BearerResponses {
 
-    private static final String SCHEME = "Bearer";
-    private static final String CHALLENGE = SCHEME + " realm=\"janus\"";
+    private static final String CHALLENGE = "Bearer realm=\"janus\"";
 
     private BearerResponses() {
-    }
-
-    /**
-     * @return the access token in the header, if there is one
-     */
-    @Nullable
-    static String tokenIn(@Nullable String authorization) {
-        return authorization != null && authorization.regionMatches(true, 0, SCHEME + " ", 0, SCHEME.length() + 1)
-                ? authorization.substring(SCHEME.length()).strip()
-                : null;
     }
 
     /**

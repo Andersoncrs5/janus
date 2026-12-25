@@ -15,6 +15,7 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.HttpHeaders;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.BearerToken;
 import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.janus.shared.infrastructure.web.Problem;
 
@@ -27,18 +28,17 @@ import java.util.Set;
 @ApplicationScoped
 public class BearerAuthenticationMechanism implements HttpAuthenticationMechanism {
 
-    private static final String SCHEME = "Bearer ";
+
     private static final Result<?> INVALID_TOKEN =
             Result.unauthorized("The access token is invalid or has expired").withCode(Problem.INVALID_TOKEN);
 
     @Override
     public Uni<SecurityIdentity> authenticate(RoutingContext context, IdentityProviderManager identityProviders) {
-        String header = context.request().getHeader(HttpHeaders.AUTHORIZATION);
-        if (header == null || !header.regionMatches(true, 0, SCHEME, 0, SCHEME.length())) {
+        String token = BearerToken.in(context.request().getHeader(HttpHeaders.AUTHORIZATION));
+        if (token == null) {
             return Uni.createFrom().nullItem();
         }
-        TokenCredential token = new TokenCredential(header.substring(SCHEME.length()).strip(), "bearer");
-        TokenAuthenticationRequest request = new TokenAuthenticationRequest(token);
+        TokenAuthenticationRequest request = new TokenAuthenticationRequest(new TokenCredential(token, "bearer"));
         return identityProviders.authenticate(HttpSecurityUtils.setRoutingContextAttribute(request, context))
                 .onFailure(AuthenticationFailedException.class)
                 .transform(unknown -> RefusedCredential.because(INVALID_TOKEN));

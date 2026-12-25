@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.oauth.domain.error.OAuthError;
 import org.janus.modules.oauth.port.in.token.IReadUserInfoUseCase;
+import org.janus.shared.infrastructure.security.access.BearerToken;
 
 /**
  * Tells an application who the user is (OpenID Connect Core 1.0, section 5.3).
@@ -52,7 +53,7 @@ public class UserInfoController {
     }
 
     private Response answer(@Nullable String authorization, @Nullable String inForm) {
-        String inHeader = BearerResponses.tokenIn(authorization);
+        String inHeader = BearerToken.in(authorization);
         if (inHeader == null && inForm == null) {
             return BearerResponses.withoutToken();
         }
