@@ -251,6 +251,8 @@ components:
               - org.janus.user.activated
               - org.janus.user.deactivated
               - org.janus.user.deleted
+              - org.janus.user.erased
+              - org.janus.user.data-copied
               - org.janus.user.password-changed
               - org.janus.user.claimed
               - org.janus.user.email-verified

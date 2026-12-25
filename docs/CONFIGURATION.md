@@ -151,14 +151,15 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 
 ## Data
 
-| Variable                  | Default | What it is                                                                                                                                                    |
-|---------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `KEEP_ACCESS_RECORDS_FOR` | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
-| `KEEP_AUDIT_LOG_FOR`      | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
-| `KEEP_INBOX_FOR`          | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
-| `KEEP_JOB_RUNS_FOR`       | `P90D`  | How long to know when each [job](JOBS.md) ran, and what it did                                                                                                |
-| `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
-| `KEEP_REQUEST_LOG_FOR`    | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
+| Variable                    | Default | What it is                                                                                                                                                    |
+|-----------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `KEEP_ACCESS_RECORDS_FOR`   | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
+| `KEEP_AUDIT_LOG_FOR`        | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
+| `KEEP_INBOX_FOR`            | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
+| `KEEP_JOB_RUNS_FOR`         | `P90D`  | How long to know when each [job](JOBS.md) ran, and what it did                                                                                                |
+| `KEEP_DEAD_LETTERS_FOR`     | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
+| `ERASE_DELETED_USERS_AFTER` | `P30D`  | How long Janus still knows who a deleted user was, unless somebody [asks to be forgotten at once](PERSONAL_DATA.md)                                           |
+| `KEEP_REQUEST_LOG_FOR`      | `P30D`  | How long to know [who asked for what](AUDIT.md#every-request)                                                                                                 |
 
 ### Another system that reaches the users
 
@@ -311,6 +312,12 @@ everything else: `janus.security.session.idle-timeout` is `JANUS_SECURITY_SESSIO
 | `janus.security.unusual-login.memory`          | `P90D`  | For how long Janus knows a place and a program after their last use |
 | `janus.security.unusual-login.failures`        | `5`     | How many wrong passwords or codes in a row make a login suspicious  |
 | `janus.security.unusual-login.failures-within` | `PT1H`  | How long before the login they count                                |
+
+### Personal data
+
+| Property                            | Default | What it is                                                                              |
+|-------------------------------------|---------|-----------------------------------------------------------------------------------------|
+| `janus.personal-data.rows-per-copy` | `10000` | How many rows of each kind a [copy](PERSONAL_DATA.md#a-copy) has at most, the last ones |
 
 ### Links by e-mail
 

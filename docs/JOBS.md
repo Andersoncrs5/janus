@@ -8,6 +8,7 @@ runs.
 | Job                         | Runs at (UTC) | What it does                                                                                                  |
 |-----------------------------|---------------|---------------------------------------------------------------------------------------------------------------|
 | `rotate-signing-keys`       | 03:20         | Makes a new key for the tokens when the current one signs for longer than 90 days                             |
+| `erase-deleted-users`       | 03:30         | Forgets who the users were that were deleted more than `ERASE_DELETED_USERS_AFTER` [ago](PERSONAL_DATA.md)    |
 | `delete-old-rows`           | 03:40         | Deletes sessions, codes, letters and others that are older than the [settings](CONFIGURATION.md#data) say     |
 | `forget-audit-records`      | 04:00         | Deletes the records of the audit log that are older than `KEEP_AUDIT_LOG_FOR`                                 |
 | `check-audit-log`           | 04:10         | Finds out whether somebody changed the [audit log](AUDIT.md)                                                  |

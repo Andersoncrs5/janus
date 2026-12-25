@@ -46,6 +46,8 @@ public class AuditStories {
             entry("user.activated", "{actor} activated {account}"),
             entry("user.deactivated", "{actor} deactivated {account}"),
             entry("user.deleted", "{actor} deleted {account}"),
+            entry("user.erased", "{actor} erased what Janus knew about {account}"),
+            entry("user.data-copied", "{actor} took a copy of the data of {account}"),
             entry("user.password-changed", "{actor} changed the password of {account}"),
             entry("user.claimed", "{actor} showed that the mailbox of {account} is theirs, and what let people in "
                     + "before is gone"),

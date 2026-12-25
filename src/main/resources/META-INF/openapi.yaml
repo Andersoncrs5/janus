@@ -54,6 +54,8 @@ tags:
     description: Prove again who you are, for the endpoints that open an account or break something for good
   - name: Account recovery
     description: Links by e-mail, for who forgot the password and for who has to confirm the e-mail
+  - name: Personal data
+    description: Get a copy of everything that Janus knows about a user, or have it erased
   - name: Sessions
     description: Where the users are logged in
   - name: Second factor

@@ -77,6 +77,8 @@ a deployment:
   another part of the network or with another browser. Both at once, or five wrong passwords or codes right before, are
   suspicious: that message is urgent, and may go by SMS too. The message says the browser in words of Janus, never in
   those of the program, which could be a message of who got in. No other system is asked where an address is.
+- **Personal data:** the users get a copy of what Janus knows about them, and have it erased, without an operator. Janus
+  forgets a deleted account after thirty days by itself ([guide](PERSONAL_DATA.md)).
 - **Sessions:** a user sees where they are logged in and can end each session. A session lasts 30 days at most, and 7
   days without use. A browser keeps it in a cookie that no script can read and that changes with each login, and forgets
   it when it closes or after two hours without use, unless the user asks to stay logged in.

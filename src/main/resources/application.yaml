@@ -202,6 +202,7 @@ janus:
     instance: ${HOSTNAME:local}
     schedules:
       rotate-signing-keys: 0 20 3 * * ?
+      erase-deleted-users: 0 30 3 * * ?
       delete-old-rows: 0 40 3 * * ?
       forget-audit-records: 0 0 4 * * ?
       check-audit-log: 0 10 4 * * ?
@@ -291,6 +292,10 @@ janus:
     keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
     keep-request-log-for: ${KEEP_REQUEST_LOG_FOR:P30D}
 
+  # What the users can do with what Janus knows about them
+  personal-data:
+    erase-deleted-users-after: ${ERASE_DELETED_USERS_AFTER:P30D}
+
   # Who asked for what, and what became of it
   request-log:
     lines: ${REQUEST_LOG_LINES:true}
@@ -333,6 +338,8 @@ janus:
           - "users:read"
           - "users:update"
           - "users:delete"
+          - "users:export"
+          - "users:erase"
           - "roles:*"
           - "permissions:read"
           - "role-permissions:*"
@@ -503,6 +510,26 @@ janus:
         resource: "user"
         action: "delete"
         risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Copy Data of Users"
+        slug: "users:export"
+        description: "Get a copy of everything that Janus knows about a user"
+        module: "identity"
+        resource: "user"
+        action: "export"
+        risk-level: "CRITICAL"
+        is-system: true
+        is-active: true
+
+      - name: "Forget Users"
+        slug: "users:erase"
+        description: "Delete a user and erase who they were, with no way back"
+        module: "identity"
+        resource: "user"
+        action: "erase"
+        risk-level: "CRITICAL"
         is-system: true
         is-active: true
 
