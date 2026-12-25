@@ -73,23 +73,20 @@ The tests in `e2e` open the pages of Janus in Chromium, on a computer and on a p
 about Janus, only a library for OpenID Connect, logs its users in there. They also check that everybody can use the
 pages ([axe](https://github.com/dequelabs/axe-core)), and fail when the browser complains about anything.
 
-They need Node.js 22 or newer and Janus running with the profile `dev`, where people may also log in with the accounts
-of a company that does not exist, which these tests bring along:
+They need Docker and Node.js 22 or newer. Start Janus, as its image has it, and then the tests:
 
 ```bash
-export JANUS_SOCIAL_OIDC_ACME_NAME=Acme
-export JANUS_SOCIAL_OIDC_ACME_ISSUER=http://localhost:8099
-export JANUS_SOCIAL_OIDC_ACME_CLIENT_ID=janus
-export JANUS_SOCIAL_OIDC_ACME_CLIENT_SECRET=janus-there
-./mvnw quarkus:dev
-```
-
-```bash
+docker compose -f compose.yaml -f e2e/compose.yaml up --build --detach --wait
 cd e2e
 npm ci
 npx playwright install chromium
 npm test
 ```
+
+[e2e/compose.yaml](../e2e/compose.yaml) lets people also log in with the accounts of a company that does not exist, which
+these tests bring along. It uses the network of the machine: on a Mac or on Windows, turn on *Enable host networking* in
+the settings of Docker Desktop. To run them against `./mvnw quarkus:dev`, copy the variables `JANUS_SOCIAL_OIDC_ACME_*`
+from there.
 
 | Variable                                      | What it is                                       | Default                       |
 |-----------------------------------------------|--------------------------------------------------|-------------------------------|
