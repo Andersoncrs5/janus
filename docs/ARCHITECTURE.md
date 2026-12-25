@@ -185,33 +185,44 @@ module where possible.
 
 ## 5. Internal Module Organization
 
-The codebase uses the following recurring concepts, although the exact package names vary slightly between modules:
+Every module has the same layout, so who knows one knows them all. A module has only the places that it needs: there
+are no empty layers, and no class that only passes a call on.
 
-| Concept               | Responsibility                                                   | Common package names                                       |
-|-----------------------|------------------------------------------------------------------|------------------------------------------------------------|
-| Inbound adapter       | Accepts HTTP requests and translates them into application calls | `adapter.in.web`                                           |
-| Input port            | Describes an application operation exposed to a caller           | `ports.in`, `port.in`, or module-specific gateway packages |
-| Application use case  | Coordinates business operations and dependencies                 | `application`                                              |
-| Domain entity         | Represents a business concept and its state                      | `domain.entity`                                            |
-| Output port           | Abstracts a dependency such as persistence                       | `ports.out`, `port.out`, or repository/gateway interfaces  |
-| Outbound adapter      | Implements a port using a technical integration                  | `adapter.out.persistence.repository`                       |
-| Shared infrastructure | Provides reusable technical concerns                             | `org.janus.shared`, `org.janus.configs`                    |
+| Place                     | What is there                                                                     | Names                               |
+|---------------------------|-----------------------------------------------------------------------------------|-------------------------------------|
+| `domain`                  | The rules and the values that need nothing from outside                           | Words of the subject                |
+| `domain.entity`           | What the database keeps                                                           | `…Entity`                           |
+| `domain.event`            | What happened, for the other modules, the audit log and Kafka                     | A past tense, such as `UserCreated` |
+| `port.in`                 | What the module does for the others. The only way in                              | `I…UseCase`                         |
+| `port.out`                | What the module needs from outside                                                | `…Repository`, or what it does      |
+| `application.service`     | The use cases and what they share. Nobody outside sees them                       | `…UseCase` for what a port calls    |
+| `application.dto`         | What goes in and out of the API                                                   | `…DTO`                              |
+| `application.mapper`      | From an entity to a DTO, when MapStruct does it                                   | `…Mapper`                           |
+| `adapter.in.web`          | The endpoints and the pages                                                       | `…Controller`                       |
+| `adapter.in.event`        | Listens to the events of the other modules                                        | `…Events`                           |
+| `adapter.in.schedule`     | The [jobs](JOBS.md)                                                               | `…Job`                              |
+| `adapter.in.messaging`    | The [commands](COMMANDS.md) from Kafka                                            | `…Commands`                         |
+| `adapter.in.security`     | Tells who is calling                                                              | `…IdentityProvider`                 |
+| `adapter.out.persistence` | The SQL                                                                           | `…RepositoryJdbc`                   |
+| `adapter.out.*`           | One place for each other system: `http`, `login`, `mail`, `messaging`, `provider` | What it does                        |
 
-A simplified dependency direction is:
+A module that looks after several things divides `dto`, `service` and `port.in` by topic, such as
+`authentication.port.in.session`. One with a single topic does not.
+
+The dependencies point to the middle:
 
 ```mermaid
 flowchart TD
-    AdapterIn[Inbound Adapter] --> InputPort[Input Port / Use Case Contract]
-    InputPort --> UseCase[Application Use Case]
-    UseCase --> Domain[Domain Concepts]
-    UseCase --> OutputPort[Output Port]
-    JDBCAdapter[JDBC Adapter] -. implements .-> OutputPort
-    JDBCAdapter --> Database[(PostgreSQL)]
+    AdapterIn[adapter.in] --> PortIn[port.in]
+    Service[application.service] -. implements .-> PortIn
+    Service --> Domain[domain]
+    Service --> PortOut[port.out]
+    AdapterOut[adapter.out] -. implements .-> PortOut
+    AdapterOut --> Outside[(PostgreSQL, Kafka, mail server, …)]
 ```
 
-Repository interfaces make persistence replaceable in principle, while JDBC adapters contain SQL and database-specific
-behavior. Cross-module calls exist where a use case needs another module's capability; these integrations should remain
-explicit to avoid accidental coupling.
+`ModuleLayoutTest` fails for a class in another place, for a name that says something else, and for who goes around a
+port. `ArchitectureTest` has the table of which module may depend on which.
 
 ## 6. Example Request Flow: Login
 

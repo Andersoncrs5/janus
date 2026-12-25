@@ -94,15 +94,16 @@ creates users, operators with some permissions, roles and applications, and read
 Some rules are about classes that do not exist yet. Tests find these classes and fail when one breaks the rule, so
 nobody has to remember it:
 
-| Test                                               | What it asks for                                                                        |
-|----------------------------------------------------|-----------------------------------------------------------------------------------------|
-| `ArchitectureTest`                                 | The modules and layers use only what they may. Every change locks its row first         |
-| `EndpointAccessTest`                               | Every endpoint says who may use it                                                      |
-| `EveryInputTest`, `InputFitsTheDatabaseTest`       | [Everything that comes from outside](VALIDATION.md) has a limit                         |
-| `FiltersTest`, `EnumsInDatabaseTest`               | All lists have the same [filters](LISTS.md), and the enums are the ones of the database |
-| `ApiDescriptionTest`, `AsyncApiTest`, `EventsTest` | Every field and every event has a description                                           |
-| `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                |
-| `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere      |
+| Test                                               | What it asks for                                                                                                     |
+|----------------------------------------------------|----------------------------------------------------------------------------------------------------------------------|
+| `ArchitectureTest`                                 | The modules and layers use only what they may. Every change locks its row first                                      |
+| `ModuleLayoutTest`                                 | Every module has [the same layout](ARCHITECTURE.md#5-internal-module-organization), and nobody goes around its ports |
+| `EndpointAccessTest`                               | Every endpoint says who may use it                                                                                   |
+| `EveryInputTest`, `InputFitsTheDatabaseTest`       | [Everything that comes from outside](VALIDATION.md) has a limit                                                      |
+| `FiltersTest`, `EnumsInDatabaseTest`               | All lists have the same [filters](LISTS.md), and the enums are the ones of the database                              |
+| `ApiDescriptionTest`, `AsyncApiTest`, `EventsTest` | Every field and every event has a description                                                                        |
+| `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                                             |
+| `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere                                   |
 
 ## Tests in the Browser
 

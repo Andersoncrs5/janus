@@ -34,6 +34,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static java.util.stream.Collectors.toSet;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Keeps the module graph and the hexagonal layers described in docs/ARCHITECTURE.md true.
@@ -84,6 +85,7 @@ class ArchitectureTest {
                 "job            | nothing",
                 "retention      | nothing",
                 "access         | identity authorization oauth",
+                "bootstrap      | identity authorization keys job",
         })
         @DisplayName("depend only on the modules that they may depend on: ")
         void onlyDependOnAllowedModules(String module, String allowed) {
@@ -100,6 +102,17 @@ class ArchitectureTest {
         }
 
         @Test
+        @DisplayName("have a line each in the table above")
+        void allHaveALine() throws NoSuchMethodException {
+            CsvSource table = Modules.class
+                    .getDeclaredMethod("onlyDependOnAllowedModules", String.class, String.class)
+                    .getAnnotation(CsvSource.class);
+
+            assertThat(Arrays.stream(table.value()).map(line -> line.split("\\|")[0].strip()))
+                    .containsExactlyInAnyOrderElementsOf(ModuleLayoutTest.modules());
+        }
+
+        @Test
         @DisplayName("are never used by the shared kernel")
         void areNeverUsedByTheSharedKernel() {
             noClasses().that().resideInAPackage("org.janus.shared..")
@@ -110,9 +123,7 @@ class ArchitectureTest {
         @Test
         @DisplayName("do not reach into the adapters of another module")
         void doNotReachIntoForeignAdapters() {
-            for (String module : new String[]{"identity", "authorization", "authentication", "reliability", "keys",
-                    "mfa", "passkey", "social", "apikey", "oauth", "sso", "notification", "alert", "audit", "activity",
-                    "access", "job", "retention", "bootstrap"}) {
+            for (String module : ModuleLayoutTest.modules()) {
                 noClasses().that().resideOutsideOfPackage("org.janus.modules." + module + "..")
                         .should().dependOnClassesThat()
                         .resideInAPackage("org.janus.modules." + module + ".adapter..")
@@ -265,18 +276,6 @@ class ArchitectureTest {
             classes().that().areInterfaces().and().haveSimpleNameEndingWith("UseCase")
                     .should().haveSimpleNameStartingWith("I")
                     .andShould().resideInAPackage("org.janus.modules.*.port.in..")
-                    .check(production);
-        }
-
-        @Test
-        @DisplayName("controllers and repositories live in their adapter package")
-        void adaptersLiveInTheirPackage() {
-            classes().that().haveSimpleNameEndingWith("Controller")
-                    .should().resideInAnyPackage(
-                            "org.janus.modules.*.adapter.in.web..", "org.janus.shared.infrastructure.openapi")
-                    .check(production);
-            classes().that().haveSimpleNameEndingWith("RepositoryJdbc")
-                    .should().resideInAPackage("org.janus.modules.*.adapter.out.persistence..")
                     .check(production);
         }
 
