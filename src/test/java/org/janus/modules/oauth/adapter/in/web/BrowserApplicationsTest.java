@@ -9,8 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.List;
-
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
@@ -64,13 +62,17 @@ class BrowserApplicationsTest extends BaseTest {
         assertThat(headers.getValues("Access-Control-Allow-Origin")).containsExactly("*");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/oauth2/authorize", "/oauth2/logout", "/oauth2/introspect", "/login"})
+    @DisplayName("learn nothing from what is only for browsers with a user, or for servers: ")
+    void nothingElse(String path) {
+        given().redirects().follow(false).header("Origin", SITE).when().get(path).then()
+                .header("Access-Control-Allow-Origin", nullValue());
+    }
+
     @Test
-    @DisplayName("learn nothing from what is only for browsers with a user, or for servers")
-    void nothingElse() {
-        for (String path : List.of("/oauth2/authorize", "/oauth2/logout", "/oauth2/introspect", "/login")) {
-            given().redirects().follow(false).header("Origin", SITE).when().get(path).then()
-                    .header("Access-Control-Allow-Origin", nullValue());
-        }
+    @DisplayName("have to say from where they come")
+    void withoutOrigin() {
         given().when().get("/.well-known/jwks.json").then()
                 .statusCode(200).header("Access-Control-Allow-Origin", nullValue());
     }

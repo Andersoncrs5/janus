@@ -10,6 +10,7 @@ import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.notification.domain.message.Channel;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
@@ -19,6 +20,8 @@ import org.janus.support.NotifyProfile;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -78,20 +81,19 @@ class NotificationsTest extends BaseTest {
         assertThat(mailbox.getMailsSentTo(email)).isEmpty();
     }
 
-    @Test
-    @DisplayName("tell what happened to an account whose address nobody confirmed, but not by e-mail")
-    void news() throws JsonProcessingException {
+    @ParameterizedTest
+    @EnumSource(value = Channel.class, names = {"PUSH", "IN_APP"})
+    @DisplayName("tell what happened to an account whose address nobody confirmed, but not by e-mail: ")
+    void news(Channel channel) throws JsonProcessingException {
         TokenResponse ana = createUserHTTP();
         String id = ana.user().getId().toString();
 
         addAuthenticatorHTTP(ana);
 
-        for (String channel : List.of("push", "in-app")) {
-            JsonNode message = firstMessage("janus." + channel + ".notify", id);
-            assertThat(message.path("type").asText()).isEqualTo("org.janus.notification." + channel);
-            assertThat(message.at("/data/template").asText()).isEqualTo("second-factor-enabled");
-            assertThat(message.at("/data/recipient")).isEqualTo(mapper.createObjectNode().put("userId", id));
-        }
+        JsonNode message = firstMessage(channel.type().replace("notification.", "janus.") + ".notify", id);
+        assertThat(message.path("type").asText()).isEqualTo("org.janus." + channel.type());
+        assertThat(message.at("/data/template").asText()).isEqualTo("second-factor-enabled");
+        assertThat(message.at("/data/recipient")).isEqualTo(mapper.createObjectNode().put("userId", id));
     }
 
     @Test

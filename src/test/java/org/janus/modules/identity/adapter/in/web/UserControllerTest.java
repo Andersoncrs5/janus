@@ -2,6 +2,7 @@ package org.janus.modules.identity.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.application.dto.user.UserDTO;
@@ -11,20 +12,29 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("/v1/user")
 public class UserControllerTest extends BaseTest {
 
     private final String url = "/v1/user";
@@ -240,379 +250,83 @@ public class UserControllerTest extends BaseTest {
 
     @Nested
     @DisplayName("GET /v1/user")
-    public class FindAll {
+    class FindAll {
 
-        @Test
-        @DisplayName("Should accept lowercase order field")
-        void orderByEmailLowercase() {
-            TokenResponse masterToken = loginMasterHTTP();
+        private static final String MASTER = "admin@janus.local";
 
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "email")
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200);
+        private ValidatableResponse search(Map<String, ?> query) {
+            return as(loginMasterHTTP()).queryParams(query).get(url).then().statusCode(200);
         }
 
-        @Test
-        @DisplayName("Should return paginated users with success (200)")
-        void success() {
-            TokenResponse masterToken = loginMasterHTTP();
-            createUserHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("page", 0)
-                    .queryParam("size", 10)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", org.hamcrest.Matchers.notNullValue())
-                    .body("page", org.hamcrest.Matchers.equalTo(0))
-                    .body("size", org.hamcrest.Matchers.equalTo(10))
-                    .body("totalElements", org.hamcrest.Matchers.greaterThan(0));
+        private List<String> emailsBy(String orders, OffsetDateTime since) {
+            return search(Map.of("createdAt_min", since.toString(), "orders", orders)).extract().path("content.email");
         }
 
-        @Test
-        @DisplayName("Should filter users by email")
-        void filterByEmail() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@janus.local"));
+        static Stream<Arguments> filters() {
+            return Stream.of(
+                    argumentSet("the e-mail address", Map.of("email", MASTER), 1),
+                    argumentSet("the user name", Map.of("username", "admin"), 1),
+                    argumentSet("the full name", Map.of("fullName", "System Administrator"), 1),
+                    argumentSet("a confirmed address", Map.of("email", MASTER, "isEmailVerified", true), 1),
+                    argumentSet("an address that nobody confirmed", Map.of("email", MASTER, "isEmailVerified", false), 0),
+                    argumentSet("an active account", Map.of("email", MASTER, "isActive", true), 1),
+                    argumentSet("an account that is off", Map.of("email", MASTER, "isActive", false), 0),
+                    argumentSet("a login that did not happen yet",
+                            Map.of("email", MASTER, "lastLoginAt_min", OffsetDateTime.now().plusDays(1).toString()), 0),
+                    argumentSet("a login of ten years ago",
+                            Map.of("email", MASTER, "lastLoginAt_max", OffsetDateTime.now().minusDays(3650).toString()), 0),
+                    argumentSet("everything together", Map.of("email", MASTER, "username", "admin",
+                            "fullName", "System Administrator", "isActive", true, "isEmailVerified", true), 1));
         }
 
-        @Test
-        @DisplayName("Should filter users by username")
-        void filterByUsername() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("username", "admin")
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body("content[0].username", org.hamcrest.Matchers.equalTo("admin"));
+        @ParameterizedTest
+        @MethodSource("filters")
+        @DisplayName("finds who has ")
+        void filters(Map<String, ?> query, int found) {
+            search(query)
+                    .body("totalElements", equalTo(found))
+                    .body("content.email", everyItem(equalTo(MASTER)))
+                    .body("content", hasSize(found));
         }
 
-        @Test
-        @DisplayName("Should filter users by full name")
-        void filterByFullName() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("fullName", "System Administrator")
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body(
-                            "content[0].fullName",
-                            org.hamcrest.Matchers.equalTo("System Administrator")
-                    );
-        }
-
-        @Test
-        @DisplayName("Should filter users by verified email")
-        void filterByEmailVerified() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("isEmailVerified", true)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body(
-                            "content[0].isEmailVerified",
-                            org.hamcrest.Matchers.equalTo(true)
-                    );
-        }
-
-        @Test
-        @DisplayName("Should return no users when email verification filter does not match")
-        void filterByEmailVerifiedShouldReturnEmpty() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("isEmailVerified", false)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(0));
-        }
-
-        @Test
-        @DisplayName("Should filter active users")
-        void filterByActive() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("isActive", true)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body(
-                            "content[0].isActive",
-                            org.hamcrest.Matchers.equalTo(true)
-                    );
-        }
-
-        @Test
-        @DisplayName("Should return no users when active filter does not match")
-        void filterByInactive() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("isActive", false)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(0));
-        }
-
-        @Test
-        @DisplayName("Should combine multiple filters")
-        void combineFilters() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("username", "admin")
-                    .queryParam("fullName", "System Administrator")
-                    .queryParam("isActive", true)
-                    .queryParam("isEmailVerified", true)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(1))
-                    .body("content[0].email", org.hamcrest.Matchers.equalTo("admin@janus.local"))
-                    .body("content[0].username", org.hamcrest.Matchers.equalTo("admin"))
-                    .body(
-                            "content[0].fullName",
-                            org.hamcrest.Matchers.equalTo("System Administrator")
-                    );
-        }
-
-        @Test
-        @DisplayName("Should paginate users")
-        void pagination() {
-            TokenResponse masterToken = loginMasterHTTP();
+        @ParameterizedTest
+        @ValueSource(ints = {0, 1})
+        @DisplayName("gives one page after the other: ")
+        void pages(int page) {
             createUserHTTP();
             createUserHTTP();
 
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("page", 0)
-                    .queryParam("size", 1)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("page", org.hamcrest.Matchers.equalTo(0))
-                    .body("size", org.hamcrest.Matchers.equalTo(1))
-                    .body(
-                            "content.size()",
-                            org.hamcrest.Matchers.equalTo(1)
-                    )
-                    .body(
-                            "totalElements",
-                            org.hamcrest.Matchers.greaterThan(1)
-                    );
+            search(Map.of("page", page, "size", 1))
+                    .body("page", equalTo(page))
+                    .body("size", equalTo(1))
+                    .body("content", hasSize(1))
+                    .body("totalElements", greaterThan(1));
         }
 
-        @Test
-        @DisplayName("Should return second page correctly")
-        void secondPage() {
-            TokenResponse masterToken = loginMasterHTTP();
+        @ParameterizedTest
+        @ValueSource(strings = {"email", "username", "createdAt"})
+        @DisplayName("puts them in the order of ")
+        void orders(String column) {
+            OffsetDateTime start = OffsetDateTime.now();
             createUserHTTP();
-            createUserHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("page", 1)
-                    .queryParam("size", 1)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("page", org.hamcrest.Matchers.equalTo(1))
-                    .body("size", org.hamcrest.Matchers.equalTo(1))
-                    .body(
-                            "content.size()",
-                            org.hamcrest.Matchers.equalTo(1)
-                    );
-        }
-
-        @Test
-        @DisplayName("Should order users by email ascending")
-        void orderByEmail() {
-            TokenResponse masterToken = loginMasterHTTP();
             createUserHTTP();
             createUserHTTP();
 
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "email")
-                    .queryParam("page", 0)
-                    .queryParam("size", 20)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", org.hamcrest.Matchers.notNullValue())
-                    .body(
-                            "content[0].email",
-                            org.hamcrest.Matchers.equalTo("admin@janus.local")
-                    );
-        }
+            List<String> upwards = emailsBy(column + ":asc", start);
 
-        @Test
-        @DisplayName("Should order users by username ascending")
-        void orderByUsername() {
-            TokenResponse masterToken = loginMasterHTTP();
-            createUserHTTP();
-            createUserHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("orders", "username")
-                    .queryParam("page", 0)
-                    .queryParam("size", 20)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content", org.hamcrest.Matchers.notNullValue());
-        }
-
-        @Test
-        @DisplayName("Should return no users when lastLoginAt_min is in the future")
-        void filterByFirstMomentOfLastLogin() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            String futureDate = OffsetDateTime.now()
-                    .plusDays(1)
-                    .toString();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("lastLoginAt_min", futureDate)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(0));
-        }
-
-        @Test
-        @DisplayName("Should return no users when lastLoginAt_max is in the past")
-        void filterByLastMomentOfLastLogin() {
-            TokenResponse masterToken = loginMasterHTTP();
-
-            String pastDate = OffsetDateTime.now()
-                    .minusDays(3650)
-                    .toString();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + masterToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .queryParam("email", "admin@janus.local")
-                    .queryParam("lastLoginAt_max", pastDate)
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(200)
-                    .body("content.size()", org.hamcrest.Matchers.equalTo(0));
+            assertThat(upwards).hasSize(3).isEqualTo(emailsBy(column + ":desc", start).reversed());
         }
 
         @Test
         @DisplayName("Should fail when user lacks permission 'users:read' (403)")
         void failForbidden() {
-            TokenResponse normalUserToken = createUserHTTP();
-
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + normalUserToken.token())
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(403);
+            as(createUserHTTP()).get(url).then().statusCode(403);
         }
 
         @Test
         @DisplayName("Should fail when JWT token is missing (401)")
         void failTokenMissed() {
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Idempotency-Key", UUID.randomUUID().toString())
-                    .when()
-                    .get(url)
-                    .then()
-                    .statusCode(401);
+            given().get(url).then().statusCode(401);
         }
     }
 }

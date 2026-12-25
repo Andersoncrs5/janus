@@ -89,13 +89,17 @@ class AccessControllerTest extends BaseTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/v1/access/me", "/v1/access/verify", "/v1/access/verify?audience=orders-api"})
+    @DisplayName("asks who comes without a token for one: ")
+    void anonymous(String path) {
+        request().get(path).then().statusCode(401)
+                .header("WWW-Authenticate", equalTo("Bearer realm=\"janus\""));
+    }
+
     @Test
-    @DisplayName("asks who comes without a token for one")
-    void anonymous() {
-        for (String path : List.of("/v1/access/me", "/v1/access/verify", "/v1/access/verify?audience=orders-api")) {
-            request().get(path).then().statusCode(401)
-                    .header("WWW-Authenticate", equalTo("Bearer realm=\"janus\""));
-        }
+    @DisplayName("answers no question of who comes without a token")
+    void anonymousQuestion() {
         request().body(Map.of("roles", List.of("user"))).post("/v1/access/check").then().statusCode(401);
     }
 
