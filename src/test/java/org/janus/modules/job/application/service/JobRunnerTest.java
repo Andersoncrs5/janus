@@ -72,7 +72,7 @@ class JobRunnerTest {
     }
 
     private double count(String outcome) {
-        return meters.get("janus.job.runs").tag("job", "clean").tag("outcome", outcome).timer().count();
+        return meters.get("janus.job.runs").tag("name", "clean").tag("outcome", outcome).timer().count();
     }
 
     @Test

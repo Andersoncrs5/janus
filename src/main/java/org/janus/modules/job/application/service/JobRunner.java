@@ -61,7 +61,7 @@ public class JobRunner {
 
     private Timer timer(String job, RunStatus status) {
         return Timer.builder("janus.job.runs")
-                .tag("job", job)
+                .tag("name", job)
                 .tag("outcome", status.name().toLowerCase(Locale.ROOT))
                 .register(meters);
     }
