@@ -70,6 +70,20 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 | `KEEP_ACCESS_RECORDS_FOR` | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
 | `KEEP_AUDIT_LOG_FOR`      | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
 
+## Telemetry
+
+Janus tells an OpenTelemetry collector about its traces and logs, when it knows where one is.
+
+| Variable                      | Default | What it is                                                                                 |
+|-------------------------------|---------|--------------------------------------------------------------------------------------------|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` |         | Where the collector is, such as `http://collector:4317`. Nothing leaves without it         |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc`  | How the collector wants it: `grpc` or `http/protobuf`                                      |
+| `OTEL_EXPORTER_OTLP_HEADERS`  |         | What the collector asks for, such as `authorization=Bearer abc`, separated by commas       |
+| `OTEL_RESOURCE_ATTRIBUTES`    |         | What tells this installation from others, such as `deployment.environment.name=production` |
+
+Traces never have the values that a request brought: addresses show only the names of their parameters. They do say from
+which IP address and program it came, so the collector keeps personal data.
+
 ## Fine tuning
 
 You can live well without these. The variable of a property has its name in capital letters, with `_` in place of everything

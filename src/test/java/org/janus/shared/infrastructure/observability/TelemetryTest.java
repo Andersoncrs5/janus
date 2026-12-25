@@ -22,9 +22,16 @@ class TelemetryTest {
     RecordedSpans spans;
 
     @Test
-    @DisplayName("has no reader of metrics, which Prometheus gets, because it makes the application wait 5 seconds to stop")
+    @DisplayName("has no reader of metrics, which makes the application wait 5 seconds to stop")
     void noMetricReaders() {
         assertThat(openTelemetry).asString().contains("SdkMeterProvider", "metricReaders=[]");
+    }
+
+    @Test
+    @DisplayName("goes nowhere when nobody says where a collector is")
+    void noCollector() {
+        assertThat(openTelemetry).asString().contains("NoopSpanExporter", "NoopLogRecordExporter")
+                .doesNotContain("localhost:4317");
     }
 
     @Test

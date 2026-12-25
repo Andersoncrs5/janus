@@ -43,6 +43,17 @@ quarkus:
     locations: db/migrations
 
   otel:
+    # The variables that every program with OpenTelemetry has
+    exporter:
+      otlp:
+        # A blank address, unlike an empty one, sends nothing
+        endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT: }"
+        protocol: ${OTEL_EXPORTER_OTLP_PROTOCOL:grpc}
+        headers: ${OTEL_EXPORTER_OTLP_HEADERS:}
+    resource:
+      attributes: ${OTEL_RESOURCE_ATTRIBUTES:}
+    logs:
+      enabled: true
     metrics:
       # Prometheus reads the metrics. A reader that sends them nowhere makes the application wait 5 seconds to stop
       exporter: none
