@@ -87,6 +87,7 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 |---------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `KEEP_ACCESS_RECORDS_FOR` | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
 | `KEEP_AUDIT_LOG_FOR`      | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
+| `KEEP_DEAD_LETTERS_FOR` | `P90D` | How long what could not be delivered waits for an operator |
 
 ## Telemetry
 

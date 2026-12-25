@@ -1,0 +1,51 @@
+package org.janus.modules.reliability.application.service.deadletter;
+
+import org.janus.modules.reliability.application.dto.deadletter.ResentLettersDTO;
+import org.janus.modules.reliability.port.in.deadletter.IManageDeadLettersUseCase;
+import org.janus.modules.reliability.port.out.DeadLetterRepository;
+import org.janus.shared.domain.result.Result;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("ResendDeadLettersUseCase")
+class ResendDeadLettersUseCaseTest {
+
+    @Mock
+    DeadLetterRepository repository;
+    @Mock
+    IManageDeadLettersUseCase deadLetters;
+    @InjectMocks
+    ResendDeadLettersUseCase useCase;
+
+    @Test
+    @DisplayName("gives the letters of a queue back one by one, so that one that cannot go does not hold the others")
+    void resends() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        UUID third = UUID.randomUUID();
+        when(repository.findOldest("doors", 500)).thenReturn(List.of(first, second, third));
+        when(deadLetters.resend(any())).thenReturn(Result.ok());
+        when(deadLetters.resend(second)).thenReturn(Result.conflict("Nobody listens"));
+
+        assertThat(useCase.execute("doors")).isEqualTo(new ResentLettersDTO(2, 1));
+
+        InOrder order = inOrder(deadLetters);
+        order.verify(deadLetters).resend(first);
+        order.verify(deadLetters).resend(second);
+        order.verify(deadLetters).resend(third);
+    }
+}

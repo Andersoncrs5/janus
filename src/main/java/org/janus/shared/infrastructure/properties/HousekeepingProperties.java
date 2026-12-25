@@ -19,4 +19,10 @@ public interface HousekeepingProperties {
      */
     @WithDefault("P730D")
     Duration keepAuditLogFor();
+
+    /**
+     * How long what could not be delivered waits for an operator.
+     */
+    @WithDefault("P90D")
+    Duration keepDeadLettersFor();
 }

@@ -41,6 +41,9 @@ class QueueMetricsTest extends BaseTest {
                 argumentSet("logouts to tell to applications", "logout-notices", "oauth_logout_notices",
                         "id, oauth_client_id, user_id, created_at, next_attempt_at, expires_at",
                         "mark, (SELECT id FROM oauth_clients LIMIT 1), mark, since, since, until"),
+                argumentSet("dead-letters", "dead-letters", "dead_letters",
+                        "id, queue, type, payload, reason, created_at, died_at",
+                        "mark, 'doors', 'door.opened', '{}', 'no', since, since"),
                 argumentSet("events", "events", "outbox",
                         "id, topic, type, subject, data, occurred_at",
                         "mark, 'janus.door', 'door.opened', 'door', '{}', since"));

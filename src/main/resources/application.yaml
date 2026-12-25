@@ -163,6 +163,7 @@ janus:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
     keep-audit-log-for: ${KEEP_AUDIT_LOG_FOR:P730D}
+    keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
 
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
   links:
@@ -215,6 +216,7 @@ janus:
           - "access:read"
           - "system:metrics:read"
           - "system:settings:read"
+          - "dead-letters:*"
           - "reliability:inbox:read"
           - "reliability:inbox:retry"
 
@@ -511,6 +513,37 @@ janus:
         resource: "audit-log"
         action: "read"
         risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      # --- Dead letters ---
+      - name: "View Dead Letters"
+        slug: "dead-letters:read"
+        description: "View what could not be delivered, and why"
+        module: "reliability"
+        resource: "dead-letter"
+        action: "read"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Resend Dead Letters"
+        slug: "dead-letters:resend"
+        description: "Deliver again what could not be delivered"
+        module: "reliability"
+        resource: "dead-letter"
+        action: "resend"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Discard Dead Letters"
+        slug: "dead-letters:discard"
+        description: "Throw away what could not be delivered"
+        module: "reliability"
+        resource: "dead-letter"
+        action: "discard"
+        risk-level: "HIGH"
         is-system: true
         is-active: true
 
