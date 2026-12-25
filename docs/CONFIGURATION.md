@@ -68,6 +68,8 @@ secret that it gives to who registers Janus there; the address to register is
 | `GITHUB_CLIENT_ID`        |                      | GitHub, from [an OAuth app](https://github.com/settings/developers)                                                                                                                         |
 | `GITHUB_CLIENT_SECRET`    |                      | Its secret                                                                                                                                                                                  |
 | `GITHUB_ADDRESS`          | `https://github.com` | The address of a GitHub Enterprise Server                                                                                                                                                   |
+| `DISCORD_CLIENT_ID`       |                      | Discord, from the [developer portal](https://discord.com/developers/applications) under OAuth2                                                                                              |
+| `DISCORD_CLIENT_SECRET`   |                      | Its secret                                                                                                                                                                                  |
 
 Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
 you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.

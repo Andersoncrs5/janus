@@ -29,7 +29,8 @@ public class ConfiguredProviders implements SocialProviders {
     /**
      * The ones that have settings of their own.
      */
-    private static final Set<String> KNOWN = Set.of("google", "microsoft", "apple", "github", "gitlab", "linkedin");
+    private static final Set<String> KNOWN =
+            Set.of("google", "microsoft", "apple", "github", "gitlab", "linkedin", "discord");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -49,7 +50,8 @@ public class ConfiguredProviders implements SocialProviders {
                 apple(properties.apple()),
                 github(properties.github()),
                 gitlab(properties.gitlab()),
-                linkedin(properties.linkedin()));
+                linkedin(properties.linkedin()),
+                discord(properties.discord()));
         Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(other -> another(other.getKey(), other.getValue()));
@@ -135,6 +137,15 @@ public class ConfiguredProviders implements SocialProviders {
                 .tokenPage(address + "/login/oauth/access_token")
                 .scope("read:user user:email")
                 .more(Map.of("prompt", "select_account")));
+    }
+
+    private Optional<SocialProvider> discord(SocialProperties.Client client) {
+        String api = "https://discord.com/api";
+        return oauth("discord", client, new DiscordAccounts(api, http), settings -> settings
+                .name("Discord")
+                .loginPage("https://discord.com/oauth2/authorize")
+                .tokenPage(api + "/oauth2/token")
+                .scope("identify email"));
     }
 
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {
