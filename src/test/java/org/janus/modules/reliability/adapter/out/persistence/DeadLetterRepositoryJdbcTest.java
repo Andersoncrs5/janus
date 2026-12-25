@@ -4,13 +4,17 @@ import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilterDTO;
+import org.janus.modules.reliability.domain.event.DeadLettersFound;
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.page.Page;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,6 +24,8 @@ import static org.janus.modules.reliability.DeadLetterSamples.letter;
 @TestTransaction
 @DisplayName("DeadLetterRepositoryJdbc")
 class DeadLetterRepositoryJdbcTest {
+
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2030-01-01T10:00:00Z");
 
     @Inject
     DeadLetterRepository repository;
@@ -48,6 +54,36 @@ class DeadLetterRepositoryJdbcTest {
         assertThat(repository.findAll(of("doors")).getContent()).singleElement()
                 .returns("It is still too large", DeadLetter::reason)
                 .returns(again.diedAt(), DeadLetter::diedAt);
+    }
+
+    @Test
+    @DisplayName("counts the letters that nobody was warned of, each one only once")
+    void warns() {
+        repository.markWarned(NOW.minusDays(1));
+        assertThat(repository.findLastWarning()).isNotEqualTo(Optional.of(NOW));
+        DeadLetter door = insert(letter("doors"));
+        insert(letter("doors"));
+        insert(letter("roofs"));
+
+        assertThat(repository.markWarned(NOW)).isEqualTo(Map.of("doors", 2L, "roofs", 1L));
+
+        assertThat(repository.findLastWarning()).contains(NOW);
+        assertThat(repository.markWarned(NOW.plusHours(1))).isEmpty();
+        assertThat(repository.findLastWarning()).contains(NOW);
+
+        insert(door);
+        assertThat(repository.markWarned(NOW.plusHours(2))).as("it came back").isEqualTo(Map.of("doors", 1L));
+    }
+
+    @Test
+    @DisplayName("does not count a warning that could not be delivered, which would cause the next one")
+    void warningAboutWarning() {
+        repository.markWarned(NOW.minusDays(1));
+        DeadLetter sample = letter("emails");
+        insert(new DeadLetter(sample.id(), "emails", DeadLettersFound.NEWS, null, sample.payload(), sample.reason(),
+                sample.createdAt(), sample.diedAt(), null));
+
+        assertThat(repository.markWarned(NOW)).isEmpty();
     }
 
     @Test

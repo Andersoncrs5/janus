@@ -74,6 +74,15 @@ class AccessRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("finds who has a permission from a role, whatever another role says")
+    void usersGranted() {
+        assertThat(repository.findUsersGranted(permission.getSlug())).as("it is denied").isEmpty();
+
+        assertThat(repository.findUsersGranted("users:read")).as("the master may do everything").isNotEmpty()
+                .doesNotContain(user.getId()).doesNotHaveDuplicates();
+    }
+
+    @Test
     @DisplayName("finds what is assigned, even while the role or the permission is turned off")
     void assignments() {
         role.setIsActive(false);

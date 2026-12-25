@@ -125,6 +125,7 @@ Urgent means that somebody else may be in the account, or has a new way into it.
 | `api-key-expiring`       | no     | An API key stops working soon                                                            | `keyId`, `start`, `worksUntil`                   |
 | `data-copied`            | yes    | Somebody got a copy of the data of the account                                           | `occurredAt`                                     |
 | `impersonated`           | yes    | An operator acts as the user for a short time. Not with `IMPERSONATION_TELLS_USER=false` | `occurredAt`, `reason`                           |
+| `dead-letters`           | no     | For operators: something [could not be delivered](DEAD_LETTERS.md#who-gets-to-know)      | `howMany`, `queues`                              |
 | `session-copied`         | yes    | The same login was used in two places, so Janus ended it in both                         | `occurredAt`                                     |
 
 ## How it works inside

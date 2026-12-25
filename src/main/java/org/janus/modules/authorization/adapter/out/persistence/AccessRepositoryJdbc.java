@@ -35,6 +35,15 @@ public class AccessRepositoryJdbc implements AccessRepository {
     }
 
     @Override
+    public List<UUID> findUsersGranted(String permission) {
+        Select users = grantsOf(rolesInForce())
+                .columns("DISTINCT ur.user_id")
+                .where("p.slug", permission)
+                .and("rp.effect = 'allow'");
+        return jdbc.list(users.toSql(), rs -> rs.getObject("user_id", UUID.class));
+    }
+
+    @Override
     public List<Grant> findGrants(UUID userId) {
         Select grants = grantsOf(rolesOf(userId))
                 .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions");

@@ -170,6 +170,14 @@ janus:
     measure-queues-every: 15s
     save-requests-every: 1s
     look-for-due-jobs-every: 5s
+    warn-of-dead-letters-every: 30s
+
+  # When an event, an e-mail or a command could not be delivered, everybody who may see it gets to know. Many of them are
+  # one warning
+  dead-letters:
+    warnings:
+      enabled: ${DEAD_LETTER_WARNINGS:true}
+      at-most-every: ${DEAD_LETTER_WARNINGS_EVERY:PT1H}
 
   # Other systems where people may log in to get in here. docs/SOCIAL_LOGIN.md says how to register Janus there
   social:

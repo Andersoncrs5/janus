@@ -1,15 +1,23 @@
 package org.janus.modules.alert;
 
 import io.quarkus.mailer.Mail;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.reliability.port.in.deadletter.IWarnOfDeadLettersUseCase;
+import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.domain.deadletter.DeadLetters;
+import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
+import org.janus.shared.infrastructure.persistence.query.Update;
 import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,6 +27,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @QuarkusTest
 @DisplayName("Security notices")
 class SecurityNoticesTest extends BaseTest {
+
+    @Inject
+    DeadLetters deadLetters;
+    @Inject
+    IWarnOfDeadLettersUseCase warnOfDeadLetters;
+    @Inject
+    JdbcExecutor jdbc;
 
     @Test
     @DisplayName("go to the user as soon as the e-mail is confirmed")
@@ -46,6 +61,23 @@ class SecurityNoticesTest extends BaseTest {
                 .contains("with Firefox on Windows, from the address 127.0.0.1", "You never used this program before.");
         assertThat(mailbox.getMailsSentTo(email)).extracting(Mail::getSubject)
                 .containsExactly("Confirm your e-mail", "New login to your account");
+    }
+
+    @Test
+    @DisplayName("warn the operators when something could not be delivered")
+    void deadLetters() {
+        TokenResponse operator = createOperatorHTTP("dead-letters:read");
+        String email = operator.user().getEmail();
+        confirmHTTP(email);
+        QuarkusTransaction.requiringNew().run(() ->
+                jdbc.execute(new Update("dead_letters").set("warned_at", null).and("TRUE").toSql()));
+        deadLetters.keep(new DeadLetter(UUID.randomUUID(), "events", "door.opened", "door", "{}", "It is too large",
+                OffsetDateTime.now(), OffsetDateTime.now(), null));
+
+        warnOfDeadLetters.execute();
+
+        assertThat(lastMailTo(email, "Something could not be delivered").getText())
+                .contains("from", "events", "/v1/dead-letter");
     }
 
     private static void logIn(String email, RequestSpecification program) {

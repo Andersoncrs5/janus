@@ -11,6 +11,18 @@ it anymore, nothing waits behind it, and it stays in the table `dead_letters` un
 | `logout-notices` | The application did not take the logout in a day                                                                                                                                         | `logout`            | `client_id` of the application |
 | `commands`       | Janus did not do what an application asked for in a [message](COMMANDS.md): not allowed, wrong data, or five failures                                                                    | Type of the command | `id` of the message            |
 
+## Who gets to know
+
+- **The operators.** Everybody who may see the letters (`dead-letters:read`) is told in half a minute, by e-mail, or in
+  whichever way [another system](NOTIFICATIONS.md) reaches them. The warning says how many letters there are and from
+  which queues. What comes in the hour after it goes into the next one, so a thousand letters are one warning
+  (`DEAD_LETTER_WARNINGS_EVERY`). Only confirmed addresses get e-mails.
+- **The team on call.** Prometheus has the alert [`JanusDeadLetters`](RUNBOOKS.md#janusdeadletters) for as long as a
+  letter waits, which also works when it is the e-mails that nobody can deliver.
+- **The application** whose command was refused, in the topic of the [answers](COMMANDS.md).
+
+`DEAD_LETTER_WARNINGS=false` turns the first one off.
+
 ## Look at them
 
 ```bash

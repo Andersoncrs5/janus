@@ -3,6 +3,7 @@ package org.janus.architecture;
 import org.janus.modules.alert.application.service.notice.Notifier;
 import org.janus.modules.alert.application.service.notice.RemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.application.service.notice.SendNoticeUseCase;
+import org.janus.modules.alert.application.service.notice.TellOfDeadLettersUseCase;
 import org.janus.modules.alert.application.service.notice.TellOfImpersonationUseCase;
 import org.janus.modules.alert.application.service.notice.TellOfUnusualLoginUseCase;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
@@ -14,6 +15,7 @@ import org.janus.modules.identity.adapter.out.mail.AccountMailQueue;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.notification.domain.message.Channel;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.reliability.domain.event.DeadLettersFound;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.ImpersonationProperties;
@@ -75,6 +77,8 @@ class NotificationsGuideTest {
         }
         new TellOfImpersonationUseCase(notifier, ConfigMappings.of(ImpersonationProperties.class, Map.of()), new TestClock())
                 .execute(new UserImpersonated(ana, UUID.randomUUID(), "Ticket 4512"));
+        new TellOfDeadLettersUseCase(_ -> List.of(ana), _ -> Result.ok(user), notifier)
+                .execute(new DeadLettersFound(1, List.of("events")));
         AccountMailQueue mail = new AccountMailQueue(all::add, ConfigMappings.of(LinkProperties.class, Map.of(
                 "janus.links.reset-password-page", "https://id.janus.org/reset",
                 "janus.links.confirm-email-page", "https://id.janus.org/confirm")));

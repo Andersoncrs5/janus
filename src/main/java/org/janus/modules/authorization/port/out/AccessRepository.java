@@ -24,6 +24,11 @@ public interface AccessRepository {
      */
     List<UUID> findUsersWith(String role);
 
+    /**
+     * @return who has a role that gives the permission. Another role may still take it from them
+     */
+    List<UUID> findUsersGranted(String permission);
+
     List<Grant> findGrants(UUID userId);
 
     /**

@@ -189,6 +189,7 @@ These only concern Janus itself. They are in the [audit log](AUDIT.md) and in th
 | Type                              | Subject | What happened                                                                                     |
 |-----------------------------------|---------|---------------------------------------------------------------------------------------------------|
 | `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                                                       |
+| `org.janus.dead-letter.found`     | letters | Something could not be delivered, and the [operators](DEAD_LETTERS.md#who-gets-to-know) were told |
 | `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again                                      |
 | `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away                                      |
 | `org.janus.retention.updated`     | history | An operator changed [how long](RETENTION.md) Janus remembers something                            |

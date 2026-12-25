@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterColumn;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilterDTO;
+import org.janus.modules.reliability.domain.event.DeadLettersFound;
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.page.Page;
@@ -17,6 +18,7 @@ import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.shared.infrastructure.persistence.queue.HasQueue;
 import org.janus.shared.infrastructure.persistence.queue.Queue;
 
@@ -24,7 +26,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -60,6 +64,23 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
     @Override
     public Optional<DeadLetter> findForUpdate(UUID id) {
         return jdbc.first(new Delete(TABLE).where("id", id).returning("*").toSql(), DeadLetterRepositoryJdbc::mapRow);
+    }
+
+    @Override
+    public Optional<OffsetDateTime> findLastWarning() {
+        return jdbc.first(new Select(TABLE).columns("warned_at").and("warned_at IS NOT NULL")
+                .orderBy("warned_at DESC").limit(1).toSql(), rs -> rs.getObject("warned_at", OffsetDateTime.class));
+    }
+
+    @Override
+    public Map<String, Long> markWarned(OffsetDateTime now) {
+        SqlStatement mark = new SqlStatement("""
+                WITH news AS (UPDATE dead_letters SET warned_at = ? WHERE warned_at IS NULL RETURNING queue, type)
+                SELECT queue, count(*) AS size FROM news WHERE type <> ? GROUP BY queue""",
+                List.of(now, DeadLettersFound.NEWS));
+        Map<String, Long> sizes = new TreeMap<>();
+        jdbc.list(mark, rs -> sizes.put(rs.getString("queue"), rs.getLong("size")));
+        return sizes;
     }
 
     @Override

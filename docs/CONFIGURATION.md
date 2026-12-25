@@ -181,6 +181,15 @@ the logs.
 | `KEEP_DEAD_LETTERS_FOR`     | `P90D`  | How long what [could not be delivered](DEAD_LETTERS.md) waits for an operator                                                       |
 | `ERASE_DELETED_USERS_AFTER` | `P30D`  | How long Janus still knows who a deleted user was, unless somebody [asks to be forgotten at once](PERSONAL_DATA.md)                 |
 
+### What could not be delivered
+
+[The guide](DEAD_LETTERS.md#who-gets-to-know) says who gets to know.
+
+| Variable                     | Default | What it is                                                                              |
+|------------------------------|---------|-----------------------------------------------------------------------------------------|
+| `DEAD_LETTER_WARNINGS`       | `true`  | Whether operators are told when an event, an e-mail or a command could not be delivered |
+| `DEAD_LETTER_WARNINGS_EVERY` | `PT1H`  | How long after a warning the next one may come. Until then the letters gather for it    |
+
 ### Another system that reaches the users
 
 [Notifications](NOTIFICATIONS.md) has the whole story.

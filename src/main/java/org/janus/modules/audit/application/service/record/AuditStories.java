@@ -103,6 +103,8 @@ public class AuditStories {
             entry("signing-key.created", "{actor} created the signing key {subject}"),
             entry("signing-key.revoked", "{actor} revoked the signing key {subject}"),
             entry("audit-log.exported", "{actor} took records of the audit log away"),
+            entry("dead-letter.found",
+                    "{howMany} messages of these queues could not be delivered, and the operators know: {queues}"),
             entry("dead-letter.resent", "{actor} sent the {letterType} {subject} again, which had not been delivered"),
             entry("dead-letter.discarded",
                     "{actor} threw the {letterType} {subject} away, which had not been delivered"),

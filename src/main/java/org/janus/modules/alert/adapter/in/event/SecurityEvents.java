@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.alert.port.in.notice.ITellOfDeadLettersUseCase;
 import org.janus.modules.alert.port.in.notice.ITellOfImpersonationUseCase;
 import org.janus.modules.alert.port.in.notice.ITellOfUnusualLoginUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
@@ -23,6 +24,7 @@ import org.janus.modules.mfa.domain.event.SecondFactorDisabled;
 import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
 import org.janus.modules.passkey.domain.event.PasskeyAdded;
 import org.janus.modules.passkey.domain.event.PasskeyRemoved;
+import org.janus.modules.reliability.domain.event.DeadLettersFound;
 import org.janus.modules.social.domain.event.SocialLoginAdded;
 import org.janus.modules.social.domain.event.SocialLoginRemoved;
 
@@ -37,6 +39,7 @@ public class SecurityEvents {
     private final IRemindOfExpiringKeyUseCase remindOfExpiringKey;
     private final ITellOfUnusualLoginUseCase tellOfUnusualLogin;
     private final ITellOfImpersonationUseCase tellOfImpersonation;
+    private final ITellOfDeadLettersUseCase tellOfDeadLetters;
 
     void tell(@Observes UserEvent event) {
         SecurityNotice notice = noticeOf(event);
@@ -55,6 +58,10 @@ public class SecurityEvents {
 
     void explain(@Observes UserImpersonated event) {
         tellOfImpersonation.execute(event);
+    }
+
+    void warn(@Observes DeadLettersFound event) {
+        tellOfDeadLetters.execute(event);
     }
 
     @Nullable

@@ -75,7 +75,7 @@ class ArchitectureTest {
                 "authentication | identity authorization keys mfa passkey social",
                 "oauth          | identity authorization authentication keys sso",
                 "sso            | identity authentication mfa passkey social",
-                "alert          | identity mfa passkey apikey authentication notification social",
+                "alert          | identity mfa passkey apikey authentication authorization notification reliability social",
                 "audit          | nothing",
                 "activity       | nothing",
                 "job            | nothing",

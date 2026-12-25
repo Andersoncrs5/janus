@@ -895,12 +895,15 @@ CREATE TABLE dead_letters (
     reason TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL,
     died_at TIMESTAMPTZ NOT NULL,
-    traceparent TEXT
+    traceparent TEXT,
+    -- When the operators were told
+    warned_at TIMESTAMPTZ
 );
 
 -- For the job that deletes the old ones
 CREATE INDEX idx_dead_letters_died_at ON dead_letters (died_at);
 CREATE INDEX idx_dead_letters_queue ON dead_letters (queue, created_at);
+CREATE INDEX idx_dead_letters_warned_at ON dead_letters (warned_at);
 
 -- =====================================================================================================================
 -- Retention

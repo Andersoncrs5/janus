@@ -58,6 +58,9 @@ public final class EveryEvent {
         if (type == boolean.class) {
             return false;
         }
+        if (type == long.class) {
+            return 0L;
+        }
         return type == Change.class ? change : null;
     }
 }
