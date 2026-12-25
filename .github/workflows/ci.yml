@@ -179,6 +179,9 @@ jobs:
           package-manager-cache: false
       - name: Start Janus and everything that it uses
         run: docker compose up --detach --wait --wait-timeout 180
+      - uses: ./.github/actions/java
+      - name: Build and test the application that shows how to use Janus
+        run: ./mvnw --batch-mode --no-transfer-progress --file examples/notes/pom.xml verify
       - name: Install the browser
         working-directory: e2e
         run: |

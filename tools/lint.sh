@@ -12,7 +12,7 @@ tool() {
 
 workflows() { tool actionlint -color; }
 dockerfiles() { tool hadolint hadolint Dockerfile src/main/docker/Dockerfile.*; }
-scripts() { tool shellcheck tools/*.sh; }
+scripts() { tool shellcheck tools/*.sh examples/*/*.sh; }
 markdown() { tool markdownlint; }
 secrets() { tools/gitleaks.sh; }
 alerts() {

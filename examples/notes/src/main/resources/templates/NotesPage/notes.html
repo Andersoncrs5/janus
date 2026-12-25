@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes</title>
+</head>
+<body>
+<main>
+  <h1>The notes of {name}</h1>
+  <ul>
+    {#for note in notes}
+    <li>{note.text}</li>
+    {#else}
+    <li>There are none yet.</li>
+    {/for}
+  </ul>
+  {#if mayWrite}
+  <form method="post" action="/">
+    <label>Another one <input name="text" maxlength="500" required></label>
+    <button>Write it down</button>
+  </form>
+  {#else}
+  <p>You may read, but not write. Somebody has to give you the role <em>Note writer</em> in Janus.</p>
+  {/if}
+  <p><a href="/logout">Log out</a></p>
+</main>
+</body>
+</html>
