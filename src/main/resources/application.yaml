@@ -170,6 +170,9 @@ janus:
     facebook:
       client-id: ${FACEBOOK_CLIENT_ID:}
       client-secret: ${FACEBOOK_CLIENT_SECRET:}
+    x:
+      client-id: ${X_CLIENT_ID:}
+      client-secret: ${X_CLIENT_SECRET:}
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:

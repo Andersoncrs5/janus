@@ -72,6 +72,8 @@ secret that it gives to who registers Janus there; the address to register is
 | `DISCORD_CLIENT_SECRET`   |                      | Its secret                                                                                                                                                                                  |
 | `FACEBOOK_CLIENT_ID`      |                      | Facebook, from [Meta for Developers](https://developers.facebook.com/apps): the id of an app with the product "Facebook Login"                                                              |
 | `FACEBOOK_CLIENT_SECRET`  |                      | The secret of the app                                                                                                                                                                       |
+| `X_CLIENT_ID`             |                      | X, from the [developer portal](https://developer.x.com/en/portal/dashboard): an app of the type "Web App" that may ask for the e-mail of the people                                         |
+| `X_CLIENT_SECRET`         |                      | Its secret                                                                                                                                                                                  |
 
 Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
 you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.

@@ -30,7 +30,7 @@ public class ConfiguredProviders implements SocialProviders {
      * The ones that have settings of their own.
      */
     private static final Set<String> KNOWN =
-            Set.of("google", "microsoft", "apple", "facebook", "github", "gitlab", "linkedin", "discord");
+            Set.of("google", "microsoft", "apple", "facebook", "github", "gitlab", "linkedin", "discord", "x");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
@@ -52,7 +52,8 @@ public class ConfiguredProviders implements SocialProviders {
                 github(properties.github()),
                 gitlab(properties.gitlab()),
                 linkedin(properties.linkedin()),
-                discord(properties.discord()));
+                discord(properties.discord()),
+                x(properties.x()));
         Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .map(other -> another(other.getKey(), other.getValue()));
@@ -158,6 +159,16 @@ public class ConfiguredProviders implements SocialProviders {
                         .tokenPage(api + "/oauth/access_token")
                         .scope("email,public_profile")
                         .quirks(Set.of(Quirk.WITHOUT_PKCE)));
+    }
+
+    private Optional<SocialProvider> x(SocialProperties.Client client) {
+        String api = "https://api.x.com";
+        return oauth("x", client, new XAccounts(api, http), settings -> settings
+                .name("X")
+                .loginPage("https://x.com/i/oauth2/authorize")
+                .tokenPage(api + "/2/oauth2/token")
+                .scope("users.read tweet.read users.email")
+                .quirks(Set.of(Quirk.SECRET_IN_HEADER)));
     }
 
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {
