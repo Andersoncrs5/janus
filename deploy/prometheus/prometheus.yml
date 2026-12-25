@@ -4,9 +4,14 @@ global:
 
 rule_files: [ alerts.yml ]
 
+# Prometheus finds out what is wrong, and Alertmanager tells who has to know
 alerting:
   alertmanagers:
-    - static_configs: [ { targets: [ alertmanager:9093 ] } ]
+    - scheme: http
+      path_prefix: /
+      api_version: v2
+      timeout: 10s
+      static_configs: [ { targets: [ alertmanager:9093 ] } ]
 
 scrape_configs:
   # The alerts look for this name. In Kubernetes a PodMonitor called janus gives it too

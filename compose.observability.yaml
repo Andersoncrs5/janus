@@ -52,9 +52,15 @@ services:
 
   alertmanager:
     image: prom/alertmanager:v0.35.1
-    command: [ --config.file=/etc/alertmanager/alertmanager.yml, --storage.path=/alertmanager ]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      # How much it forgets when it is killed. It writes everything down when it stops by itself
+      - --data.maintenance-interval=1m
     volumes:
       - ./deploy/alertmanager:/etc/alertmanager:ro
+      # The silences, and who already heard about what. Without it everybody hears about everything again after a restart
+      - alertmanager:/alertmanager
     ports:
       - "127.0.0.1:9093:9093"
 
@@ -80,4 +86,5 @@ volumes:
   tempo:
   loki:
   prometheus:
+  alertmanager:
   grafana:
