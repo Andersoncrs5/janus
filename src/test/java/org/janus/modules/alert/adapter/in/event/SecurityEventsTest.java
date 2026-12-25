@@ -18,6 +18,10 @@ import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.event.UserImpersonated;
 import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authorization.domain.event.RoleChanged;
+import org.janus.modules.device.domain.event.DeviceRegistered;
+import org.janus.modules.device.domain.event.DeviceTrustEnded;
+import org.janus.modules.device.domain.event.DeviceTrusted;
+import org.janus.modules.device.domain.recognition.DevicePlatform;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDataCopied;
 import org.janus.modules.identity.domain.event.UserUpdated;
@@ -82,6 +86,7 @@ class SecurityEventsTest {
                 arguments(new PasskeyRemoved(USER, OTHER), SecurityNotice.PASSKEY_REMOVED),
                 arguments(new SocialLoginAdded(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_ADDED),
                 arguments(new SocialLoginRemoved(USER, OTHER, "google"), SecurityNotice.SOCIAL_LOGIN_REMOVED),
+                arguments(new DeviceTrusted(USER, OTHER, OffsetDateTime.now()), SecurityNotice.DEVICE_TRUSTED),
                 arguments(new ApiKeyCreated(USER, OTHER), SecurityNotice.API_KEY_CREATED),
                 arguments(new UserDataCopied(USER), SecurityNotice.DATA_COPIED),
                 arguments(new RefreshTokenReused(USER, OTHER), SecurityNotice.SESSION_COPIED));
@@ -103,6 +108,8 @@ class SecurityEventsTest {
         events.fire(new SessionStarted(USER, OTHER));
         events.fire(new UserUpdated(USER, List.of("username")));
         events.fire(new RoleChanged(OTHER, Change.CREATED));
+        events.fire(new DeviceRegistered(USER, OTHER, DevicePlatform.WEB));
+        events.fire(new DeviceTrustEnded(USER, OTHER));
 
         verifyNoInteractions(sendNotice);
     }

@@ -15,6 +15,7 @@ import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.event.UserImpersonated;
+import org.janus.modules.device.domain.event.DeviceTrusted;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDataCopied;
 import org.janus.modules.identity.domain.event.UserEvent;
@@ -76,6 +77,7 @@ public class SecurityEvents {
             case PasskeyRemoved _ -> SecurityNotice.PASSKEY_REMOVED;
             case SocialLoginAdded _ -> SecurityNotice.SOCIAL_LOGIN_ADDED;
             case SocialLoginRemoved _ -> SecurityNotice.SOCIAL_LOGIN_REMOVED;
+            case DeviceTrusted _ -> SecurityNotice.DEVICE_TRUSTED;
             case ApiKeyCreated _ -> SecurityNotice.API_KEY_CREATED;
             case UserDataCopied _ -> SecurityNotice.DATA_COPIED;
             case RefreshTokenReused _ -> SecurityNotice.SESSION_COPIED;

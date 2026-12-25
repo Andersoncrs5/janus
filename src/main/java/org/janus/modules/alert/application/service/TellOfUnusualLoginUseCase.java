@@ -50,6 +50,13 @@ public class TellOfUnusualLoginUseCase implements ITellOfUnusualLoginUseCase {
     }
 
     private static String reasonOf(UnusualLogin login) {
+        if (login.oddities().contains(LoginOddity.REVOKED_DEVICE)) {
+            return "It was with a device that you threw out.";
+        }
+        if (login.oddities().contains(LoginOddity.COPIED_DEVICE)) {
+            return "The program says that it is a device of yours, and it is not: somebody may have copied what your "
+                    + "device keeps.";
+        }
         if (login.oddities().contains(LoginOddity.MANY_FAILURES)) {
             return "Before that, somebody gave the wrong password or code many times.";
         }

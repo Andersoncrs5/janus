@@ -83,6 +83,14 @@ class DeviceControllerTest extends BaseTest {
         return client.keeping(client.logIn(user).extract().path("data.deviceToken"));
     }
 
+    /**
+     * Only who confirmed the e-mail gets notices.
+     */
+    private void confirmEmail() {
+        String token = tokenIn(lastMailTo(user.user().getEmail(), "Confirm your e-mail"));
+        request().body(Map.of("token", token)).when().post("/v1/auth/email-verification/complete").then().statusCode(200);
+    }
+
     private static String tokenOf(ValidatableResponse login) {
         return login.body("data.status", equalTo("AUTHENTICATED")).extract().path("data.token");
     }
@@ -156,8 +164,9 @@ class DeviceControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("a copy of the token makes both devices suspicious")
+        @DisplayName("a copy of the token makes both devices suspicious, and the user hears about it")
         void copied() {
+            confirmEmail();
             Client laptop = registered(LAPTOP);
             Client thief = OTHER.keeping(laptop.mark().get(TOKEN));
 
@@ -165,6 +174,8 @@ class DeviceControllerTest extends BaseTest {
 
             devices(token, laptop, "?isSuspicious=true&orders=name").body("content.name",
                     contains("Chrome on Windows", "Firefox on Linux"));
+            assertThat(lastMailTo(user.user().getEmail(), "Was it you who logged in?").getText())
+                    .contains("somebody may have copied what your device keeps");
         }
     }
 
@@ -192,6 +203,7 @@ class DeviceControllerTest extends BaseTest {
         @Test
         @DisplayName("needs no second factor, and the session does not pretend that there was one")
         void skipsSecondFactor() {
+            confirmEmail();
             laptop = laptop.keeping(withCode(laptop, 0, true).extract().path("data.deviceToken"));
 
             String token = tokenOf(laptop.logIn(user));
@@ -200,6 +212,8 @@ class DeviceControllerTest extends BaseTest {
                     .body("content[0].current", equalTo(true));
             as(token).when().get("/v1/session/me").then()
                     .body("data.find { it.current }.authenticationMethods", contains("pwd"));
+            assertThat(lastMailTo(user.user().getEmail(), "Your account trusts another device").getText())
+                    .contains("nobody has to give a code");
         }
 
         @Test
@@ -291,6 +305,7 @@ class DeviceControllerTest extends BaseTest {
         @Test
         @DisplayName("throws a device out: its sessions end, it stays in the history, and comes back as another one")
         void revokes() {
+            confirmEmail();
             Client phone = registered(OTHER);
             String onPhone = tokenOf(phone.logIn(user));
             String id = idOf(onPhone, phone);
@@ -306,6 +321,8 @@ class DeviceControllerTest extends BaseTest {
             tokenOf(phone.logIn(user).body("data.deviceToken", notNullValue()));
             devices(user.token(), phone, "?isSuspicious=true").body("content.size()", equalTo(1))
                     .body("content[0].id", not(equalTo(id)));
+            assertThat(lastMailTo(user.user().getEmail(), "Was it you who logged in?").getText())
+                    .contains("It was with a device that you threw out.");
         }
 
         @Test

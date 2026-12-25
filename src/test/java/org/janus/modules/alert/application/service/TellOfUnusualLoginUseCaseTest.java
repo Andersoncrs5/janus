@@ -27,9 +27,11 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.janus.modules.authentication.domain.session.LoginOddity.COPIED_DEVICE;
 import static org.janus.modules.authentication.domain.session.LoginOddity.MANY_FAILURES;
 import static org.janus.modules.authentication.domain.session.LoginOddity.NEW_PLACE;
 import static org.janus.modules.authentication.domain.session.LoginOddity.NEW_PROGRAM;
+import static org.janus.modules.authentication.domain.session.LoginOddity.REVOKED_DEVICE;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -68,8 +70,13 @@ class TellOfUnusualLoginUseCaseTest {
                         "You never used this program before, and never logged in from there."),
                 argumentSet("many failures", Set.of(MANY_FAILURES), true,
                         "Before that, somebody gave the wrong password or code many times."),
-                argumentSet("everything", Set.of(NEW_PLACE, NEW_PROGRAM, MANY_FAILURES), true,
-                        "Before that, somebody gave the wrong password or code many times."));
+                argumentSet("many failures at a new place", Set.of(NEW_PLACE, NEW_PROGRAM, MANY_FAILURES), true,
+                        "Before that, somebody gave the wrong password or code many times."),
+                argumentSet("a copied device", Set.of(NEW_PROGRAM, COPIED_DEVICE), true,
+                        "The program says that it is a device of yours, and it is not: somebody may have copied what "
+                                + "your device keeps."),
+                argumentSet("a device that was thrown out", Set.of(REVOKED_DEVICE, MANY_FAILURES), true,
+                        "It was with a device that you threw out."));
     }
 
     @ParameterizedTest

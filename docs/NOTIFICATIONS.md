@@ -121,6 +121,7 @@ Urgent means that somebody else may be in the account, or has a new way into it.
 | `passkey-removed`        | no     | The account has a passkey less                                                           | `occurredAt`                                     |
 | `social-login-added`     | yes    | An account at another system lets somebody in here                                       | `occurredAt`                                     |
 | `social-login-removed`   | no     | It does not anymore                                                                      | `occurredAt`                                     |
+| `device-trusted`         | no     | A device needs no code after the password for a while                                    | `occurredAt`                                     |
 | `api-key-created`        | no     | The user has a new API key                                                               | `occurredAt`                                     |
 | `api-key-expiring`       | no     | An API key stops working soon                                                            | `keyId`, `start`, `worksUntil`                   |
 | `data-copied`            | yes    | Somebody got a copy of the data of the account                                           | `occurredAt`                                     |

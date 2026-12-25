@@ -45,6 +45,11 @@ public enum SecurityNotice {
     SOCIAL_LOGIN_REMOVED(
             "Your account has a login less",
             "One of the accounts that you have at other systems does not let anybody in here anymore."),
+    DEVICE_TRUSTED(
+            "Your account trusts another device",
+            "For a while nobody has to give a code after the password on the device that was chosen.",
+            "If it was not you, throw the device out and choose another password now, and tell the people who run this "
+                    + "service."),
     API_KEY_CREATED(
             "Your account has a new API key",
             "Whoever has the new key can act for you, without your password, until somebody revokes it or it expires.",
