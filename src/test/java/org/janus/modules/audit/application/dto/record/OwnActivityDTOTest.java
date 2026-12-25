@@ -29,7 +29,8 @@ class OwnActivityDTOTest {
                 arguments(Actor.Type.SYSTEM, null, OwnActivityDTO.By.SYSTEM, CLIENT.ipAddress()),
                 arguments(Actor.Type.USER, SOMEBODY, OwnActivityDTO.By.OPERATOR, null),
                 arguments(Actor.Type.API_KEY, SOMEBODY, OwnActivityDTO.By.OPERATOR, null),
-                arguments(Actor.Type.APPLICATION, SOMEBODY, OwnActivityDTO.By.APPLICATION, null));
+                arguments(Actor.Type.APPLICATION, SOMEBODY, OwnActivityDTO.By.APPLICATION, null),
+                arguments(Actor.Type.DELEGATED, ME, OwnActivityDTO.By.APPLICATION, null));
     }
 
     @ParameterizedTest

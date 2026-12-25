@@ -14,7 +14,7 @@ import java.util.UUID;
  * @param credentialId        what they proved it with: the session, the key or the secret. {@code null} for an
  *                            application that cannot keep a secret, and only says who it is
  * @param userId              the user, or the user that a key acts for. {@code null} for an application
- * @param applicationId       the application that acts for itself, {@code null} when there is a user
+ * @param applicationId       the application that acts for itself or for the user, {@code null} when there is none
  * @param roles               slugs of the roles in force right now. Who only has some of the permissions of the user
  *                            has none
  * @param permissions         slugs of the permissions in force right now
@@ -41,7 +41,9 @@ public record Caller(
         /** A program with a key of the user. */
         API_KEY,
         /** An application that acts for itself. */
-        APPLICATION
+        APPLICATION,
+        /** An application that acts for a user, with what the user let it do. The API of Janus does not take it. */
+        DELEGATED
     }
 
     public Caller {

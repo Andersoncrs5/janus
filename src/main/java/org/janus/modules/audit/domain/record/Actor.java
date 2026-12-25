@@ -21,6 +21,8 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
         API_KEY,
         /** An application that acts for itself. */
         APPLICATION,
+        /** An application that acts for a user. */
+        DELEGATED,
         /** Whoever made a request to a public endpoint, such as the login. */
         ANONYMOUS,
         /** Janus itself, in a job or when it starts. */
@@ -40,6 +42,7 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
             case SESSION -> Type.USER;
             case API_KEY -> Type.API_KEY;
             case APPLICATION -> Type.APPLICATION;
+            case DELEGATED -> Type.DELEGATED;
         };
     }
 }

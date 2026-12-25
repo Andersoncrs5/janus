@@ -2,10 +2,12 @@ package org.janus.modules.oauth.application.dto.token;
 
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
+import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.login.UserGrant;
 import org.janus.modules.oauth.domain.scope.OidcScope;
 import org.janus.modules.oauth.domain.scope.UserClaims;
+import org.janus.shared.domain.security.Caller;
 
 import java.util.Map;
 import java.util.Set;
@@ -29,6 +31,23 @@ public record ActiveGrant(UserGrant grant, OAuthClientEntity client, UserEntity 
         missing.removeAll(access.permissions());
         allowed.removeAll(missing);
         return allowed;
+    }
+
+    /**
+     * @param claims of an access token
+     */
+    public Caller toCaller(Map<String, Object> claims) {
+        Set<String> scopes = allowedOf(TokenClaims.scopesOf(claims));
+        return Caller.builder()
+                .type(Caller.Type.DELEGATED)
+                .credentialId(grant.id())
+                .userId(user.getId())
+                .applicationId(client.getId())
+                .roles(scopes.contains(OidcScope.ROLES.getValue()) ? access.roles() : Set.of())
+                .permissions(OidcScope.permissionsIn(scopes))
+                .loggedInAt(grant.authentication().at())
+                .expiresAt(TokenClaims.expirationOf(claims))
+                .build();
     }
 
     /**

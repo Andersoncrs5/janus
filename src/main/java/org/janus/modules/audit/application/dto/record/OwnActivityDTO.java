@@ -29,7 +29,7 @@ public record OwnActivityDTO(
         YOUR_KEY,
         /** Somebody who administers the users. */
         OPERATOR,
-        /** An application that acts for itself. */
+        /** An application, for itself or for somebody. */
         APPLICATION,
         /** Janus itself. */
         SYSTEM,
@@ -55,7 +55,7 @@ public record OwnActivityDTO(
         return switch (actor.type()) {
             case USER -> userId.equals(actor.id()) ? By.YOU : By.OPERATOR;
             case API_KEY -> userId.equals(actor.id()) ? By.YOUR_KEY : By.OPERATOR;
-            case APPLICATION -> By.APPLICATION;
+            case APPLICATION, DELEGATED -> By.APPLICATION;
             case SYSTEM -> By.SYSTEM;
             case ANONYMOUS -> By.UNKNOWN;
         };

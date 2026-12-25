@@ -24,13 +24,7 @@ public class AuthenticateApplicationUseCase implements IAuthenticateApplicationU
     public Optional<Caller> execute(String token) {
         return tokenSigner.verify(TokenType.ACCESS, properties.audience(), token)
                 .filter(AuthenticateApplicationUseCase::isOfApplication)
-                .flatMap(claims -> applications.find(claims).map(application -> Caller.builder()
-                        .type(Caller.Type.APPLICATION)
-                        .credentialId(application.secretId())
-                        .applicationId(application.client().getId())
-                        .permissions(application.scopes())
-                        .expiresAt(TokenClaims.expirationOf(claims))
-                        .build()));
+                .flatMap(claims -> applications.find(claims).map(application -> application.toCaller(claims)));
     }
 
     /**

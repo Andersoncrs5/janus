@@ -18,8 +18,8 @@ class ActorTest {
     private static final ClientInfo CLIENT = new ClientInfo("203.0.113.9", "Firefox");
 
     @ParameterizedTest
-    @CsvSource({"SESSION, USER", "API_KEY, API_KEY"})
-    @DisplayName("is the user who makes the request, or whose key does")
+    @CsvSource({"SESSION, USER", "API_KEY, API_KEY", "DELEGATED, DELEGATED"})
+    @DisplayName("is the user who makes the request, or whose key or application does")
     void user(Caller.Type type, Actor.Type expected) {
         Caller caller = Caller.builder()
                 .type(type).userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build();

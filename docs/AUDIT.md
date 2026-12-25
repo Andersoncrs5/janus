@@ -9,7 +9,7 @@ wrote without leaving a trace, not even who administers the database.
 |---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `event`                   | What happened: one of the [events for other systems](EVENTS.md), without `org.janus.`, or one of the three below                                                             |
 | `outcome`                 | `SUCCESS`, or `REFUSED` when Janus did not do it                                                                                                                             |
-| `actorType`               | `USER`, `API_KEY` (a program with a key of the user), `APPLICATION` (one that acts for itself), `ANONYMOUS` (nobody had logged in, as in a login) or `SYSTEM` (Janus itself) |
+| `actorType`               | `USER`, `API_KEY` (a program with a key of the user), `APPLICATION` (one that acts for itself), `DELEGATED` (one that acts for a user), `ANONYMOUS` (nobody had logged in, as in a login) or `SYSTEM` (Janus itself) |
 | `actorId`, `credentialId` | The user or the application that did it, and the session, the key or the secret                                                                                              |
 | `subject`                 | The id of who or what it is about                                                                                                                                            |
 | `ipAddress`, `userAgent`  | Where the request came from                                                                                                                                                  |
