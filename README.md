@@ -225,6 +225,9 @@ operations, Inbox operations, repositories, and application use cases. Ensure th
 configuration are available before running the tests; this repository does not currently include a Compose-based test
 environment.
 
+The tests in [`e2e`](e2e) use Janus in a real browser, as people and other applications do. See the
+[testing guide](docs/TESTING.md#tests-in-the-browser).
+
 ## Packaging and Docker
 
 Build the application package:
