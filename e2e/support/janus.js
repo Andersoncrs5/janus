@@ -8,6 +8,9 @@ const MASTER = {
   password: process.env.JANUS_MASTER_PASSWORD ?? 'MasterPassword123!',
 };
 
+// Too many logins with one account at the same time look like somebody who guesses its password
+let master;
+
 /** The API of Janus, as programs use it. */
 export class Janus {
   constructor(url) {
@@ -32,8 +35,8 @@ export class Janus {
   }
 
   async masterToken() {
-    this.master ??= this.call('POST', '/v1/auth/login', { body: MASTER });
-    return (await this.master).token;
+    master ??= this.call('POST', '/v1/auth/login', { body: MASTER });
+    return (await master).token;
   }
 
   /** Somebody new, who is not logged in to the browser. */

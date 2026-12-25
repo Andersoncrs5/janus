@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, logIn, test } from '../support/janus.js';
+import { expect, logIn, newEmail, test } from '../support/janus.js';
 
 async function expectForEverybody(page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
@@ -29,10 +29,11 @@ test('everybody can use the pages of an account', async ({ page, janus }) => {
 });
 
 test('a wrong password says so, and keeps the e-mail', async ({ page, complaints }) => {
+  const nobody = newEmail();
   await page.goto('/login');
-  await logIn(page, 'nobody@example.org');
+  await logIn(page, nobody);
 
   await expect(page.getByRole('alert')).toHaveText(/Wrong e-mail or password/);
-  await expect(page.getByLabel('E-mail')).toHaveValue('nobody@example.org');
+  await expect(page.getByLabel('E-mail')).toHaveValue(nobody);
   expect(complaints.splice(0)).toEqual([expect.stringContaining('401')]);
 });
