@@ -2,19 +2,21 @@ package org.janus.modules.reliability.application.service.outbox;
 
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
-import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
+import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetters;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -36,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.only;
 import static org.mockito.Mockito.verify;
@@ -69,8 +72,14 @@ class PublishEventsUseCaseTest {
     @Spy
     Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
 
+    @Mock
+    SealedMessages sealed;
+
     @InjectMocks
     PublishEventsUseCase useCase;
+
+    @Captor
+    ArgumentCaptor<DeadLetter> letter;
 
     private static OutboxEvent event(String topic) {
         return new OutboxEvent(UUID.randomUUID(), topic, "door.opened", "door", "{}", OffsetDateTime.MIN, null);
@@ -79,6 +88,7 @@ class PublishEventsUseCaseTest {
     private void waiting(List<OutboxEvent> events) {
         when(lock.tryAcquire("janus.outbox")).thenReturn(true);
         when(repository.findOldest(BATCH, PAUSED)).thenReturn(events);
+        lenient().when(sealed.open(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     private static List<UUID> ids(OutboxEvent... events) {
@@ -140,6 +150,44 @@ class PublishEventsUseCaseTest {
         verify(deliveries).count("events", Outcome.DELIVERED, 1);
         verify(deliveries).count("events", Outcome.REFUSED, 1);
         verifyNoMoreInteractions(deliveries);
+    }
+
+    @Test
+    @DisplayName("tells the broker what a message says, and keeps it encrypted when the broker does not want it")
+    void opens() {
+        OutboxEvent taken = event("janus.door");
+        OutboxEvent huge = event("janus.door");
+        waiting(List.of(taken, huge));
+        OutboxEvent openTaken = taken.toBuilder().data("{\"code\":1}").build();
+        OutboxEvent openHuge = huge.toBuilder().data("{\"code\":2}").build();
+        when(sealed.open(taken)).thenReturn(openTaken);
+        when(sealed.open(huge)).thenReturn(openHuge);
+        when(publisher.publish(List.of(openTaken, openHuge)))
+                .thenReturn(new Answer(List.of(openTaken), Map.of(openHuge, "It is too large")));
+
+        useCase.execute(PAUSED);
+
+        verify(repository).delete(ids(taken, huge));
+        verify(deadLetters).keep(letter.capture());
+        assertThat(letter.getValue()).returns(huge.id(), DeadLetter::id).returns("{}", DeadLetter::payload);
+    }
+
+    @Test
+    @DisplayName("gives up a message that cannot be decrypted, so that the ones after it can go")
+    void unreadable() {
+        OutboxEvent broken = event("janus.door");
+        OutboxEvent door = event("janus.door");
+        waiting(List.of(broken, door));
+        when(sealed.open(broken)).thenThrow(new IllegalStateException("The secret was changed"));
+        when(publisher.publish(List.of(door))).thenReturn(new Answer(List.of(door), Map.of()));
+
+        assertThat(useCase.execute(PAUSED)).isEqualTo(new Published(false, Set.of()));
+
+        verify(deadLetters).keep(letter.capture());
+        assertThat(letter.getValue())
+                .returns(broken.id(), DeadLetter::id).returns("The secret was changed", DeadLetter::reason);
+        verify(repository).delete(ids(broken, door));
+        verify(deliveries).count("events", Outcome.REFUSED, 1);
     }
 
     @Test

@@ -6,19 +6,23 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.reliability.domain.outbox.OutboxEvent;
 import org.janus.modules.reliability.domain.outbox.Published;
 import org.janus.modules.reliability.port.in.outbox.IPublishEventsUseCase;
-import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.EventPublisher.Answer;
+import org.janus.modules.reliability.port.out.EventPublisher;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.deadletter.DeadLetters;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.persistence.tx.AdvisoryLock;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
@@ -31,6 +35,7 @@ public class PublishEventsUseCase implements IPublishEventsUseCase {
     private final AdvisoryLock lock;
     private final OutboxRepository repository;
     private final EventPublisher publisher;
+    private final SealedMessages sealed;
     private final DeadLetters deadLetters;
     private final DeliveryMetrics deliveries;
     private final Clock clock;
@@ -46,27 +51,46 @@ public class PublishEventsUseCase implements IPublishEventsUseCase {
             return Published.NOTHING;
         }
 
-        Answer answer = publisher.publish(events);
+        Map<UUID, String> refused = new HashMap<>();
+        Answer answer = publisher.publish(open(events, refused));
+        answer.refused().forEach((event, reason) -> refused.put(event.id(), reason));
         OffsetDateTime now = OffsetDateTime.now(clock);
-        answer.refused().forEach((event, reason) -> deadLetters.keep(EventLetters.of(event, reason, now)));
+        events.stream()
+                .filter(event -> refused.containsKey(event.id()))
+                .forEach(event -> deadLetters.keep(EventLetters.of(event, refused.get(event.id()), now)));
 
-        Set<OutboxEvent> done = new HashSet<>(answer.taken());
-        done.addAll(answer.refused().keySet());
+        Set<UUID> done = new HashSet<>(refused.keySet());
+        answer.taken().forEach(event -> done.add(event.id()));
         if (!done.isEmpty()) {
             // By id: an older event may only show up now, when its transaction ends
-            repository.delete(events.stream().filter(done::contains).map(OutboxEvent::id).toList());
+            repository.delete(events.stream().map(OutboxEvent::id).filter(done::contains).toList());
         }
         count(Outcome.DELIVERED, answer.taken().size());
-        count(Outcome.REFUSED, answer.refused().size());
+        count(Outcome.REFUSED, refused.size());
 
         Set<String> stuckTopics = events.stream()
-                .filter(event -> !done.contains(event))
+                .filter(event -> !done.contains(event.id()))
                 .map(OutboxEvent::topic)
                 .collect(Collectors.toSet());
         if (!stuckTopics.isEmpty()) {
             deliveries.count(EventLetters.QUEUE, Outcome.POSTPONED);
         }
         return new Published(events.size() == BATCH, stuckTopics);
+    }
+
+    /**
+     * @param refused gets the ones that nobody can read anymore, and why
+     */
+    private List<OutboxEvent> open(List<OutboxEvent> events, Map<UUID, String> refused) {
+        List<OutboxEvent> open = new ArrayList<>();
+        for (OutboxEvent event : events) {
+            try {
+                open.add(sealed.open(event));
+            } catch (IllegalStateException e) {
+                refused.put(event.id(), e.getMessage());
+            }
+        }
+        return open;
     }
 
     private void count(Outcome outcome, int howMany) {
