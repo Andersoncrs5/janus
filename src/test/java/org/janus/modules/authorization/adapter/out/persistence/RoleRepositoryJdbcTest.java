@@ -6,6 +6,7 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -18,12 +19,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("The roles in the database")
 public class RoleRepositoryJdbcTest extends BaseTest {
 
     @Nested
+    @DisplayName("inserts")
     class Insert {
 
         @Test
+        @DisplayName("with a new id when there is none")
         void shouldInsertRoleWithGeneratedIdWhenIdIsNull() {
             RoleEntity role = createSampleRole("ROLE_ADMIN", "admin");
             role.setId(null);
@@ -40,6 +44,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("with the id that it has")
         void shouldInsertRoleWithProvidedId() {
             RoleEntity role = createSampleRole("ROLE_USER", "user");
             UUID customId = role.getId();
@@ -55,9 +60,11 @@ public class RoleRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("saves")
     class Save {
 
         @Test
+        @DisplayName("what is not there yet")
         void shouldInsertWhenRoleDoesNotExist() {
             RoleEntity role = createSampleRole("ROLE_MANAGER", "manager");
 
@@ -68,6 +75,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("what is there already")
         void shouldUpdateWhenRoleAlreadyExists() {
             RoleEntity role = initRole("ROLE_OPERATOR", "operator");
 
@@ -85,6 +93,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing with an old version")
         void shouldThrowExceptionWhenOptimisticLockFails() {
             RoleEntity role = initRole("ROLE_GUEST", "guest");
 
@@ -96,9 +105,11 @@ public class RoleRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds one by its name")
     class FindByName {
 
         @Test
+        @DisplayName("that is there")
         void shouldReturnRoleWhenNameExists() {
             RoleEntity role = initRole("ROLE_AUDITOR", "auditor");
 
@@ -110,6 +121,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("or nothing")
         void shouldReturnEmptyWhenNameDoesNotExist() {
             Optional<RoleEntity> result = roleRepository.findByName("NON_EXISTENT_ROLE");
 
@@ -118,9 +130,11 @@ public class RoleRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("knows whether a name is taken")
     class ExistsByName {
 
         @Test
+        @DisplayName("and it is")
         void shouldReturnTrueWhenNameExists() {
             RoleEntity role = initRole("ROLE_SUPPORT", "support");
 
@@ -130,6 +144,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("and it is not")
         void shouldReturnFalseWhenNameDoesNotExist() {
             boolean exists = roleRepository.existsByName("NON_EXISTENT_ROLE");
 
@@ -138,9 +153,11 @@ public class RoleRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("searches")
     class FindAll {
 
         @Test
+        @DisplayName("by all filters together")
         void shouldFilterRolesByNameAndStatus() {
             String key = "filter-" + UUID.randomUUID();
             RoleEntity active = roleRepository.insert(createSampleRole(key + "-admin", "admin", true));
@@ -158,9 +175,11 @@ public class RoleRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("deletes")
     class Delete {
 
         @Test
+        @DisplayName("one that is there")
         void shouldDeleteByIdWhenRoleExists() {
             RoleEntity role = initRole("ROLE_TO_DELETE", "to-delete");
 
@@ -171,6 +190,7 @@ public class RoleRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing when there is no such id")
         void shouldReturnFalseWhenDeletingByNonExistentId() {
             int deleted = roleRepository.deleteById(UUID.randomUUID());
 

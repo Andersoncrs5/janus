@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Searching the permissions of the roles")
 public class FindAllRolePermissionsUseCaseTest {
 
     @Mock

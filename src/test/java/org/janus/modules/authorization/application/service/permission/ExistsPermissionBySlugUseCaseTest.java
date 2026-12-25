@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Whether a permission has a slug")
 class ExistsPermissionBySlugUseCaseTest {
 
     @Mock

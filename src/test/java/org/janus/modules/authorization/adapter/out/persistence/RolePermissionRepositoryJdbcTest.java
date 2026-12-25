@@ -12,6 +12,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.domain.page.Page;
 import org.janus.support.BaseTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -24,15 +25,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("The permissions of the roles in the database")
 public class RolePermissionRepositoryJdbcTest extends BaseTest {
 
     @Inject
     RolePermissionRepository repository;
 
     @Nested
+    @DisplayName("creates")
     class Create {
 
         @Test
+        @DisplayName("one")
         void success() {
             UserEntity user = initUser();
             RoleEntity role = initRole();
@@ -54,9 +58,11 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds all of a role")
     class FindAllByRoleId {
 
         @Test
+        @DisplayName("whatever they are")
         void success() {
             UserEntity user = initUser();
             RoleEntity role = initRole();
@@ -73,9 +79,11 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("knows whether a role has a permission")
     class ExistsByRoleIdAndPermissionId {
 
         @Test
+        @DisplayName("and it has")
         void returnsTrueWhenExists() {
             UserEntity user = initUser();
             RoleEntity role = initRole();
@@ -88,6 +96,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("and it has not")
         void returnsFalseWhenDoesNotExist() {
             boolean exists = repository.existsByRoleIdAndPermissionId(UUID.randomUUID(), UUID.randomUUID());
 
@@ -96,9 +105,11 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("searches")
     class FindAll {
 
         @Test
+        @DisplayName("with filters and pages")
         void withPaginationAndFilters() {
             UserEntity user = initUser();
             RoleEntity role = initRole();
@@ -119,9 +130,11 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("updates")
     class Update {
 
         @Test
+        @DisplayName("with the version that is there")
         void successWithOptimisticLock() {
             UserEntity user = initUser();
             RoleEntity role = initRole();
@@ -137,6 +150,7 @@ public class RolePermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing with an old version")
         void throwsExceptionOnVersionMismatch() {
             UserEntity user = initUser();
             RoleEntity role = initRole();

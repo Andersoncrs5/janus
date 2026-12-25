@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("The permissions in the database")
 public class PermissionRepositoryJdbcTest extends BaseTest {
 
     protected PermissionEntity createSamplePermission(
@@ -57,8 +58,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("inserts")
     class Insert {
         @Test
+        @DisplayName("with a new id when there is none")
         void shouldInsertPermissionWithGeneratedIdWhenIdIsNull() {
             PermissionEntity permission = createSamplePermission("READ_USERS", "users:read");
             permission.setId(null);
@@ -74,6 +77,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("with the id that it has")
         void shouldInsertPermissionWithProvidedId() {
             PermissionEntity permission = createSamplePermission("WRITE_USERS", "users:write");
             UUID customId = permission.getId();
@@ -86,8 +90,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("saves")
     class Save {
         @Test
+        @DisplayName("what is not there yet")
         void shouldInsertWhenPermissionDoesNotExist() {
             PermissionEntity permission = createSamplePermission("DELETE_USERS", "users:delete");
             PermissionEntity result = permissionRepository.save(permission);
@@ -96,6 +102,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("what is there already")
         void shouldUpdateWhenPermissionAlreadyExists() {
             PermissionEntity permission = initPermission("UPDATE_USERS", "users:update");
             permission.setDescription("Updated permission description");
@@ -111,6 +118,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing with an old version")
         void shouldThrowExceptionWhenOptimisticLockFails() {
             PermissionEntity permission = initPermission("AUDIT_READ", "audit:read");
             permission.setVersion(99L);
@@ -119,8 +127,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds one by its name")
     class FindByName {
         @Test
+        @DisplayName("that is there")
         void shouldReturnPermissionWhenNameExists() {
             PermissionEntity permission = initPermission("SESSION_READ", "session:read");
             Optional<PermissionEntity> result = permissionRepository.findByName("SESSION_READ");
@@ -130,6 +140,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("or nothing")
         void shouldReturnEmptyWhenNameDoesNotExist() {
             Optional<PermissionEntity> result = permissionRepository.findByName("NON_EXISTENT_PERMISSION");
             assertThat(result).isEmpty();
@@ -137,8 +148,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("knows whether a name is taken")
     class ExistsByName {
         @Test
+        @DisplayName("and it is")
         void shouldReturnTrueWhenNameExists() {
             PermissionEntity permission = initPermission("ROLE_READ", "role:read");
             boolean exists = permissionRepository.existsByName(permission.getName());
@@ -146,6 +159,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("and it is not")
         void shouldReturnFalseWhenNameDoesNotExist() {
             boolean exists = permissionRepository.existsByName("NON_EXISTENT_PERMISSION");
             assertThat(exists).isFalse();
@@ -153,8 +167,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("knows whether a slug is taken")
     class ExistsBySlug {
         @Test
+        @DisplayName("and it is")
         void shouldReturnTrueWhenSlugExists() {
             PermissionEntity permission = initPermission("PERMISSION_READ", "permission:read");
             boolean exists = permissionRepository.existsBySlug(permission.getSlug());
@@ -162,6 +178,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("and it is not")
         void shouldReturnFalseWhenSlugDoesNotExist() {
             boolean exists = permissionRepository.existsBySlug("non:existent:slug");
             assertThat(exists).isFalse();
@@ -169,8 +186,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("searches")
     class FindAll {
         @Test
+        @DisplayName("by all filters together")
         void shouldFilterPermissionsByNameModuleAndStatus() {
             PermissionEntity p1 = createSamplePermission("AUTH_LOGIN_READ", "auth:login:read");
             p1.setModule("AUTHENTICATION");
@@ -196,8 +215,10 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("deletes")
     class Delete {
         @Test
+        @DisplayName("one that is there")
         void shouldDeleteByIdWhenPermissionExists() {
             PermissionEntity permission = initPermission("PERMISSION_TO_DELETE", "permission:delete");
             int deleted = permissionRepository.deleteById(permission.getId());
@@ -206,6 +227,7 @@ public class PermissionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing when there is no such id")
         void shouldReturnZeroWhenDeletingByNonExistentId() {
             int deleted = permissionRepository.deleteById(UUID.randomUUID());
             assertThat(deleted).isEqualTo(0);

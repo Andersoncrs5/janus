@@ -22,6 +22,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("/v1/role-permission")
 public class RolePermissionControllerTest extends BaseTest {
     private final String url = "/v1/role-permission";
 

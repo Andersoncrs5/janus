@@ -29,11 +29,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("The sessions in the database")
 public class SessionRepositoryJdbcTest extends BaseTest {
 
     @Nested
+    @DisplayName("searches")
     class FindAll {
         @Test
+        @DisplayName("an empty page when nothing fits")
         void shouldReturnEmptyPageWhenNoSessionMatchesFilter() {
             SessionFilterDTO filter = new SessionFilterDTO();
             filter.setUserId(UUID.randomUUID());
@@ -69,9 +72,11 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("saves")
     class Save {
 
         @Test
+        @DisplayName("what is not there yet")
         void shouldInsertWhenSessionDoesNotExist() {
             SessionEntity session = createSampleSession(initUser().getId());
 
@@ -82,6 +87,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("what is there already")
         void shouldUpdateWhenSessionExists() {
             SessionEntity session = initSession(initUser().getId());
 
@@ -101,6 +107,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing with an old version")
         void shouldThrowExceptionWhenOptimisticLockFails() {
             SessionEntity session = initSession(initUser().getId());
             session.setVersion(99L);
@@ -111,9 +118,11 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds one by its id")
     class FindById {
 
         @Test
+        @DisplayName("that is there")
         void shouldReturnSessionWhenIdExists() {
             SessionEntity session = initSession(initUser().getId());
 
@@ -124,6 +133,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("or nothing")
         void shouldReturnEmptyWhenIdDoesNotExist() {
             Optional<SessionEntity> fetched = sessionRepository.findById(UUID.randomUUID());
 
@@ -303,6 +313,7 @@ public class SessionRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("ends sessions")
     class RevokeOperations {
 
         @Test

@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("/v1/auth")
 public class AuthControllerTest extends BaseTest {
 
     private final String url = "/v1/auth";
@@ -129,7 +130,8 @@ public class AuthControllerTest extends BaseTest {
     }
 
     @Nested
-    public class Create {
+    @DisplayName("POST /v1/auth/register")
+    class Create {
 
         @Test
         @DisplayName("gives the default role to the new user")

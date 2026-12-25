@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Finding a permission")
 class FindPermissionByIdUseCaseTest {
 
     @Mock

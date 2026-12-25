@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Finding a user by the e-mail address")
 class FindUserByEmailUseCaseTest {
 
     @Mock

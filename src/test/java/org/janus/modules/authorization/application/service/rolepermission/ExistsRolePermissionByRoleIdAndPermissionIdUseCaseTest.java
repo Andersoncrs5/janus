@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Whether a role has a permission")
 public class ExistsRolePermissionByRoleIdAndPermissionIdUseCaseTest {
 
     @Mock

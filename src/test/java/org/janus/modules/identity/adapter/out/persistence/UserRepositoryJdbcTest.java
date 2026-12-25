@@ -24,12 +24,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @Tag("integration")
+@DisplayName("The users in the database")
 public class UserRepositoryJdbcTest extends BaseTest {
 
     @Nested
+    @DisplayName("searches")
     class FindAll {
 
         @Test
+        @DisplayName("page by page, with filters")
         void shouldReturnPagedUsersWithFilters() {
             UserEntity user1 = userRepository.insert(UserEntity.builder()
                     .email("filter.test1@janus.org")
@@ -63,6 +66,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("an empty page when nothing fits")
         void shouldReturnEmptyPageWhenNoUsersMatchFilter() {
             UserFilterDTO filter = UserFilterDTO.builder()
                     .username("nonexistent_filter_user")
@@ -79,9 +83,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("inserts")
     class Insert {
 
         @Test
+        @DisplayName("with a new id when there is none")
         void shouldInsertUserWithGeneratedIdWhenIdIsNull() {
             UserEntity user = createSampleUser();
             user.setId(null);
@@ -99,6 +105,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("with the id that it has")
         void shouldInsertUserWithProvidedId() {
             UserEntity user = createSampleUser();
             UUID customId = user.getId();
@@ -113,6 +120,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("every field")
         void shouldPersistAllFieldsCorrectly() {
             OffsetDateTime lastLoginAt = OffsetDateTime.now().minusDays(1);
 
@@ -173,9 +181,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("saves")
     class Save {
 
         @Test
+        @DisplayName("what is not there yet")
         void shouldInsertWhenUserDoesNotExist() {
             UserEntity user = createSampleUser();
 
@@ -186,6 +196,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("what is there already")
         void shouldUpdateWhenUserAlreadyExists() {
             UserEntity user = initUser();
 
@@ -201,6 +212,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing with an old version")
         void shouldThrowExceptionWhenOptimisticLockFails() {
             UserEntity user = initUser();
 
@@ -212,9 +224,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds one by its id")
     class FindById {
 
         @Test
+        @DisplayName("that is there")
         void shouldReturnUserWhenExists() {
             UserEntity user = initUser();
 
@@ -225,6 +239,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("or nothing")
         void shouldReturnEmptyWhenDoesNotExist() {
             Optional<UserEntity> result = userRepository.findById(UUID.randomUUID());
 
@@ -233,9 +248,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("finds one by the e-mail address")
     class FindByEmail {
 
         @Test
+        @DisplayName("in whatever case it is written")
         void shouldFindUserByEmailCaseInsensitive() {
             UserEntity user = initUser();
 
@@ -248,6 +265,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("or nobody")
         void shouldReturnEmptyWhenEmailNotFound() {
             Optional<UserEntity> result = userRepository.findByEmail("nonexistent@janus.org");
 
@@ -256,9 +274,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("knows whether there is one with an id")
     class ExistsById {
 
         @Test
+        @DisplayName("and it is")
         void shouldReturnTrueWhenIdExists() {
             UserEntity user = initUser();
 
@@ -268,6 +288,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("and it is not")
         void shouldReturnFalseWhenIdDoesNotExist() {
             boolean exists = userRepository.existsById(UUID.randomUUID());
 
@@ -276,9 +297,11 @@ public class UserRepositoryJdbcTest extends BaseTest {
     }
 
     @Nested
+    @DisplayName("deletes")
     class DeleteOperations {
 
         @Test
+        @DisplayName("one")
         void shouldDeleteById() {
             UserEntity user = initUser();
 
@@ -289,6 +312,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("nothing when there is no such id")
         void shouldReturnZeroWhenDeleteNonExistentId() {
             int rowsDeleted = userRepository.deleteById(UUID.randomUUID());
 
@@ -296,6 +320,7 @@ public class UserRepositoryJdbcTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("many at once")
         void shouldDeleteAllById() {
             UserEntity u1 = initUser();
             UserEntity u2 = initUser();

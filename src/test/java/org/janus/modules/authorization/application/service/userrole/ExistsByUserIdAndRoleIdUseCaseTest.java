@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
+@DisplayName("Whether a user ever got a role")
 class ExistsByUserIdAndRoleIdUseCaseTest {
 
     @Mock
