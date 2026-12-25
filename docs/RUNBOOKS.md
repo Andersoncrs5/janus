@@ -129,8 +129,8 @@ then.
 
 ## JanusQueueStuck
 
-The oldest e-mail, event, command, logout or record of the audit log waits for more than 15 minutes. Nothing is lost: what is in
-a queue goes out as soon as it can, in the same order. *Janus: Background* shows which queue it is.
+The oldest e-mail, event, command, logout or record of the audit log waits for more than 15 minutes. Nothing is lost:
+what is in a queue goes out as soon as it can, in the same order. *Janus: Background* shows which queue it is.
 
 | Queue            | What to look at                                                                                                                                                                                                                                                                                                       |
 |------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -397,7 +397,8 @@ A container uses more than 90 % of the memory that it may have, for ten minutes.
 The machine had no memory left, or a container had none of its own, and a process had to go.
 
 1. `dmesg | grep -i "killed process"` says which one.
-2. Did it come back? See [JanusRestarts](#janusrestarts) for Janus, and *Runs since* in *Janus: Machines* for the others.
+2. Did it come back? See [JanusRestarts](#janusrestarts) for Janus, and *Runs since* in *Janus: Machines* for the
+   others.
 3. Give a limit to what may grow, and more memory to what needs it.
 
 ## JanusMachineFull
