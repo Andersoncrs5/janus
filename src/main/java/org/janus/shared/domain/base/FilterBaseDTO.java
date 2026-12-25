@@ -54,8 +54,7 @@ public class FilterBaseDTO {
 
     @Min(0)
     @QueryParam("page")
-    @Builder.Default
-    private int page = 0;
+    private int page;
 
     @Min(1)
     @Max(MAX_SIZE)

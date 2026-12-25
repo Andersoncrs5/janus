@@ -45,9 +45,8 @@ public class PermissionRepositoryJdbc extends GenericJdbcRepository<PermissionEn
                 filter.getOrders());
     }
 
-    @Nullable
     private static List<String> normalized(@Nullable Set<String> names) {
-        return names == null ? null : names.stream().map(PermissionPart::normalize).toList();
+        return names == null ? List.of() : names.stream().map(PermissionPart::normalize).toList();
     }
 
     @Override

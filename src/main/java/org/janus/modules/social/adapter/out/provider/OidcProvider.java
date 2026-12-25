@@ -168,6 +168,7 @@ public class OidcProvider implements SocialProvider {
     /**
      * Checks the ID token as OpenID Connect Core 1.0 says in section 3.1.3.7.
      */
+    @SuppressWarnings("PMD.PreserveStackTrace") // The text of the cause has the whole token, with what it says of a person
     private Map<String, Object> claimsIn(String token, String nonce) {
         try {
             JsonWebSignature signed = new JsonWebSignature();

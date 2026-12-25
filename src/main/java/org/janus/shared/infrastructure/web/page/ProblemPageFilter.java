@@ -22,6 +22,7 @@ public class ProblemPageFilter implements ContainerResponseFilter {
     private final Pages pages;
 
     @Override
+    @SuppressWarnings("PMD.CloseResource") // The page is a text, and there is nothing to close
     public void filter(ContainerRequestContext request, ContainerResponseContext response) {
         if (response.getEntity() instanceof Problem problem && isPerson(request)) {
             Response page = pages.failure(problem);
