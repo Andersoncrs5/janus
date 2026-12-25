@@ -69,6 +69,8 @@ class DiscoveryControllerTest {
                 entry("introspection_endpoint_auth_methods_supported",
                         List.of("client_secret_basic", "client_secret_post")),
                 entry("end_session_endpoint", "https://id.example.org/oauth2/logout"),
+                entry("backchannel_logout_supported", true),
+                entry("backchannel_logout_session_supported", true),
                 entry("code_challenge_methods_supported", List.of("S256")),
                 entry("prompt_values_supported", List.of("none", "login", "consent", "select_account")),
                 entry("acr_values_supported", List.of("urn:janus:acr:1fa", "urn:janus:acr:2fa")),

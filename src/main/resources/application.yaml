@@ -84,6 +84,7 @@ janus:
     publish-events-every: 1s
     chain-audit-records-every: 1s
     send-emails-every: 2s
+    send-logout-notices-every: 1s
     rotate-signing-keys: 0 20 3 * * ?
     delete-old-rows: 0 40 3 * * ?
     forget-audit-records: 0 0 4 * * ?

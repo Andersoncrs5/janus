@@ -18,7 +18,12 @@ public enum TokenType {
     /**
      * OpenID Connect Core 1.0.
      */
-    ID("JWT");
+    ID("JWT"),
+
+    /**
+     * OpenID Connect Back-Channel Logout 1.0.
+     */
+    LOGOUT("logout+jwt");
 
     private final String header;
 }

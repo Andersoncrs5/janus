@@ -78,6 +78,8 @@ public class DiscoveryController {
         metadata.put("introspection_endpoint", address.of("/oauth2/introspect"));
         metadata.put("introspection_endpoint_auth_methods_supported", CLIENT_SECRET);
         metadata.put("end_session_endpoint", address.of("/oauth2/logout"));
+        metadata.put("backchannel_logout_supported", true);
+        metadata.put("backchannel_logout_session_supported", true);
         metadata.put("code_challenge_methods_supported", List.of(CodeChallenge.METHOD));
         metadata.put("prompt_values_supported", prompts());
         metadata.put("acr_values_supported", namesOf(AssuranceLevel.values(), AssuranceLevel::getReference));
