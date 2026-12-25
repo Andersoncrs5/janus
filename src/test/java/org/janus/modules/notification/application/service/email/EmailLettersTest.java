@@ -8,6 +8,7 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("EmailLetters")
 class EmailLettersTest {
 
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final String TRACEPARENT = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01";
     private static final EmailMessage NEWS =
             new EmailMessage("ana@example.org", "Your password changed", List.of("Hi."), null, List.of());
@@ -91,7 +93,7 @@ class EmailLettersTest {
         DeadLetter letter = letters.of(email, "refused");
         clock.advance(Duration.ofMinutes(10));
 
-        assertThat(letters.resend(letter).isSuccess()).isTrue();
+        assertThat(letters.resend(letter, OPERATOR).isSuccess()).isTrue();
 
         verify(repository).insert(email.toBuilder().attempts(0).nextAttemptAt(clock.now()).build());
     }
@@ -103,7 +105,7 @@ class EmailLettersTest {
         DeadLetter letter = letters.of(email, "refused");
         clock.advance(Duration.ofDays(3));
 
-        assertThat(letters.resend(letter).isSuccess()).isTrue();
+        assertThat(letters.resend(letter, OPERATOR).isSuccess()).isTrue();
 
         verify(repository).insert(email.toBuilder()
                 .attempts(0).nextAttemptAt(clock.now()).expiresAt(clock.now().plusDays(1)).build());
@@ -116,7 +118,7 @@ class EmailLettersTest {
         DeadLetter letter = letters.of(email, "refused");
         clock.advance(Duration.ofMinutes(30));
 
-        assertThat(letters.resend(letter))
+        assertThat(letters.resend(letter, OPERATOR))
                 .returns(409, Result::getStatus)
                 .returns("The link in this e-mail does not work anymore", Result::getError);
         verifyNoInteractions(repository);

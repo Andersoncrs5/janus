@@ -4,6 +4,7 @@ import org.janus.modules.reliability.application.dto.deadletter.ResentLettersDTO
 import org.janus.modules.reliability.port.in.deadletter.IManageDeadLettersUseCase;
 import org.janus.modules.reliability.port.out.DeadLetterRepository;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,12 +18,15 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ResendDeadLettersUseCase")
 class ResendDeadLettersUseCaseTest {
+
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
 
     @Mock
     DeadLetterRepository repository;
@@ -38,14 +42,14 @@ class ResendDeadLettersUseCaseTest {
         UUID second = UUID.randomUUID();
         UUID third = UUID.randomUUID();
         when(repository.findOldest("doors", 500)).thenReturn(List.of(first, second, third));
-        when(deadLetters.resend(any())).thenReturn(Result.ok());
-        when(deadLetters.resend(second)).thenReturn(Result.conflict("Nobody listens"));
+        when(deadLetters.resend(any(), eq(OPERATOR))).thenReturn(Result.ok());
+        when(deadLetters.resend(second, OPERATOR)).thenReturn(Result.conflict("Nobody listens"));
 
-        assertThat(useCase.execute("doors")).isEqualTo(new ResentLettersDTO(2, 1));
+        assertThat(useCase.execute("doors", OPERATOR)).isEqualTo(new ResentLettersDTO(2, 1));
 
         InOrder order = inOrder(deadLetters);
-        order.verify(deadLetters).resend(first);
-        order.verify(deadLetters).resend(second);
-        order.verify(deadLetters).resend(third);
+        order.verify(deadLetters).resend(first, OPERATOR);
+        order.verify(deadLetters).resend(second, OPERATOR);
+        order.verify(deadLetters).resend(third, OPERATOR);
     }
 }

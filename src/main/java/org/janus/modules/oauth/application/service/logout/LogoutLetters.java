@@ -10,6 +10,7 @@ import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 
 import java.time.Clock;
@@ -40,7 +41,7 @@ public class LogoutLetters implements DeadLetterQueue {
     }
 
     @Override
-    public Result<Void> resend(DeadLetter letter) {
+    public Result<Void> resend(DeadLetter letter, Caller operator) {
         ApplicationLogin login = json.read(letter.payload(), ApplicationLogin.class);
         if (clients.findById(login.clientId()).filter(OAuthClientEntity::hearsLogouts).isEmpty()) {
             return Result.conflict("The application does not want to hear about logouts anymore");

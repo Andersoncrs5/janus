@@ -7,6 +7,7 @@ import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.EventProperties;
 
 import java.time.OffsetDateTime;
@@ -35,7 +36,7 @@ public class EventLetters implements DeadLetterQueue {
     }
 
     @Override
-    public Result<Void> resend(DeadLetter letter) {
+    public Result<Void> resend(DeadLetter letter, Caller operator) {
         return properties.topicOf(letter.type()).map(topic -> {
             repository.insert(new OutboxEvent(letter.id(), topic, letter.type(), letter.subject(), letter.payload(),
                     letter.createdAt(), letter.traceparent()));

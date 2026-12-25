@@ -15,6 +15,7 @@ import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.util.List;
@@ -56,7 +57,7 @@ public class ManageDeadLettersUseCase implements IManageDeadLettersUseCase {
 
     @Override
     @ResultTransaction
-    public Result<Void> resend(UUID id) {
+    public Result<Void> resend(UUID id, Caller operator) {
         DeadLetter letter = repository.take(id).orElse(null);
         if (letter == null) {
             return notFound();
@@ -65,7 +66,7 @@ public class ManageDeadLettersUseCase implements IManageDeadLettersUseCase {
         if (queue == null) {
             return Result.conflict("There is no queue " + letter.queue() + " anymore");
         }
-        return queue.resend(letter)
+        return queue.resend(letter, operator)
                 .onSuccess(_ -> events.fire(new DeadLetterResent(id, letter.queue(), letter.type())));
     }
 

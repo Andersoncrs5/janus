@@ -8,6 +8,7 @@ import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.modules.reliability.DeadLetterSamples.letter;
@@ -33,6 +35,7 @@ import static org.mockito.Mockito.when;
 class ManageDeadLettersUseCaseTest {
 
     private static final DeadLetter LETTER = letter("doors");
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
 
     @Mock
     DeadLetterRepository repository;
@@ -56,24 +59,24 @@ class ManageDeadLettersUseCaseTest {
     @DisplayName("gives a letter back to its queue, and says who did it after it worked")
     void resends() {
         when(repository.take(LETTER.id())).thenReturn(Optional.of(LETTER));
-        when(doors.resend(LETTER)).thenReturn(Result.ok());
+        when(doors.resend(LETTER, OPERATOR)).thenReturn(Result.ok());
 
-        assertThat(useCase.resend(LETTER.id()).isSuccess()).isTrue();
+        assertThat(useCase.resend(LETTER.id(), OPERATOR).isSuccess()).isTrue();
 
         InOrder order = inOrder(repository, doors, events);
         order.verify(repository).take(LETTER.id());
-        order.verify(doors).resend(LETTER);
+        order.verify(doors).resend(LETTER, OPERATOR);
         order.verify(events).fire(new DeadLetterResent(LETTER.id(), "doors", "door.opened"));
-        verify(roofs, never()).resend(any());
+        verify(roofs, never()).resend(any(), any());
     }
 
     @Test
     @DisplayName("says why a letter cannot go again")
     void refused() {
         when(repository.take(LETTER.id())).thenReturn(Optional.of(LETTER));
-        when(doors.resend(LETTER)).thenReturn(Result.conflict("Nobody listens"));
+        when(doors.resend(LETTER, OPERATOR)).thenReturn(Result.conflict("Nobody listens"));
 
-        assertThat(useCase.resend(LETTER.id()))
+        assertThat(useCase.resend(LETTER.id(), OPERATOR))
                 .returns(409, Result::getStatus)
                 .returns("Nobody listens", Result::getError);
         verifyNoInteractions(events);
@@ -85,7 +88,7 @@ class ManageDeadLettersUseCaseTest {
         DeadLetter old = letter("chimneys");
         when(repository.take(old.id())).thenReturn(Optional.of(old));
 
-        assertThat(useCase.resend(old.id()).getStatus()).isEqualTo(409);
+        assertThat(useCase.resend(old.id(), OPERATOR).getStatus()).isEqualTo(409);
         verifyNoInteractions(events);
     }
 
@@ -97,7 +100,7 @@ class ManageDeadLettersUseCaseTest {
         assertThat(useCase.discard(LETTER.id()).isSuccess()).isTrue();
 
         verify(events).fire(new DeadLetterDiscarded(LETTER.id(), "doors", "door.opened"));
-        verify(doors, never()).resend(any());
+        verify(doors, never()).resend(any(), any());
     }
 
     @Test
@@ -105,7 +108,7 @@ class ManageDeadLettersUseCaseTest {
     void gone() {
         when(repository.take(LETTER.id())).thenReturn(Optional.empty());
 
-        assertThat(useCase.resend(LETTER.id()).getStatus()).isEqualTo(404);
+        assertThat(useCase.resend(LETTER.id(), OPERATOR).getStatus()).isEqualTo(404);
         assertThat(useCase.discard(LETTER.id()).getStatus()).isEqualTo(404);
         verifyNoInteractions(events);
     }

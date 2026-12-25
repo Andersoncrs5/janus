@@ -10,6 +10,7 @@ import org.janus.modules.oauth.domain.logout.LogoutNotice;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +40,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("LogoutLetters")
 class LogoutLettersTest {
 
+    private static final Caller OPERATOR = Caller.builder().userId(UUID.randomUUID()).build();
     private static final OAuthClientEntity SHOP = OAuthClientSamples.webApp().id(UUID.randomUUID())
             .backchannelLogoutUri("https://shop.example.org/logged-out").build();
 
@@ -85,7 +87,7 @@ class LogoutLettersTest {
         DeadLetter letter = letters.of(notice, "shop", "HTTP 503");
         clock.advance(Duration.ofHours(5));
 
-        assertThat(letters.resend(letter).isSuccess()).isTrue();
+        assertThat(letters.resend(letter, OPERATOR).isSuccess()).isTrue();
 
         verify(repository).insert(notice.toBuilder()
                 .attempts(0).nextAttemptAt(clock.now()).expiresAt(clock.now().plusDays(1)).build());
@@ -103,7 +105,7 @@ class LogoutLettersTest {
     void deaf(@Nullable OAuthClientEntity client) {
         when(clients.findById(SHOP.getId())).thenReturn(Optional.ofNullable(client));
 
-        assertThat(letters.resend(letters.of(notice, "shop", "HTTP 503")).getStatus()).isEqualTo(409);
+        assertThat(letters.resend(letters.of(notice, "shop", "HTTP 503"), OPERATOR).getStatus()).isEqualTo(409);
 
         verifyNoInteractions(repository);
     }

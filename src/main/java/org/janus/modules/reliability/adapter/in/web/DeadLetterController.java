@@ -20,6 +20,7 @@ import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilter
 import org.janus.modules.reliability.port.in.deadletter.IManageDeadLettersUseCase;
 import org.janus.modules.reliability.port.in.deadletter.IResendDeadLettersUseCase;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresPermission;
 import org.janus.shared.infrastructure.web.Idempotent;
 import org.janus.shared.infrastructure.web.Responses;
@@ -34,6 +35,7 @@ public class DeadLetterController {
 
     private final IManageDeadLettersUseCase deadLetters;
     private final IResendDeadLettersUseCase resendDeadLetters;
+    private final CurrentUser currentUser;
 
     @GET
     @RunOnVirtualThread
@@ -56,7 +58,8 @@ public class DeadLetterController {
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
     public Response resendAll(@NotBlank @QueryParam("queue") String queue) {
-        return Responses.of(Result.ok(resendDeadLetters.execute(queue)), "Dead letters sent again!");
+        return Responses.of(
+                Result.ok(resendDeadLetters.execute(queue, currentUser.caller())), "Dead letters sent again!");
     }
 
     @POST
@@ -65,7 +68,7 @@ public class DeadLetterController {
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
     public Response resend(@PathParam("id") UUID id) {
-        return Responses.of(deadLetters.resend(id), "Dead letter sent again!");
+        return Responses.of(deadLetters.resend(id, currentUser.caller()), "Dead letter sent again!");
     }
 
     @DELETE

@@ -7,6 +7,7 @@ import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.deadletter.DeadLetterQueue;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.json.JsonCodec;
 
 import java.time.Clock;
@@ -49,7 +50,7 @@ public class EmailLetters implements DeadLetterQueue {
     }
 
     @Override
-    public Result<Void> resend(DeadLetter letter) {
+    public Result<Void> resend(DeadLetter letter, Caller operator) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         Payload payload = json.read(letter.payload(), Payload.class);
         QueuedEmail email = new QueuedEmail(letter.id(), payload.content(), 0, letter.createdAt(), now,

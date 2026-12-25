@@ -5,6 +5,7 @@ import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilter
 import org.janus.shared.domain.deadletter.DeadLetter;
 import org.janus.shared.domain.page.Page;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.domain.security.Caller;
 
 import java.util.UUID;
 
@@ -14,7 +15,7 @@ public interface IManageDeadLettersUseCase {
 
     Result<DeadLetterDTO> findById(UUID id);
 
-    Result<Void> resend(UUID id);
+    Result<Void> resend(UUID id, Caller operator);
 
     Result<Void> discard(UUID id);
 }
