@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!-- What is likely to be wrong, or slow. Checkstyle takes care of the style, and a rule that is left out says why -->
+<ruleset name="Janus" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+    <description>Rules of Janus</description>
+
+    <rule ref="category/java/bestpractices.xml">
+        <!-- A use case has one method, and nobody writes it as a lambda -->
+        <exclude name="ImplicitFunctionalInterface"/>
+        <!-- SLF4J only builds the text when the level is on -->
+        <exclude name="GuardLogStatement"/>
+        <!-- Where nothing may be missing, a NullPointerException is better than a silent "no" -->
+        <exclude name="LiteralsFirstInComparisons"/>
+        <!-- The addresses of this machine have the same number everywhere -->
+        <exclude name="AvoidUsingHardCodedIP"/>
+        <!-- A class to extend may have nothing that the others must write -->
+        <exclude name="AbstractClassWithoutAbstractMethod"/>
+    </rule>
+
+    <rule ref="category/java/errorprone.xml">
+        <!-- Records and builders name the method like the field -->
+        <exclude name="AvoidFieldNameMatchingMethodName"/>
+        <exclude name="AvoidFieldNameMatchingTypeName"/>
+        <!-- The names of columns and claims say more in their place than behind a constant -->
+        <exclude name="AvoidDuplicateLiterals"/>
+        <exclude name="AvoidLiteralsInIfCondition"/>
+        <!-- Nobody writes these exceptions with Java's own serialization -->
+        <exclude name="MissingSerialVersionUID"/>
+        <!-- A value that is not known has no other name in Java -->
+        <exclude name="NullAssignment"/>
+        <!-- A job goes on with the next one, whatever happens to this one. Checkstyle forbids Throwable -->
+        <exclude name="AvoidCatchingGenericException"/>
+    </rule>
+    <rule ref="category/java/errorprone.xml/EmptyCatchBlock">
+        <properties>
+            <property name="allowCommentedBlocks" value="true"/>
+        </properties>
+    </rule>
+    <rule ref="category/java/errorprone.xml/AssignmentInOperand">
+        <properties>
+            <property name="allowWhile" value="true"/>
+            <property name="allowIncrementDecrement" value="true"/>
+        </properties>
+    </rule>
+
+    <rule ref="category/java/multithreading.xml">
+        <!-- These are right when one knows why, and each one here says it. Java 25 does not pin virtual threads -->
+        <exclude name="AvoidUsingVolatile"/>
+        <exclude name="AvoidSynchronizedAtMethodLevel"/>
+        <exclude name="AvoidSynchronizedStatement"/>
+        <exclude name="DoNotUseThreads"/>
+        <!-- Finds every map, also the ones that never leave their method -->
+        <exclude name="UseConcurrentHashMap"/>
+    </rule>
+
+    <rule ref="category/java/performance.xml">
+        <!-- Most loops are here to make something -->
+        <exclude name="AvoidInstantiatingObjectsInLoops"/>
+        <exclude name="InsufficientStringBufferDeclaration"/>
+        <!-- A switch over an enum complains about the constant that somebody adds later -->
+        <exclude name="TooFewBranchesForSwitch"/>
+    </rule>
+
+    <rule ref="category/java/security.xml"/>
+</ruleset>
