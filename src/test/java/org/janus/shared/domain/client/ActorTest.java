@@ -42,4 +42,13 @@ class ActorTest {
         assertThat(Actor.of(new Provenance(null, CLIENT, null))).isEqualTo(new Actor(Actor.Type.ANONYMOUS, null, null));
         assertThat(Actor.of(new Provenance(null, null, null))).isEqualTo(new Actor(Actor.Type.SYSTEM, null, null));
     }
+
+    @Test
+    @DisplayName("has a name for the log")
+    void name() {
+        UUID ana = UUID.randomUUID();
+
+        assertThat(new Actor(Actor.Type.API_KEY, ana, UUID.randomUUID()).name()).isEqualTo("API_KEY:" + ana);
+        assertThat(new Actor(Actor.Type.SYSTEM, null, null).name()).isEqualTo("SYSTEM");
+    }
 }

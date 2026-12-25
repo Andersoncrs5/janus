@@ -120,6 +120,10 @@ UI (`http://localhost:8080/q/dev-ui`) shows them.
 Health and metrics are on port 9000 (`QUARKUS_MANAGEMENT_PORT`), which is only for operators. See
 [Observability](OBSERVABILITY.md).
 
+| Variable            | Default             | What it is                                                                                  |
+|---------------------|---------------------|---------------------------------------------------------------------------------------------|
+| `LOG_JSON`          | `false`             | Whether each line of the log is a JSON object, for what collects the logs of the containers |
+
 Janus tells an OpenTelemetry collector about its traces and logs, when it knows where one is.
 
 | Variable                      | Default | What it is                                                                                 |

@@ -29,11 +29,21 @@ public record Actor(Type type, @Nullable UUID id, @Nullable UUID credentialId) {
     }
 
     public static Actor of(Provenance provenance) {
-        Caller caller = provenance.caller();
-        if (caller != null) {
-            return new Actor(typeOf(caller), caller.id(), caller.credentialId());
+        if (provenance.caller() != null) {
+            return of(provenance.caller());
         }
         return new Actor(provenance.client() == null ? Type.SYSTEM : Type.ANONYMOUS, null, null);
+    }
+
+    public static Actor of(Caller caller) {
+        return new Actor(typeOf(caller), caller.id(), caller.credentialId());
+    }
+
+    /**
+     * The same in one word, for the log.
+     */
+    public String name() {
+        return id == null ? type.name() : type + ":" + id;
     }
 
     private static Type typeOf(Caller caller) {

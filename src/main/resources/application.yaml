@@ -3,6 +3,14 @@ quarkus:
   default-locale: en
   locales: en
 
+  log:
+    console:
+      # Which trace each line belongs to, and who makes the request
+      format: "%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c{2.}] [%X{traceId}] [%X{actor}] %s%e%n"
+      # One JSON object for each line, for what collects the logs of the containers
+      json:
+        enabled: ${LOG_JSON:false}
+
   http:
     auth:
       # Public endpoints ignore a stale token, and authentication errors reach the exception mappers
