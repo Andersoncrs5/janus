@@ -44,6 +44,7 @@ happened to the account is at `GET /v1/audit-log/me`, page by page.
 | `user_credentials`      |                       | Goes away                                                       |
 | `user_password_history` | `passwords`           | Goes away                                                       |
 | `user_roles`            | `roles`               | Goes away                                                       |
+| `group_members`         | `groups`              | Goes away                                                       |
 | `email_links`           | `emailLinks`          | Goes away                                                       |
 | `mfa_factors`           | `secondFactors`       | Goes away                                                       |
 | `mfa_recovery_codes`    | `recoveryCodes`       | Goes away                                                       |

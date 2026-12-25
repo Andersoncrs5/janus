@@ -30,7 +30,7 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     @Override
     public List<UUID> findUsersWith(String role) {
-        return jdbc.list(rolesInForce().columns("ur.user_id").where("r.slug", role).toSql(),
+        return jdbc.list(rolesInForce().columns("DISTINCT ur.user_id").where("r.slug", role).toSql(),
                 rs -> rs.getObject("user_id", UUID.class));
     }
 
@@ -64,7 +64,7 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     @Override
     public List<AssignedRole> findAssignedRoles(UUID userId) {
-        Select roles = assignedRoles()
+        Select roles = rolesIn("user_roles ur").and("ur.deleted_at IS NULL")
                 .columns("r.id, r.slug, ur.expires_at")
                 .where("ur.user_id", userId)
                 .orderBy("r.slug");
@@ -110,14 +110,17 @@ public class AccessRepositoryJdbc implements AccessRepository {
         return rolesInForce().where("ur.user_id", userId);
     }
 
+    /**
+     * It does not matter whether somebody gave the role to the user or to a group where the user is.
+     */
     private static Select rolesInForce() {
-        return assignedRoles().and("r.is_active");
+        return rolesIn("held_roles ur").and("r.is_active");
     }
 
-    private static Select assignedRoles() {
-        return new Select("user_roles ur")
+    private static Select rolesIn(String assignments) {
+        return new Select(assignments)
                 .join("roles r ON r.id = ur.role_id")
-                .and("ur.deleted_at IS NULL AND r.deleted_at IS NULL")
+                .and("r.deleted_at IS NULL")
                 .and("ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP");
     }
 

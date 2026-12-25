@@ -23,6 +23,8 @@ with as many partitions as you want. Each kind has two variables, with its name 
 | `janus.user-role`       | Who has which role                                                | `EVENTS_USER_ROLE_ENABLED`, `EVENTS_USER_ROLE_TOPIC`             |
 | `janus.role`            | Roles                                                             | `EVENTS_ROLE_ENABLED`, `EVENTS_ROLE_TOPIC`                       |
 | `janus.role-permission` | What each role may do                                             | `EVENTS_ROLE_PERMISSION_ENABLED`, `EVENTS_ROLE_PERMISSION_TOPIC` |
+| `janus.group`           | Groups, and which roles each one gives                            | `EVENTS_GROUP_ENABLED`, `EVENTS_GROUP_TOPIC`                     |
+| `janus.group-member`    | Who is in which group                                             | `EVENTS_GROUP_MEMBER_ENABLED`, `EVENTS_GROUP_MEMBER_TOPIC`       |
 | `janus.permission`      | Permissions                                                       | `EVENTS_PERMISSION_ENABLED`, `EVENTS_PERMISSION_TOPIC`           |
 | `janus.session`         | Logins and their end                                              | `EVENTS_SESSION_ENABLED`, `EVENTS_SESSION_TOPIC`                 |
 | `janus.device`          | With what users log in                                            | `EVENTS_DEVICE_ENABLED`, `EVENTS_DEVICE_TOPIC`                   |
@@ -96,14 +98,16 @@ Each message is a [CloudEvent](https://cloudevents.io) 1.0 in structured mode, w
 `state` says how things are after the event. An application that keeps a copy replaces what it has with it, and needs to
 ask nothing else:
 
-| Topic                   | What `state` is                                                                                                                   |
-|-------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `janus.user`            | The user, as in `GET /v1/user/{userId}`. `EVENTS_PERSONAL_DATA=false` leaves the name and the e-mail out                          |
-| `janus.role`            | The role, as in `GET /v1/role/{id}`                                                                                               |
-| `janus.permission`      | The permission, as in `GET /v1/permission/{id}`                                                                                   |
-| `janus.user-role`       | `userId` and all the `roles` of the user: `id`, `slug`, `expiresAt`                                                               |
-| `janus.role-permission` | `roleId` and all the `permissions` of the role: `id`, `slug`, `effect` (`ALLOW` or `DENY`, which wins), `conditions`, `expiresAt` |
-| `janus.oauth-client`    | The application, as in `GET /v1/oauth-client/{id}`                                                                                |
+| Topic                   | What `state` is                                                                                                                           |
+|-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| `janus.user`            | The user, as in `GET /v1/user/{userId}`. `EVENTS_PERSONAL_DATA=false` leaves the name and the e-mail out                                  |
+| `janus.role`            | The role, as in `GET /v1/role/{id}`                                                                                                       |
+| `janus.permission`      | The permission, as in `GET /v1/permission/{id}`                                                                                           |
+| `janus.group`           | The group, as in `GET /v1/group/{id}`, and all its `roles`: `id`, `slug`                                                                  |
+| `janus.group-member`    | `userId` and all the `groups` of the user: `id`, `name`                                                                                   |
+| `janus.user-role`       | `userId` and the `roles` that somebody gave to the user: `id`, `slug`, `expiresAt`. Those of the [groups](ACCESS.md#groups) are not there |
+| `janus.role-permission` | `roleId` and all the `permissions` of the role: `id`, `slug`, `effect` (`ALLOW` or `DENY`, which wins), `conditions`, `expiresAt`         |
+| `janus.oauth-client`    | The application, as in `GET /v1/oauth-client/{id}`                                                                                        |
 
 Two messages about the same `subject` may come in the wrong order when an operator sends one of them again. Keep the
 `time` of the last one, and do not take the `state` of an older one.
@@ -181,6 +185,13 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.role-permission.deleted`       | role        | `permissionId`, `change`                           | The role has a permission less                                                                                                                               |
 | `org.janus.user-role.created`             | user        | `roleId`, `change`                                 | The user has a role more                                                                                                                                     |
 | `org.janus.user-role.deleted`             | user        | `roleId`, `change`                                 | The user has a role less                                                                                                                                     |
+| `org.janus.group.created`                 | group       | `change`                                           | There is a new group                                                                                                                                         |
+| `org.janus.group.updated`                 | group       | `change`, `changes`                                | The group changed, which includes to let another system decide who is in it                                                                                  |
+| `org.janus.group.deleted`                 | group       | `change`                                           | The group is gone, and nobody has a role because of it anymore                                                                                               |
+| `org.janus.group.role-given`              | group       | `roleId`                                           | Everybody in the group has a role more                                                                                                                       |
+| `org.janus.group.role-taken`              | group       | `roleId`                                           | Nobody has the role because of the group anymore                                                                                                             |
+| `org.janus.group-member.created`          | user        | `groupId`, `change`                                | The user is in a group, and has its roles                                                                                                                    |
+| `org.janus.group-member.deleted`          | user        | `groupId`, `change`                                | The user is not in the group anymore                                                                                                                         |
 | `org.janus.oauth-client.created`          | application | `clientId`, `change`                               | There is a new application                                                                                                                                   |
 | `org.janus.oauth-client.updated`          | application | `clientId`, `change`, `changes`                    | The settings of the application changed, which includes to turn it on or off                                                                                 |
 | `org.janus.oauth-client.deleted`          | application | `clientId`, `change`                               | The application is gone, and none of its tokens works anymore                                                                                                |

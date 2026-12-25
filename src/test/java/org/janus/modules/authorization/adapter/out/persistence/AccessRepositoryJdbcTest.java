@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import org.janus.modules.authorization.domain.access.AssignedRole;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.GrantedPermission;
+import org.janus.modules.authorization.domain.entity.GroupEntity;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
@@ -73,6 +74,26 @@ class AccessRepositoryJdbcTest extends BaseTest {
         assertThat(repository.findRoles(initUser().getId())).isEmpty();
         assertThat(repository.findUsersWith(role.getSlug())).containsExactly(user.getId());
         assertThat(repository.findUsersWith(initRole().getSlug())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("finds the roles of the groups too, once each, but not of those that are gone")
+    void rolesOfGroups() {
+        RoleEntity shared = initRoleWith("users:read");
+        GroupEntity group = initGroup(shared, user.getId());
+        GroupEntity other = initGroup(shared, user.getId());
+
+        assertThat(repository.findRoles(user.getId())).containsExactlyInAnyOrder(role.getSlug(), shared.getSlug());
+        assertThat(repository.findGrants(user.getId())).extracting(Grant::permission).contains("users:read");
+        assertThat(repository.findUsersWith(shared.getSlug())).containsExactly(user.getId());
+        assertThat(repository.findUsersGranted("users:read")).contains(user.getId()).doesNotHaveDuplicates();
+        assertThat(repository.findAssignedRoles(user.getId())).as("what somebody gave to the user")
+                .extracting(AssignedRole::slug).containsExactly(role.getSlug());
+
+        groupRepository.deleteById(group.getId());
+        assertThat(repository.findRoles(user.getId())).contains(shared.getSlug());
+        groupRepository.removeMember(other.getId(), user.getId());
+        assertThat(repository.findRoles(user.getId())).containsExactly(role.getSlug());
     }
 
     @Test

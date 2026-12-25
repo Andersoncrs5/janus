@@ -76,6 +76,8 @@ tags:
     description: What each role gives or takes
   - name: Roles of users
     description: Who has each role
+  - name: Groups
+    description: Users who get the same roles, chosen by an operator or by another system
   - name: Access
     description: For the other systems, which ask here whether somebody may do something
   - name: API keys

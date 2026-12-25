@@ -92,8 +92,10 @@ class PersonalDataControllerTest extends BaseTest {
                     JOIN pg_attribute ON attrelid = conrelid AND attnum = conkey[1]
                     WHERE contype = 'f' AND confrelid = 'users'::regclass AND attname NOT IN ('created_by', 'assigned_by')
                     UNION ALL
-                    SELECT table_name FROM information_schema.columns
-                    WHERE table_schema = 'public' AND (column_name IN ('user_id', 'actor_id', 'caller', 'label')
+                    SELECT table_name FROM information_schema.columns JOIN information_schema.tables
+                        USING (table_schema, table_name)
+                    WHERE table_type = 'BASE TABLE' AND table_schema = 'public'
+                      AND (column_name IN ('user_id', 'actor_id', 'caller', 'label')
                           OR column_name LIKE '%email%' OR column_name LIKE '%ip_address%')) found""", List.of()),
                 rs -> rs.getString(1));
 

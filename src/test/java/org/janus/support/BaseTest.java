@@ -31,10 +31,12 @@ import org.janus.modules.authorization.application.dto.rolepermission.RolePermis
 import org.janus.modules.authorization.application.dto.userrole.CreateUserRoleDTO;
 import org.janus.modules.authorization.application.dto.userrole.UserRoleDTO;
 import org.janus.modules.authorization.application.mapper.RoleMapper;
+import org.janus.modules.authorization.domain.entity.GroupEntity;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.authorization.port.out.GroupRepository;
 import org.janus.modules.authorization.port.out.PermissionRepository;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.domain.entity.UserCredentialsEntity;
@@ -89,6 +91,9 @@ public class BaseTest {
 
     @Inject
     protected RoleRepositoryJdbc roleRepository;
+
+    @Inject
+    protected GroupRepository groupRepository;
 
     @Inject
     protected UserCredentialsRepository userCredentialRepository;
@@ -533,6 +538,20 @@ public class BaseTest {
         assertThat(object.getUserId()).isEqualTo(usr.user().getId());
 
         return object;
+    }
+
+    protected GroupEntity initGroup() {
+        return groupRepository.insert(GroupEntity.builder().name("Group " + UUID.randomUUID()).build());
+    }
+
+    /**
+     * @return a group that gives the role to the user
+     */
+    protected GroupEntity initGroup(RoleEntity role, UUID userId) {
+        GroupEntity group = initGroup();
+        groupRepository.addRole(group.getId(), role.getId(), null);
+        groupRepository.addMember(group.getId(), userId, null);
+        return group;
     }
 
     protected UserRoleEntity initUserRole(UUID userId, UUID roleId, OffsetDateTime expiresAt) {

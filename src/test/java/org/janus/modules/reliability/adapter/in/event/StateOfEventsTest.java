@@ -7,6 +7,8 @@ import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
+import org.janus.modules.authorization.domain.entity.GroupEntity;
+import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.reliability.port.out.OutboxRepository;
 import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.BaseTest;
@@ -100,5 +102,31 @@ class StateOfEventsTest extends BaseTest {
         JsonNode assigned = last("user-role.created", user.user().getId());
         assertThat(assigned.at("/state/userId").asText()).isEqualTo(user.user().getId().toString());
         assertThat(assigned.at("/state/roles").findValuesAsText("slug")).containsExactly("user");
+    }
+
+    @Test
+    @DisplayName("says what a group gives, and where a user is, each time that it changes")
+    void groups() {
+        TokenResponse master = loginMasterHTTP();
+        UUID user = createUserHTTP().user().getId();
+        RoleEntity role = initRole();
+        GroupEntity group = initGroup();
+        String path = "/v1/group/" + group.getId();
+
+        as(master).put(path + "/role/" + role.getId()).then().statusCode(200);
+        as(master).put(path + "/member/" + user).then().statusCode(200);
+
+        JsonNode given = last("group.role-given", group.getId());
+        assertThat(given.get("roleId").asText()).isEqualTo(role.getId().toString());
+        assertThat(given.at("/state/name").asText()).isEqualTo(group.getName());
+        assertThat(given.at("/state/roles").findValuesAsText("slug")).containsExactly(role.getSlug());
+        assertThat(last("group-member.created", user).at("/state/groups").findValuesAsText("name"))
+                .containsExactly(group.getName());
+
+        as(master).delete(path + "/role/" + role.getId()).then().statusCode(200);
+        as(master).delete(path + "/member/" + user).then().statusCode(200);
+
+        assertThat(last("group.role-taken", group.getId()).at("/state/roles")).isEmpty();
+        assertThat(last("group-member.deleted", user).at("/state/groups")).isEmpty();
     }
 }

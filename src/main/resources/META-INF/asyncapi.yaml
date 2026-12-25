@@ -40,6 +40,18 @@ channels:
     messages:
       RolePermissionEvent:
         $ref: '#/components/messages/RolePermissionEvent'
+  group:
+    address: janus.group
+    description: What happened to a group, and which roles it gives. EVENTS_GROUP_TOPIC gives it another name.
+    messages:
+      GroupEvent:
+        $ref: '#/components/messages/GroupEvent'
+  groupMember:
+    address: janus.group-member
+    description: Who is in which group. EVENTS_GROUP_MEMBER_TOPIC gives it another name.
+    messages:
+      GroupMemberEvent:
+        $ref: '#/components/messages/GroupMemberEvent'
   permission:
     address: janus.permission
     description: What happened to a permission. EVENTS_PERMISSION_TOPIC gives it another name.
@@ -157,6 +169,16 @@ operations:
     summary: What each role may do
     channel:
       $ref: '#/channels/rolePermission'
+  tellGroup:
+    action: send
+    summary: What happened to a group
+    channel:
+      $ref: '#/channels/group'
+  tellGroupMember:
+    action: send
+    summary: Who is in which group
+    channel:
+      $ref: '#/channels/groupMember'
   tellPermission:
     action: send
     summary: What happened to a permission
@@ -542,6 +564,145 @@ components:
                 description: How it is now, null when it is gone
                 oneOf:
                   - $ref: '#/components/schemas/PermissionsOfRole'
+                  - type: 'null'
+    GroupEvent:
+      name: GroupEvent
+      title: What happened to a group
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.group.created
+              - org.janus.group.updated
+              - org.janus.group.deleted
+              - org.janus.group.role-given
+              - org.janus.group.role-taken
+              - org.janus.group.snapshot
+          subject:
+            type: string
+            description: The group. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              groupId:
+                type: string
+                format: uuid
+              roleId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              changes:
+                $ref: '#/components/schemas/FieldChanges'
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/Group'
+                  - type: 'null'
+    GroupMemberEvent:
+      name: GroupMemberEvent
+      title: Who is in which group
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.group-member.created
+              - org.janus.group-member.deleted
+              - org.janus.group-member.snapshot
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+              - state
+            properties:
+              userId:
+                type: string
+                format: uuid
+              groupId:
+                type: string
+                format: uuid
+              change:
+                type: string
+                enum:
+                  - CREATED
+                  - UPDATED
+                  - DELETED
+              actor:
+                $ref: '#/components/schemas/Actor'
+              state:
+                description: How it is now, null when it is gone
+                oneOf:
+                  - $ref: '#/components/schemas/GroupsOfUser'
                   - type: 'null'
     PermissionEvent:
       name: PermissionEvent
@@ -1778,6 +1939,84 @@ components:
           type: boolean
         isActive:
           type: boolean
+    Group:
+      type: object
+      required:
+        - id
+        - name
+        - isProvisioned
+        - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        deletedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        name:
+          type: string
+        description:
+          type:
+            - string
+            - 'null'
+        isProvisioned:
+          type: boolean
+          description: Whether another system decides who is in it
+        externalId:
+          type:
+            - string
+            - 'null'
+          description: How the other system calls it
+        roles:
+          type: array
+          description: What everybody in the group has
+          items:
+            type: object
+            required:
+              - id
+              - slug
+            properties:
+              id:
+                type: string
+                format: uuid
+              slug:
+                type: string
+    GroupsOfUser:
+      type: object
+      description: All the groups where the user is.
+      required:
+        - userId
+        - groups
+      properties:
+        userId:
+          type: string
+          format: uuid
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
     Permission:
       type: object
       required:
@@ -1841,7 +2080,7 @@ components:
           format: uuid
     RolesOfUser:
       type: object
-      description: All the roles of the user.
+      description: The roles that somebody gave to the user, without those of the groups.
       required:
         - userId
         - roles

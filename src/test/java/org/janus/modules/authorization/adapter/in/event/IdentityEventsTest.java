@@ -1,7 +1,9 @@
 package org.janus.modules.authorization.adapter.in.event;
 
+import org.janus.modules.authorization.port.in.group.IManageGroupMembersUseCase;
 import org.janus.modules.authorization.port.in.userrole.IAssignRoleBySlugUseCase;
 import org.janus.modules.identity.domain.event.UserCreated;
+import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.properties.RegistrationProperties;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +34,9 @@ class IdentityEventsTest {
 
     @Mock
     IAssignRoleBySlugUseCase assignRole;
+
+    @Mock
+    IManageGroupMembersUseCase groupMembers;
 
     @InjectMocks
     IdentityEvents events;
@@ -67,5 +72,14 @@ class IdentityEventsTest {
         assertThatThrownBy(() -> events.giveDefaultRole(EVENT))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Could not give the default role to a user: The role 'member' does not exist");
+    }
+
+    @Test
+    @DisplayName("take a user who is gone out of the groups")
+    void leavesGroups() {
+        events.leaveGroups(new UserDeleted(EVENT.userId()));
+
+        verify(groupMembers).removeFromAll(EVENT.userId());
+        verifyNoInteractions(assignRole);
     }
 }

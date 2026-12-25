@@ -12,7 +12,9 @@ import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static java.util.Objects.requireNonNullElse;
 
@@ -43,6 +45,13 @@ public class RoleRepositoryJdbc extends GenericJdbcRepository<RoleEntity> implem
     @Override
     public boolean existsByName(String name) {
         return exists(select().where("name", name));
+    }
+
+    @Override
+    public List<RoleEntity> findByGroupId(UUID groupId) {
+        return list(select()
+                .and("id IN (SELECT role_id FROM group_roles WHERE group_id = ?)", groupId)
+                .orderBy("slug"));
     }
 
     @Override

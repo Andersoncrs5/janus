@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.QueryParam;
 import org.janus.modules.apikey.application.dto.ApiKeyColumn;
 import org.janus.modules.authentication.application.dto.session.SessionColumn;
+import org.janus.modules.authorization.application.dto.group.GroupColumn;
+import org.janus.modules.authorization.application.dto.group.GroupMemberColumn;
 import org.janus.modules.authorization.application.dto.permission.PermissionColumn;
 import org.janus.modules.authorization.application.dto.role.RoleColumn;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionColumn;
@@ -72,6 +74,8 @@ class FiltersTest extends BaseTest {
             entry("/v1/permission", PermissionColumn.class),
             entry("/v1/role-permission", RolePermissionColumn.class),
             entry("/v1/user-role", UserRoleColumn.class),
+            entry("/v1/group", GroupColumn.class),
+            entry("/v1/group/{group}/member", GroupMemberColumn.class),
             entry("/v1/session", SessionColumn.class),
             entry("/v1/device", DeviceColumn.class),
             entry("/v1/device/user", DeviceColumn.class),
@@ -309,7 +313,7 @@ class FiltersTest extends BaseTest {
                 .header("Authorization", "Bearer " + loginMasterHTTP().token())
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .queryParam(filter, value)
-                .get(path)
+                .get(path.replace("{group}", initGroup().getId().toString()))
                 .then().statusCode(200);
     }
 

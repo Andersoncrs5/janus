@@ -332,6 +332,12 @@ janus:
       role-permission:
         enabled: ${EVENTS_ROLE_PERMISSION_ENABLED:true}
         name: ${EVENTS_ROLE_PERMISSION_TOPIC:janus.role-permission}
+      group:
+        enabled: ${EVENTS_GROUP_ENABLED:true}
+        name: ${EVENTS_GROUP_TOPIC:janus.group}
+      group-member:
+        enabled: ${EVENTS_GROUP_MEMBER_ENABLED:true}
+        name: ${EVENTS_GROUP_MEMBER_TOPIC:janus.group-member}
       permission:
         enabled: ${EVENTS_PERMISSION_ENABLED:true}
         name: ${EVENTS_PERMISSION_TOPIC:janus.permission}
@@ -437,6 +443,7 @@ janus:
           - "permissions:read"
           - "role-permissions:*"
           - "user-roles:*"
+          - "groups:*"
           - "sessions:*"
           - "devices:*"
           - "mfa:reset"
@@ -1081,6 +1088,67 @@ janus:
         module: "authorization"
         resource: "user-role"
         action: "read"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Groups ---
+      - name: "Create Group"
+        slug: "groups:create"
+        description: "Create groups of users"
+        module: "authorization"
+        resource: "group"
+        action: "create"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "View Groups"
+        slug: "groups:read"
+        description: "Read the groups, who is in them and which roles they give"
+        module: "authorization"
+        resource: "group"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Update Group"
+        slug: "groups:update"
+        description: "Change groups, and let another system decide who is in them"
+        module: "authorization"
+        resource: "group"
+        action: "update"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Delete Group"
+        slug: "groups:delete"
+        description: "Delete groups"
+        module: "authorization"
+        resource: "group"
+        action: "delete"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Manage Group Members"
+        slug: "groups:manage-members"
+        description: "Decide who is in a group"
+        module: "authorization"
+        resource: "group"
+        action: "manage-members"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      - name: "Manage Group Roles"
+        slug: "groups:manage-roles"
+        description: "Decide which roles a group gives"
+        module: "authorization"
+        resource: "group"
+        action: "manage-roles"
         risk-level: "HIGH"
         is-system: true
         is-active: true

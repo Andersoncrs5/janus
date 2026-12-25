@@ -224,6 +224,69 @@ CREATE INDEX idx_user_roles_role_id ON user_roles (role_id);
 CREATE TRIGGER trg_user_roles_updated_at BEFORE UPDATE ON user_roles
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+CREATE TABLE groups (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(150) NOT NULL,
+    description VARCHAR(500),
+    is_provisioned BOOLEAN NOT NULL DEFAULT FALSE,
+    external_id VARCHAR(255),
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+
+    CONSTRAINT ck_groups_name_not_empty CHECK (TRIM(name) <> ''),
+    CONSTRAINT ck_groups_version CHECK (version >= 0)
+);
+
+CREATE UNIQUE INDEX uk_groups_name_active ON groups (LOWER(name)) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX uk_groups_external_id_active ON groups (external_id) WHERE deleted_at IS NULL;
+CREATE INDEX idx_groups_created_at ON groups (created_at DESC);
+
+CREATE TRIGGER trg_groups_updated_at BEFORE UPDATE ON groups
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+COMMENT ON COLUMN groups.is_provisioned IS 'Whether another system decides who is in it, through SCIM';
+COMMENT ON COLUMN groups.external_id IS 'How the other system calls it';
+
+CREATE TABLE group_members (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    group_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    added_by UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uk_group_members UNIQUE (group_id, user_id),
+    CONSTRAINT fk_group_members_added_by FOREIGN KEY (added_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_group_members_group FOREIGN KEY (group_id) REFERENCES groups (id) ON DELETE CASCADE,
+    CONSTRAINT fk_group_members_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_group_members_user_id ON group_members (user_id);
+
+CREATE TABLE group_roles (
+    group_id UUID NOT NULL,
+    role_id UUID NOT NULL,
+    assigned_by UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (group_id, role_id),
+    CONSTRAINT fk_group_roles_assigned_by FOREIGN KEY (assigned_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT fk_group_roles_group FOREIGN KEY (group_id) REFERENCES groups (id) ON DELETE CASCADE,
+    CONSTRAINT fk_group_roles_role FOREIGN KEY (role_id) REFERENCES roles (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_group_roles_role_id ON group_roles (role_id);
+
+-- Which roles a user has, wherever they come from. What a user may do is asked here and nowhere else
+CREATE VIEW held_roles AS
+    SELECT user_id, role_id, expires_at FROM user_roles WHERE deleted_at IS NULL
+    UNION ALL
+    SELECT m.user_id, gr.role_id, NULL
+    FROM group_members m
+    JOIN groups g ON g.id = m.group_id AND g.deleted_at IS NULL
+    JOIN group_roles gr ON gr.group_id = g.id;
+
 -- =====================================================================================================================
 -- Logins
 -- =====================================================================================================================

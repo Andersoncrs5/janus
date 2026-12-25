@@ -8,6 +8,7 @@ import org.janus.shared.domain.event.DomainEvent;
 
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static java.util.Comparator.comparingInt;
@@ -20,7 +21,7 @@ public final class EveryEvent {
     /**
      * Nobody changes an assignment: it is removed, and made again.
      */
-    private static final String NEVER_HAPPENS = "user-role.updated";
+    private static final Set<String> NEVER_HAPPEN = Set.of("user-role.updated", "group-member.updated");
 
     private EveryEvent() {
     }
@@ -38,7 +39,7 @@ public final class EveryEvent {
                 .importPackages("org.janus").stream()
                 .filter(type -> type.isAssignableTo(events) && !type.isInterface())
                 .flatMap(type -> Arrays.stream(Change.values()).map(change -> create(type.reflect(), change)))
-                .filter(event -> !event.type().equals(NEVER_HAPPENS));
+                .filter(event -> !NEVER_HAPPEN.contains(event.type()));
     }
 
     private static DomainEvent create(Class<?> event, Change change) {

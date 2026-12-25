@@ -13,6 +13,8 @@ import jakarta.validation.metadata.PropertyDescriptor;
 import org.janus.modules.authorization.adapter.in.messaging.AccessCommands;
 import org.janus.modules.authorization.application.dto.access.PermissionsOfRoleDTO;
 import org.janus.modules.authorization.application.dto.access.RolesOfUserDTO;
+import org.janus.modules.authorization.application.dto.group.GroupStateDTO;
+import org.janus.modules.authorization.application.dto.group.GroupsOfUserDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.identity.adapter.in.messaging.UserCommands;
@@ -146,6 +148,8 @@ class AsyncApiTest {
                 Arguments.of("permission", PermissionDTO.class),
                 Arguments.of("user-role", RolesOfUserDTO.class),
                 Arguments.of("role-permission", PermissionsOfRoleDTO.class),
+                Arguments.of("group", GroupStateDTO.class),
+                Arguments.of("group-member", GroupsOfUserDTO.class),
                 Arguments.of("oauth-client", OAuthClientDTO.class));
     }
 

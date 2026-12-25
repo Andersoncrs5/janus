@@ -21,13 +21,18 @@ class AuthorizationEventsTest {
     private static final UUID USER = UUID.randomUUID();
     private static final UUID ROLE = UUID.randomUUID();
     private static final UUID PERMISSION = UUID.randomUUID();
+    private static final UUID GROUP = UUID.randomUUID();
 
     static Stream<Arguments> events() {
         return Stream.of(
                 arguments(new RoleChanged(ROLE, Change.CREATED), "role.created", ROLE),
                 arguments(new PermissionChanged(PERMISSION, Change.UPDATED), "permission.updated", PERMISSION),
                 arguments(new RolePermissionChanged(ROLE, PERMISSION, Change.DELETED), "role-permission.deleted", ROLE),
-                arguments(new UserRoleChanged(USER, ROLE, Change.CREATED), "user-role.created", USER));
+                arguments(new UserRoleChanged(USER, ROLE, Change.CREATED), "user-role.created", USER),
+                arguments(new GroupChanged(GROUP, Change.DELETED), "group.deleted", GROUP),
+                arguments(new GroupRoleGiven(GROUP, ROLE), "group.role-given", GROUP),
+                arguments(new GroupRoleTaken(GROUP, ROLE), "group.role-taken", GROUP),
+                arguments(new GroupMemberChanged(USER, GROUP, Change.CREATED), "group-member.created", USER));
     }
 
     @ParameterizedTest(name = "{1}")

@@ -12,9 +12,11 @@ import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
 
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Keeps operators from giving, to anybody, more than they have themselves. What counts is what the request may do, because
@@ -69,6 +71,24 @@ public class PrivilegeGuard implements OperatorLimits {
         missing.removeAll(operator.permissions());
         return missing.isEmpty() ? Result.ok() : Result.forbidden(
                 "You cannot assign a role with permissions that you do not have: " + String.join(", ", missing));
+    }
+
+    /**
+     * Whether the operator may give all of the roles to a user.
+     */
+    public Result<Void> checkAssignments(List<RoleEntity> roles, Caller operator) {
+        return checkAll(roles, role -> checkAssignment(role, operator));
+    }
+
+    /**
+     * Whether the operator may take all of the roles from a user.
+     */
+    public Result<Void> checkRevocations(List<RoleEntity> roles, Caller operator) {
+        return checkAll(roles, role -> checkRevocation(role, operator));
+    }
+
+    private static Result<Void> checkAll(List<RoleEntity> roles, Function<RoleEntity, Result<Void>> check) {
+        return roles.stream().map(check).filter(Result::isFailure).findFirst().orElseGet(Result::ok);
     }
 
     /**

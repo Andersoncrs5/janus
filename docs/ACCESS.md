@@ -25,6 +25,25 @@ curl https://id.example.com/v1/permission \
 
 `POST /v1/role`, `/v1/role-permission` and `/v1/user-role` do the rest.
 
+### Groups
+
+With many users, give the roles to a group and not to each person. A role is about what one may do, a group about who
+the people are: everybody in "Finance" has `invoices` and `reports`, and who leaves the group loses both.
+
+| Request                               | What it does                                                          | Permission                       |
+|---------------------------------------|-----------------------------------------------------------------------|----------------------------------|
+| `POST /v1/group`                      | Creates one. It has nobody and gives nothing at first                 | `groups:create`                  |
+| `GET /v1/group`, `GET /v1/group/{id}` | Shows them. `memberId` and `roleId` find those of a user or of a role | `groups:read`                    |
+| `PUT /v1/group/{id}/role/{roleId}`    | Gives a role to everybody in it, `DELETE` takes it                    | `groups:manage-roles`            |
+| `PUT /v1/group/{id}/member/{userId}`  | Adds a user, `DELETE` takes the user out                              | `groups:manage-members`          |
+| `PATCH /v1/group/{id}`, `DELETE`      | Changes it, or takes its roles from everybody at once                 | `groups:update`, `groups:delete` |
+
+A role counts the same wherever it comes from, and a permission that one of them denies stays denied. The rules are
+those of the roles of one user: nobody gives more than they have themselves, only a master gives the administrator role,
+nobody gives the master role, and nobody adds themselves to a group or gives roles to a group where they are.
+
+With `isProvisioned` another system decides who is in the group, and operators only decide which roles it gives.
+
 ## Let the gateway ask
 
 `GET /v1/access/verify` answers with the status, and gateways need nothing else:

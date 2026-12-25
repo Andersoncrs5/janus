@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -107,6 +108,23 @@ class PrivilegeGuardTest {
         assertForbidden(guard.checkAssignment(role("admin"), admin), "Only a master can assign the admin role");
         assertForbidden(guard.checkRevocation(role("admin"), admin), "Only a master can revoke the admin role");
         verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("lets an operator give or take several roles only when each of them is fine")
+    void severalRoles() {
+        RoleEntity support = role("support");
+        RoleEntity administrator = role("admin");
+        Caller operator = request("support");
+        when(repository.findPermissionsOfRole(support.getId())).thenReturn(Set.of());
+
+        assertThat(guard.checkAssignments(List.of(), operator).isSuccess()).isTrue();
+        assertThat(guard.checkAssignments(List.of(support), operator).isSuccess()).isTrue();
+        assertThat(guard.checkRevocations(List.of(support), operator).isSuccess()).isTrue();
+        assertForbidden(guard.checkAssignments(List.of(support, administrator), operator),
+                "Only a master can assign the admin role");
+        assertForbidden(guard.checkRevocations(List.of(support, administrator), operator),
+                "Only a master can revoke the admin role");
     }
 
     @Test
