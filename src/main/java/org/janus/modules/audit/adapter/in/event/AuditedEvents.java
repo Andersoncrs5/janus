@@ -7,8 +7,8 @@ import jakarta.enterprise.event.TransactionPhase;
 import jakarta.interceptor.Interceptor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.modules.audit.application.service.record.AuditStories;
 import org.janus.modules.audit.port.in.record.IRecordAuditUseCase;
+import org.janus.modules.audit.port.in.record.ITellAuditStoriesUseCase;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.event.Refusal;
 import org.janus.shared.infrastructure.web.CurrentProvenance;
@@ -20,7 +20,7 @@ public class AuditedEvents {
 
     private final IRecordAuditUseCase recordAudit;
     private final CurrentProvenance currentProvenance;
-    private final AuditStories stories;
+    private final ITellAuditStoriesUseCase stories;
 
     /**
      * Comes before the observers that react to the event, which may fire others: the cause goes before the effect.

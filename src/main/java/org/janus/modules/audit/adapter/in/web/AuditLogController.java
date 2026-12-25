@@ -26,11 +26,11 @@ import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditRecordDTO;
 import org.janus.modules.audit.application.dto.record.OwnActivityDTO;
 import org.janus.modules.audit.application.dto.record.OwnActivityFilterDTO;
-import org.janus.modules.audit.application.service.record.AuditStories;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
 import org.janus.modules.audit.port.in.record.IExportAuditRecordsUseCase;
 import org.janus.modules.audit.port.in.record.IFindAuditRecordsUseCase;
+import org.janus.modules.audit.port.in.record.ITellAuditStoriesUseCase;
 import org.janus.shared.domain.filter.PageFilterDTO;
 import org.janus.shared.domain.page.Slice;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
@@ -54,7 +54,7 @@ public class AuditLogController {
     private final IFindAuditRecordsUseCase findRecords;
     private final ICheckAuditLogUseCase checkLog;
     private final IExportAuditRecordsUseCase exportRecords;
-    private final AuditStories stories;
+    private final ITellAuditStoriesUseCase stories;
     private final CurrentUser currentUser;
 
     @GET

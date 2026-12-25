@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.audit.domain.record.AuditRecord;
+import org.janus.modules.audit.port.in.record.ITellAuditStoriesUseCase;
 import org.janus.shared.domain.client.Actor;
 import org.janus.shared.domain.client.Provenance;
 import org.janus.shared.domain.event.DomainEvent;
@@ -19,15 +20,9 @@ import java.util.regex.Pattern;
 import static java.util.Map.entry;
 import static java.util.stream.Collectors.joining;
 
-/**
- * Tells what a record says in one sentence for people: who did what to whom.
- * <p>
- * Nothing keeps the sentences. They come from the record, which has everything and never changes, so an old record gets
- * a better sentence too.
- */
 @ApplicationScoped
 @RequiredArgsConstructor
-public class AuditStories {
+public class TellAuditStoriesUseCase implements ITellAuditStoriesUseCase {
 
     /**
      * What a sentence has of a text that somebody wrote, such as the description of a role.
@@ -115,14 +110,17 @@ public class AuditStories {
 
     private final JsonCodec json;
 
+    @Override
     public String tell(AuditRecord record) {
         return tell(record.event(), record.actor(), record.subject(), json.fieldsIn(record.data()));
     }
 
+    @Override
     public String tell(DomainEvent event, Provenance provenance) {
         return tell(event.type(), Actor.of(provenance), event.subject(), json.fieldsOf(event));
     }
 
+    @Override
     public String tell(Refusal refusal, Provenance provenance) {
         return tell(refusal.type(), Actor.of(provenance), refusal.subject(), json.fieldsOf(refusal));
     }

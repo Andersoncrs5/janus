@@ -19,14 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 @Tag("unit")
-@DisplayName("AuditStories")
-class AuditStoriesTest {
+@DisplayName("TellAuditStoriesUseCase")
+class TellAuditStoriesUseCaseTest {
 
     private static final UUID ANA = UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final UUID BOB = UUID.fromString("22222222-2222-4222-8222-222222222222");
     private static final UUID KEY = UUID.fromString("33333333-3333-4333-8333-333333333333");
 
-    private final AuditStories stories = new AuditStories(Snapshots.json());
+    private final TellAuditStoriesUseCase stories = new TellAuditStoriesUseCase(Snapshots.json());
 
     private String tell(Actor.Type actor, UUID id, String event, Object subject, String data) {
         return stories.tell(AuditSamples.record()

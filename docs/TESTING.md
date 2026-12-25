@@ -101,7 +101,7 @@ nobody has to remember it:
 | `EveryInputTest`, `InputFitsTheDatabaseTest`       | [Everything that comes from outside](VALIDATION.md) has a limit                         |
 | `FiltersTest`, `EnumsInDatabaseTest`               | All lists have the same [filters](LISTS.md), and the enums are the ones of the database |
 | `ApiDescriptionTest`, `AsyncApiTest`, `EventsTest` | Every field and every event has a description                                           |
-| `AuditStoriesTest`                                 | Every event tells its story in the [audit log](AUDIT.md)                                |
+| `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                |
 | `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere      |
 
 ## Tests in the Browser
