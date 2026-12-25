@@ -23,8 +23,16 @@ import org.jspecify.annotations.Nullable;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Gatherers;
+
+import static java.util.stream.Collectors.toSet;
 
 @ApplicationScoped
 public class GroupRepositoryJdbc extends GenericJdbcRepository<GroupEntity>
@@ -32,6 +40,11 @@ public class GroupRepositoryJdbc extends GenericJdbcRepository<GroupEntity>
 
     private static final String MEMBERS = "group_members";
     private static final String ROLES = "group_roles";
+
+    /**
+     * A statement cannot have more than some ten thousands of values, and a group may have more members.
+     */
+    private static final int AT_ONCE = 1000;
 
     @Override
     public Page<GroupEntity> findAll(GroupFilterDTO filter) {
@@ -81,6 +94,45 @@ public class GroupRepositoryJdbc extends GenericJdbcRepository<GroupEntity>
     @Override
     public boolean removeMember(UUID groupId, UUID userId) {
         return jdbc.execute(new Delete(MEMBERS).where("group_id", groupId).where("user_id", userId).toSql()) == 1;
+    }
+
+    @Override
+    public Set<UUID> findMemberIds(UUID groupId) {
+        return new HashSet<>(jdbc.list(new Select(MEMBERS).columns("user_id").where("group_id", groupId).toSql(),
+                GroupRepositoryJdbc::userOf));
+    }
+
+    @Override
+    public Set<UUID> addMembers(UUID groupId, Set<UUID> userIds, @Nullable UUID operatorId) {
+        return some(userIds, ids -> {
+            Select users = new Select("users").columns("CAST(? AS uuid), id, CAST(? AS uuid)")
+                    .whereIn("id", ids).notDeleted();
+            SqlStatement found = users.toSql();
+            List<Object> values = new ArrayList<>(Arrays.asList(groupId, operatorId));
+            values.addAll(found.parameters());
+            return new SqlStatement("INSERT INTO group_members (group_id, user_id, added_by) " + found.sql()
+                    + " ON CONFLICT DO NOTHING RETURNING user_id", values);
+        });
+    }
+
+    @Override
+    public Set<UUID> removeMembers(UUID groupId, Set<UUID> userIds) {
+        return some(userIds, ids -> new Delete(MEMBERS).where("group_id", groupId).whereIn("user_id", ids)
+                .returning("user_id").toSql());
+    }
+
+    /**
+     * @return all users that the statements give back
+     */
+    private Set<UUID> some(Set<UUID> userIds, Function<List<UUID>, SqlStatement> statement) {
+        return userIds.stream()
+                .gather(Gatherers.windowFixed(AT_ONCE))
+                .flatMap(ids -> jdbc.list(statement.apply(ids), GroupRepositoryJdbc::userOf).stream())
+                .collect(toSet());
+    }
+
+    private static UUID userOf(ResultSet rs) throws SQLException {
+        return rs.getObject("user_id", UUID.class);
     }
 
     @Override

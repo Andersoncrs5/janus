@@ -10,6 +10,7 @@ import org.janus.shared.domain.page.Page;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public interface GroupRepository extends GenericRepository<GroupEntity, UUID> {
@@ -24,6 +25,18 @@ public interface GroupRepository extends GenericRepository<GroupEntity, UUID> {
      * @return false when the user already is in it
      */
     boolean addMember(UUID groupId, UUID userId, @Nullable UUID operatorId);
+
+    Set<UUID> findMemberIds(UUID groupId);
+
+    /**
+     * @return who was not in it before. Nobody adds a user who does not exist or was deleted
+     */
+    Set<UUID> addMembers(UUID groupId, Set<UUID> userIds, @Nullable UUID operatorId);
+
+    /**
+     * @return who was in it before
+     */
+    Set<UUID> removeMembers(UUID groupId, Set<UUID> userIds);
 
     /**
      * @return false when the user is not in it

@@ -18,10 +18,14 @@ import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
+import static java.util.stream.Collectors.toCollection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -152,6 +156,27 @@ class GroupRepositoryJdbcTest extends BaseTest {
             assertThat(groupRepository.removeFromAll(user.getId())).isEmpty();
             assertThat(groupRepository.findById(other.getId())).get().as("it is another version")
                     .returns(1L, GroupEntity::getVersion);
+        }
+
+        @Test
+        @DisplayName("and changes many of them at once, but adds nobody who does not exist or is gone")
+        void manyAtOnce() {
+            UserEntity other = initUser();
+            UserEntity gone = initUser();
+            userRepository.deleteById(gone.getId());
+            Set<UUID> strangers = Stream.generate(UUID::randomUUID).limit(1200).collect(toCollection(HashSet::new));
+            strangers.addAll(List.of(user.getId(), other.getId(), gone.getId()));
+
+            assertThat(groupRepository.addMembers(group.getId(), strangers, other.getId()))
+                    .containsExactlyInAnyOrder(user.getId(), other.getId());
+            assertThat(groupRepository.addMembers(group.getId(), Set.of(user.getId()), null)).isEmpty();
+            assertThat(groupRepository.findMemberIds(group.getId()))
+                    .containsExactlyInAnyOrder(user.getId(), other.getId());
+
+            assertThat(groupRepository.removeMembers(group.getId(), Set.of(user.getId(), gone.getId())))
+                    .containsExactly(user.getId());
+            assertThat(groupRepository.findMemberIds(group.getId())).containsExactly(other.getId());
+            assertThat(groupRepository.addMembers(group.getId(), Set.of(), null)).isEmpty();
         }
 
         @Test
