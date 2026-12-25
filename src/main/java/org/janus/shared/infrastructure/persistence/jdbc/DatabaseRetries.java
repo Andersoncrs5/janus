@@ -44,24 +44,22 @@ public class DatabaseRetries {
         for (int attempt = 1; true; attempt++) {
             try {
                 return work.run();
+            } catch (LostConnectionException problem) {
+                startAgain("connection", attempt, problem, name);
+                pool.flush(FlushMode.INVALID);
+                pause.last(byChance(PAUSE_FOR_A_CONNECTION << (attempt - 1), PAUSE_STEP * attempt));
             } catch (LostTransactionException problem) {
-                if (attempt == ATTEMPTS) {
-                    throw problem;
-                }
-                log.info("{} starts again: {}", name.get(), problem.getMessage());
-                if (problem instanceof LostConnectionException) {
-                    count("connection");
-                    pool.flush(FlushMode.INVALID);
-                    pause.last(byChance(PAUSE_FOR_A_CONNECTION << (attempt - 1), PAUSE_STEP * attempt));
-                } else {
-                    count("conflict");
-                    pause.last(byChance(SHORTEST_PAUSE, PAUSE_STEP * attempt));
-                }
+                startAgain("conflict", attempt, problem, name);
+                pause.last(byChance(SHORTEST_PAUSE, PAUSE_STEP * attempt));
             }
         }
     }
 
-    private void count(String reason) {
+    private void startAgain(String reason, int attempt, LostTransactionException problem, Supplier<String> name) {
+        if (attempt == ATTEMPTS) {
+            throw problem;
+        }
+        log.info("{} starts again: {}", name.get(), problem.getMessage());
         meters.counter("janus.database.retries", "reason", reason).increment();
     }
 

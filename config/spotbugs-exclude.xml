@@ -41,7 +41,7 @@
     <Match>
         <Or>
             <Class name="org.janus.shared.domain.retry.DoublingDelay"/>
-            <Class name="org.janus.shared.infrastructure.persistence.tx.ResultTransactionInterceptor"/>
+            <Class name="org.janus.shared.infrastructure.persistence.jdbc.DatabaseRetries"/>
         </Or>
         <Bug pattern="PREDICTABLE_RANDOM"/>
     </Match>
