@@ -8,16 +8,14 @@ import jakarta.interceptor.InvocationContext;
 import jakarta.transaction.Status;
 import jakarta.transaction.TransactionManager;
 import lombok.extern.slf4j.Slf4j;
-import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.result.Result;
-import org.janus.shared.infrastructure.background.Pause;
+import org.janus.shared.infrastructure.persistence.jdbc.DatabaseRetries;
 
-import java.time.Duration;
-import java.util.concurrent.ThreadLocalRandom;
+import java.lang.reflect.Method;
 
 /**
  * Joins the current transaction or starts one. The call that started it commits, unless it returned a failure
- * or something was thrown. When the database gives it up in favour of another transaction, all of it runs again.
+ * or something was thrown. When the database gives it up, or its connection breaks, all of it runs again.
  */
 @Slf4j
 @ResultTransaction
@@ -25,40 +23,17 @@ import java.util.concurrent.ThreadLocalRandom;
 @Priority(Interceptor.Priority.APPLICATION + 10)
 public class ResultTransactionInterceptor {
 
-    private static final int ATTEMPTS = 3;
-    private static final int SHORTEST_PAUSE = 10;
-    private static final int PAUSE_STEP = 50;
-
     @Inject
     TransactionManager transactionManager;
 
     @Inject
-    Pause pause;
+    DatabaseRetries retries;
 
     @AroundInvoke
     public Object invoke(InvocationContext context) throws Exception {
-        return transactionManager.getStatus() == Status.STATUS_NO_TRANSACTION ? start(context) : join(context);
-    }
-
-    private Object start(InvocationContext context) throws Exception {
-        for (int attempt = 1; true; attempt++) {
-            try {
-                return runOnce(context);
-            } catch (LostTransactionException problem) {
-                if (attempt == ATTEMPTS) {
-                    throw problem;
-                }
-                log.info("The transaction of {} starts again: {}", context.getMethod(), problem.getMessage());
-                pause.last(pauseAfter(attempt));
-            }
-        }
-    }
-
-    /**
-     * By chance, so that the same two transactions do not meet again.
-     */
-    private static Duration pauseAfter(int attempt) {
-        return Duration.ofMillis(SHORTEST_PAUSE + ThreadLocalRandom.current().nextInt(PAUSE_STEP * attempt));
+        return transactionManager.getStatus() == Status.STATUS_NO_TRANSACTION
+                ? retries.run(() -> runOnce(context), () -> nameOf(context.getMethod()))
+                : join(context);
     }
 
     @SuppressWarnings("checkstyle:IllegalCatch") // Whatever goes wrong, the transaction must not stay
@@ -68,9 +43,7 @@ public class ResultTransactionInterceptor {
         try {
             returned = context.proceed();
         } catch (Throwable problem) {
-            if (transactionManager.getStatus() != Status.STATUS_NO_TRANSACTION) {
-                transactionManager.rollback();
-            }
+            rollBack(problem);
             throw problem;
         }
         if (returned instanceof Result<?> result && result.isFailure() && !keepsRefusals(context)) {
@@ -79,6 +52,21 @@ public class ResultTransactionInterceptor {
             transactionManager.commit();
         }
         return returned;
+    }
+
+    @SuppressWarnings("checkstyle:IllegalCatch") // The first problem says more than this one
+    private void rollBack(Throwable problem) {
+        try {
+            if (transactionManager.getStatus() != Status.STATUS_NO_TRANSACTION) {
+                transactionManager.rollback();
+            }
+        } catch (Exception another) {
+            problem.addSuppressed(another);
+        }
+    }
+
+    private static String nameOf(Method method) {
+        return method.getDeclaringClass().getSimpleName() + "." + method.getName();
     }
 
     private static boolean keepsRefusals(InvocationContext context) {

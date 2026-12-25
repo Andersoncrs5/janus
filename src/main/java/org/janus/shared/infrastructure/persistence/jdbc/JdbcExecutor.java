@@ -1,6 +1,8 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Status;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 import lombok.RequiredArgsConstructor;
 import org.janus.shared.domain.enums.EnumValue;
 import org.janus.shared.domain.filter.PageFilterDTO;
@@ -30,9 +32,11 @@ import javax.sql.DataSource;
 public class JdbcExecutor {
 
     private final DataSource dataSource;
+    private final TransactionSynchronizationRegistry transactions;
+    private final DatabaseRetries retries;
 
     public <T> List<T> list(SqlStatement statement, RowMapper<T> mapper) {
-        return run(statement, prepared -> {
+        return ask(statement, prepared -> {
             try (ResultSet rs = prepared.executeQuery()) {
                 List<T> rows = new ArrayList<>();
                 while (rs.next()) {
@@ -44,7 +48,7 @@ public class JdbcExecutor {
     }
 
     public <T> Optional<T> first(SqlStatement statement, RowMapper<T> mapper) {
-        return run(statement, prepared -> {
+        return ask(statement, prepared -> {
             try (ResultSet rs = prepared.executeQuery()) {
                 return rs.next() ? Optional.ofNullable(mapper.map(rs)) : Optional.empty();
             }
@@ -104,6 +108,15 @@ public class JdbcExecutor {
         } catch (SQLException e) {
             throw SqlExceptionTranslator.translate(e, first);
         }
+    }
+
+    /**
+     * What only reads goes again when the connection breaks. A transaction does it for all of its statements.
+     */
+    private <T> T ask(SqlStatement statement, Work<T> work) {
+        boolean goesAgain = statement.sql().startsWith("SELECT")
+                && transactions.getTransactionStatus() == Status.STATUS_NO_TRANSACTION;
+        return goesAgain ? retries.run(() -> run(statement, work), () -> "A read") : run(statement, work);
     }
 
     private <T> T run(SqlStatement statement, Work<T> work) {

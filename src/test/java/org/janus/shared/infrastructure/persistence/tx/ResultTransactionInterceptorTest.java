@@ -1,12 +1,15 @@
 package org.janus.shared.infrastructure.persistence.tx;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.interceptor.InvocationContext;
 import jakarta.transaction.Status;
+import jakarta.transaction.SystemException;
 import jakarta.transaction.TransactionManager;
 import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.background.Pause;
+import org.janus.shared.infrastructure.persistence.jdbc.DatabaseRetries;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -17,16 +20,17 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -39,7 +43,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("ResultTransactionInterceptor")
 class ResultTransactionInterceptorTest {
 
-    private static final ResultTransaction KEEPING = keeping();
+    private static final Method METHOD = method();
+    private static final ResultTransaction KEEPING = METHOD.getAnnotation(ResultTransaction.class);
 
     @Mock
     TransactionManager transactions;
@@ -53,13 +58,19 @@ class ResultTransactionInterceptorTest {
     @Captor
     ArgumentCaptor<Duration> waiting;
 
-    @InjectMocks
     ResultTransactionInterceptor interceptor;
 
+    @BeforeEach
+    void setUp() {
+        interceptor = new ResultTransactionInterceptor();
+        interceptor.transactionManager = transactions;
+        interceptor.retries = new DatabaseRetries(null, pause, new SimpleMeterRegistry());
+    }
+
     @ResultTransaction(keepsRefusals = true)
-    private static ResultTransaction keeping() {
+    private static Method method() {
         try {
-            return ResultTransactionInterceptorTest.class.getDeclaredMethod("keeping").getAnnotation(ResultTransaction.class);
+            return ResultTransactionInterceptorTest.class.getDeclaredMethod("method");
         } catch (NoSuchMethodException problem) {
             throw new AssertionError(problem);
         }
@@ -147,6 +158,7 @@ class ResultTransactionInterceptorTest {
         @Test
         @DisplayName("runs again what the database gave up for another transaction, after a pause")
         void runsAgain() throws Exception {
+            when(call.getMethod()).thenReturn(METHOD);
             when(call.proceed())
                     .thenThrow(new LostTransactionException("deadlock", null))
                     .thenReturn(Result.ok("done"));
@@ -165,8 +177,9 @@ class ResultTransactionInterceptorTest {
         }
 
         @Test
-        @DisplayName("gives up when it does not get better, and waits longer each time before")
+        @DisplayName("gives up when it does not get better")
         void givesUp() throws Exception {
+            when(call.getMethod()).thenReturn(METHOD);
             LostTransactionException problem = new LostTransactionException("deadlock", null);
             when(call.proceed()).thenThrow(problem);
 
@@ -175,10 +188,17 @@ class ResultTransactionInterceptorTest {
             verify(call, times(3)).proceed();
             verify(transactions, times(3)).rollback();
             verify(transactions, never()).commit();
-            verify(pause, times(2)).last(waiting.capture());
-            assertThat(waiting.getAllValues()).satisfiesExactly(
-                    first -> assertThat(first).isLessThanOrEqualTo(Duration.ofMillis(60)),
-                    second -> assertThat(second).isLessThanOrEqualTo(Duration.ofMillis(110)));
+        }
+
+        @Test
+        @DisplayName("says what went wrong first when it cannot even roll back")
+        void brokenRollback() throws Exception {
+            IllegalStateException problem = new IllegalStateException("The connection broke");
+            SystemException another = new SystemException("Nothing to roll back");
+            when(call.proceed()).thenThrow(problem);
+            doThrow(another).when(transactions).rollback();
+
+            assertThatThrownBy(() -> interceptor.invoke(call)).isSameAs(problem).hasSuppressedException(another);
         }
     }
 

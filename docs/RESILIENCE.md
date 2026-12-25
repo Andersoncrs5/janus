@@ -99,8 +99,16 @@ What the request had changed until then is undone, so send it again with the sam
 each connection that was not used for 10 seconds before it gives it to a request, so the first ones after a restart of
 the database do not fail.
 
-Sometimes two transactions wait for each other, and the database gives one up. Janus runs that one again, up to three
-times, after a short pause that is different each time. Nobody notices, but for a line in the log.
+Two problems are over in a moment, so Janus does the work up to three times before anybody hears about them:
+
+| What happens                                                                                         | What goes again                                                                                                 | After                   |
+|------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|-------------------------|
+| Two transactions wait for each other, and the database gives one up                                  | All of that transaction                                                                                         | 10 to 110 ms, by chance |
+| A connection breaks, because the database restarts, another server takes over or an operator ends it | All of the transaction, or the read. The pool throws all of its broken connections away before the next attempt | 200 ms, then 400 ms     |
+
+Nothing goes again when the first attempt may already count: a connection that breaks during a commit, or a write
+outside a transaction. When the database is only slow, or the pool is empty, more work would make it worse, so that is a
+503 at once. `janus_database_retries_total` counts what went again, by its `reason`: `conflict` or `connection`.
 
 When Janus starts before the database it tries ten times, for some minutes, before it stops. The migrations have a
 connection of their own without the limits above, because a new index may take longer than any request.

@@ -1,6 +1,7 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
 import org.janus.shared.domain.exception.DataAccessException;
+import org.janus.shared.domain.exception.LostConnectionException;
 import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
@@ -22,11 +23,7 @@ class SqlExceptionTranslatorTest {
 
     @ParameterizedTest
     @CsvSource({
-            "08006, the connection broke",
-            "08001, nobody answers at the address",
             "53300, there are too many connections",
-            "57P01, the server stops",
-            "57P03, the server starts",
             "57014, the statement took too long",
             "55P03, somebody else holds the row for too long",
             ", the pool has no connection left",
@@ -38,6 +35,24 @@ class SqlExceptionTranslatorTest {
         assertThat(SqlExceptionTranslator.translate(problem, STATEMENT))
                 .isExactlyInstanceOf(UnavailableException.class)
                 .hasMessage("The database does not answer")
+                .hasCause(problem);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "08006, the connection broke",
+            "08001, nobody answers at the address",
+            "57P01, the server stops",
+            "57P02, the server broke",
+            "57P03, the server starts",
+    })
+    @DisplayName("says that another connection may work when ")
+    void lostConnection(String state, String reason) {
+        SQLException problem = new SQLException(reason, state);
+
+        assertThat(SqlExceptionTranslator.translate(problem, STATEMENT))
+                .isExactlyInstanceOf(LostConnectionException.class)
+                .hasMessage("The connection to the database is lost")
                 .hasCause(problem);
     }
 

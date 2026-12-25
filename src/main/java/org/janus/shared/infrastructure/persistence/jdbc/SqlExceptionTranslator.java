@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 import org.janus.shared.domain.exception.DataAccessException;
 import org.janus.shared.domain.exception.DataIntegrityViolationException;
 import org.janus.shared.domain.exception.DataIntegrityViolationException.Kind;
+import org.janus.shared.domain.exception.LostConnectionException;
 import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
@@ -22,10 +23,14 @@ final class SqlExceptionTranslator {
     private static final Set<String> LOST = Set.of("40001", "40P01");
 
     /**
-     * No connection, no resources, an operator who stops the server, a statement that took too long, and a lock that
-     * somebody else holds for too long.
+     * No connection, and a server that stops, that broke or that only starts.
      */
-    private static final Set<String> TEMPORARY = Set.of("08", "53", "57", "55P03");
+    private static final Set<String> DISCONNECTED = Set.of("08", "57P01", "57P02", "57P03");
+
+    /**
+     * No resources, a statement that took too long, and a lock that somebody else holds for too long.
+     */
+    private static final Set<String> TEMPORARY = Set.of("53", "57", "55P03");
 
     private SqlExceptionTranslator() {
     }
@@ -37,6 +42,9 @@ final class SqlExceptionTranslator {
         String state = e.getSQLState();
         if (LOST.contains(String.valueOf(state))) {
             return new LostTransactionException("The database gave up the transaction", e);
+        }
+        if (state != null && DISCONNECTED.stream().anyMatch(state::startsWith)) {
+            return new LostConnectionException("The connection to the database is lost", e);
         }
         if (isTemporary(state)) {
             return new UnavailableException("The database does not answer", e);
