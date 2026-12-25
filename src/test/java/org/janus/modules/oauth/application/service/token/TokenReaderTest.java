@@ -1,7 +1,7 @@
 package org.janus.modules.oauth.application.service.token;
 
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.token.IssuedToken;
 import org.janus.modules.oauth.domain.login.OAuthRefreshToken;
 import org.janus.modules.oauth.port.out.OAuthRefreshTokenRepository;
@@ -38,7 +38,7 @@ class TokenReaderTest {
     @Mock
     OAuthRefreshTokenRepository refreshTokens;
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
 
     @InjectMocks
     TokenReader reader;

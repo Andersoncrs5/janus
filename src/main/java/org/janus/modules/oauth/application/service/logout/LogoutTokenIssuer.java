@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.logout.ApplicationLogin;
 
@@ -24,7 +24,7 @@ public class LogoutTokenIssuer {
     private static final Map<String, Object> EVENTS =
             Map.of("http://schemas.openid.net/event/backchannel-logout", Map.of());
 
-    private final ITokenSigner signer;
+    private final ISignTokensUseCase signer;
 
     public String issue(OAuthClientEntity client, ApplicationLogin login) {
         Map<String, Object> claims = new HashMap<>();

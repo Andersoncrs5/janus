@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.port.in.permission.IFindActivePermissionsUseCase;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
@@ -34,7 +34,7 @@ public class ClientCredentialsGrant implements TokenGrant {
 
     private final IFindActivePermissionsUseCase findPermissions;
     private final AudiencePolicy audiences;
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
     private final TokenProperties properties;
 
     @Override

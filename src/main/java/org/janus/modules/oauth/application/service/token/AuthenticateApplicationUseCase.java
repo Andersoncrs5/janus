@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.port.in.token.IAuthenticateApplicationUseCase;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -16,7 +16,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AuthenticateApplicationUseCase implements IAuthenticateApplicationUseCase {
 
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
     private final ActiveApplications applications;
     private final TokenProperties properties;
 

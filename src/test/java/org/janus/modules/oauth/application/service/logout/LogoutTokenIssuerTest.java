@@ -3,7 +3,7 @@ package org.janus.modules.oauth.application.service.logout;
 import jakarta.annotation.Nullable;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
 import org.janus.modules.oauth.domain.logout.ApplicationLogin;
@@ -36,7 +36,7 @@ class LogoutTokenIssuerTest {
     private static final UUID USER = UUID.randomUUID();
 
     @Mock
-    ITokenSigner signer;
+    ISignTokensUseCase signer;
 
     @InjectMocks
     LogoutTokenIssuer issuer;

@@ -3,7 +3,7 @@ package org.janus.modules.oauth.application.service.token;
 import org.janus.modules.authorization.port.in.permission.IFindActivePermissionsUseCase;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.client.AuthenticatedClient;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.application.dto.token.TokenRequest;
@@ -49,7 +49,7 @@ class ClientCredentialsGrantTest {
     @Mock
     AudiencePolicy audiences;
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
     @Spy
     TokenProperties properties =
             ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", "https://id.janus.org"));

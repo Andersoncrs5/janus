@@ -2,7 +2,7 @@ package org.janus.modules.oauth.application.service.token;
 
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.domain.entity.OAuthClientEntity;
@@ -45,7 +45,7 @@ class IdTokenIssuerTest {
     private static final OAuthClientEntity SHOP = OAuthClientSamples.webApp().build();
 
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
     @Spy
     TokenProperties properties = ConfigMappings.of(TokenProperties.class, Map.of(
             "janus.security.token.issuer", "https://id.example.org", "janus.security.token.access-lifetime", "PT5M"));

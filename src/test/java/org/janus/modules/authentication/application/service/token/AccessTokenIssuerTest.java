@@ -8,7 +8,7 @@ import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.janus.support.ConfigMappings;
@@ -51,7 +51,7 @@ class AccessTokenIssuerTest {
             new Grant("support", "roles:read", PermissionEffectEnum.DENY, null)));
 
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
 
     @Spy
     TokenProperties properties = ConfigMappings.of(TokenProperties.class, Map.of(

@@ -6,7 +6,7 @@ import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
@@ -60,7 +60,7 @@ class UserTokenIssuerTest {
     private static final UserGrant GRANT = UserGrantSamples.grant().userId(ANA.getId()).build();
 
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
     @Mock
     IdTokenIssuer idTokens;
     @Mock

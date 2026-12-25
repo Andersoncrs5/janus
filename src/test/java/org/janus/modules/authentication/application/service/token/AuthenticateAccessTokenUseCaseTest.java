@@ -10,7 +10,7 @@ import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.TokenProperties;
@@ -52,7 +52,7 @@ class AuthenticateAccessTokenUseCaseTest {
     private static final OffsetDateTime LOGIN = NOW.minusHours(3);
 
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
 
     @Mock
     SessionRepository sessions;

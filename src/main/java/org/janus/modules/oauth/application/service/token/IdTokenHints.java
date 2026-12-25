@@ -4,7 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.token.IdTokenHint;
 
 import java.util.Optional;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class IdTokenHints {
 
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
 
     /**
      * @return nothing when Janus did not write the token

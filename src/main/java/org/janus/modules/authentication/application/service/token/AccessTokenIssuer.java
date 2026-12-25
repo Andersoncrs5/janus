@@ -8,7 +8,7 @@ import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
 import java.time.Clock;
@@ -27,7 +27,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AccessTokenIssuer {
 
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
     private final TokenProperties properties;
     private final Clock clock;
 

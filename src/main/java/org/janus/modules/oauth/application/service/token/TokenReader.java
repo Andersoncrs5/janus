@@ -5,7 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.token.IssuedToken;
 import org.janus.modules.oauth.port.out.OAuthRefreshTokenRepository;
 import org.janus.shared.domain.security.SecretTokens;
@@ -22,7 +22,7 @@ import java.util.UUID;
 public class TokenReader {
 
     private final OAuthRefreshTokenRepository refreshTokens;
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
 
     /**
      * @return empty when it is no token of an application, or an access token that expired

@@ -5,7 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
 import org.janus.modules.oauth.application.dto.token.OAuthTokens;
 import org.janus.modules.oauth.domain.client.GrantType;
@@ -32,7 +32,7 @@ public class UserTokenIssuer {
      */
     static final String GRANT_ID = "grant_id";
 
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
     private final IdTokenIssuer idTokens;
     private final RefreshTokenIssuer refreshTokens;
     private final TokenProperties properties;

@@ -10,7 +10,7 @@ import org.assertj.core.api.InstanceOfAssertFactories;
 import org.janus.modules.authentication.application.dto.auth.ChangePasswordDTO;
 import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.RelyingParty;
 import org.janus.modules.oauth.port.in.logout.ISendLogoutNoticesUseCase;
@@ -48,7 +48,7 @@ class BackChannelLogoutTest extends BaseTest {
     @Inject
     ISendLogoutNoticesUseCase sendNotices;
     @Inject
-    ITokenSigner signer;
+    ISignTokensUseCase signer;
 
     @BeforeEach
     void setUp() throws IOException {

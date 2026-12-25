@@ -10,7 +10,7 @@ import java.util.Optional;
 /**
  * Signs and verifies tokens with the keys of the application.
  */
-public interface ITokenSigner {
+public interface ISignTokensUseCase {
 
     /**
      * Adds the issuer, the dates and an identifier to the claims, and signs them.

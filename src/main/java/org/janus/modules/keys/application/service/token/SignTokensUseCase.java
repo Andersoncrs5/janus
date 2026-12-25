@@ -7,7 +7,7 @@ import org.janus.modules.keys.application.service.key.KeyRing;
 import org.janus.modules.keys.domain.key.SigningKey;
 import org.janus.modules.keys.domain.token.SignedToken;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 import org.jose4j.jwa.AlgorithmConstraints;
 import org.jose4j.jws.AlgorithmIdentifiers;
@@ -34,7 +34,7 @@ import java.util.function.UnaryOperator;
 @Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
-public class TokenSigner implements ITokenSigner {
+public class SignTokensUseCase implements ISignTokensUseCase {
 
     private static final String ALGORITHM = AlgorithmIdentifiers.RSA_USING_SHA256;
 

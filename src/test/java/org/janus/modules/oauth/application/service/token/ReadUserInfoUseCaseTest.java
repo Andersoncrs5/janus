@@ -3,7 +3,7 @@ package org.janus.modules.oauth.application.service.token;
 import org.janus.modules.authorization.domain.access.UserAccess;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.UserGrantSamples;
 import org.janus.modules.oauth.application.dto.token.ActiveGrant;
@@ -47,7 +47,7 @@ class ReadUserInfoUseCaseTest {
             new ActiveGrant(GRANT, SHOP, ANA, new UserAccess(Set.of("support"), List.of()));
 
     @Mock
-    ITokenSigner tokenSigner;
+    ISignTokensUseCase tokenSigner;
     @Mock
     ActiveGrants grants;
     @Spy

@@ -44,8 +44,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
-@DisplayName("TokenSigner")
-class TokenSignerTest {
+@DisplayName("SignTokensUseCase")
+class SignTokensUseCaseTest {
 
     private static final SigningKeyEntity KEY = KeySamples.quickCodec()
             .generate(OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC));
@@ -59,7 +59,7 @@ class TokenSignerTest {
     SigningKeyRepository repository;
 
     TestClock clock = new TestClock();
-    TokenSigner signer;
+    SignTokensUseCase signer;
 
     @BeforeEach
     void setUp() {
@@ -67,8 +67,8 @@ class TokenSignerTest {
         signer = signer("https://id.janus.org", repository);
     }
 
-    private TokenSigner signer(String issuer, SigningKeyRepository keys) {
-        return new TokenSigner(
+    private SignTokensUseCase signer(String issuer, SigningKeyRepository keys) {
+        return new SignTokensUseCase(
                 new KeyRing(keys, KeySamples.quickCodec(), KeySamples.properties(), clock),
                 ConfigMappings.of(TokenProperties.class, Map.of("janus.security.token.issuer", issuer)),
                 clock);

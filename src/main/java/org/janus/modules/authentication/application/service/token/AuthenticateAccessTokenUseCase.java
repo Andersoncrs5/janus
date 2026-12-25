@@ -10,7 +10,7 @@ import org.janus.modules.authentication.port.out.SessionRepository;
 import org.janus.modules.authorization.port.in.access.IResolveUserAccessUseCase;
 import org.janus.modules.keys.domain.token.TokenClaims;
 import org.janus.modules.keys.domain.token.TokenType;
-import org.janus.modules.keys.port.in.token.ITokenSigner;
+import org.janus.modules.keys.port.in.token.ISignTokensUseCase;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.infrastructure.properties.TokenProperties;
 
@@ -26,7 +26,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
 
     private static final String IMPERSONATE = "users:impersonate";
 
-    private final ITokenSigner tokenSigner;
+    private final ISignTokensUseCase tokenSigner;
     private final SessionRepository sessions;
     private final IResolveSessionAccessUseCase resolveAccess;
     private final IResolveUserAccessUseCase resolveUserAccess;
