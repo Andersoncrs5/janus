@@ -20,12 +20,12 @@ public record Backoff(int freeAttempts, Duration firstDelay, Duration maxDelay, 
     @Override
     public ThrottleState next(ThrottleState state, OffsetDateTime now) {
         int attempt = state.nextAttempt(now);
-        return new ThrottleState(attempt, now.plus(delayAfter(attempt)), now.plus(forgetAfter));
+        return new ThrottleState(attempt, blockedUntil(attempt, now), now.plus(forgetAfter));
     }
 
-    private Duration delayAfter(int attempt) {
+    private OffsetDateTime blockedUntil(int attempt, OffsetDateTime now) {
         return attempt < freeAttempts
-                ? Duration.ZERO
-                : new DoublingDelay(firstDelay, maxDelay).after(attempt - freeAttempts + 1);
+                ? ThrottleState.NOT_BLOCKED
+                : now.plus(new DoublingDelay(firstDelay, maxDelay).after(attempt - freeAttempts + 1));
     }
 }

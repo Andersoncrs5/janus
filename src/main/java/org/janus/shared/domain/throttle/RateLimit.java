@@ -12,6 +12,6 @@ public record RateLimit(int limit, Duration window) implements ThrottlePolicy {
     public ThrottleState next(ThrottleState state, OffsetDateTime now) {
         int attempt = state.nextAttempt(now);
         OffsetDateTime end = attempt == 1 ? now.plus(window) : state.forgetAt();
-        return new ThrottleState(attempt, attempt < limit ? now : end, end);
+        return new ThrottleState(attempt, attempt < limit ? ThrottleState.NOT_BLOCKED : end, end);
     }
 }

@@ -4,11 +4,13 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.janus.shared.domain.throttle.ThrottleState.NOT_BLOCKED;
 
 @DisplayName("Backoff")
 class BackoffTest {
@@ -24,8 +26,6 @@ class BackoffTest {
 
     @ParameterizedTest
     @CsvSource({
-            "1, PT0S",
-            "2, PT0S",
             "3, PT30S",
             "4, PT1M",
             "5, PT2M",
@@ -42,10 +42,17 @@ class BackoffTest {
                 .returns(NOW.plusDays(1), ThrottleState::forgetAt);
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2})
+    @DisplayName("lets nobody wait after the free ones")
+    void freeAttempts(int attempts) {
+        assertThat(after(attempts)).isEqualTo(new ThrottleState(attempts, NOT_BLOCKED, NOW.plusDays(1)));
+    }
+
     @Test
     @DisplayName("starts again when nobody tried for long")
     void forgets() {
         assertThat(policy.next(new ThrottleState(9, NOW.minusHours(23), NOW), NOW))
-                .isEqualTo(new ThrottleState(1, NOW, NOW.plusDays(1)));
+                .isEqualTo(new ThrottleState(1, NOT_BLOCKED, NOW.plusDays(1)));
     }
 }

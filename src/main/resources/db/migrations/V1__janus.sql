@@ -385,6 +385,7 @@ CREATE TABLE throttles (
 CREATE INDEX idx_throttles_forget_at ON throttles (forget_at);
 
 COMMENT ON COLUMN throttles.key IS 'SHA-256 of what is tried and who tries it';
+COMMENT ON COLUMN throttles.blocked_until IS 'When there may be another attempt. It is -infinity when nobody has to wait';
 COMMENT ON COLUMN throttles.forget_at IS 'When the attempts do not count anymore and the row can go';
 
 -- =====================================================================================================================

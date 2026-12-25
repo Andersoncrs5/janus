@@ -64,6 +64,19 @@ class ThrottleJdbcTest {
     }
 
     @Test
+    @DisplayName("lets nobody wait for the clock of another instance, which is a little ahead")
+    void clocksApart() {
+        TestClock ahead = new TestClock();
+        ahead.advance(Duration.ofMillis(3));
+        Throttle otherInstance = new ThrottleJdbc(jdbc, ahead, meters);
+        otherInstance.attempt(ACTION, subject, TWICE_A_MINUTE);
+
+        assertThat(atTime.attempt(ACTION, subject, TWICE_A_MINUTE)).isEmpty();
+        otherInstance.refund(ACTION, subject);
+        assertThat(atTime.attempt(ACTION, subject, TWICE_A_MINUTE)).isEmpty();
+    }
+
+    @Test
     @DisplayName("tells the metrics about the attempts that did not get through")
     void counted() {
         for (int attempt = 0; attempt < 5; attempt++) {

@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.janus.shared.domain.throttle.ThrottleState.NOT_BLOCKED;
 
 @DisplayName("RateLimit")
 class RateLimitTest {
@@ -20,13 +21,13 @@ class RateLimitTest {
     @DisplayName("opens a window with the first attempt")
     void firstAttempt() {
         assertThat(policy.next(new ThrottleState(0, NOW, NOW), NOW))
-                .isEqualTo(new ThrottleState(1, NOW, NOW.plusMinutes(15)));
+                .isEqualTo(new ThrottleState(1, NOT_BLOCKED, NOW.plusMinutes(15)));
     }
 
     @Test
     @DisplayName("counts the attempts of the window, whose last one blocks the next until it ends")
     void limit() {
-        assertThat(policy.next(new ThrottleState(1, NOW, END), NOW)).isEqualTo(new ThrottleState(2, NOW, END));
+        assertThat(policy.next(new ThrottleState(1, NOW, END), NOW)).isEqualTo(new ThrottleState(2, NOT_BLOCKED, END));
         assertThat(policy.next(new ThrottleState(2, NOW, END), NOW)).isEqualTo(new ThrottleState(3, END, END));
     }
 
@@ -34,6 +35,6 @@ class RateLimitTest {
     @DisplayName("opens another window when the last one ended")
     void nextWindow() {
         assertThat(policy.next(new ThrottleState(3, NOW, NOW), NOW))
-                .isEqualTo(new ThrottleState(1, NOW, NOW.plusMinutes(15)));
+                .isEqualTo(new ThrottleState(1, NOT_BLOCKED, NOW.plusMinutes(15)));
     }
 }
