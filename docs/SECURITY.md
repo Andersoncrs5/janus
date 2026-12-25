@@ -170,8 +170,8 @@ somebody takes the protection away, and the ones in bold find new endpoints, tab
 ## What looks for holes
 
 GitHub runs these on every change of the main branches, on every pull request for them and every Monday, because a
-library that is good today may not be tomorrow. All of them are free, and what they find is in the tab "Security" of
-the repository.
+library that is good today may not be tomorrow. ZAP needs longer, and only runs on Saturdays. All of them are free, and
+what they find is in the tab "Security" of the repository.
 
 | What                                                                          | Looks at                                                | On your machine                                                           |
 |-------------------------------------------------------------------------------|---------------------------------------------------------|---------------------------------------------------------------------------|
@@ -181,6 +181,7 @@ the repository.
 | Trivy                                                                         | Dockerfiles, Compose files, packages of Node.js         | `tools/trivy.sh files`                                                    |
 | [Gitleaks](https://gitleaks.io)                                               | Passwords and keys in every commit there ever was       | `tools/gitleaks.sh`                                                       |
 | [CodeQL](https://codeql.github.com)                                           | The code, in Java, JavaScript, Python and the workflows |                                                                           |
+| [OWASP ZAP](https://www.zaproxy.org)                                          | A running Janus, which it attacks                       | `tools/zap.sh`, as in [Testing](TESTING.md#what-a-real-one-does)          |
 | Find Security Bugs                                                            | The code in Java                                        | `./mvnw verify -Pquality -DskipTests`                                     |
 | [zizmor](https://docs.zizmor.sh)                                              | The workflows                                           | `pipx run zizmor --persona=pedantic .github`                              |
 | Dependency review                                                             | What a pull request adds                                |                                                                           |
