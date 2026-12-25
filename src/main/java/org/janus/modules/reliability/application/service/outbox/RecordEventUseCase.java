@@ -1,7 +1,6 @@
 package org.janus.modules.reliability.application.service.outbox;
 
 import io.quarkus.arc.All;
-import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -50,12 +49,6 @@ public class RecordEventUseCase implements IRecordEventUseCase {
         this.clock = clock;
     }
 
-    /**
-     * Who made the event happen. How they proved who they are stays in the audit log.
-     */
-    private record Author(Actor.Type type, @Nullable UUID id) {
-    }
-
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public void execute(DomainEvent event, Provenance provenance) {
@@ -69,7 +62,7 @@ public class RecordEventUseCase implements IRecordEventUseCase {
 
     private String describe(DomainEvent event, Actor actor) {
         Map<String, Object> more = new LinkedHashMap<>();
-        more.put("actor", new Author(actor.type(), actor.id()));
+        more.put("actor", Author.of(actor));
         StateSource source = states.get(event.type().substring(0, event.type().indexOf('.')));
         if (source != null) {
             more.put("state", source.find(event.subject()).orElse(null));

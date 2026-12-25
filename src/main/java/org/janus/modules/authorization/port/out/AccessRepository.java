@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.port.out;
 
+import jakarta.annotation.Nullable;
 import org.janus.modules.authorization.domain.access.AssignedRole;
 import org.janus.modules.authorization.domain.access.Grant;
 import org.janus.modules.authorization.domain.access.GrantedPermission;
@@ -39,4 +40,18 @@ public interface AccessRepository {
      * @return what the role says about permissions, also the ones that are turned off, but not what expired
      */
     List<GrantedPermission> findGrantedPermissions(UUID roleId);
+
+    /**
+     * Goes through all users who have a role, some at a time.
+     *
+     * @param last where the last part ended, {@code null} for the first one
+     */
+    List<UUID> findUsersWithRoles(@Nullable UUID last, int limit);
+
+    /**
+     * Goes through all roles that say something about a permission, some at a time.
+     *
+     * @param last where the last part ended, {@code null} for the first one
+     */
+    List<UUID> findRolesWithPermissions(@Nullable UUID last, int limit);
 }

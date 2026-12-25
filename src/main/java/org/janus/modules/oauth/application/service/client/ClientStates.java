@@ -13,6 +13,7 @@ public class ClientStates {
     @Produces
     @Singleton
     StateSource clients(OAuthClientRepository repository, OAuthClientMapper mapper) {
-        return StateSource.of("oauth-client", id -> repository.findById(id).map(mapper::toDTO));
+        return StateSource.of("oauth-client", id -> repository.findById(id).map(mapper::toDTO),
+                repository::findIdsAfter);
     }
 }

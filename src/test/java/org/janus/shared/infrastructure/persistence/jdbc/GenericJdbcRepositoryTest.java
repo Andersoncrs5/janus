@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,6 +67,21 @@ class GenericJdbcRepositoryTest {
 
     private List<String> suffixes(Page<RoleEntity> page) {
         return page.getContent().stream().map(role -> role.getName().substring(prefix.length())).toList();
+    }
+
+    @Test
+    @DisplayName("goes through all rows that are not deleted, some at a time")
+    void goesThroughAll() {
+        repository.deleteById(second.getId());
+        List<UUID> found = new ArrayList<>();
+        for (List<UUID> part = repository.findIdsAfter(null, 7); !part.isEmpty();
+                part = repository.findIdsAfter(part.getLast(), 7)) {
+            assertThat(part).hasSizeLessThan(8);
+            found.addAll(part);
+        }
+
+        assertThat(found).doesNotHaveDuplicates().contains(first.getId(), third.getId())
+                .doesNotContain(second.getId()).hasSize((int) repository.count());
     }
 
     @Nested

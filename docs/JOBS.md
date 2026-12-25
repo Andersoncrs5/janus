@@ -5,13 +5,14 @@ use anymore, and checks that nobody changed the audit log. The table `cron_jobs`
 each run did. Operators see both at `/v1/job`, start a job without waiting for the night, pause it, or change when it
 runs.
 
-| Job                         | Runs at (UTC) | What it does                                                                                              |
-|-----------------------------|---------------|-----------------------------------------------------------------------------------------------------------|
-| `rotate-signing-keys`       | 03:20         | Makes a new key for the tokens when the current one signs for longer than 90 days                         |
-| `delete-old-rows`           | 03:40         | Deletes sessions, codes, letters and others that are older than the [settings](CONFIGURATION.md#data) say |
-| `forget-audit-records`      | 04:00         | Deletes the records of the audit log that are older than `KEEP_AUDIT_LOG_FOR`                             |
-| `check-audit-log`           | 04:10         | Finds out whether somebody changed the [audit log](AUDIT.md)                                              |
-| `warn-of-expiring-api-keys` | 12:00         | Sends an e-mail to who has an [API key](API_KEYS.md) that stops working soon                              |
+| Job                         | Runs at (UTC) | What it does                                                                                                  |
+|-----------------------------|---------------|---------------------------------------------------------------------------------------------------------------|
+| `rotate-signing-keys`       | 03:20         | Makes a new key for the tokens when the current one signs for longer than 90 days                             |
+| `delete-old-rows`           | 03:40         | Deletes sessions, codes, letters and others that are older than the [settings](CONFIGURATION.md#data) say     |
+| `forget-audit-records`      | 04:00         | Deletes the records of the audit log that are older than `KEEP_AUDIT_LOG_FOR`                                 |
+| `check-audit-log`           | 04:10         | Finds out whether somebody changed the [audit log](AUDIT.md)                                                  |
+| `warn-of-expiring-api-keys` | 12:00         | Sends an e-mail to who has an [API key](API_KEYS.md) that stops working soon                                  |
+| `send-snapshot`             | Never         | Tells other systems through Kafka [how everything is](EVENTS.md#start-to-listen-later). An operator starts it |
 
 `JOBS_TIME_ZONE` changes the time zone, such as `America/Sao_Paulo`.
 

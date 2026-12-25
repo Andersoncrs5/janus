@@ -1,5 +1,6 @@
 package org.janus.shared.domain.base;
 
+import jakarta.annotation.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -9,6 +10,13 @@ public interface GenericRepository<T extends BaseEntity, ID> {
     T save(T entity);
 
     List<T> findAll();
+
+    /**
+     * Goes through all records, some at a time.
+     *
+     * @param last where the last part ended, {@code null} for the first one
+     */
+    List<ID> findIdsAfter(@Nullable ID last, int limit);
 
     T insert(T entity);
 

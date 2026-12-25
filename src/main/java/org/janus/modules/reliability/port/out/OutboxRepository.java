@@ -17,4 +17,9 @@ public interface OutboxRepository {
     List<OutboxEvent> findOldest(int limit, Set<String> pausedTopics);
 
     void delete(List<UUID> ids);
+
+    /**
+     * @return how many events wait
+     */
+    long count();
 }

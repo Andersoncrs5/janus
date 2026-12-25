@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import java.time.OffsetDateTime;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import static java.time.temporal.ChronoUnit.MILLIS;
@@ -96,6 +97,27 @@ class AccessRepositoryJdbcTest extends BaseTest {
 
         assertThat(repository.findAssignedRoles(user.getId())).isEmpty();
         assertThat(repository.findGrantedPermissions(role.getId())).isEmpty();
+    }
+
+    private static UUID justBefore(UUID id) {
+        return new UUID(id.getMostSignificantBits(), id.getLeastSignificantBits() - 1);
+    }
+
+    @Test
+    @DisplayName("finds who has roles and which roles allow something, some at a time")
+    void linked() {
+        initUserRole(user.getId(), initRole().getId(), null);
+
+        assertThat(repository.findUsersWithRoles(justBefore(user.getId()), 1)).containsExactly(user.getId());
+        assertThat(repository.findRolesWithPermissions(justBefore(role.getId()), 1)).containsExactly(role.getId());
+        assertThat(repository.findUsersWithRoles(user.getId(), 5)).doesNotContain(user.getId()).hasSizeLessThan(6);
+        assertThat(repository.findRolesWithPermissions(null, 1)).hasSize(1);
+
+        userRoleRepository.deleteById(assignment.getId());
+        rolePermissionRepository.deleteById(grant.getId());
+
+        assertThat(repository.findUsersWithRoles(justBefore(user.getId()), 1)).containsExactly(user.getId());
+        assertThat(repository.findRolesWithPermissions(justBefore(role.getId()), 1)).doesNotContain(role.getId());
     }
 
     @Test

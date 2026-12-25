@@ -1,5 +1,6 @@
 package org.janus.modules.authorization.adapter.out.persistence;
 
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.domain.access.AssignedRole;
@@ -61,6 +62,25 @@ public class AccessRepositoryJdbc implements AccessRepository {
                 rs.getObject("id", UUID.class),
                 rs.getString("slug"),
                 rs.getObject("expires_at", OffsetDateTime.class)));
+    }
+
+    @Override
+    public List<UUID> findUsersWithRoles(@Nullable UUID last, int limit) {
+        return idsAfter("user_id", "user_roles", last, limit);
+    }
+
+    @Override
+    public List<UUID> findRolesWithPermissions(@Nullable UUID last, int limit) {
+        return idsAfter("role_id", "role_permissions", last, limit);
+    }
+
+    private List<UUID> idsAfter(String column, String table, @Nullable UUID last, int limit) {
+        Select ids = new Select(table).columns("DISTINCT " + column).and("deleted_at IS NULL")
+                .orderBy(column).limit(limit);
+        if (last != null) {
+            ids.and(column + " > ?", last);
+        }
+        return jdbc.list(ids.toSql(), rs -> rs.getObject(column, UUID.class));
     }
 
     @Override

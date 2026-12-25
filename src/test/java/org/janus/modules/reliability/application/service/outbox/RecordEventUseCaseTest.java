@@ -68,6 +68,8 @@ class RecordEventUseCaseTest {
                     .userId(UUID.randomUUID()).credentialId(UUID.randomUUID()).build(),
             new ClientInfo("203.0.113.9", "Firefox"), null);
 
+    private static final StateSource.Ids NONE = (_, _) -> List.of();
+
     private record Door(String colour) {
     }
 
@@ -117,8 +119,8 @@ class RecordEventUseCaseTest {
     @MethodSource("states")
     @DisplayName("says about what the event is about")
     void state(Optional<?> state, String expected) {
-        StateSource windows = new StateSource("window", _ -> Optional.of(new Door("green")));
-        StateSource doors = new StateSource("door", id -> id.equals(EVENT.subject()) ? state : Optional.empty());
+        StateSource windows = new StateSource("window", _ -> Optional.of(new Door("green")), NONE);
+        StateSource doors = new StateSource("door", id -> id.equals(EVENT.subject()) ? state : Optional.empty(), NONE);
 
         useCase(true, true, windows, doors).execute(EVENT, BY_ANA);
 

@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.persistence.jdbc;
 
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import org.janus.shared.domain.base.BaseEntity;
 import org.janus.shared.domain.base.FilterBaseDTO;
@@ -44,6 +45,15 @@ public abstract class GenericJdbcRepository<T extends BaseEntity> implements Gen
     @Override
     public List<T> findAll() {
         return list(select());
+    }
+
+    @Override
+    public List<UUID> findIdsAfter(@Nullable UUID last, int limit) {
+        Select ids = select().columns("id").orderBy("id").limit(limit);
+        if (last != null) {
+            ids.and("id > ?", last);
+        }
+        return jdbc.list(ids.toSql(), rs -> rs.getObject("id", UUID.class));
     }
 
     @Override

@@ -23,26 +23,30 @@ public class AccessStates {
     @Produces
     @Singleton
     StateSource roles(RoleRepository repository, RoleMapper mapper) {
-        return StateSource.of("role", id -> repository.findById(id).map(mapper::toDTO));
+        return StateSource.of("role", id -> repository.findById(id).map(mapper::toDTO),
+                repository::findIdsAfter);
     }
 
     @Produces
     @Singleton
     StateSource permissions(PermissionRepository repository, PermissionMapper mapper) {
-        return StateSource.of("permission", id -> repository.findById(id).map(mapper::toDTO));
+        return StateSource.of("permission", id -> repository.findById(id).map(mapper::toDTO),
+                repository::findIdsAfter);
     }
 
     @Produces
     @Singleton
     StateSource rolesOfUsers(AccessRepository repository) {
         return StateSource.of("user-role",
-                userId -> Optional.of(new RolesOfUserDTO(userId, repository.findAssignedRoles(userId))));
+                userId -> Optional.of(new RolesOfUserDTO(userId, repository.findAssignedRoles(userId))),
+                repository::findUsersWithRoles);
     }
 
     @Produces
     @Singleton
     StateSource permissionsOfRoles(AccessRepository repository) {
         return StateSource.of("role-permission",
-                roleId -> Optional.of(new PermissionsOfRoleDTO(roleId, repository.findGrantedPermissions(roleId))));
+                roleId -> Optional.of(new PermissionsOfRoleDTO(roleId, repository.findGrantedPermissions(roleId))),
+                repository::findRolesWithPermissions);
     }
 }

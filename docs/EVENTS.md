@@ -96,8 +96,23 @@ ask nothing else:
 Two messages about the same `subject` may come in the wrong order when an operator sends one of them again. Keep the
 `time` of the last one, and do not take the `state` of an older one.
 
-`state` is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is turned
-off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
+`state` is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is
+turned off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
+
+### Start to listen later
+
+A new application did not hear what happened before it. There are two ways to know how everything is:
+
+- An operator starts the [job](JOBS.md) `send-snapshot`, with `POST /v1/job/send-snapshot/run` and the permission
+  `jobs:run`. For every record of the topics above there is an event such as `org.janus.user.snapshot`, with the same
+  `state`. Nothing happened to the record, so who listens already only gets what it has. New events may wait a bit
+  meanwhile.
+- The topics above keep the last event of each subject for ever, with `cleanup.policy=compact`, and the new application
+  reads them from the start. That needs no operator, and Kafka keeps the names and the e-mails of the users until
+  they are deleted.
+
+Keep the `time` of each `state`, as said before. A snapshot is a minute older than it could be, so that it never wins
+against a change that happens while Janus writes it.
 
 ## The events
 
@@ -150,6 +165,8 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.command-result.refused`        | command     | `commandId`, `source`, `command`, `code`, `reason` | Janus did not do it, and says why                                                                                                  |
 | `org.janus.signing-key.created`           | key (`kid`) |                                                    | There is a new key, which does not sign yet: read the JWKS again                                                                   |
 | `org.janus.signing-key.revoked`           | key (`kid`) |                                                    | Do not accept the tokens of this key anymore: read the JWKS again                                                                  |
+
+Each topic that has a `state` also has an event of the type `org.janus.<kind>.snapshot`, which only says how a record is.
 
 These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
 

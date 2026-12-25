@@ -61,6 +61,11 @@ public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
     }
 
     @Override
+    public long count() {
+        return jdbc.count(new Select(TABLE).toCount());
+    }
+
+    @Override
     public Queue queue() {
         return new Queue("events", TABLE, "occurred_at", "TRUE");
     }
