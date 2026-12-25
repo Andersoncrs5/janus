@@ -139,6 +139,12 @@ janus:
     save-requests-every: 1s
     look-for-due-jobs-every: 5s
 
+  # Other systems where people may log in to get in here. docs/SOCIAL_LOGIN.md says how to register Janus there
+  social:
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:
     time-zone: ${JOBS_TIME_ZONE:UTC}

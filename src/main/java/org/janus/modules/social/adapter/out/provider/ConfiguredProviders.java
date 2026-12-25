@@ -1,0 +1,115 @@
+package org.janus.modules.social.adapter.out.provider;
+
+import io.quarkus.runtime.Startup;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.janus.modules.social.port.out.SocialProvider;
+import org.janus.modules.social.port.out.SocialProviders;
+import org.janus.shared.infrastructure.properties.SocialProperties;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * The providers that the settings turn on. The application does not start with settings that cannot work.
+ */
+@Startup
+@ApplicationScoped
+public class ConfiguredProviders implements SocialProviders {
+
+    /**
+     * The ones that have settings of their own.
+     */
+    private static final Set<String> KNOWN = Set.of("google");
+    private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
+    private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
+
+    private final ProviderHttp http;
+    private final Clock clock;
+    private final List<SocialProvider> providers;
+
+    @Inject
+    public ConfiguredProviders(SocialProperties properties, ProviderHttp http, Clock clock) {
+        this.http = http;
+        this.clock = clock;
+        Stream<Optional<SocialProvider>> known = Stream.of(
+                google(properties.google()));
+        Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .map(other -> another(other.getKey(), other.getValue()));
+        this.providers = Stream.concat(known, others).flatMap(Optional::stream).toList();
+    }
+
+    @Override
+    public List<SocialProvider> all() {
+        return providers;
+    }
+
+    private Optional<SocialProvider> google(SocialProperties.Client client) {
+        return openId("google", "google", client, settings -> settings
+                .name("Google")
+                .issuer("https://accounts.google.com")
+                .more(Map.of("prompt", "select_account")));
+    }
+
+    private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {
+        String key = "oidc." + id;
+        if (KNOWN.contains(id)) {
+            throw problem(key, "has the name of a provider that Janus knows. Use janus.social." + id);
+        }
+        if (!ID.matcher(id).matches()) {
+            throw problem(key, "may only have small letters, digits and hyphens in its name");
+        }
+        return openId(id, key, provider, settings -> settings
+                .name(provider.name())
+                .issuer(secure(key + ".issuer", provider.issuer()))
+                .scopes(provider.scopes()));
+    }
+
+    private Optional<SocialProvider> openId(
+            String id, String key, SocialProperties.Client client,
+            UnaryOperator<OidcSettings.OidcSettingsBuilder> about) {
+        return credentialsOf(key, client).map(credentials -> new OidcProvider(about.apply(OidcSettings.builder()
+                .id(id)
+                .clientId(credentials.id())
+                .clientSecret(credentials::secret)).build(), http, clock));
+    }
+
+    private record Credentials(String id, String secret) {
+    }
+
+    private static Optional<Credentials> credentialsOf(String key, SocialProperties.Client client) {
+        Optional<String> id = client.clientId();
+        Optional<String> secret = client.clientSecret();
+        if (id.isPresent() != secret.isPresent()) {
+            throw problem(key, id.isPresent()
+                    ? "has a client-id and no client-secret" : "has a client-secret and no client-id");
+        }
+        return id.map(present -> new Credentials(present, secret.orElseThrow()));
+    }
+
+    private static String secure(String key, String address) {
+        try {
+            URI uri = new URI(address);
+            if (uri.getHost() != null
+                    && ("https".equals(uri.getScheme()) || THIS_MACHINE.contains(uri.getHost()))) {
+                return address;
+            }
+        } catch (URISyntaxException notAnAddress) {
+            // The same as an address of something else
+        }
+        throw problem(key, "must be an https address");
+    }
+
+    private static IllegalStateException problem(String key, String problem) {
+        return new IllegalStateException("janus.social.%s %s".formatted(key, problem));
+    }
+}

@@ -43,6 +43,28 @@ the one of the application only needs to read and write the tables.
 | `MFA_REQUIRED_ROLES`     |                        | Slugs of the roles that only work after a login with a second factor or a passkey. `admin,master` is a good choice                                      |
 | `PASSKEY_DOMAIN`         | host of `JANUS_ISSUER` | The domain that the passkeys belong to, for example `example.com` to use them in `app.example.com` too. **All the passkeys stop working if it changes** |
 
+## Logins at other systems
+
+People may get in with an account that they have at one of these systems. Each one works once it has the id and the
+secret that it gives to who registers Janus there; the address to register is
+`{JANUS_ISSUER}/login/with/{provider}/callback`, for example `https://id.example.com/login/with/google/callback`.
+
+| Variable               | Default | What it is                                                                                 |
+|------------------------|---------|--------------------------------------------------------------------------------------------|
+| `GOOGLE_CLIENT_ID`     |         | Google, from the [Google Cloud console](https://console.cloud.google.com/apis/credentials) |
+| `GOOGLE_CLIENT_SECRET` |         | Its secret                                                                                 |
+
+Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
+you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.
+
+| Variable                               | Default                | What it is                                                                    |
+|----------------------------------------|------------------------|-------------------------------------------------------------------------------|
+| `JANUS_SOCIAL_OIDC_ACME_NAME`          |                        | What people read on the button                                                |
+| `JANUS_SOCIAL_OIDC_ACME_ISSUER`        |                        | Its address, as `/.well-known/openid-configuration` below it says in `issuer` |
+| `JANUS_SOCIAL_OIDC_ACME_CLIENT_ID`     |                        | What it calls Janus                                                           |
+| `JANUS_SOCIAL_OIDC_ACME_CLIENT_SECRET` |                        | Its secret                                                                    |
+| `JANUS_SOCIAL_OIDC_ACME_SCOPES`        | `openid,email,profile` | What Janus asks for                                                           |
+
 ## How much Janus takes
 
 [Resilience](RESILIENCE.md) has the whole story.

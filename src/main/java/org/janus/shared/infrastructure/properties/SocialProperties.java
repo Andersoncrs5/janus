@@ -1,0 +1,45 @@
+package org.janus.shared.infrastructure.properties;
+
+import io.smallrye.config.ConfigMapping;
+import io.smallrye.config.WithDefault;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * The other systems where people may log in to get in here. One is off without a client id.
+ */
+@ConfigMapping(prefix = "janus.social")
+public interface SocialProperties {
+
+    Client google();
+
+    /**
+     * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
+     */
+    Map<String, OpenId> oidc();
+
+    /**
+     * What Janus is at a provider, where somebody registered it.
+     */
+    interface Client {
+
+        Optional<String> clientId();
+
+        Optional<String> clientSecret();
+    }
+
+    interface OpenId extends Client {
+
+        /**
+         * What people read on the button.
+         */
+        String name();
+
+        String issuer();
+
+        @WithDefault("openid,email,profile")
+        List<String> scopes();
+    }
+}

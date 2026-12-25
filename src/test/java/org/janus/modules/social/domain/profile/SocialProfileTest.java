@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.stream.Stream;
 
@@ -38,7 +39,16 @@ class SocialProfileTest {
         assertThat(profile.email()).isNull();
         assertThat(profile.name()).isEqualTo("a".repeat(150));
         assertThatThrownBy(() -> new SocialProfile("x", " ", null, false, null))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOfSatisfying(ProviderException.class,
+                        problem -> assertThat(problem.getKind()).isEqualTo(ProviderException.Kind.REFUSED));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ana", "ana@", "@example.org", "ana souza@example.org", "a@b@c"})
+    @DisplayName("has no e-mail when it is something else: ")
+    void notAnEmail(String text) {
+        assertThat(new SocialProfile("x", "7", text, true, null).email()).isNull();
+        assertThat(new SocialProfile("x", "7", "a".repeat(310) + "@example.org", true, null).email()).isNull();
     }
 
     @Test

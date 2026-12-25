@@ -3,6 +3,7 @@ package org.janus.modules.social.domain.profile;
 import jakarta.annotation.Nullable;
 
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -23,13 +24,18 @@ public record SocialProfile(
 ) {
 
     private static final int MAX_NAME = 150;
+    private static final int MAX_EMAIL = 320;
+    private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+");
 
     public SocialProfile {
         subject = clean(subject);
         if (subject == null) {
-            throw new IllegalArgumentException(provider + " did not say who the person is");
+            throw new ProviderException(ProviderException.Kind.REFUSED, "It did not say who the person is", null);
         }
         email = clean(email);
+        if (email != null && (email.length() > MAX_EMAIL || !EMAIL.matcher(email).matches())) {
+            email = null;
+        }
         emailVerified = emailVerified && email != null;
         name = clean(name);
         if (name != null && name.length() > MAX_NAME) {
