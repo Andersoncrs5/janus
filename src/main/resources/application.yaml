@@ -30,7 +30,7 @@ quarkus:
       origins: ${janus.security.token.issuer},${FRONT_URL:}
       methods: GET,POST,PUT,PATCH,DELETE
       # Not X-API-Key: a key in a page is no secret
-      headers: Accept,Authorization,Content-Type,Idempotency-Key,traceparent,tracestate
+      headers: Accept,Authorization,Content-Type,Idempotency-Key,X-Device-Token,X-Device-Fingerprint,traceparent,tracestate
       exposed-headers: RateLimit,RateLimit-Policy,Retry-After,WWW-Authenticate
       access-control-max-age: PT1H
       # The API takes tokens, never cookies

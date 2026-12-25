@@ -3,14 +3,16 @@ package org.janus.shared.domain.client;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Arrays;
+import java.util.Objects;
 
 /**
  * Where a request comes from.
  *
  * @param ipAddress address of the client, {@code null} when it is not known
  * @param userAgent what the client says it is, {@code null} when it says nothing
+ * @param device    what tells the device apart from others
  */
-public record ClientInfo(String ipAddress, String userAgent) {
+public record ClientInfo(String ipAddress, String userAgent, DeviceMark device) {
 
     private static final int MAX_USER_AGENT = 512;
 
@@ -19,6 +21,11 @@ public record ClientInfo(String ipAddress, String userAgent) {
         if (userAgent != null && userAgent.length() > MAX_USER_AGENT) {
             userAgent = userAgent.substring(0, MAX_USER_AGENT);
         }
+        device = Objects.requireNonNullElse(device, DeviceMark.NONE);
+    }
+
+    public ClientInfo(String ipAddress, String userAgent) {
+        this(ipAddress, userAgent, DeviceMark.NONE);
     }
 
     /**

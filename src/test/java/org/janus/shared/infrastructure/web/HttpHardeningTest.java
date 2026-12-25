@@ -75,12 +75,13 @@ class HttpHardeningTest extends BaseTest {
     void preflight(String method) {
         given().header("Origin", FRONT_END)
                 .header("Access-Control-Request-Method", method)
-                .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key")
+                .header("Access-Control-Request-Headers", "authorization,content-type,idempotency-key,x-device-token")
                 .when().options("/v1/user")
                 .then().statusCode(200)
                 .header("Access-Control-Allow-Origin", FRONT_END)
                 .header("Access-Control-Allow-Methods", containsString(method))
-                .header("Access-Control-Allow-Headers", stringContainsInOrder("Authorization", "Content-Type", "Idempotency-Key"))
+                .header("Access-Control-Allow-Headers", stringContainsInOrder(
+                        "Authorization", "Content-Type", "Idempotency-Key", "X-Device-Token", "X-Device-Fingerprint"))
                 .header("Access-Control-Allow-Credentials", "false")
                 .header("Access-Control-Max-Age", "3600");
     }
