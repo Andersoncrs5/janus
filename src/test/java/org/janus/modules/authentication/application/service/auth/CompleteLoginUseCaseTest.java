@@ -4,6 +4,7 @@ import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
@@ -66,7 +67,7 @@ class CompleteLoginUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        lenient().when(challenges.userOf("mfa")).thenReturn(Optional.of(USER.getId()));
+        lenient().when(challenges.find("mfa")).thenReturn(Optional.of(new WaitingLogin(USER.getId(), AuthenticationMethod.PASSWORD)));
         lenient().when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
     }
 
@@ -113,7 +114,7 @@ class CompleteLoginUseCaseTest {
         when(findUserById.execute(USER.getId())).thenReturn(Result.notFound("gone"));
         assertStartsAgain();
 
-        when(challenges.userOf("mfa")).thenReturn(Optional.empty());
+        when(challenges.find("mfa")).thenReturn(Optional.empty());
         assertStartsAgain();
 
         verifyNoInteractions(secondFactor);

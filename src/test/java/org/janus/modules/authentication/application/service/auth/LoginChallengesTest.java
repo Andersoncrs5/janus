@@ -1,6 +1,8 @@
 package org.janus.modules.authentication.application.service.auth;
 
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.shared.domain.security.SecretTokens;
 import org.janus.shared.infrastructure.properties.LoginProperties;
@@ -32,7 +34,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("LoginChallenges")
 class LoginChallengesTest {
 
-    private static final UUID USER = UUID.randomUUID();
+    private static final WaitingLogin LOGIN = new WaitingLogin(UUID.randomUUID(), AuthenticationMethod.PASSWORD);
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
 
     @Mock
@@ -53,20 +55,20 @@ class LoginChallengesTest {
     @Test
     @DisplayName("gives a token for five minutes, of which it only keeps the hash")
     void creates() {
-        LoginOutcome.SecondFactorRequired challenge = challenges.create(USER);
+        LoginOutcome.SecondFactorRequired challenge = challenges.create(LOGIN);
 
-        verify(repository).insert(eq(USER), hash.capture(), eq(NOW.plusMinutes(5)));
+        verify(repository).insert(eq(LOGIN), hash.capture(), eq(NOW.plusMinutes(5)));
         assertThat(hash.getValue()).isEqualTo(SecretTokens.hash(challenge.mfaToken()));
         assertThat(challenge.expiresAt()).isEqualTo(NOW.plusMinutes(5));
     }
 
     @Test
-    @DisplayName("finds whose login a token goes on with")
+    @DisplayName("finds the login that a token goes on with")
     void finds() {
-        when(repository.findUserId(SecretTokens.hash("token"), NOW)).thenReturn(Optional.of(USER));
+        when(repository.find(SecretTokens.hash("token"), NOW)).thenReturn(Optional.of(LOGIN));
 
-        assertThat(challenges.userOf("token")).contains(USER);
-        assertThat(challenges.userOf("another")).isEmpty();
+        assertThat(challenges.find("token")).contains(LOGIN);
+        assertThat(challenges.find("another")).isEmpty();
     }
 
     @Test

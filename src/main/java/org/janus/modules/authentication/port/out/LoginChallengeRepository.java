@@ -1,5 +1,7 @@
 package org.janus.modules.authentication.port.out;
 
+import org.janus.modules.authentication.domain.session.WaitingLogin;
+
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,12 +11,12 @@ import java.util.UUID;
  */
 public interface LoginChallengeRepository {
 
-    void insert(UUID userId, String tokenHash, OffsetDateTime expiresAt);
+    void insert(WaitingLogin login, String tokenHash, OffsetDateTime expiresAt);
 
     /**
-     * @return whose login it is, if it did not expire
+     * @return nothing when it expired
      */
-    Optional<UUID> findUserId(String tokenHash, OffsetDateTime now);
+    Optional<WaitingLogin> find(String tokenHash, OffsetDateTime now);
 
     /**
      * @return whether the login was still there

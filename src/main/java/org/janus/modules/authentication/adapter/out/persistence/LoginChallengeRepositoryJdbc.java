@@ -2,6 +2,8 @@ package org.janus.modules.authentication.adapter.out.persistence;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
+import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.out.LoginChallengeRepository;
 import org.janus.shared.infrastructure.persistence.housekeeping.HasOldRows;
 import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
@@ -24,19 +26,22 @@ public class LoginChallengeRepositoryJdbc implements LoginChallengeRepository, H
     private final JdbcExecutor jdbc;
 
     @Override
-    public void insert(UUID userId, String tokenHash, OffsetDateTime expiresAt) {
+    public void insert(WaitingLogin login, String tokenHash, OffsetDateTime expiresAt) {
         jdbc.execute(new Insert(TABLE)
-                .set("user_id", userId)
+                .set("user_id", login.userId())
+                .set("first_factor", login.firstFactor().name())
                 .set("token_hash", tokenHash)
                 .set("expires_at", expiresAt)
                 .toSql());
     }
 
     @Override
-    public Optional<UUID> findUserId(String tokenHash, OffsetDateTime now) {
+    public Optional<WaitingLogin> find(String tokenHash, OffsetDateTime now) {
         return jdbc.first(
                 new Select(TABLE).where("token_hash", tokenHash).and("expires_at > ?", now).toSql(),
-                rs -> rs.getObject("user_id", UUID.class));
+                rs -> new WaitingLogin(
+                        rs.getObject("user_id", UUID.class),
+                        AuthenticationMethod.valueOf(rs.getString("first_factor"))));
     }
 
     @Override

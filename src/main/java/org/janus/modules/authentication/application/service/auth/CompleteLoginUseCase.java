@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.CompleteLoginDTO;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.in.auth.ICompleteLoginUseCase;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
@@ -13,14 +14,12 @@ import org.janus.modules.mfa.port.in.factor.IVerifySecondFactorUseCase;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.result.Result;
 
+import java.util.Optional;
 import java.util.Set;
 
 @ApplicationScoped
 @RequiredArgsConstructor
 public class CompleteLoginUseCase implements ICompleteLoginUseCase {
-
-    private static final Set<AuthenticationMethod> METHODS =
-            Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE);
 
     private final LoginChallenges challenges;
     private final IFindUserByIdUseCase findUserById;
@@ -33,18 +32,20 @@ public class CompleteLoginUseCase implements ICompleteLoginUseCase {
      */
     @Override
     public Result<OpenedSession> execute(CompleteLoginDTO dto, ClientInfo client) {
-        return challenges.userOf(dto.mfaToken())
-                .map(userId -> findUserById.execute(userId).getData())
-                .map(user -> complete(user, dto, client))
+        return challenges.find(dto.mfaToken())
+                .flatMap(login -> Optional.ofNullable(findUserById.execute(login.userId()).getData())
+                        .map(user -> complete(login, user, dto, client)))
                 .orElseGet(CompleteLoginUseCase::startAgain);
     }
 
-    private Result<OpenedSession> complete(UserEntity user, CompleteLoginDTO dto, ClientInfo client) {
+    private Result<OpenedSession> complete(
+            WaitingLogin login, UserEntity user, CompleteLoginDTO dto, ClientInfo client) {
         Result<Void> code = secondFactor.execute(user.getId(), dto.code());
         if (code.isSuccess() && !challenges.finish(dto.mfaToken())) {
             return startAgain();
         }
-        Result<OpenedSession> session = code.flatMap(right -> openSession.execute(user, client, METHODS));
+        Result<OpenedSession> session = code.flatMap(_ -> openSession.execute(
+                user, client, Set.of(login.firstFactor(), AuthenticationMethod.ONE_TIME_CODE)));
         journal.record(user, client, session);
         return session;
     }
