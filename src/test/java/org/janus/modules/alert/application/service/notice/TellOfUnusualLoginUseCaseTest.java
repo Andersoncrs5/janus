@@ -2,8 +2,8 @@ package org.janus.modules.alert.application.service.notice;
 
 import org.janus.modules.authentication.domain.event.UnusualLogin;
 import org.janus.modules.authentication.domain.session.LoginOddity;
-import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;

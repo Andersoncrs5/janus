@@ -1,8 +1,8 @@
 package org.janus.modules.alert.application.service.notice;
 
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
-import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

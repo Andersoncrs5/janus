@@ -1,7 +1,7 @@
 package org.janus.modules.authorization.application.dto.role;
 
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.janus.shared.domain.validations.SlugConstraint;
 

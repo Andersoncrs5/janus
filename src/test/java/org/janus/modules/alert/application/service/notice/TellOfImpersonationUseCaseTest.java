@@ -1,8 +1,8 @@
 package org.janus.modules.alert.application.service.notice;
 
 import org.janus.modules.authentication.domain.event.UserImpersonated;
-import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.modules.notification.domain.message.Notification;
+import org.janus.modules.notification.domain.message.Notification.NotificationBuilder;
 import org.janus.shared.infrastructure.properties.ImpersonationProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;

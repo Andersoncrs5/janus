@@ -7,8 +7,6 @@ import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.port.in.role.IFindAllRolesUseCase;
 import org.janus.modules.authorization.port.out.RoleRepository;
 import org.janus.shared.domain.page.Page;
-import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
-
 @ApplicationScoped
 @RequiredArgsConstructor
 public class FindAllRolesUseCase implements IFindAllRolesUseCase {

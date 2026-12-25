@@ -1,7 +1,5 @@
 package org.janus.modules.mfa.domain.totp;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +9,8 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.OptionalLong;
 import java.util.stream.LongStream;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * The secret that an authenticator app shares with Janus: both calculate the same codes from it (RFC 6238). It uses

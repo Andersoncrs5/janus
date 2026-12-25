@@ -1,9 +1,9 @@
 package org.janus.modules.identity.application.dto.user;
 
-import org.janus.shared.domain.validations.NullOrNotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
+import org.janus.shared.domain.validations.NullOrNotBlank;
 
 @Getter
 @Setter

@@ -2,14 +2,14 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.janus.support.BaseTest;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.CreateRolePermissionDTO;
-import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.modules.authorization.application.dto.rolepermission.RolePermissionDTO;
-import org.janus.modules.authentication.application.dto.auth.TokenResponse;
+import org.janus.modules.authorization.application.dto.rolepermission.UpdateRolePermissionDTO;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package org.janus.modules.alert;
 
-import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.mailer.Mail;
+import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import org.janus.modules.alert.domain.notice.SecurityNotice;

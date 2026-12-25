@@ -1,10 +1,10 @@
 package org.janus.modules.authorization.application.mapper;
 
-import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
-import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
+import org.janus.modules.authorization.application.dto.role.UpdateRoleDTO;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

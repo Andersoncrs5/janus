@@ -1,10 +1,10 @@
 package org.janus.modules.authorization.application.mapper;
 
-import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
-import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.application.dto.permission.PermissionDTO;
+import org.janus.modules.authorization.application.dto.permission.UpdatePermissionDTO;
 import org.janus.modules.authorization.domain.entity.PermissionEntity;
+import org.janus.shared.infrastructure.mapping.CentralMapperConfig;
 import org.mapstruct.*;
 
 import java.util.List;

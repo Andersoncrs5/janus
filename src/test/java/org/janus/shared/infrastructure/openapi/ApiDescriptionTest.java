@@ -2,8 +2,8 @@ package org.janus.shared.infrastructure.openapi;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.quarkus.test.junit.QuarkusTest;
-import org.janus.support.contract.ApiDocument.Operation;
 import org.janus.support.contract.ApiDocument;
+import org.janus.support.contract.ApiDocument.Operation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

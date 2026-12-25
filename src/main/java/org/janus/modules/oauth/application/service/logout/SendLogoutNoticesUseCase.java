@@ -13,8 +13,8 @@ import org.janus.modules.oauth.port.out.OAuthClientRepository;
 import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.background.Background;
-import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
+import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.observability.RequestTrace;
 
 import java.time.Clock;

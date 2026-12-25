@@ -1,9 +1,8 @@
 package org.janus.modules.authorization.application.dto.role;
 
-import org.janus.shared.domain.validations.SlugConstraint;
-import org.janus.shared.domain.validations.NullOrNotBlank;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.janus.shared.domain.validations.NullOrNotBlank;
+import org.janus.shared.domain.validations.SlugConstraint;
 
 public record UpdateRoleDTO(
         @NullOrNotBlank(message = "Role name cannot be empty")
