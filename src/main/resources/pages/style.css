@@ -183,6 +183,17 @@ button:hover,
   background: var(--page);
 }
 
+.or {
+  margin: 16px 0 4px;
+  color: var(--soft);
+  font-size: 14px;
+  text-align: center;
+}
+
+.second + p {
+  margin-top: 16px;
+}
+
 :focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 2px;

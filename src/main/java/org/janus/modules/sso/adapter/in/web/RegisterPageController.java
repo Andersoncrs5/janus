@@ -31,6 +31,8 @@ import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestQuery;
 
+import java.util.List;
+
 /**
  * Where people create their own accounts, if this installation lets them.
  */
@@ -42,6 +44,7 @@ public class RegisterPageController {
     private final IRegisterUseCase register;
     private final INameDestinationUseCase nameDestination;
     private final PasswordProperties passwords;
+    private final ProviderLinks providers;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
@@ -50,6 +53,7 @@ public class RegisterPageController {
      * @param next        where the user goes after this
      * @param application who that is, if it is not Janus
      * @param login       where people go who already have an account
+     * @param others      where people go on with the accounts that they have at other systems
      * @param minLength   of the password
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
@@ -57,6 +61,7 @@ public class RegisterPageController {
             String next,
             @Nullable String application,
             String login,
+            List<Link> others,
             @Nullable String fullName,
             @Nullable String email,
             int minLength,
@@ -104,6 +109,7 @@ public class RegisterPageController {
                 destination.path(),
                 nameDestination.execute(destination.path()).orElse(null),
                 destination.after("/login"),
+                providers.to(new Visit(destination.path(), false)),
                 fullName,
                 email,
                 passwords.minLength(),

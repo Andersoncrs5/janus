@@ -1,0 +1,6 @@
+{#if links}
+<p class="or">or</p>
+{#for link in links}
+<a class="button second" href="{link.href}">{link.text}</a>
+{/for}
+{/if}

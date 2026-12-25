@@ -30,10 +30,12 @@ import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
+import org.janus.shared.infrastructure.web.page.Link;
 import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestQuery;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -47,17 +49,20 @@ public class ConfirmIdentityPageController {
     private final IStepUpUseCase stepUp;
     private final IFindAuthenticationMethodsUseCase findMethods;
     private final INameDestinationUseCase nameDestination;
+    private final ProviderLinks providers;
     private final CurrentBrowser browser;
     private final CurrentClient client;
     private final Pages pages;
 
     /**
-     * @param next        where the user goes after this
-     * @param application who that is, if it is not Janus
-     * @param another     where somebody else logs in
-     * @param needsCode   whether the user has a second factor
-     * @param hasPasskey  whether the user may use a passkey
-     * @param hasPassword whether the user may use the password
+     * @param next          where the user goes after this
+     * @param application   who that is, if it is not Janus
+     * @param another       where somebody else logs in
+     * @param needsCode     whether the user has a second factor
+     * @param hasPasskey    whether the user may use a passkey
+     * @param hasPassword   whether the user has a password
+     * @param takesPassword whether it is enough here
+     * @param others        where the user logs in again who has nothing else
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record ConfirmIdentity(
@@ -68,6 +73,8 @@ public class ConfirmIdentityPageController {
             boolean needsCode,
             boolean hasPasskey,
             boolean hasPassword,
+            boolean takesPassword,
+            List<Link> others,
             @Nullable String problem
     ) implements TemplateInstance {
     }
@@ -153,6 +160,7 @@ public class ConfirmIdentityPageController {
         String title = "Confirm that it is you";
         Set<AuthenticationMethod> methods = findMethods.execute(user.getId());
         boolean hasPasskey = methods.contains(AuthenticationMethod.PASSKEY);
+        boolean hasPassword = methods.contains(AuthenticationMethod.PASSWORD);
         boolean needsCode = methods.contains(AuthenticationMethod.ONE_TIME_CODE);
         ConfirmIdentity content = new ConfirmIdentity(
                 destination.path(),
@@ -161,7 +169,9 @@ public class ConfirmIdentityPageController {
                 user.getEmail(),
                 needsCode,
                 hasPasskey,
-                needsCode || !hasPasskey || !twoFactors,
+                hasPassword,
+                hasPassword && (needsCode || !hasPasskey || !twoFactors),
+                providers.of(user.getId(), new Visit(destination.path(), false)),
                 problem);
         return hasPasskey ? pages.showWithPasskeys(status, title, content) : pages.show(status, title, content);
     }

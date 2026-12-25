@@ -1,14 +1,13 @@
 package org.janus.modules.social.adapter.out.provider;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.Headers;
 import org.janus.modules.social.domain.profile.ProviderException;
 import org.janus.modules.social.domain.profile.SocialProfile;
 import org.janus.modules.social.domain.visit.ProviderAnswer;
 import org.janus.modules.social.domain.visit.ProviderRequest;
-import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.support.FakeIdentityProvider;
 import org.janus.support.FakeSite;
+import org.janus.support.ProviderSamples;
 import org.janus.support.TestClock;
 import org.jose4j.jwk.RsaJsonWebKey;
 import org.jose4j.jwk.RsaJwkGenerator;
@@ -64,12 +63,7 @@ class OidcProviderTest {
     }
 
     private OidcProvider provider(UnaryOperator<OidcSettings.OidcSettingsBuilder> change) {
-        OidcSettings settings = change.apply(OidcSettings.builder()
-                .id("fake").name("Fake")
-                .issuer(fake.issuer())
-                .clientId(FakeIdentityProvider.CLIENT_ID)
-                .clientSecret(() -> FakeIdentityProvider.CLIENT_SECRET)).build();
-        return new OidcProvider(settings, new ProviderHttp(FakeSite.http(), new JsonCodec(new ObjectMapper())), clock);
+        return ProviderSamples.provider(change.apply(ProviderSamples.settings(fake)).build(), clock);
     }
 
     private static Map<String, String> queryOf(URI address) {

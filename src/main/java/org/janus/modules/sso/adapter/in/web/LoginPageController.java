@@ -32,9 +32,12 @@ import org.janus.shared.infrastructure.limits.StrictlyLimited;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
 import org.janus.shared.infrastructure.web.page.FromOwnPages;
+import org.janus.shared.infrastructure.web.page.Link;
 import org.janus.shared.infrastructure.web.page.Pages;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.RestQuery;
+
+import java.util.List;
 
 /**
  * Where people log in, in this site or in an application that sent them here.
@@ -51,6 +54,7 @@ public class LoginPageController {
     private final ILoginWithPasskeyUseCase loginWithPasskey;
     private final IRegisterUseCase register;
     private final INameDestinationUseCase nameDestination;
+    private final ProviderLinks providers;
     private final LoginAnswers answers;
     private final CurrentBrowser browser;
     private final CurrentClient client;
@@ -59,12 +63,14 @@ public class LoginPageController {
     /**
      * @param application who the user goes on to after the login, if it is not Janus
      * @param register    where people create an account, if they may
+     * @param others      where they log in with the accounts that they have at other systems
      */
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
     record Login(
             Visit visit,
             @Nullable String application,
             @Nullable String register,
+            List<Link> others,
             @Nullable String email,
             @Nullable String problem
     ) implements TemplateInstance {
@@ -156,6 +162,7 @@ public class LoginPageController {
     private Response askToLogIn(int status, Visit visit, @Nullable String email, @Nullable String problem) {
         String newAccount = register.isOpen() ? visit.destination().after("/register") : null;
         String application = nameDestination.execute(visit.next()).orElse(null);
-        return pages.showWithPasskeys(status, "Log in", new Login(visit, application, newAccount, email, problem));
+        return pages.showWithPasskeys(status, "Log in", new Login(
+                visit, application, newAccount, providers.to(visit), email, problem));
     }
 }
