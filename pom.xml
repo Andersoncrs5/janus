@@ -32,8 +32,10 @@
         <jsoup.version>1.24.1</jsoup.version>
         <jacoco.version>0.8.16</jacoco.version>
 
-        <!-- What looks at the code -->
+        <!-- What looks at the code. See the profile "quality" -->
         <spotless.version>3.12.0</spotless.version>
+        <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
 
         <!-- JVM flags of the test process. The coverage profile adds the JaCoCo agent to them. -->
         <argLine>-XX:TieredStopAtLevel=1</argLine>
@@ -424,6 +426,40 @@
                                         <exclude>**/*MapperImpl.class</exclude>
                                     </excludes>
                                 </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- ./mvnw verify -Pquality -DskipTests: looks at the code with Checkstyle -->
+        <profile>
+            <id>quality</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <artifactId>maven-checkstyle-plugin</artifactId>
+                        <version>${checkstyle-plugin.version}</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>com.puppycrawl.tools</groupId>
+                                <artifactId>checkstyle</artifactId>
+                                <version>${checkstyle.version}</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <configLocation>config/checkstyle.xml</configLocation>
+                            <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                            <excludeGeneratedSources>true</excludeGeneratedSources>
+                            <consoleOutput>true</consoleOutput>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>checkstyle</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>check</goal>
+                                </goals>
                             </execution>
                         </executions>
                     </plugin>
