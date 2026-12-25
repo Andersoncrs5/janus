@@ -8,11 +8,12 @@ import org.janus.modules.oauth.domain.logout.LogoutNotice;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.LogoutSender;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.observability.RequestTrace;
-import org.janus.support.CapturedLog;
 import org.janus.support.TestClock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,9 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.InstanceOfAssertFactories.STRING;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -69,6 +68,10 @@ class SendLogoutNoticesUseCaseTest {
     LogoutSender sender;
     @Mock
     Background background;
+    @Mock
+    DeadLetters deadLetters;
+    @Mock
+    LogoutLetters letters;
     @Mock
     DeliveryMetrics deliveries;
     @Spy
@@ -144,20 +147,22 @@ class SendLogoutNoticesUseCaseTest {
     }
 
     @Test
-    @DisplayName("gives up when it was of no use for long, and says which application did not hear it")
+    @DisplayName("gives up after a day, and leaves the notice to an operator")
     void givesUp() {
         LogoutNotice notice = notice(SHOP, 30);
         clock.advance(Duration.ofHours(23));
         claimed(notice);
         answers("HTTP 503");
 
-        try (CapturedLog log = new CapturedLog(SendLogoutNoticesUseCase.class)) {
-            execute(1);
+        DeadLetter letter = new DeadLetter(notice.id(), "logout-notices", "logout", SHOP.getClientId(), "{}",
+                "HTTP 503", NOW, clock.now(), null);
+        when(letters.of(notice, SHOP.getClientId(), "Attempt 30 was the last one. HTTP 503")).thenReturn(letter);
 
-            assertThat(log.lines()).singleElement(as(STRING))
-                    .startsWith("ERROR").contains(SHOP.getClientId(), "30 attempts");
-        }
-        verify(repository).delete(notice.id());
+        execute(1);
+
+        InOrder order = inOrder(deadLetters, repository);
+        order.verify(deadLetters).keep(letter);
+        order.verify(repository).delete(notice.id());
         verify(repository, never()).postpone(any(), any());
         verify(deliveries).count("logout-notices", Outcome.GIVEN_UP);
     }

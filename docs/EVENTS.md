@@ -92,7 +92,10 @@ ask nothing else:
 | `janus.role-permission` | `roleId` and all the `permissions` of the role: `id`, `slug`, `effect` (`ALLOW` or `DENY`, which wins), `conditions`, `expiresAt` |
 | `janus.oauth-client`    | The application, as in `GET /v1/oauth-client/{id}`                                                                                |
 
-It is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is turned
+Two messages about the same `subject` may come in the wrong order when an operator sends one of them again. Keep the
+`time` of the last one, and do not take the `state` of an older one.
+
+`state` is `null` when the record is gone. The events of the other topics have no `state`. A role or a permission that is turned
 off stays in the lists, so look at `isActive` in its own topic, and at `expiresAt`.
 
 ## The events
@@ -147,11 +150,11 @@ The `data` of all of them has the id of the subject. The third column has what e
 
 These only concern Janus itself. They are in the [audit log](AUDIT.md) and in the metrics, and go to no topic:
 
-| Type                           | Subject | What happened                               |
-|--------------------------------|---------|---------------------------------------------|
-| `org.janus.audit-log.exported` | user    | The user took records of the audit log away |
-| `org.janus.dead-letter.resent` | letter | An operator sent something that could not be delivered again |
-| `org.janus.dead-letter.discarded` | letter | An operator threw something that could not be delivered away |
+| Type                              | Subject | What happened                                                |
+|-----------------------------------|---------|--------------------------------------------------------------|
+| `org.janus.audit-log.exported`    | user    | The user took records of the audit log away                  |
+| `org.janus.dead-letter.resent`    | letter  | An operator sent something that could not be delivered again |
+| `org.janus.dead-letter.discarded` | letter  | An operator threw something that could not be delivered away |
 
 Nothing happens at the moment when a role assignment or a permission expires, so no event tells about it. Who keeps
 permissions for a while should keep them for minutes, not for days.

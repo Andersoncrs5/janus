@@ -10,6 +10,7 @@ import org.janus.modules.oauth.port.in.logout.ISendLogoutNoticesUseCase;
 import org.janus.modules.oauth.port.out.LogoutNoticeRepository;
 import org.janus.modules.oauth.port.out.LogoutSender;
 import org.janus.modules.oauth.port.out.OAuthClientRepository;
+import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.background.Background;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
@@ -29,7 +30,6 @@ import java.time.OffsetDateTime;
 @RequiredArgsConstructor
 public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
 
-    private static final String QUEUE = "logout-notices";
     private static final int AT_A_TIME = 50;
 
     /**
@@ -44,6 +44,8 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
     private final LogoutTokenIssuer tokens;
     private final LogoutSender sender;
     private final Background background;
+    private final LogoutLetters letters;
+    private final DeadLetters deadLetters;
     private final DeliveryMetrics deliveries;
     private final Clock clock;
 
@@ -74,7 +76,7 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
             return;
         }
         repository.delete(notice.id());
-        deliveries.count(QUEUE, Outcome.DELIVERED);
+        deliveries.count(LogoutLetters.QUEUE, Outcome.DELIVERED);
     }
 
     private void tryLater(LogoutNotice notice, String clientId, String reason) {
@@ -82,12 +84,12 @@ public class SendLogoutNoticesUseCase implements ISendLogoutNoticesUseCase {
         if (next.isBefore(notice.expiresAt())) {
             log.warn("{} did not take a logout, and hears it again later: {}", clientId, reason);
             repository.postpone(notice.id(), next);
-            deliveries.count(QUEUE, Outcome.POSTPONED);
+            deliveries.count(LogoutLetters.QUEUE, Outcome.POSTPONED);
             return;
         }
-        log.error("{} did not take a logout in {} attempts, so nobody tells it anymore: {}",
-                clientId, notice.attempts(), reason);
+        deadLetters.keep(letters.of(notice, clientId,
+                "Attempt " + notice.attempts() + " was the last one. " + reason));
         repository.delete(notice.id());
-        deliveries.count(QUEUE, Outcome.GIVEN_UP);
+        deliveries.count(LogoutLetters.QUEUE, Outcome.GIVEN_UP);
     }
 }

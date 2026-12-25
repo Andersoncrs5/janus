@@ -62,7 +62,7 @@ class SmtpEmailSenderTest {
         when(layout.html(EMAIL)).thenReturn("<p>html</p>");
         when(mailer.send(any(Mail.class))).thenReturn(Uni.createFrom().voidItem());
 
-        assertThat(sender.send(ID, EMAIL)).isEqualTo(Delivery.SENT);
+        assertThat(sender.send(ID, EMAIL)).isEqualTo(Delivery.sent());
 
         verify(mailer).send(mail.capture());
         assertThat(mail.getValue())
@@ -77,12 +77,18 @@ class SmtpEmailSenderTest {
 
     static Stream<Arguments> problems() {
         return Stream.of(
-                argumentSet("the mailbox does not exist", smtp(550), Delivery.REFUSED),
-                argumentSet("the server does not like the message", smtp(554), Delivery.REFUSED),
-                argumentSet("the server is busy", smtp(451), Delivery.FAILED),
-                argumentSet("the password of the server is wrong", smtp(535), Delivery.FAILED),
-                argumentSet("there is no server", new ConnectException("Connection refused"), Delivery.FAILED),
-                argumentSet("the server does not answer", new TimeoutException(), Delivery.FAILED));
+                argumentSet("the mailbox does not exist", smtp(550),
+                        Delivery.refused("The mail server refused it with code 550")),
+                argumentSet("the server does not like the message", smtp(554),
+                        Delivery.refused("The mail server refused it with code 554")),
+                argumentSet("the server is busy", smtp(451),
+                        Delivery.failed("The mail server answered with code 451")),
+                argumentSet("the password of the server is wrong", smtp(535),
+                        Delivery.failed("The mail server answered with code 535")),
+                argumentSet("there is no server", new ConnectException("Connection refused"),
+                        Delivery.failed("java.net.ConnectException: Connection refused")),
+                argumentSet("the server does not answer", new TimeoutException(),
+                        Delivery.failed("java.util.concurrent.TimeoutException")));
     }
 
     private static SMTPException smtp(int code) {

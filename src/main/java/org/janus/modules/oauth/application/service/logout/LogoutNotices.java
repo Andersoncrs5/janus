@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class LogoutNotices {
 
-    private static final Duration USEFUL_FOR = Duration.ofDays(1);
+    static final Duration USEFUL_FOR = Duration.ofDays(1);
 
     private final OAuthClientRepository clients;
     private final LogoutNoticeRepository repository;

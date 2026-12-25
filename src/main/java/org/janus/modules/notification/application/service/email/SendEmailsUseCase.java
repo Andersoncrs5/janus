@@ -3,12 +3,12 @@ package org.janus.modules.notification.application.service.email;
 import io.opentelemetry.context.Scope;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.janus.modules.notification.domain.email.Delivery;
 import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.modules.notification.port.in.email.ISendEmailsUseCase;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.domain.retry.DoublingDelay;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
@@ -23,7 +23,6 @@ import java.util.Optional;
  * Not a transaction, so that nothing in the database waits for a mail server. An e-mail may go twice, if the instance
  * that sent it stops before it says so.
  */
-@Slf4j
 @ApplicationScoped
 @RequiredArgsConstructor
 public class SendEmailsUseCase implements ISendEmailsUseCase {
@@ -35,11 +34,12 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
 
     private static final DoublingDelay WAIT = new DoublingDelay(Duration.ofSeconds(30), Duration.ofHours(1));
 
-    private static final String QUEUE = "emails";
 
     private final EmailRepository repository;
     private final EmailContents contents;
     private final EmailSender sender;
+    private final EmailLetters letters;
+    private final DeadLetters deadLetters;
     private final DeliveryMetrics deliveries;
     private final Clock clock;
 
@@ -58,25 +58,32 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
     private boolean deliver(QueuedEmail email) {
         try (Scope _ = RequestTrace.resume(email.traceparent())) {
             Delivery delivery = sender.send(email.id(), contents.open(email));
-            if (delivery == Delivery.FAILED) {
-                tryLater(email);
-                return false;
+            switch (delivery.status()) {
+                case SENT -> forget(email, Outcome.DELIVERED);
+                case REFUSED -> giveUp(email, delivery.problem(), Outcome.REFUSED);
+                case FAILED -> tryLater(email, delivery.problem());
             }
-            repository.delete(email.id());
-            deliveries.count(QUEUE, delivery == Delivery.SENT ? Outcome.DELIVERED : Outcome.REFUSED);
-            return true;
+            return delivery.status() != Delivery.Status.FAILED;
         }
     }
 
-    private void tryLater(QueuedEmail email) {
+    private void tryLater(QueuedEmail email, String problem) {
         OffsetDateTime next = OffsetDateTime.now(clock).plus(WAIT.after(email.attempts()));
         if (next.isBefore(email.expiresAt())) {
             repository.postpone(email.id(), next);
-            deliveries.count(QUEUE, Outcome.POSTPONED);
+            deliveries.count(EmailLetters.QUEUE, Outcome.POSTPONED);
             return;
         }
+        giveUp(email, "Attempt " + email.attempts() + " was the last one. " + problem, Outcome.GIVEN_UP);
+    }
+
+    private void giveUp(QueuedEmail email, String reason, Outcome outcome) {
+        deadLetters.keep(letters.of(email, reason));
+        forget(email, outcome);
+    }
+
+    private void forget(QueuedEmail email, Outcome outcome) {
         repository.delete(email.id());
-        deliveries.count(QUEUE, Outcome.GIVEN_UP);
-        log.error("E-mail {} was not sent in {} attempts, and is of no use anymore", email.id(), email.attempts());
+        deliveries.count(EmailLetters.QUEUE, outcome);
     }
 }

@@ -5,6 +5,8 @@ import org.janus.modules.notification.domain.email.EmailMessage;
 import org.janus.modules.notification.domain.email.QueuedEmail;
 import org.janus.modules.notification.port.out.EmailRepository;
 import org.janus.modules.notification.port.out.EmailSender;
+import org.janus.shared.domain.deadletter.DeadLetter;
+import org.janus.shared.domain.deadletter.DeadLetters;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics;
 import org.janus.shared.infrastructure.observability.DeliveryMetrics.Outcome;
 import org.janus.shared.infrastructure.observability.RequestTrace;
@@ -55,6 +57,12 @@ class SendEmailsUseCaseTest {
     EmailSender sender;
 
     @Mock
+    DeadLetters deadLetters;
+
+    @Mock
+    EmailLetters letters;
+
+    @Mock
     DeliveryMetrics deliveries;
 
     @Spy
@@ -66,6 +74,13 @@ class SendEmailsUseCaseTest {
     private QueuedEmail queued(int attempts) {
         return new QueuedEmail(UUID.randomUUID(), "sealed", attempts,
                 clock.now().minusHours(1), clock.now(), clock.now().plusDays(1), TRACEPARENT);
+    }
+
+    private DeadLetter letterOf(QueuedEmail email, String reason) {
+        DeadLetter letter = new DeadLetter(email.id(), "emails", "Hello", null, "{}", reason,
+                email.createdAt(), clock.now(), null);
+        when(letters.of(email, reason)).thenReturn(letter);
+        return letter;
     }
 
     private void givenQueue(QueuedEmail first, QueuedEmail... others) {
@@ -81,7 +96,7 @@ class SendEmailsUseCaseTest {
         QueuedEmail first = queued(1);
         QueuedEmail second = queued(1);
         givenQueue(first, second);
-        when(sender.send(any(), eq(EMAIL))).thenReturn(Delivery.SENT);
+        when(sender.send(any(), eq(EMAIL))).thenReturn(Delivery.sent());
 
         useCase.execute();
 
@@ -102,7 +117,7 @@ class SendEmailsUseCaseTest {
         givenQueue(queued(1));
         when(sender.send(any(), any())).thenAnswer(_ -> {
             assertThat(RequestTrace.current()).isEqualTo(TRACEPARENT);
-            return Delivery.SENT;
+            return Delivery.sent();
         });
 
         useCase.execute();
@@ -127,7 +142,7 @@ class SendEmailsUseCaseTest {
     void triesAgain(int attempts, Duration wait) {
         QueuedEmail email = queued(attempts);
         givenQueue(email, queued(1));
-        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.FAILED);
+        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.failed("Nobody answers"));
 
         useCase.execute();
 
@@ -135,6 +150,7 @@ class SendEmailsUseCaseTest {
         verify(deliveries).count("emails", Outcome.POSTPONED);
         verify(repository, never()).delete(any());
         verify(repository, times(1)).claim(any(), any());
+        verifyNoInteractions(deadLetters);
     }
 
     @Test
@@ -142,11 +158,14 @@ class SendEmailsUseCaseTest {
     void tooLate() {
         QueuedEmail email = queued(1).toBuilder().expiresAt(clock.now().plusSeconds(30)).build();
         givenQueue(email);
-        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.FAILED);
+        when(sender.send(email.id(), EMAIL)).thenReturn(Delivery.failed("Nobody answers"));
+        DeadLetter letter = letterOf(email, "Attempt 1 was the last one. Nobody answers");
 
         useCase.execute();
 
-        verify(repository).delete(email.id());
+        InOrder order = inOrder(deadLetters, repository);
+        order.verify(deadLetters).keep(letter);
+        order.verify(repository).delete(email.id());
         verify(repository, never()).postpone(any(), any());
         verify(deliveries).count("emails", Outcome.GIVEN_UP);
     }
@@ -157,12 +176,16 @@ class SendEmailsUseCaseTest {
         QueuedEmail refused = queued(1);
         QueuedEmail other = queued(1);
         givenQueue(refused, other);
-        when(sender.send(refused.id(), EMAIL)).thenReturn(Delivery.REFUSED);
-        when(sender.send(other.id(), EMAIL)).thenReturn(Delivery.SENT);
+        when(sender.send(refused.id(), EMAIL)).thenReturn(Delivery.refused("The mail server refused it with code 550"));
+        when(sender.send(other.id(), EMAIL)).thenReturn(Delivery.sent());
+
+        DeadLetter letter = letterOf(refused, "The mail server refused it with code 550");
 
         useCase.execute();
 
-        verify(repository).delete(refused.id());
+        InOrder order = inOrder(deadLetters, repository);
+        order.verify(deadLetters).keep(letter);
+        order.verify(repository).delete(refused.id());
         verify(deliveries).count("emails", Outcome.REFUSED);
         verify(repository).delete(other.id());
         verify(deliveries).count("emails", Outcome.DELIVERED);

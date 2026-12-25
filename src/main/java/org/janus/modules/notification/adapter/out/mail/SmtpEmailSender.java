@@ -34,7 +34,7 @@ public class SmtpEmailSender implements EmailSender {
                 .addHeader("Auto-Submitted", "auto-generated");
         try {
             mailer.send(mail).await().atMost(TIMEOUT);
-            return Delivery.SENT;
+            return Delivery.sent();
         } catch (CompletionException problem) {
             return failure(id, problem.getCause());
         } catch (RuntimeException problem) {
@@ -43,18 +43,19 @@ public class SmtpEmailSender implements EmailSender {
     }
 
     /**
-     * The answers of a mail server repeat the address, so only their code goes to the log.
+     * The answers of a mail server repeat the address, so only their code goes on.
      */
     private static Delivery failure(UUID id, Throwable problem) {
-        if (!(problem instanceof SMTPException answer)) {
-            log.warn("E-mail {} was not sent, and goes again later: {}", id, problem.toString());
-            return Delivery.FAILED;
-        }
-        if (answer.getReplyCode() >= 550 && answer.getReplyCode() <= 554) {
-            log.warn("E-mail {} was refused by the mail server with code {}", id, answer.getReplyCode());
-            return Delivery.REFUSED;
-        }
-        log.warn("The mail server answered {}, so e-mail {} goes again later", answer.getReplyCode(), id);
-        return Delivery.FAILED;
+        Delivery delivery = problem instanceof SMTPException answer
+                ? refusal(answer.getReplyCode())
+                : Delivery.failed(problem.toString());
+        log.warn("E-mail {} was not sent: {}", id, delivery.problem());
+        return delivery;
+    }
+
+    private static Delivery refusal(int code) {
+        return code >= 550 && code <= 554
+                ? Delivery.refused("The mail server refused it with code " + code)
+                : Delivery.failed("The mail server answered with code " + code);
     }
 }
