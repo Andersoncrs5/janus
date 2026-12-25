@@ -1,5 +1,6 @@
 package org.janus.shared.infrastructure.persistence;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class ThrottleJdbc implements Throttle, HasOldRows {
 
     private final JdbcExecutor jdbc;
     private final Clock clock;
+    private final MeterRegistry meters;
 
     @Override
     @Transactional(Transactional.TxType.REQUIRES_NEW)
@@ -53,6 +55,7 @@ public class ThrottleJdbc implements Throttle, HasOldRows {
                 rs.getObject("blocked_until", OffsetDateTime.class),
                 rs.getObject("forget_at", OffsetDateTime.class))).orElseThrow();
         if (state.blockedUntil().isAfter(now)) {
+            meters.counter("janus.throttled", "action", action).increment();
             return Optional.of(Duration.between(now, state.blockedUntil()));
         }
         ThrottleState next = policy.next(state, now);

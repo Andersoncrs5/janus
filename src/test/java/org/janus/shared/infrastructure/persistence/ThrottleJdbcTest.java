@@ -1,5 +1,7 @@
 package org.janus.shared.infrastructure.persistence;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -39,11 +41,12 @@ class ThrottleJdbcTest {
 
     private final TestClock clock = new TestClock();
     private final String subject = UUID.randomUUID().toString();
+    private final MeterRegistry meters = new SimpleMeterRegistry();
     private Throttle atTime;
 
     @BeforeEach
     void setUp() {
-        atTime = new ThrottleJdbc(jdbc, clock);
+        atTime = new ThrottleJdbc(jdbc, clock, meters);
     }
 
     @Test
@@ -58,6 +61,16 @@ class ThrottleJdbcTest {
         assertThat(atTime.attempt(ACTION, subject, TWICE_A_MINUTE)).contains(Duration.ofSeconds(1));
         clock.advance(Duration.ofSeconds(1));
         assertThat(atTime.attempt(ACTION, subject, TWICE_A_MINUTE)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("tells the metrics about the attempts that did not get through")
+    void counted() {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            atTime.attempt(ACTION, subject, TWICE_A_MINUTE);
+        }
+
+        assertThat(meters.get("janus.throttled").tag("action", ACTION).counter().count()).isEqualTo(3);
     }
 
     @Test
