@@ -7,11 +7,13 @@ import lombok.RequiredArgsConstructor;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.alert.port.in.notice.ITellOfImpersonationUseCase;
 import org.janus.modules.alert.port.in.notice.ITellOfUnusualLoginUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.UnusualLogin;
+import org.janus.modules.authentication.domain.event.UserImpersonated;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDataCopied;
 import org.janus.modules.identity.domain.event.UserEvent;
@@ -34,6 +36,7 @@ public class SecurityEvents {
     private final ISendNoticeUseCase sendNotice;
     private final IRemindOfExpiringKeyUseCase remindOfExpiringKey;
     private final ITellOfUnusualLoginUseCase tellOfUnusualLogin;
+    private final ITellOfImpersonationUseCase tellOfImpersonation;
 
     void tell(@Observes UserEvent event) {
         SecurityNotice notice = noticeOf(event);
@@ -48,6 +51,10 @@ public class SecurityEvents {
 
     void ask(@Observes UnusualLogin event) {
         tellOfUnusualLogin.execute(event);
+    }
+
+    void explain(@Observes UserImpersonated event) {
+        tellOfImpersonation.execute(event);
     }
 
     @Nullable

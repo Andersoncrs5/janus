@@ -103,28 +103,29 @@ programs.
 
 Urgent means that somebody else may be in the account, or has a new way into it. Only those go by SMS.
 
-| Template                 | Urgent | When                                                                           | Facts                                            |
-|--------------------------|--------|--------------------------------------------------------------------------------|--------------------------------------------------|
-| `confirm-email`          | no     | A new account has this address. Has a link                                     |                                                  |
-| `confirm-new-email`      | no     | Somebody wants to use this address in their account. Has a link                |                                                  |
-| `reset-password`         | no     | Somebody asked for another password. Has a link                                |                                                  |
-| `invitation`             | no     | An operator created an account for the user. Has a link                        |                                                  |
-| `email-changed`          | yes    | The account has another address. It goes to the one before                     |                                                  |
-| `new-login`              | no     | A login from another place, or with another program                            | `ipAddress`, `occurredAt`, `oddities`, `program` |
-| `suspicious-login`       | yes    | A login from another place with another program, or after many wrong passwords | `ipAddress`, `occurredAt`, `oddities`, `program` |
-| `password-changed`       | yes    | The account has another password                                               | `occurredAt`                                     |
-| `second-factor-enabled`  | no     | The login asks for a code after the password                                   | `occurredAt`                                     |
-| `second-factor-disabled` | yes    | The login does not ask for it anymore                                          | `occurredAt`                                     |
-| `recovery-codes-renewed` | no     | The user has new recovery codes                                                | `occurredAt`                                     |
-| `recovery-code-used`     | yes    | Somebody logged in with a recovery code                                        | `occurredAt`                                     |
-| `passkey-added`          | yes    | The account has a new passkey                                                  | `occurredAt`                                     |
-| `passkey-removed`        | no     | The account has a passkey less                                                 | `occurredAt`                                     |
-| `social-login-added`     | yes    | An account at another system lets somebody in here                             | `occurredAt`                                     |
-| `social-login-removed`   | no     | It does not anymore                                                            | `occurredAt`                                     |
-| `api-key-created`        | no     | The user has a new API key                                                     | `occurredAt`                                     |
-| `api-key-expiring`       | no     | An API key stops working soon                                                  | `keyId`, `start`, `worksUntil`                   |
-| `data-copied`            | yes    | Somebody got a copy of the data of the account                                 | `occurredAt`                                     |
-| `session-copied`         | yes    | The same login was used in two places, so Janus ended it in both               | `occurredAt`                                     |
+| Template                 | Urgent | When                                                                                     | Facts                                            |
+|--------------------------|--------|------------------------------------------------------------------------------------------|--------------------------------------------------|
+| `confirm-email`          | no     | A new account has this address. Has a link                                               |                                                  |
+| `confirm-new-email`      | no     | Somebody wants to use this address in their account. Has a link                          |                                                  |
+| `reset-password`         | no     | Somebody asked for another password. Has a link                                          |                                                  |
+| `invitation`             | no     | An operator created an account for the user. Has a link                                  |                                                  |
+| `email-changed`          | yes    | The account has another address. It goes to the one before                               |                                                  |
+| `new-login`              | no     | A login from another place, or with another program                                      | `ipAddress`, `occurredAt`, `oddities`, `program` |
+| `suspicious-login`       | yes    | A login from another place with another program, or after many wrong passwords           | `ipAddress`, `occurredAt`, `oddities`, `program` |
+| `password-changed`       | yes    | The account has another password                                                         | `occurredAt`                                     |
+| `second-factor-enabled`  | no     | The login asks for a code after the password                                             | `occurredAt`                                     |
+| `second-factor-disabled` | yes    | The login does not ask for it anymore                                                    | `occurredAt`                                     |
+| `recovery-codes-renewed` | no     | The user has new recovery codes                                                          | `occurredAt`                                     |
+| `recovery-code-used`     | yes    | Somebody logged in with a recovery code                                                  | `occurredAt`                                     |
+| `passkey-added`          | yes    | The account has a new passkey                                                            | `occurredAt`                                     |
+| `passkey-removed`        | no     | The account has a passkey less                                                           | `occurredAt`                                     |
+| `social-login-added`     | yes    | An account at another system lets somebody in here                                       | `occurredAt`                                     |
+| `social-login-removed`   | no     | It does not anymore                                                                      | `occurredAt`                                     |
+| `api-key-created`        | no     | The user has a new API key                                                               | `occurredAt`                                     |
+| `api-key-expiring`       | no     | An API key stops working soon                                                            | `keyId`, `start`, `worksUntil`                   |
+| `data-copied`            | yes    | Somebody got a copy of the data of the account                                           | `occurredAt`                                     |
+| `impersonated`           | yes    | An operator acts as the user for a short time. Not with `IMPERSONATION_TELLS_USER=false` | `occurredAt`, `reason`                           |
+| `session-copied`         | yes    | The same login was used in two places, so Janus ended it in both                         | `occurredAt`                                     |
 
 ## How it works inside
 

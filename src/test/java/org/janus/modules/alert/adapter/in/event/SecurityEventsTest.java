@@ -8,12 +8,14 @@ import jakarta.inject.Inject;
 import org.janus.modules.alert.domain.notice.SecurityNotice;
 import org.janus.modules.alert.port.in.notice.IRemindOfExpiringKeyUseCase;
 import org.janus.modules.alert.port.in.notice.ISendNoticeUseCase;
+import org.janus.modules.alert.port.in.notice.ITellOfImpersonationUseCase;
 import org.janus.modules.alert.port.in.notice.ITellOfUnusualLoginUseCase;
 import org.janus.modules.apikey.domain.event.ApiKeyCreated;
 import org.janus.modules.apikey.domain.event.ApiKeyExpiring;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.domain.event.SessionStarted;
 import org.janus.modules.authentication.domain.event.UnusualLogin;
+import org.janus.modules.authentication.domain.event.UserImpersonated;
 import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authorization.domain.event.RoleChanged;
 import org.janus.modules.identity.domain.event.PasswordChanged;
@@ -61,6 +63,8 @@ class SecurityEventsTest {
     IRemindOfExpiringKeyUseCase remind;
     @InjectMock
     ITellOfUnusualLoginUseCase tellOfUnusualLogin;
+    @InjectMock
+    ITellOfImpersonationUseCase tellOfImpersonation;
 
     @Inject
     Event<DomainEvent> events;
@@ -122,5 +126,15 @@ class SecurityEventsTest {
 
         verify(remind).execute(event);
         verifyNoInteractions(sendNotice);
+    }
+
+    @Test
+    @DisplayName("explains to the user why an operator is in the account")
+    void impersonation() {
+        UserImpersonated event = new UserImpersonated(USER, UUID.randomUUID(), "Ticket 4512");
+
+        events.fire(event);
+
+        verify(tellOfImpersonation).execute(event);
     }
 }
