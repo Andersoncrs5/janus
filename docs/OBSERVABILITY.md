@@ -2,9 +2,20 @@
 
 How to know whether Janus is well, and what happens inside of it.
 
+What is only for operators has a port of its own, 9000. Nobody else should reach it: keep it out of the load balancer.
+
+## Health
+
+| Address           | What it says                                    | What it is for                   |
+|-------------------|-------------------------------------------------|----------------------------------|
+| `/q/health/live`  | Whether the process works                       | Start it again when it does not  |
+| `/q/health/ready` | Whether it can answer, which needs the database | Send no requests while it cannot |
+
+Mail servers, Kafka and applications that are out do not count: what is for them waits in the database.
+
 ## Metrics
 
-Prometheus reads them at `/q/metrics`. Besides the usual ones of the JVM, of HTTP and of the database, there are:
+Prometheus reads them at `/q/metrics`, on port 9000. Besides the usual ones of the JVM, of HTTP and of the database, there are:
 
 | Metric                                        | Labels             | What it counts                                                                                                                                                                            |
 |-----------------------------------------------|--------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|

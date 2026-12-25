@@ -28,6 +28,9 @@ quarkus:
       # The applications send long addresses to the login, which come back in its forms
       max-initial-line-length: 16384
       max-form-attribute-size: 16K
+  # Health and metrics have a port of their own, 9000, which only the operators should reach
+  management:
+    enabled: true
   banner:
     enabled: false
 

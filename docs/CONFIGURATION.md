@@ -72,6 +72,9 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 
 ## Telemetry
 
+Health and metrics are on port 9000 (`QUARKUS_MANAGEMENT_PORT`), which is only for operators. See
+[Observability](OBSERVABILITY.md).
+
 Janus tells an OpenTelemetry collector about its traces and logs, when it knows where one is.
 
 | Variable                      | Default | What it is                                                                                 |
