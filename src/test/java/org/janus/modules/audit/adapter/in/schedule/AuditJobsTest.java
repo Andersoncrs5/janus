@@ -1,5 +1,7 @@
 package org.janus.modules.audit.adapter.in.schedule;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.janus.modules.audit.domain.chain.ChainPlace;
 import org.janus.modules.audit.domain.chain.IntegrityProblem;
 import org.janus.modules.audit.domain.chain.IntegrityReport;
@@ -45,6 +47,9 @@ class AuditJobsTest {
     @Spy
     TestClock clock = new TestClock();
 
+    @Spy
+    MeterRegistry meters = new SimpleMeterRegistry();
+
     @InjectMocks
     AuditJobs jobs;
 
@@ -78,17 +83,19 @@ class AuditJobsTest {
         return Stream.of(
                 argumentSet("where the log ends, which is a proof when somebody cuts it later",
                         new IntegrityReport(40, 0, last, List.of()),
-                        "INFO The audit log is intact: it has 40 records, and the hash of the last one, 42, is the-hash"),
+                        "INFO The audit log is intact: it has 40 records, and the hash of the last one, 42, is the-hash",
+                        0),
                 argumentSet("that somebody changed the log",
                         new IntegrityReport(40, 0, last,
                                 List.of(new IntegrityProblem(IntegrityProblem.Kind.MISSING, 7, 9))),
-                        "ERROR Somebody changed the audit log: [MISSING 7 to 9]"));
+                        "ERROR Somebody changed the audit log: [MISSING 7 to 9]",
+                        1));
     }
 
     @ParameterizedTest
     @MethodSource("reports")
-    @DisplayName("tell in the log of the application")
-    void check(IntegrityReport report, String line) {
+    @DisplayName("tell in the log of the application, and in the metrics,")
+    void check(IntegrityReport report, String line, int problems) {
         when(checkLog.execute()).thenReturn(report);
 
         try (CapturedLog log = new CapturedLog(AuditJobs.class)) {
@@ -96,6 +103,7 @@ class AuditJobsTest {
 
             assertThat(log.lines()).containsExactly(line);
         }
+        assertThat(meters.get("janus.audit.problems").gauge().value()).isEqualTo(problems);
     }
 
     @Test
