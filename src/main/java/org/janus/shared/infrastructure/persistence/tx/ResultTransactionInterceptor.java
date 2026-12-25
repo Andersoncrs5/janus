@@ -7,19 +7,33 @@ import jakarta.interceptor.Interceptor;
 import jakarta.interceptor.InvocationContext;
 import jakarta.transaction.Status;
 import jakarta.transaction.TransactionManager;
+import lombok.extern.slf4j.Slf4j;
+import org.janus.shared.domain.exception.LostTransactionException;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.background.Pause;
+
+import java.time.Duration;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Joins the current transaction or starts one. The call that started it commits, unless it returned a failure
- * or something was thrown.
+ * or something was thrown. When the database gives it up in favour of another transaction, all of it runs again.
  */
+@Slf4j
 @ResultTransaction
 @Interceptor
 @Priority(Interceptor.Priority.APPLICATION + 10)
 public class ResultTransactionInterceptor {
 
+    private static final int ATTEMPTS = 3;
+    private static final int SHORTEST_PAUSE = 10;
+    private static final int PAUSE_STEP = 50;
+
     @Inject
     TransactionManager transactionManager;
+
+    @Inject
+    Pause pause;
 
     @AroundInvoke
     public Object invoke(InvocationContext context) throws Exception {
@@ -27,6 +41,27 @@ public class ResultTransactionInterceptor {
     }
 
     private Object start(InvocationContext context) throws Exception {
+        for (int attempt = 1; true; attempt++) {
+            try {
+                return runOnce(context);
+            } catch (LostTransactionException problem) {
+                if (attempt == ATTEMPTS) {
+                    throw problem;
+                }
+                log.info("The transaction of {} starts again: {}", context.getMethod(), problem.getMessage());
+                pause.last(pauseAfter(attempt));
+            }
+        }
+    }
+
+    /**
+     * By chance, so that the same two transactions do not meet again.
+     */
+    private static Duration pauseAfter(int attempt) {
+        return Duration.ofMillis(SHORTEST_PAUSE + ThreadLocalRandom.current().nextInt(PAUSE_STEP * attempt));
+    }
+
+    private Object runOnce(InvocationContext context) throws Exception {
         transactionManager.begin();
         Object returned;
         try {

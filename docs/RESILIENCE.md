@@ -6,6 +6,7 @@ What Janus does so that one client, one busy minute or one broken neighbour does
 |------------------------------------------|---------------------------------------------------------------------|
 | A client sends too much                  | [Answers 429](#limits-of-requests), and serves the others           |
 | The database is out, or too slow         | [Answers 503](#the-database), and says when to come back            |
+| Two changes get in the way of each other | [Runs one of them again](#the-database)                             |
 
 ## Limits of requests
 
@@ -62,6 +63,9 @@ After that, and while the database is out, the answer is a 503 with the code `se
 What the request had changed until then is undone, so send it again with the same `Idempotency-Key`. The pool looks at
 each connection that was not used for 10 seconds before it gives it to a request, so the first ones after a restart of
 the database do not fail.
+
+Sometimes two transactions wait for each other, and the database gives one up. Janus runs that one again, up to three
+times, after a short pause that is different each time. Nobody notices, but for a line in the log.
 
 When Janus starts before the database it tries ten times, for some minutes, before it stops. The migrations have a
 connection of their own without the limits above, because a new index may take longer than any request.
