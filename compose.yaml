@@ -18,7 +18,7 @@ services:
       postgres: { condition: service_healthy }
       kafka: { condition: service_healthy }
       redis: { condition: service_healthy }
-      mailpit: { condition: service_started }
+      mailpit: { condition: service_healthy }
     environment:
       QUARKUS_PROFILE: dev
       JANUS_ISSUER: http://localhost:8080
