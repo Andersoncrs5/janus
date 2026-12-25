@@ -97,6 +97,24 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    @DisplayName("a field that does not exist is 400, because it is a typing error that would do nothing")
+    void unknownField() {
+        assertProblem(request().body("{\"email\": \"a@janus.org\", \"pasword\": \"secret\"}").post(LOGIN).then(),
+                400, "bad_request")
+                .body("detail", equalTo("The request body has an invalid value"))
+                .body("errors[0].field", equalTo("pasword"))
+                .body("errors[0].message", equalTo("does not exist"));
+        verifyNoInteractions(login);
+    }
+
+    @Test
+    @DisplayName("something after the JSON is 400")
+    void moreThanOne() {
+        assertProblem(request().body(CREDENTIALS + CREDENTIALS).post(LOGIN).then(), 400, "bad_request");
+        verifyNoInteractions(login);
+    }
+
+    @Test
     @DisplayName("invalid fields are 400, all listed by name")
     void invalidFields() {
         assertProblem(request().body("{\"email\": \"\"}").post(LOGIN).then(), 400, "bad_request")

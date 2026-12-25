@@ -10,7 +10,7 @@ import org.janus.shared.domain.command.CommandHandler;
 import org.janus.shared.domain.command.Commands;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
-import org.janus.shared.infrastructure.json.JsonCodec;
+import org.janus.shared.infrastructure.json.StrictJson;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +56,7 @@ class CommandRunnerTest {
         Commands doors = () -> List.of(
                 new CommandHandler<>("door.open", "doors:open", OpenDoor.class, work),
                 new CommandHandler<>("door.break", "doors:break", OpenDoor.class, work));
-        runner = new CommandRunner(List.of(doors), new JsonCodec(new ObjectMapper()), VALIDATORS.getValidator());
+        runner = new CommandRunner(List.of(doors), new StrictJson(new ObjectMapper()), VALIDATORS.getValidator());
     }
 
     @AfterAll

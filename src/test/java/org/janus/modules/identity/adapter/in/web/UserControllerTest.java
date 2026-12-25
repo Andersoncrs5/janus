@@ -9,12 +9,17 @@ import org.janus.support.BaseTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
@@ -152,23 +157,26 @@ public class UserControllerTest extends BaseTest {
         }
 
         @Test
-        @DisplayName("lets users change what they are called, not what the system knows about them")
-        void onlyTheProfile() {
+        @DisplayName("lets users change what they are called")
+        void profile() {
+            as(createUserHTTP().token()).body(Map.of("fullName", "Another Name")).patch(url)
+                    .then().statusCode(200)
+                    .body("data.fullName", equalTo("Another Name"));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"email", "isActive", "isEmailVerified", "createdAt", "version"})
+        @DisplayName("has no place for what only the system knows: ")
+        void onlyTheProfile(String field) {
             TokenResponse user = createUserHTTP();
 
-            given()
-                    .contentType(ContentType.JSON)
-                    .header("Authorization", "Bearer " + user.token())
-                    .header("Idempotency-Key", UUID.randomUUID())
-                    .body("""
-                            {"fullName": "Another Name", "isActive": false, "isEmailVerified": true, "email": "a@b.c"}
-                            """)
-                    .when().patch(url)
-                    .then().statusCode(200)
-                    .body("data.fullName", equalTo("Another Name"))
-                    .body("data.email", equalTo(user.user().getEmail()))
-                    .body("data.isActive", equalTo(true))
-                    .body("data.isEmailVerified", equalTo(false));
+            as(user.token()).body(Map.of("fullName", "Another Name", field, true)).patch(url)
+                    .then().statusCode(400)
+                    .body("errors.field", contains(field))
+                    .body("errors.message", contains("does not exist"));
+
+            as(user.token()).get(url + "/me").then().statusCode(200)
+                    .body("data.fullName", equalTo(user.user().getFullName()));
         }
 
         @Test

@@ -10,10 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 @QuarkusTest
@@ -55,16 +58,17 @@ class SystemRecordsTest extends BaseTest {
     @DisplayName("is never created or marked by a client")
     void markFromClient() {
         String slug = "reports:" + UUID.randomUUID();
-        String id = as(loginMasterHTTP())
-                .body(Map.of("name", slug, "slug", slug, "module", "AUDIT", "resource", "AUDIT_LOG",
-                        "action", slug.replace(':', '-'), "isSystem", true))
-                .post("/v1/permission")
+        Map<String, Object> permission = Map.of("name", slug, "slug", slug, "module", "AUDIT",
+                "resource", "AUDIT_LOG", "action", slug.replace(':', '-'));
+        Map<String, Object> marked = new HashMap<>(permission);
+        marked.put("isSystem", true);
+
+        as(loginMasterHTTP()).body(marked).post("/v1/permission")
+                .then().statusCode(400).body("errors.field", contains("isSystem"));
+        String id = as(loginMasterHTTP()).body(permission).post("/v1/permission")
                 .then().statusCode(201).body("data.isSystem", equalTo(false))
                 .extract().path("data.id");
-
-        as(loginMasterHTTP()).body(Map.of("isSystem", true, "description", "Reads reports")).patch("/v1/permission/" + id)
-                .then().statusCode(200)
-                .body("data.isSystem", equalTo(false))
-                .body("data.description", equalTo("Reads reports"));
+        as(loginMasterHTTP()).body(Map.of("isSystem", true)).patch("/v1/permission/" + id)
+                .then().statusCode(400).body("errors.field", contains("isSystem"));
     }
 }

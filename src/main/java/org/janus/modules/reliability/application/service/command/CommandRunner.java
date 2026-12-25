@@ -10,7 +10,7 @@ import org.janus.shared.domain.command.Commands;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
-import org.janus.shared.infrastructure.json.JsonCodec;
+import org.janus.shared.infrastructure.json.StrictJson;
 
 import java.util.List;
 import java.util.Map;
@@ -25,11 +25,11 @@ import java.util.stream.Collectors;
 public class CommandRunner {
 
     private final Map<String, CommandHandler<?>> handlers;
-    private final JsonCodec json;
+    private final StrictJson json;
     private final Validator validator;
 
     @Inject
-    public CommandRunner(@All List<Commands> commands, JsonCodec json, Validator validator) {
+    public CommandRunner(@All List<Commands> commands, StrictJson json, Validator validator) {
         this.handlers = commands.stream()
                 .flatMap(module -> module.handlers().stream())
                 .collect(Collectors.toMap(CommandHandler::type, Function.identity()));
@@ -50,11 +50,12 @@ public class CommandRunner {
         if (!caller.can(handler.permission())) {
             return Result.forbidden("This needs the permission " + handler.permission());
         }
-        Object data = json.tryRead(command.data(), handler.dataType()).orElse(null);
-        if (data == null) {
-            return Result.<UUID>badRequest("The data of " + command.type() + " cannot be read")
+        Result<?> read = json.read(command.data(), handler.dataType());
+        if (read.isFailure()) {
+            return Result.<UUID>invalid("The data of " + command.type() + " cannot be read", read.getFieldErrors())
                     .withCode("invalid_data");
         }
+        Object data = read.getData();
         List<FieldError> errors = Refusals.errorsOf(validator.validate(data));
         if (!errors.isEmpty()) {
             return Result.invalid("The data of " + command.type() + " has invalid fields", errors);

@@ -1,6 +1,5 @@
 package org.janus.shared.infrastructure.web;
 
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import io.quarkus.security.AuthenticationFailedException;
 import io.quarkus.security.ForbiddenException;
@@ -20,6 +19,7 @@ import org.janus.shared.domain.exception.UnavailableException;
 import org.janus.shared.domain.filter.FilterParameters;
 import org.janus.shared.domain.result.FieldError;
 import org.janus.shared.domain.result.Result;
+import org.janus.shared.infrastructure.json.StrictJson;
 import org.janus.shared.infrastructure.security.access.RefusedCredential;
 import org.janus.shared.infrastructure.security.access.StepUpRequiredException;
 import org.jboss.logging.Logger;
@@ -70,15 +70,10 @@ public class GlobalExceptionHandler {
 
     @ServerExceptionMapper
     public Response invalidValue(MismatchedInputException ex) {
-        String field = ex.getPath().stream()
-                .map(JsonMappingException.Reference::getFieldName)
-                .filter(name -> name != null)
-                .collect(Collectors.joining("."));
-        if (field.isEmpty()) {
-            return Responses.problem(400, "The request body does not have the expected format");
-        }
-        return Responses.problem(Result.invalid("The request body has an invalid value",
-                List.of(new FieldError(field, "Invalid value"))));
+        List<FieldError> errors = StrictJson.errorsOf(ex);
+        return errors.isEmpty()
+                ? Responses.problem(400, "The request body does not have the expected format")
+                : Responses.problem(Result.invalid("The request body has an invalid value", errors));
     }
 
     @ServerExceptionMapper

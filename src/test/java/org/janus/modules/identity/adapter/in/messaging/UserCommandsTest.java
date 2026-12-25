@@ -22,8 +22,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.lang.reflect.RecordComponent;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -78,7 +78,7 @@ class UserCommandsTest {
     void create() {
         when(createUser.execute(any())).thenReturn(Result.created(ANA));
 
-        assertThat(run("user.create", new UserCommands.NewUser("ana@example.org", "ana", "Ana Souza", Map.of()))
+        assertThat(run("user.create", new UserCommands.NewUser("ana@example.org", "ana", "Ana Souza"))
                 .getData()).isEqualTo(ANA.getId());
 
         verify(createUser).execute(created.capture());
@@ -112,18 +112,23 @@ class UserCommandsTest {
     void refused() {
         when(createUser.execute(any())).thenReturn(Result.conflict("The e-mail is in use"));
 
-        assertThat(run("user.create", new UserCommands.NewUser("ana@example.org", null, null, Map.of())))
+        assertThat(run("user.create", new UserCommands.NewUser("ana@example.org", null, null)))
                 .returns(409, Result::getStatus)
                 .returns("The e-mail is in use", Result::getError);
     }
 
+    @Test
+    @DisplayName("have no place for a password, which Kafka would keep")
+    void password() {
+        assertThat(UserCommands.NewUser.class.getRecordComponents()).extracting(RecordComponent::getName)
+                .containsExactly("email", "username", "fullName");
+    }
+
     static Stream<Arguments> invalid() {
         return Stream.of(
-                argumentSet("no e-mail", new UserCommands.NewUser(null, null, null, Map.of()), "email"),
+                argumentSet("no e-mail", new UserCommands.NewUser(null, null, null), "email"),
                 argumentSet("something that is no e-mail",
-                        new UserCommands.NewUser("ana", null, null, Map.of()), "email"),
-                argumentSet("a password, which Kafka would keep",
-                        new UserCommands.NewUser("ana@example.org", null, null, Map.of("password", "x")), "unknown"),
+                        new UserCommands.NewUser("ana", null, null), "email"),
                 argumentSet("no user", new UserCommands.ExistingUser(null), "userId"));
     }
 
