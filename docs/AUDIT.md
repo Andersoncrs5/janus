@@ -18,6 +18,7 @@ There are two logs, which both say who, what, when, from where, and which trace 
 |---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `event`                   | What happened: one of the [events for other systems](EVENTS.md), without `org.janus.`, or one of the three below                                                                                                     |
 | `outcome`                 | `SUCCESS`, or `REFUSED` when Janus did not do it                                                                                                                                                                     |
+| `summary`                 | The rest in a sentence: `The user 9b2e… gave the role 5d0a… to the user 4f1c….`                                                                                                                                      |
 | `actorType`               | `USER`, `API_KEY` (a program with a key of the user), `APPLICATION` (one that acts for itself), `DELEGATED` (one that acts for a user), `ANONYMOUS` (nobody had logged in, as in a login) or `SYSTEM` (Janus itself) |
 | `actorId`, `credentialId` | The user or the application that did it, and the session, the key or the secret                                                                                                                                      |
 | `subject`                 | The id of who or what it is about                                                                                                                                                                                    |
@@ -37,6 +38,12 @@ An update of a role, a permission, an application or a job has `changes`, with w
 `{"field": "name", "from": "Support", "to": "Help desk"}`. The one of a user only has the names of the `fields`, because
 a record never has a name, an e-mail, a password, a code or a token. A `PATCH` that changes nothing leaves no record.
 Who reads data is only in the log of the [requests](#every-request), except who exports this log.
+
+The log of the application has the same sentences, as `INFO` for what happened and as `WARN` for what was refused:
+
+```text
+2030-01-01 10:00:00,130 INFO  [or.ja.mo.au.ad.in.ev.AuditedEvents] [0af7…319c] [USER:9b2e…] The user 9b2e… changed the role 5d0a…: name from "Support" to "Help desk".
+```
 
 A record is written in the same transaction as the change, so there is no change without a record, and no record of
 something that did not happen.

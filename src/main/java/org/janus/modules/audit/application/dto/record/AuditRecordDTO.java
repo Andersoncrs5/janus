@@ -9,11 +9,15 @@ import org.janus.shared.domain.client.ClientInfo;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+/**
+ * @param summary says the rest in a sentence
+ */
 public record AuditRecordDTO(
         long id,
         OffsetDateTime occurredAt,
         String event,
         Outcome outcome,
+        String summary,
         Actor.Type actorType,
         UUID actorId,
         UUID credentialId,
@@ -24,13 +28,14 @@ public record AuditRecordDTO(
         @JsonRawValue String data
 ) {
 
-    public static AuditRecordDTO of(AuditRecord record) {
+    public static AuditRecordDTO of(AuditRecord record, String summary) {
         ClientInfo client = record.client();
         return new AuditRecordDTO(
                 record.id(),
                 record.occurredAt(),
                 record.event(),
                 record.outcome(),
+                summary,
                 record.actor().type(),
                 record.actor().id(),
                 record.actor().credentialId(),

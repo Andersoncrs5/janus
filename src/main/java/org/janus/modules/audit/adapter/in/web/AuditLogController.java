@@ -18,6 +18,7 @@ import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
 import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditRecordDTO;
 import org.janus.modules.audit.application.dto.record.OwnActivityDTO;
+import org.janus.modules.audit.application.service.record.AuditStories;
 import org.janus.modules.audit.domain.chain.ChainedRecord;
 import org.janus.modules.audit.domain.record.AuditFilter;
 import org.janus.modules.audit.port.in.chain.ICheckAuditLogUseCase;
@@ -43,6 +44,7 @@ public class AuditLogController {
     private final IFindAuditRecordsUseCase findRecords;
     private final ICheckAuditLogUseCase checkLog;
     private final IExportAuditRecordsUseCase exportRecords;
+    private final AuditStories stories;
     private final CurrentUser currentUser;
 
     @GET
@@ -53,7 +55,8 @@ public class AuditLogController {
             @QueryParam("before") Long before,
             @QueryParam("size") @DefaultValue("20") @Min(1) @Max(FilterBaseDTO.MAX_SIZE) int size
     ) {
-        return Response.ok(findRecords.execute(filter.toFilter(), before, size).map(AuditRecordDTO::of)).build();
+        return Response.ok(findRecords.execute(filter.toFilter(), before, size)
+                .map(record -> AuditRecordDTO.of(record, stories.tell(record)))).build();
     }
 
     /**
@@ -70,7 +73,8 @@ public class AuditLogController {
     ) {
         UUID me = currentUser.id();
         AuditFilter mine = AuditFilter.builder().involving(me).event(event).build();
-        return Response.ok(findRecords.execute(mine, before, size).map(record -> OwnActivityDTO.of(record, me))).build();
+        return Response.ok(findRecords.execute(mine, before, size)
+                .map(record -> OwnActivityDTO.of(record, me))).build();
     }
 
     /**

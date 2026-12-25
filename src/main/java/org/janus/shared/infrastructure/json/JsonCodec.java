@@ -20,6 +20,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class JsonCodec {
 
+    private static final TypeReference<LinkedHashMap<String, Object>> OBJECT = new TypeReference<>() {
+    };
+
     private final ObjectMapper mapper;
 
     public String write(Object value) {
@@ -43,8 +46,18 @@ public class JsonCodec {
      * @return the fields of an object as JSON has them: texts, numbers, booleans, lists and maps
      */
     public Map<String, Object> fieldsOf(Object value) {
-        return mapper.convertValue(value, new TypeReference<LinkedHashMap<String, Object>>() {
-        });
+        return mapper.convertValue(value, OBJECT);
+    }
+
+    /**
+     * @param text a JSON object
+     */
+    public Map<String, Object> fieldsIn(String text) {
+        try {
+            return mapper.readValue(text, OBJECT);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("A JSON object cannot be read", e);
+        }
     }
 
     /**

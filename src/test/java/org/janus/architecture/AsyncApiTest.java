@@ -15,6 +15,7 @@ import org.janus.modules.oauth.application.dto.client.OAuthClientDTO;
 import org.janus.shared.domain.command.CommandHandler;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.event.InternalEvent;
+import org.janus.support.EveryEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -87,8 +88,8 @@ class AsyncApiTest {
     }
 
     static Stream<Arguments> events() {
-        Set<String> internal = EventsTest.typesOf(InternalEvent.class).collect(toSet());
-        return EventsTest.events(DomainEvent.class)
+        Set<String> internal = EveryEvent.typesOf(InternalEvent.class).collect(toSet());
+        return EveryEvent.of(DomainEvent.class)
                 .filter(event -> !internal.contains(event.type()))
                 .map(event -> argumentSet(event.type(), event));
     }
@@ -108,7 +109,7 @@ class AsyncApiTest {
     @DisplayName("has no event that never comes")
     void noDeadEvents() {
         Set<String> real = Stream.concat(
-                EventsTest.types(),
+                EveryEvent.typesOf(DomainEvent.class),
                 states().map(state -> state.get()[0] + ".snapshot")).map("org.janus."::concat).collect(toSet());
 
         Set<String> described = valuesOf(document.get("channels"))
