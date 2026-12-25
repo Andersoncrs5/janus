@@ -114,7 +114,7 @@ public class ManageJobsUseCase implements IManageJobsUseCase {
 
     private Result<JobState> change(String name, UnaryOperator<JobState> change) {
         return ifKnown(name, () -> {
-            JobState before = jobs.take(name).orElseThrow();
+            JobState before = jobs.findForUpdate(name).orElseThrow();
             JobState after = change.apply(before);
             if (after.equals(before)) {
                 return Result.ok(before);

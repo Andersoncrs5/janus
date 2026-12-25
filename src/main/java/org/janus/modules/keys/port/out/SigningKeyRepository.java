@@ -12,6 +12,8 @@ public interface SigningKeyRepository extends GenericRepository<SigningKeyEntity
 
     Optional<SigningKeyEntity> findByKid(String kid);
 
+    Optional<SigningKeyEntity> findByKidForUpdate(String kid);
+
     /**
      * @return the keys that verify tokens now, in the order that they start to sign
      */

@@ -1,10 +1,13 @@
 package org.janus.architecture;
 
+import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaAnnotation;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaCodeUnit;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.lang.ArchCondition;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Arrays;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
@@ -22,10 +27,12 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsid
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.conditions.ArchConditions.be;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.codeUnits;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+import static java.util.stream.Collectors.toSet;
 
 /**
  * Keeps the module graph and the hexagonal layers described in docs/ARCHITECTURE.md true.
@@ -157,6 +164,8 @@ class ArchitectureTest {
     @DisplayName("Changes in the database")
     class Changes {
 
+        private static final Set<String> CHANGES = Set.of("save", "deleteById");
+
         @Test
         @DisplayName("are transactions that end with the Result, and start again when the database gives them up")
         void endWithTheResult() {
@@ -165,6 +174,38 @@ class ArchitectureTest {
                             annotation.as(Transactional.class).value() != Transactional.TxType.REQUIRED))))
                     .because("@ResultTransaction does the same, and more")
                     .check(production);
+        }
+
+        @Test
+        @DisplayName("begin with SELECT ... FOR UPDATE, so that nobody else changes the row in between")
+        void beginWithTheLock() {
+            codeUnits().that().areDeclaredInClassesThat().resideInAPackage("org.janus.modules..")
+                    .and(describe("change a row", unit -> calls(unit, CHANGES::contains)))
+                    .should(ArchCondition.from(describe("lock it before", Changes::locks)))
+                    .check(production);
+        }
+
+        /**
+         * The lock may be in the method itself, in one of its class that it calls, or in all those that call it.
+         */
+        private static boolean locks(JavaCodeUnit unit) {
+            Predicate<JavaCodeUnit> itself = found -> calls(found, name -> name.endsWith("ForUpdate"));
+            Set<JavaCodeUnit> callers = unit.getAccessesToSelf().stream()
+                    .map(JavaAccess::getOrigin)
+                    .filter(caller -> !caller.equals(unit))
+                    .collect(toSet());
+            return itself.test(unit)
+                    || unit.getCallsFromSelf().stream()
+                            .filter(call -> call.getTargetOwner().equals(unit.getOwner()))
+                            .flatMap(call -> call.getTarget().resolveMember().stream())
+                            .anyMatch(member -> member instanceof JavaCodeUnit own && itself.test(own))
+                    || !callers.isEmpty() && callers.stream().allMatch(Changes::locks);
+        }
+
+        private static boolean calls(JavaCodeUnit unit, Predicate<String> name) {
+            return Stream.concat(unit.getAccessesFromSelf().stream(), unit.getMethodReferencesFromSelf().stream())
+                    .anyMatch(access -> access.getTargetOwner().getPackageName().contains(".port.out")
+                            && name.test(access.getTarget().getName()));
         }
     }
 

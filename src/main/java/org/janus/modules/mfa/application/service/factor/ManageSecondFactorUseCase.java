@@ -55,7 +55,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
     @Override
     @ResultTransaction
     public Result<EnrollmentDTO> enroll(UUID userId, EnrollDTO dto) {
-        MfaFactorEntity factor = factors.findByUserId(userId).orElseGet(() ->
+        MfaFactorEntity factor = factors.findByUserIdForUpdate(userId).orElseGet(() ->
                 MfaFactorEntity.builder().userId(userId).type(MfaFactorType.TOTP).build());
         if (factor.isEnabled()) {
             return alreadyEnabled();
@@ -91,7 +91,7 @@ public class ManageSecondFactorUseCase implements IManageSecondFactorUseCase {
     @Override
     @ResultTransaction
     public Result<RecoveryCodesDTO> renewRecoveryCodes(UUID userId) {
-        if (factors.findByUserId(userId).filter(MfaFactorEntity::isEnabled).isEmpty()) {
+        if (factors.findByUserIdForUpdate(userId).filter(MfaFactorEntity::isEnabled).isEmpty()) {
             return Result.<RecoveryCodesDTO>conflict("There is no authenticator app").withCode("mfa_not_enabled");
         }
         List<String> renewed = recoveryCodes.renew(userId);

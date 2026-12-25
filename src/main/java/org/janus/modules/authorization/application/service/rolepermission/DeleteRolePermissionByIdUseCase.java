@@ -33,7 +33,7 @@ public class DeleteRolePermissionByIdUseCase implements IDeleteRolePermissionByI
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id, Caller operator) {
-        RolePermissionEntity grant = repository.findById(id).orElse(null);
+        RolePermissionEntity grant = repository.findByIdForUpdate(id).orElse(null);
         if (grant == null) {
             return Result.notFound("Role Permission not found");
         }

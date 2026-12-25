@@ -60,7 +60,7 @@ class DeleteRolePermissionByIdUseCaseTest {
     DeleteRolePermissionByIdUseCase useCase;
 
     private void givenGrant() {
-        when(repository.findById(ID)).thenReturn(Optional.of(RolePermissionEntity.builder()
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(RolePermissionEntity.builder()
                 .roleId(ROLE.getId()).permissionId(PERMISSION.getId()).build()));
         when(roleRepository.findByIdWithDeleted(ROLE.getId())).thenReturn(Optional.of(ROLE));
         when(permissionRepository.findByIdWithDeleted(PERMISSION.getId())).thenReturn(Optional.of(PERMISSION));
@@ -93,7 +93,7 @@ class DeleteRolePermissionByIdUseCaseTest {
     @Test
     @DisplayName("is not found when there is no such grant")
     void unknownGrant() {
-        when(repository.findById(ID)).thenReturn(Optional.empty());
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(404);
         verifyNoInteractions(privilegeGuard);

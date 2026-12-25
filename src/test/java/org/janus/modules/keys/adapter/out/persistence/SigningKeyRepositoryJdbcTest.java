@@ -52,6 +52,8 @@ class SigningKeyRepositoryJdbcTest {
         assertThat(key.getExpiresAt()).isEqualTo(later);
         assertThat(key.getRevokedAt()).isEqualTo(later);
         assertThat(repository.findByKid("unknown")).isEmpty();
+        assertThat(repository.findByKidForUpdate(key.getKid())).contains(key);
+        assertThat(repository.findByKidForUpdate("unknown")).isEmpty();
     }
 
     @Test

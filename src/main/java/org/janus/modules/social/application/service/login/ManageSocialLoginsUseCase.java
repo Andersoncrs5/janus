@@ -44,7 +44,7 @@ public class ManageSocialLoginsUseCase implements IManageSocialLoginsUseCase {
     @Override
     @ResultTransaction
     public Result<SocialLoginEntity> add(UUID userId, SocialProfile profile) {
-        SocialLoginEntity existing = repository.findByIdentity(profile.provider(), profile.subject()).orElse(null);
+        SocialLoginEntity existing = repository.findByIdentityForUpdate(profile.provider(), profile.subject()).orElse(null);
         if (existing != null) {
             return existing.getUserId().equals(userId) ? Result.ok(existing) : TAKEN;
         }
@@ -65,7 +65,7 @@ public class ManageSocialLoginsUseCase implements IManageSocialLoginsUseCase {
     @Override
     @ResultTransaction
     public Optional<UUID> recognize(SocialProfile profile) {
-        return repository.findByIdentity(profile.provider(), profile.subject()).map(login -> {
+        return repository.findByIdentityForUpdate(profile.provider(), profile.subject()).map(login -> {
             login.setLabel(profile.label());
             login.setLastUsedAt(OffsetDateTime.now(clock));
             repository.save(login);

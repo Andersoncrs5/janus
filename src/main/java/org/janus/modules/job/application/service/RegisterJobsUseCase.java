@@ -28,7 +28,7 @@ public class RegisterJobsUseCase implements IRegisterJobsUseCase {
     @ResultTransaction
     public void execute() {
         catalog.all().forEach(job -> {
-            JobState before = repository.find(job.name()).orElse(null);
+            JobState before = repository.findForUpdate(job.name()).orElse(null);
             JobState after = before == null ? firstStateOf(job) : follow(before, job);
             if (!after.equals(before)) {
                 repository.save(after);

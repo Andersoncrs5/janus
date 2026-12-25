@@ -44,12 +44,12 @@ class DeleteRoleByIdUseCaseTest {
     @Test
     @DisplayName("deletes a role that was created by an operator, and tells the others")
     void deletes() {
-        when(repository.findById(ID)).thenReturn(Optional.of(RoleEntity.builder().id(ID).build()));
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(RoleEntity.builder().id(ID).build()));
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(200);
 
         InOrder order = inOrder(repository, events);
-        order.verify(repository).findById(ID);
+        order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).deleteById(ID);
         order.verify(events).fire(new RoleChanged(ID, Change.DELETED));
     }
@@ -57,7 +57,7 @@ class DeleteRoleByIdUseCaseTest {
     @Test
     @DisplayName("refuses a role of the system")
     void systemRole() {
-        when(repository.findById(ID)).thenReturn(Optional.of(RoleEntity.builder().id(ID).isSystem(true).build()));
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(RoleEntity.builder().id(ID).isSystem(true).build()));
 
         Result<Void> result = useCase.execute(ID);
 
@@ -70,7 +70,7 @@ class DeleteRoleByIdUseCaseTest {
     @Test
     @DisplayName("is not found when there is no such role")
     void unknownRole() {
-        when(repository.findById(ID)).thenReturn(Optional.empty());
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(404);
         verify(repository, never()).deleteById(any());

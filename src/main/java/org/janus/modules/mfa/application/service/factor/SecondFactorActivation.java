@@ -7,6 +7,7 @@ import org.janus.modules.mfa.domain.entity.MfaFactorEntity;
 import org.janus.modules.mfa.domain.event.SecondFactorEnabled;
 import org.janus.modules.mfa.port.out.MfaFactorRepository;
 import org.janus.shared.domain.event.DomainEvent;
+import org.janus.shared.domain.exception.OptimisticLockException;
 import org.janus.shared.infrastructure.persistence.tx.ResultTransaction;
 
 import java.time.Clock;
@@ -25,9 +26,14 @@ public class SecondFactorActivation {
     /**
      * Enables the factor and gives the recovery codes, or does neither: without the codes, who loses the app loses the
      * account.
+     *
+     * @param tried whose code was right, which may be another one by now
      */
     @ResultTransaction
-    public List<String> enable(MfaFactorEntity factor) {
+    public List<String> enable(MfaFactorEntity tried) {
+        MfaFactorEntity factor = factors.findByIdForUpdate(tried.getId())
+                .filter(found -> found.getVersion().equals(tried.getVersion()))
+                .orElseThrow(() -> new OptimisticLockException("Somebody changed the second factor " + tried.getId()));
         factor.setEnabledAt(OffsetDateTime.now(clock));
         factors.save(factor);
         List<String> codes = recoveryCodes.renew(factor.getUserId());

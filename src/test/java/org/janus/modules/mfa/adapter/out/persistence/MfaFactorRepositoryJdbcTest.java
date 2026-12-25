@@ -52,6 +52,8 @@ class MfaFactorRepositoryJdbcTest extends BaseTest {
                 .withComparatorForType(OffsetDateTime.timeLineOrder(), OffsetDateTime.class)
                 .isEqualTo(factor);
         assertThat(repository.findByUserId(UUID.randomUUID())).isEmpty();
+        assertThat(repository.findByUserIdForUpdate(factor.getUserId())).contains(factor);
+        assertThat(repository.findByUserIdForUpdate(UUID.randomUUID())).isEmpty();
     }
 
     @Test

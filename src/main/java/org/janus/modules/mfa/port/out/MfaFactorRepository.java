@@ -10,6 +10,8 @@ public interface MfaFactorRepository extends GenericRepository<MfaFactorEntity, 
 
     Optional<MfaFactorEntity> findByUserId(UUID userId);
 
+    Optional<MfaFactorEntity> findByUserIdForUpdate(UUID userId);
+
     /**
      * Records the step of a code, unless that code or a later one was already used.
      */

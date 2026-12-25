@@ -58,13 +58,13 @@ class ManageDeadLettersUseCaseTest {
     @Test
     @DisplayName("gives a letter back to its queue, and says who did it after it worked")
     void resends() {
-        when(repository.take(LETTER.id())).thenReturn(Optional.of(LETTER));
+        when(repository.findForUpdate(LETTER.id())).thenReturn(Optional.of(LETTER));
         when(doors.resend(LETTER, OPERATOR)).thenReturn(Result.ok());
 
         assertThat(useCase.resend(LETTER.id(), OPERATOR).isSuccess()).isTrue();
 
         InOrder order = inOrder(repository, doors, events);
-        order.verify(repository).take(LETTER.id());
+        order.verify(repository).findForUpdate(LETTER.id());
         order.verify(doors).resend(LETTER, OPERATOR);
         order.verify(events).fire(new DeadLetterResent(LETTER.id(), "doors", "door.opened"));
         verify(roofs, never()).resend(any(), any());
@@ -73,7 +73,7 @@ class ManageDeadLettersUseCaseTest {
     @Test
     @DisplayName("says why a letter cannot go again")
     void refused() {
-        when(repository.take(LETTER.id())).thenReturn(Optional.of(LETTER));
+        when(repository.findForUpdate(LETTER.id())).thenReturn(Optional.of(LETTER));
         when(doors.resend(LETTER, OPERATOR)).thenReturn(Result.conflict("Nobody listens"));
 
         assertThat(useCase.resend(LETTER.id(), OPERATOR))
@@ -86,7 +86,7 @@ class ManageDeadLettersUseCaseTest {
     @DisplayName("cannot give back a letter of a queue that is no more")
     void unknownQueue() {
         DeadLetter old = letter("chimneys");
-        when(repository.take(old.id())).thenReturn(Optional.of(old));
+        when(repository.findForUpdate(old.id())).thenReturn(Optional.of(old));
 
         assertThat(useCase.resend(old.id(), OPERATOR).getStatus()).isEqualTo(409);
         verifyNoInteractions(events);
@@ -95,7 +95,7 @@ class ManageDeadLettersUseCaseTest {
     @Test
     @DisplayName("throws a letter away for good, and says who did it")
     void discards() {
-        when(repository.take(LETTER.id())).thenReturn(Optional.of(LETTER));
+        when(repository.findForUpdate(LETTER.id())).thenReturn(Optional.of(LETTER));
 
         assertThat(useCase.discard(LETTER.id()).isSuccess()).isTrue();
 
@@ -106,7 +106,7 @@ class ManageDeadLettersUseCaseTest {
     @Test
     @DisplayName("does nothing with a letter that somebody took before")
     void gone() {
-        when(repository.take(LETTER.id())).thenReturn(Optional.empty());
+        when(repository.findForUpdate(LETTER.id())).thenReturn(Optional.empty());
 
         assertThat(useCase.resend(LETTER.id(), OPERATOR).getStatus()).isEqualTo(404);
         assertThat(useCase.discard(LETTER.id()).getStatus()).isEqualTo(404);

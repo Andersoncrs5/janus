@@ -30,7 +30,7 @@ public class DeleteUserRoleByIdUseCase implements IDeleteUserRoleByIdUseCase {
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id, Caller operator) {
-        UserRoleEntity assignment = repository.findById(id).orElse(null);
+        UserRoleEntity assignment = repository.findByIdForUpdate(id).orElse(null);
         if (assignment == null) {
             return Result.notFound("User Role not found");
         }

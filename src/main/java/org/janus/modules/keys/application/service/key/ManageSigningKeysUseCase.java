@@ -81,7 +81,7 @@ public class ManageSigningKeysUseCase implements IManageSigningKeysUseCase {
     @ResultTransaction
     public Result<Void> revoke(String kid) {
         lock.acquire(LOCK);
-        SigningKeyEntity key = repository.findByKid(kid).orElse(null);
+        SigningKeyEntity key = repository.findByKidForUpdate(kid).orElse(null);
         if (key == null) {
             return Result.notFound("Signing key not found");
         }

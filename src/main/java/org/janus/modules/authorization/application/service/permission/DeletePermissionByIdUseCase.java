@@ -24,7 +24,7 @@ public class DeletePermissionByIdUseCase implements IDeletePermissionByIdUseCase
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id) {
-        PermissionEntity permission = repository.findById(id).orElse(null);
+        PermissionEntity permission = repository.findByIdForUpdate(id).orElse(null);
         if (permission == null) {
             return Result.notFound("Permission not found");
         }

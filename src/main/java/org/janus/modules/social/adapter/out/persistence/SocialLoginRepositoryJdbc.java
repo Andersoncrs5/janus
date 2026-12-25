@@ -27,8 +27,8 @@ public class SocialLoginRepositoryJdbc extends GenericJdbcRepository<SocialLogin
     }
 
     @Override
-    public Optional<SocialLoginEntity> findByIdentity(String provider, String subject) {
-        return first(select().where("provider", provider).where("subject", subject));
+    public Optional<SocialLoginEntity> findByIdentityForUpdate(String provider, String subject) {
+        return first(select().where("provider", provider).where("subject", subject).forUpdate());
     }
 
     @Override

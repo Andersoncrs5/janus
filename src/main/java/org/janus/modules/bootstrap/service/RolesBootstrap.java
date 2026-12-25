@@ -20,7 +20,9 @@ public class RolesBootstrap implements BootstrapStep {
     @Override
     public void execute() {
         for (BootstrapProperties.RoleConfig config : properties.roles()) {
-            repository.findBySlug(config.slug()).ifPresentOrElse(role -> restoreMark(role, config), () -> create(config));
+            if (repository.findBySlug(config.slug()).isEmpty()) {
+                create(config);
+            }
         }
         registration.defaultRole().filter(slug -> repository.findBySlug(slug).isEmpty()).ifPresent(slug -> {
             throw new IllegalStateException(
@@ -36,16 +38,5 @@ public class RolesBootstrap implements BootstrapStep {
                 .isSystem(config.isSystem())
                 .build());
         log.info("Role '{}' created", config.slug());
-    }
-
-    /**
-     * Older versions created the system roles without their mark.
-     */
-    private void restoreMark(RoleEntity role, BootstrapProperties.RoleConfig config) {
-        if (config.isSystem() && !role.getIsSystem()) {
-            role.setIsSystem(true);
-            repository.save(role);
-            log.info("Role '{}' marked as a system role", config.slug());
-        }
     }
 }

@@ -100,6 +100,11 @@ class ManageSecondFactorUseCaseTest {
         return factor;
     }
 
+    private MfaFactorEntity givenLocked(MfaFactorEntity factor) {
+        when(factors.findByUserIdForUpdate(USER.getId())).thenReturn(Optional.ofNullable(factor));
+        return factor;
+    }
+
     private void assertAlreadyEnabled(Result<?> result) {
         assertThat(result)
                 .returns(409, Result::getStatus)
@@ -114,7 +119,7 @@ class ManageSecondFactorUseCaseTest {
         @Test
         @DisplayName("stores a new secret, which is not enabled yet, and tells the app how to use it")
         void enrolls() {
-            given(null);
+            givenLocked(null);
             when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
 
             EnrollmentDTO enrollment = useCase.enroll(USER.getId(), new EnrollDTO("phone")).getData();
@@ -134,7 +139,7 @@ class ManageSecondFactorUseCaseTest {
         @Test
         @DisplayName("replaces the secret that was not confirmed")
         void replaces() {
-            MfaFactorEntity factor = given(factor(null));
+            MfaFactorEntity factor = givenLocked(factor(null));
             when(findUserById.execute(USER.getId())).thenReturn(Result.ok(USER));
 
             assertThat(useCase.enroll(USER.getId(), new EnrollDTO("tablet")).isSuccess()).isTrue();
@@ -147,7 +152,7 @@ class ManageSecondFactorUseCaseTest {
         @Test
         @DisplayName("does not replace the app that is in use")
         void alreadyEnabled() {
-            given(factor(NOW));
+            givenLocked(factor(NOW));
 
             assertAlreadyEnabled(useCase.enroll(USER.getId(), new EnrollDTO(null)));
 
@@ -215,7 +220,7 @@ class ManageSecondFactorUseCaseTest {
     @Test
     @DisplayName("renewRecoveryCodes gives new codes to who has an app, and tells the others")
     void renewsRecoveryCodes() {
-        given(factor(NOW));
+        givenLocked(factor(NOW));
         when(recoveryCodes.renew(USER.getId())).thenReturn(List.of("c"));
 
         assertThat(useCase.renewRecoveryCodes(USER.getId()).getData()).isEqualTo(new RecoveryCodesDTO(List.of("c")));
@@ -226,7 +231,7 @@ class ManageSecondFactorUseCaseTest {
     @DisplayName("renewRecoveryCodes gives nothing to who has no app, or did not confirm it")
     void nothingToRecover() {
         for (MfaFactorEntity factor : Arrays.asList(null, factor(null))) {
-            given(factor);
+            givenLocked(factor);
 
             assertThat(useCase.renewRecoveryCodes(USER.getId()))
                     .returns(409, Result::getStatus)

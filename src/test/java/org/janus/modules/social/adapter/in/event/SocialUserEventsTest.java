@@ -47,6 +47,6 @@ class SocialUserEventsTest extends BaseTest {
 
         events.fire(happening.apply(user));
 
-        assertThat(repository.findByIdentity("google", "1")).isEmpty();
+        assertThat(repository.findByIdentityForUpdate("google", "1")).isEmpty();
     }
 }

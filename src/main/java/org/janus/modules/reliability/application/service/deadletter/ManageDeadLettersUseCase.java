@@ -58,7 +58,7 @@ public class ManageDeadLettersUseCase implements IManageDeadLettersUseCase {
     @Override
     @ResultTransaction
     public Result<Void> resend(UUID id, Caller operator) {
-        DeadLetter letter = repository.take(id).orElse(null);
+        DeadLetter letter = repository.findForUpdate(id).orElse(null);
         if (letter == null) {
             return notFound();
         }
@@ -73,7 +73,7 @@ public class ManageDeadLettersUseCase implements IManageDeadLettersUseCase {
     @Override
     @ResultTransaction
     public Result<Void> discard(UUID id) {
-        DeadLetter letter = repository.take(id).orElse(null);
+        DeadLetter letter = repository.findForUpdate(id).orElse(null);
         if (letter == null) {
             return notFound();
         }

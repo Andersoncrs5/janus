@@ -211,7 +211,7 @@ class ManageSigningKeysUseCaseTest {
         @DisplayName("puts a new key to work at once when the revoked one was the only one signing")
         void replaces() {
             SigningKeyEntity compromised = key(Duration.ofDays(-1));
-            when(repository.findByKid(compromised.getKid())).thenReturn(Optional.of(compromised));
+            when(repository.findByKidForUpdate(compromised.getKid())).thenReturn(Optional.of(compromised));
             when(repository.findPublished()).thenReturn(List.of());
 
             assertThat(useCase.revoke(compromised.getKid()).isSuccess()).isTrue();
@@ -230,7 +230,7 @@ class ManageSigningKeysUseCaseTest {
         @DisplayName("needs no new key when another one signs")
         void keepsOthers() {
             SigningKeyEntity retired = key(Duration.ofDays(-90));
-            when(repository.findByKid(retired.getKid())).thenReturn(Optional.of(retired));
+            when(repository.findByKidForUpdate(retired.getKid())).thenReturn(Optional.of(retired));
             when(repository.findPublished()).thenReturn(List.of(key(Duration.ofDays(-1))));
 
             assertThat(useCase.revoke(retired.getKid()).isSuccess()).isTrue();
@@ -244,7 +244,7 @@ class ManageSigningKeysUseCaseTest {
         void alreadyRevoked() {
             SigningKeyEntity revoked = key(Duration.ofDays(-1));
             revoked.setRevokedAt(clock.now().minusHours(1));
-            when(repository.findByKid(revoked.getKid())).thenReturn(Optional.of(revoked));
+            when(repository.findByKidForUpdate(revoked.getKid())).thenReturn(Optional.of(revoked));
 
             assertThat(useCase.revoke(revoked.getKid()).getStatus()).isEqualTo(409);
             verify(repository, never()).save(any());
@@ -253,7 +253,7 @@ class ManageSigningKeysUseCaseTest {
         @Test
         @DisplayName("is not found when there is no such key")
         void unknown() {
-            when(repository.findByKid("unknown")).thenReturn(Optional.empty());
+            when(repository.findByKidForUpdate("unknown")).thenReturn(Optional.empty());
 
             assertThat(useCase.revoke("unknown").getStatus()).isEqualTo(404);
             verifyNoInteractions(events);

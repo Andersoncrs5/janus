@@ -53,9 +53,9 @@ class SocialLoginRepositoryJdbcTest extends BaseTest {
         SocialLoginEntity google = stored(initUser().getId(), "google", "7");
         SocialLoginEntity github = stored(initUser().getId(), "github", "7");
 
-        assertThat(repository.findByIdentity("google", "7")).contains(google);
-        assertThat(repository.findByIdentity("github", "7")).contains(github);
-        assertThat(repository.findByIdentity("google", "8")).isEmpty();
+        assertThat(repository.findByIdentityForUpdate("google", "7")).contains(google);
+        assertThat(repository.findByIdentityForUpdate("github", "7")).contains(github);
+        assertThat(repository.findByIdentityForUpdate("google", "8")).isEmpty();
     }
 
     @Test
@@ -79,6 +79,6 @@ class SocialLoginRepositoryJdbcTest extends BaseTest {
         repository.deleteByUserId(user);
 
         assertThat(repository.findByUserId(user)).isEmpty();
-        assertThat(repository.findByIdentity("google", "3")).contains(another);
+        assertThat(repository.findByIdentityForUpdate("google", "3")).contains(another);
     }
 }

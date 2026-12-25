@@ -57,7 +57,7 @@ public class DeadLetterRepositoryJdbc implements DeadLetterRepository, HasOldRow
     }
 
     @Override
-    public Optional<DeadLetter> take(UUID id) {
+    public Optional<DeadLetter> findForUpdate(UUID id) {
         return jdbc.first(new Delete(TABLE).where("id", id).returning("*").toSql(), DeadLetterRepositoryJdbc::mapRow);
     }
 

@@ -43,12 +43,12 @@ class DeletePermissionByIdUseCaseTest {
     @Test
     @DisplayName("deletes a permission that was created by an operator, and tells the others")
     void deletes() {
-        when(repository.findById(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(false).build()));
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(false).build()));
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(200);
 
         InOrder order = inOrder(repository, events);
-        order.verify(repository).findById(ID);
+        order.verify(repository).findByIdForUpdate(ID);
         order.verify(repository).deleteById(ID);
         order.verify(events).fire(new PermissionChanged(ID, Change.DELETED));
     }
@@ -56,7 +56,7 @@ class DeletePermissionByIdUseCaseTest {
     @Test
     @DisplayName("refuses a permission of the system")
     void systemPermission() {
-        when(repository.findById(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(true).build()));
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.of(PermissionEntity.builder().id(ID).isSystem(true).build()));
 
         Result<Void> result = useCase.execute(ID);
 
@@ -68,7 +68,7 @@ class DeletePermissionByIdUseCaseTest {
     @Test
     @DisplayName("is not found when there is no such permission")
     void unknownPermission() {
-        when(repository.findById(ID)).thenReturn(Optional.empty());
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(ID).getStatus()).isEqualTo(404);
         verify(repository, never()).deleteById(any());

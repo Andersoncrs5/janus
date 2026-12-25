@@ -48,7 +48,7 @@ class JobRepositoriesJdbcTest {
         assertThat(jobs.find("clean")).contains(clean);
         jobs.save(changed);
         assertThat(jobs.find("clean")).contains(changed);
-        assertThat(jobs.take("clean")).contains(changed);
+        assertThat(jobs.findForUpdate("clean")).contains(changed);
         assertThat(jobs.findAll(Set.of("clean", "cook"))).containsExactly(changed);
         assertThat(jobs.find("cook")).isEmpty();
     }
@@ -65,11 +65,11 @@ class JobRepositoriesJdbcTest {
         jobs.save(JobSamples.state("unknown", NOW.minusHours(3)));
         Set<String> known = Set.of("due", "long-due", "later", "paused", "running");
 
-        assertThat(jobs.takeDue(known, NOW)).get().returns("long-due", JobState::name);
+        assertThat(jobs.findDueForUpdate(known, NOW)).get().returns("long-due", JobState::name);
         jobs.save(JobSamples.state("long-due", NOW.plusDays(1)));
-        assertThat(jobs.takeDue(known, NOW)).get().returns("due", JobState::name);
+        assertThat(jobs.findDueForUpdate(known, NOW)).get().returns("due", JobState::name);
         jobs.save(JobSamples.state("due", NOW.plusDays(1)));
-        assertThat(jobs.takeDue(known, NOW)).isEmpty();
+        assertThat(jobs.findDueForUpdate(known, NOW)).isEmpty();
     }
 
     @Test

@@ -21,6 +21,11 @@ public class SigningKeyRepositoryJdbc extends GenericJdbcRepository<SigningKeyEn
     }
 
     @Override
+    public Optional<SigningKeyEntity> findByKidForUpdate(String kid) {
+        return first(select().where("kid", kid).forUpdate());
+    }
+
+    @Override
     public List<SigningKeyEntity> findPublished() {
         return list(select()
                 .and("revoked_at IS NULL")

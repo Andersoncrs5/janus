@@ -22,9 +22,10 @@ public class DeleteUserByIdUseCase implements IDeleteUserByIdUseCase {
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id) {
-        if (repository.deleteById(id) == 0) {
+        if (repository.findByIdForUpdate(id).isEmpty()) {
             return Result.notFound("User not found");
         }
+        repository.deleteById(id);
         events.fire(new UserDeleted(id));
         return Result.ok();
     }

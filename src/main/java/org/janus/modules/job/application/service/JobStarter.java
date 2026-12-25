@@ -43,7 +43,7 @@ public class JobStarter {
     @ResultTransaction
     public Optional<JobRun> startNext() {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return jobs.takeDue(catalog.names(), now).flatMap(job -> {
+        return jobs.findDueForUpdate(catalog.names(), now).flatMap(job -> {
             jobs.save(job.nextAfter(now, properties.timeZone()));
             return start(job.name(), RunTrigger.SCHEDULE, null);
         });

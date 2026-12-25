@@ -55,7 +55,8 @@ class DeleteUserRoleByIdUseCaseTest {
     DeleteUserRoleByIdUseCase useCase;
 
     private void givenAssignment() {
-        when(repository.findById(ID)).thenReturn(Optional.of(UserRoleEntity.builder().userId(USER).roleId(ROLE.getId()).build()));
+        when(repository.findByIdForUpdate(ID))
+                .thenReturn(Optional.of(UserRoleEntity.builder().userId(USER).roleId(ROLE.getId()).build()));
         when(roleRepository.findByIdWithDeleted(ROLE.getId())).thenReturn(Optional.of(ROLE));
     }
 
@@ -86,7 +87,7 @@ class DeleteUserRoleByIdUseCaseTest {
     @Test
     @DisplayName("is not found when there is no such assignment")
     void unknownAssignment() {
-        when(repository.findById(ID)).thenReturn(Optional.empty());
+        when(repository.findByIdForUpdate(ID)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(ID, OPERATOR).getStatus()).isEqualTo(404);
         verifyNoInteractions(roleRepository, privilegeGuard);

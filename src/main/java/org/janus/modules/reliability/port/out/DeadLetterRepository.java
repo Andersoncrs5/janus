@@ -20,7 +20,7 @@ public interface DeadLetterRepository {
     /**
      * Takes the letter away, so that only one operator does something with it.
      */
-    Optional<DeadLetter> take(UUID id);
+    Optional<DeadLetter> findForUpdate(UUID id);
 
     /**
      * @return the ones that match, the last ones first

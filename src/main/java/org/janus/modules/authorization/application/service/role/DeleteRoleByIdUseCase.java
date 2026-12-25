@@ -24,7 +24,7 @@ public class DeleteRoleByIdUseCase implements IDeleteRoleByIdUseCase {
     @Override
     @ResultTransaction
     public Result<Void> execute(UUID id) {
-        RoleEntity role = repository.findById(id).orElse(null);
+        RoleEntity role = repository.findByIdForUpdate(id).orElse(null);
         if (role == null) {
             return Result.notFound("Role not found");
         }

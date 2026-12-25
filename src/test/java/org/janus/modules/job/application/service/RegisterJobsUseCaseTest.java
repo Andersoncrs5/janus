@@ -64,7 +64,7 @@ class RegisterJobsUseCaseTest {
     @Test
     @DisplayName("writes a new job down, with the time of its first run")
     void newJob() {
-        when(repository.find("clean")).thenReturn(Optional.empty());
+        when(repository.findForUpdate("clean")).thenReturn(Optional.empty());
 
         register(Map.of("clean", NIGHT));
 
@@ -80,7 +80,7 @@ class RegisterJobsUseCaseTest {
     @Test
     @DisplayName("lets a job without a schedule wait for an operator")
     void noSchedule() {
-        when(repository.find("clean")).thenReturn(Optional.empty());
+        when(repository.findForUpdate("clean")).thenReturn(Optional.empty());
 
         register(Map.of());
 
@@ -90,7 +90,7 @@ class RegisterJobsUseCaseTest {
     @Test
     @DisplayName("follows the settings when they change")
     void newSettings() {
-        when(repository.find("clean")).thenReturn(Optional.of(state("clean", clock.now().plusHours(1))));
+        when(repository.findForUpdate("clean")).thenReturn(Optional.of(state("clean", clock.now().plusHours(1))));
 
         register(Map.of("clean", "0 0 5 * * ?"));
 
@@ -114,7 +114,7 @@ class RegisterJobsUseCaseTest {
     @MethodSource("untouched")
     @DisplayName("does not touch")
     void keeps(JobState state, String configured) {
-        when(repository.find("clean")).thenReturn(Optional.of(state));
+        when(repository.findForUpdate("clean")).thenReturn(Optional.of(state));
 
         register(Map.of("clean", configured));
 
@@ -124,7 +124,7 @@ class RegisterJobsUseCaseTest {
     @Test
     @DisplayName("tells which setting is wrong")
     void wrongSetting() {
-        when(repository.find("clean")).thenReturn(Optional.empty());
+        when(repository.findForUpdate("clean")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> register(Map.of("clean", "tonight"))).isInstanceOf(IllegalStateException.class)
                 .hasMessageStartingWith("janus.cron-jobs.schedules.clean must be a cron expression");

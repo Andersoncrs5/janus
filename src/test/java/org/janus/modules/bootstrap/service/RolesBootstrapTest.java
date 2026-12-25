@@ -80,25 +80,7 @@ class RolesBootstrapTest {
     }
 
     @Test
-    @DisplayName("marks a system role that an older version created without the mark and leaves the others alone")
-    void restoresMark() {
-        RoleEntity master = RoleEntity.builder().slug("master").name("Renamed by an operator").isSystem(false).build();
-        when(repository.findBySlug("master")).thenReturn(Optional.of(master));
-        when(repository.findBySlug("support"))
-                .thenReturn(Optional.of(RoleEntity.builder().slug("support").isSystem(false).build()));
-
-        step.execute();
-
-        verify(repository).save(role.capture());
-        assertThat(role.getValue())
-                .isSameAs(master)
-                .returns(true, RoleEntity::getIsSystem)
-                .returns("Renamed by an operator", RoleEntity::getName);
-        verify(repository, never()).insert(any());
-    }
-
-    @Test
-    @DisplayName("does not write a role that is already right")
+    @DisplayName("leaves a role that exists as the operators made it")
     void leavesRolesAlone() {
         when(repository.findBySlug(any()))
                 .thenReturn(Optional.of(RoleEntity.builder().slug("master").isSystem(true).build()));

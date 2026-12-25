@@ -10,6 +10,7 @@ import org.janus.shared.infrastructure.persistence.personal.HasPersonalData;
 import org.janus.shared.infrastructure.persistence.personal.PersonalData;
 import org.janus.shared.infrastructure.persistence.query.Columns;
 import org.janus.shared.infrastructure.persistence.query.Delete;
+import org.janus.shared.infrastructure.persistence.query.Select;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -23,7 +24,16 @@ public class MfaFactorRepositoryJdbc extends GenericJdbcRepository<MfaFactorEnti
 
     @Override
     public Optional<MfaFactorEntity> findByUserId(UUID userId) {
-        return first(select().where("user_id", userId).where("type", MfaFactorType.TOTP));
+        return first(ofUser(userId));
+    }
+
+    @Override
+    public Optional<MfaFactorEntity> findByUserIdForUpdate(UUID userId) {
+        return first(ofUser(userId).forUpdate());
+    }
+
+    private Select ofUser(UUID userId) {
+        return select().where("user_id", userId).where("type", MfaFactorType.TOTP);
     }
 
     @Override

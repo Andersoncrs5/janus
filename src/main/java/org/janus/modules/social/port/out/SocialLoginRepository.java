@@ -17,7 +17,7 @@ public interface SocialLoginRepository extends GenericRepository<SocialLoginEnti
     /**
      * @param subject how the provider calls the user
      */
-    Optional<SocialLoginEntity> findByIdentity(String provider, String subject);
+    Optional<SocialLoginEntity> findByIdentityForUpdate(String provider, String subject);
 
     void deleteByUserId(UUID userId);
 }

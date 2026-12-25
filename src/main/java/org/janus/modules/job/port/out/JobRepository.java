@@ -14,7 +14,7 @@ public interface JobRepository {
     /**
      * Nobody else changes it until the transaction ends.
      */
-    Optional<JobState> take(String name);
+    Optional<JobState> findForUpdate(String name);
 
     /**
      * @return the ones with these names, in alphabetical order
@@ -26,5 +26,5 @@ public interface JobRepository {
     /**
      * Finds the job that is due for longer and does not run now. Nobody else gets it until the transaction ends.
      */
-    Optional<JobState> takeDue(Set<String> names, OffsetDateTime now);
+    Optional<JobState> findDueForUpdate(Set<String> names, OffsetDateTime now);
 }

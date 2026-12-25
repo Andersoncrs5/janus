@@ -55,8 +55,8 @@ class DeadLetterRepositoryJdbcTest {
     void takes() {
         DeadLetter letter = insert(letter("doors"));
 
-        assertThat(repository.take(letter.id())).contains(letter);
-        assertThat(repository.take(letter.id())).isEmpty();
+        assertThat(repository.findForUpdate(letter.id())).contains(letter);
+        assertThat(repository.findForUpdate(letter.id())).isEmpty();
         assertThat(repository.findById(letter.id())).isEmpty();
     }
 

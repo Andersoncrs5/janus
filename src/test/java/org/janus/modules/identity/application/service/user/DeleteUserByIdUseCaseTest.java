@@ -1,6 +1,7 @@
 package org.janus.modules.identity.application.service.user;
 
 import jakarta.enterprise.event.Event;
+import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.domain.event.UserDeleted;
 import org.janus.modules.identity.port.out.UserRepository;
 import org.janus.shared.domain.event.DomainEvent;
@@ -13,6 +14,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,11 +40,12 @@ class DeleteUserByIdUseCaseTest {
     @Test
     @DisplayName("deletes the user and tells the other modules")
     void deletes() {
-        when(repository.deleteById(USER)).thenReturn(1);
+        when(repository.findByIdForUpdate(USER)).thenReturn(Optional.of(new UserEntity()));
 
         assertThat(useCase.execute(USER).isSuccess()).isTrue();
 
         InOrder order = inOrder(repository, events);
+        order.verify(repository).findByIdForUpdate(USER);
         order.verify(repository).deleteById(USER);
         order.verify(events).fire(new UserDeleted(USER));
     }
@@ -50,7 +53,7 @@ class DeleteUserByIdUseCaseTest {
     @Test
     @DisplayName("tells nobody when there is no such user")
     void unknownUser() {
-        when(repository.deleteById(USER)).thenReturn(0);
+        when(repository.findByIdForUpdate(USER)).thenReturn(Optional.empty());
 
         assertThat(useCase.execute(USER))
                 .returns(404, Result::getStatus)

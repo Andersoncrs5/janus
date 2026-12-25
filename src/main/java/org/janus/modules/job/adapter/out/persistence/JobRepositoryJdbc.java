@@ -32,7 +32,7 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
     }
 
     @Override
-    public Optional<JobState> take(String name) {
+    public Optional<JobState> findForUpdate(String name) {
         return jdbc.first(new SqlStatement("SELECT * FROM cron_jobs WHERE name = ? FOR UPDATE", List.of(name)),
                 JobRepositoryJdbc::mapRow);
     }
@@ -55,7 +55,7 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
     }
 
     @Override
-    public Optional<JobState> takeDue(Set<String> names, OffsetDateTime now) {
+    public Optional<JobState> findDueForUpdate(Set<String> names, OffsetDateTime now) {
         return jdbc.first(new SqlStatement("""
                 SELECT * FROM cron_jobs
                 WHERE name = ANY (?) AND is_enabled AND next_run_at <= ?

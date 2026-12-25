@@ -84,13 +84,13 @@ class JobStarterTest {
     @DisplayName("starts the job that waits for longer, and knows when it is time again")
     void due() {
         JobState due = state("clean", clock.now().minusHours(5));
-        when(jobs.takeDue(Set.of("clean"), clock.now())).thenReturn(Optional.of(due));
+        when(jobs.findDueForUpdate(Set.of("clean"), clock.now())).thenReturn(Optional.of(due));
         when(runs.start(any())).thenReturn(true);
 
         JobRun run = starter.startNext().orElseThrow();
 
         InOrder order = inOrder(jobs, runs);
-        order.verify(jobs).takeDue(Set.of("clean"), clock.now());
+        order.verify(jobs).findDueForUpdate(Set.of("clean"), clock.now());
         order.verify(jobs).save(saved.capture());
         order.verify(runs).start(started.capture());
         assertThat(saved.getValue()).returns(OffsetDateTime.parse("2030-01-01T03:20:00Z"), JobState::nextRunAt);
@@ -108,7 +108,7 @@ class JobStarterTest {
     @Test
     @DisplayName("has nothing to do when no job is due")
     void nothingDue() {
-        when(jobs.takeDue(any(), any())).thenReturn(Optional.empty());
+        when(jobs.findDueForUpdate(any(), any())).thenReturn(Optional.empty());
 
         assertThat(starter.startNext()).isEmpty();
 

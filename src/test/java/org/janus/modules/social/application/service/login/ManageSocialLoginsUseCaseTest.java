@@ -84,7 +84,7 @@ class ManageSocialLoginsUseCaseTest {
     @DisplayName("changes nothing when the user has it already")
     void again() {
         SocialLoginEntity login = login(USER);
-        when(repository.findByIdentity("google", "1077")).thenReturn(Optional.of(login));
+        when(repository.findByIdentityForUpdate("google", "1077")).thenReturn(Optional.of(login));
 
         assertThat(useCase.add(USER, profile()).getData()).isSameAs(login);
 
@@ -95,7 +95,7 @@ class ManageSocialLoginsUseCaseTest {
     @Test
     @DisplayName("does not take it away from another user")
     void taken() {
-        when(repository.findByIdentity("google", "1077")).thenReturn(Optional.of(login(UUID.randomUUID())));
+        when(repository.findByIdentityForUpdate("google", "1077")).thenReturn(Optional.of(login(UUID.randomUUID())));
 
         assertThat(useCase.add(USER, profile()))
                 .returns(409, Result::getStatus)
@@ -127,7 +127,7 @@ class ManageSocialLoginsUseCaseTest {
     void owner() {
         SocialLoginEntity login = login(USER);
         login.setLabel("old@example.org");
-        when(repository.findByIdentity("google", "1077")).thenReturn(Optional.of(login));
+        when(repository.findByIdentityForUpdate("google", "1077")).thenReturn(Optional.of(login));
 
         assertThat(useCase.recognize(profile())).contains(USER);
 

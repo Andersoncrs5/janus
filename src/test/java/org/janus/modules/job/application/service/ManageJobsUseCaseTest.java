@@ -168,7 +168,7 @@ class ManageJobsUseCaseTest {
         @Test
         @DisplayName("with a schedule of their own, whatever the settings say")
         void reschedule() {
-            when(jobs.take("clean")).thenReturn(Optional.of(clean));
+            when(jobs.findForUpdate("clean")).thenReturn(Optional.of(clean));
 
             JobState changed = useCase.reschedule("clean", "0 0 5 * * ?").getData();
 
@@ -193,7 +193,7 @@ class ManageJobsUseCaseTest {
         @Test
         @DisplayName("with the one of the settings again")
         void reset() {
-            when(jobs.take("clean")).thenReturn(Optional.of(
+            when(jobs.findForUpdate("clean")).thenReturn(Optional.of(
                     clean.toBuilder().cron("0 0 5 * * ?").isCustomized(true).build()));
 
             useCase.resetSchedule("clean");
@@ -208,7 +208,7 @@ class ManageJobsUseCaseTest {
         @Test
         @DisplayName("not until they say so")
         void pause() {
-            when(jobs.take("clean")).thenReturn(Optional.of(clean));
+            when(jobs.findForUpdate("clean")).thenReturn(Optional.of(clean));
 
             useCase.pause("clean");
 
@@ -219,7 +219,7 @@ class ManageJobsUseCaseTest {
         @Test
         @DisplayName("from now on again")
         void resume() {
-            when(jobs.take("clean")).thenReturn(Optional.of(
+            when(jobs.findForUpdate("clean")).thenReturn(Optional.of(
                     clean.toBuilder().isEnabled(false).nextRunAt(null).build()));
 
             useCase.resume("clean");
@@ -232,7 +232,7 @@ class ManageJobsUseCaseTest {
         @Test
         @DisplayName("and tells nobody when nothing changes")
         void nothing() {
-            when(jobs.take("clean")).thenReturn(Optional.of(clean));
+            when(jobs.findForUpdate("clean")).thenReturn(Optional.of(clean));
 
             assertThat(useCase.resume("clean").getData()).isEqualTo(clean);
 
