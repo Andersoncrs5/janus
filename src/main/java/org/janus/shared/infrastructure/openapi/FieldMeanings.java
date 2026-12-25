@@ -6,8 +6,8 @@ import org.eclipse.microprofile.openapi.models.Operation;
 import org.eclipse.microprofile.openapi.models.media.Schema;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
@@ -30,8 +30,9 @@ final class FieldMeanings {
 
     static FieldMeanings read() {
         Properties meanings = new Properties();
-        try (InputStream file = Thread.currentThread().getContextClassLoader().getResourceAsStream(FILE)) {
-            meanings.load(new InputStreamReader(file, StandardCharsets.UTF_8));
+        ClassLoader classes = Thread.currentThread().getContextClassLoader();
+        try (Reader file = new InputStreamReader(classes.getResourceAsStream(FILE), StandardCharsets.UTF_8)) {
+            meanings.load(file);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
