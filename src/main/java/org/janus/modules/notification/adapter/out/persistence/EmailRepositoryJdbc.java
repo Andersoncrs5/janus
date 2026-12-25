@@ -9,6 +9,8 @@ import org.janus.shared.infrastructure.persistence.housekeeping.OldRows;
 import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.WaitingRows;
+import org.janus.shared.infrastructure.persistence.queue.HasQueue;
+import org.janus.shared.infrastructure.persistence.queue.Queue;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -19,7 +21,7 @@ import java.util.UUID;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class EmailRepositoryJdbc implements EmailRepository, HasOldRows {
+public class EmailRepositoryJdbc implements EmailRepository, HasOldRows, HasQueue {
 
     private static final String TABLE = "emails";
     private static final WaitingRows ROWS = new WaitingRows(TABLE);
@@ -64,5 +66,10 @@ public class EmailRepositoryJdbc implements EmailRepository, HasOldRows {
                 rs.getInt("attempts"),
                 rs.getObject("next_attempt_at", OffsetDateTime.class),
                 rs.getObject("expires_at", OffsetDateTime.class));
+    }
+
+    @Override
+    public Queue queue() {
+        return new Queue("emails", TABLE, "created_at", "expires_at > now()");
     }
 }

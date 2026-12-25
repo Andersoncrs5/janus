@@ -8,6 +8,8 @@ import org.janus.shared.infrastructure.persistence.jdbc.JdbcExecutor;
 import org.janus.shared.infrastructure.persistence.query.Delete;
 import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
+import org.janus.shared.infrastructure.persistence.queue.HasQueue;
+import org.janus.shared.infrastructure.persistence.queue.Queue;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -17,7 +19,7 @@ import static org.janus.shared.infrastructure.persistence.jdbc.PostgresValues.js
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class OutboxRepositoryJdbc implements OutboxRepository {
+public class OutboxRepositoryJdbc implements OutboxRepository, HasQueue {
 
     private static final String TABLE = "outbox";
 
@@ -49,5 +51,10 @@ public class OutboxRepositoryJdbc implements OutboxRepository {
     @Override
     public void delete(List<UUID> ids) {
         jdbc.execute(new Delete(TABLE).whereIn("id", ids).toSql());
+    }
+
+    @Override
+    public Queue queue() {
+        return new Queue("events", TABLE, "occurred_at", "TRUE");
     }
 }

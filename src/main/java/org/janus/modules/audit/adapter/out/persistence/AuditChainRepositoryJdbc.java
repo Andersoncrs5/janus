@@ -15,13 +15,15 @@ import org.janus.shared.infrastructure.persistence.query.Insert;
 import org.janus.shared.infrastructure.persistence.query.Select;
 import org.janus.shared.infrastructure.persistence.query.SqlStatement;
 import org.janus.shared.infrastructure.persistence.query.Update;
+import org.janus.shared.infrastructure.persistence.queue.HasQueue;
+import org.janus.shared.infrastructure.persistence.queue.Queue;
 
 import java.util.List;
 import java.util.Optional;
 
 @ApplicationScoped
 @RequiredArgsConstructor
-public class AuditChainRepositoryJdbc implements AuditChainRepository {
+public class AuditChainRepositoryJdbc implements AuditChainRepository, HasQueue {
 
     private static final String ENDS = "audit_chain_ends";
 
@@ -95,5 +97,10 @@ public class AuditChainRepositoryJdbc implements AuditChainRepository {
                 .set("hash", place.hash())
                 .set("signature", signature);
         return columns;
+    }
+
+    @Override
+    public Queue queue() {
+        return new Queue("audit-records", AuditRows.TABLE, "occurred_at", "position IS NULL");
     }
 }
