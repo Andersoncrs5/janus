@@ -2,14 +2,15 @@
 # Janus from the source, without a JDK on your machine: docker build -t janus:local .
 # The ones in src/main/docker take what ./mvnw package left in target
 
-FROM maven:3.9-eclipse-temurin-25 AS build
+# Java is the same for all processors, so this part never has to pretend to be another one
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 COPY pom.xml .
 COPY src src
 # The next build finds what this one downloads
 RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -q package -DskipTests
 
-FROM eclipse-temurin:25-jre-noble
+FROM eclipse-temurin:25-jre-noble AS runtime
 # What was fixed since the base image was built
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
