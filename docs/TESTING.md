@@ -105,6 +105,11 @@ nobody has to remember it:
 | `TellAuditStoriesUseCaseTest`                      | Every event tells its story in the [audit log](AUDIT.md)                                                             |
 | `SettingsTest`, `GuideLinksTest`, `*GuideTest`     | The guides have every setting, metric and template, and no link that leads nowhere                                   |
 
+Two more look over the shoulder of every integration test, without being asked: `ApiContract` compares each answer of the
+API with its description, and `EventContract` each event with its JSON Schema in
+[asyncapi.yaml](../src/main/resources/META-INF/asyncapi.yaml). A field that nobody described makes the test fail that
+caused it.
+
 ## Tests in the Browser
 
 The tests in `e2e` open the pages of Janus in Chromium, on a computer and on a phone. An application that knows nothing

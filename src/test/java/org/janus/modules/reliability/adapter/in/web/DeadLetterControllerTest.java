@@ -31,6 +31,11 @@ import static org.janus.modules.reliability.DeadLetterSamples.letter;
 @DisplayName("/v1/dead-letter")
 class DeadLetterControllerTest extends BaseTest {
 
+    /**
+     * What an event may say, in the order of the database.
+     */
+    private static final String PAYLOAD = "{\"actor\": {\"id\": null, \"type\": \"SYSTEM\"}, \"state\": null}";
+
     @Inject
     DeadLetters deadLetters;
     @Inject
@@ -38,7 +43,7 @@ class DeadLetterControllerTest extends BaseTest {
 
     private DeadLetter died(String queue, String type) {
         DeadLetter sample = letter(queue);
-        DeadLetter letter = new DeadLetter(sample.id(), queue, type, sample.subject(), sample.payload(),
+        DeadLetter letter = new DeadLetter(sample.id(), queue, type, sample.subject(), PAYLOAD,
                 sample.reason(), sample.createdAt(), sample.diedAt(), sample.traceparent());
         QuarkusTransaction.requiringNew().run(() -> deadLetters.keep(letter));
         return letter;
@@ -61,7 +66,7 @@ class DeadLetterControllerTest extends BaseTest {
                 .body("content[0].traceId", equalTo("0af7651916cd43dd8448eb211c80319c"))
                 .body("content[0].payload", nullValue());
         as(operator).get("/v1/dead-letter/" + letter.id()).then().statusCode(200)
-                .body("data.payload", equalTo("{\"times\": 3}"));
+                .body("data.payload", equalTo(PAYLOAD));
         as(operator).get("/v1/dead-letter/" + UUID.randomUUID()).then().statusCode(404);
     }
 
@@ -84,7 +89,7 @@ class DeadLetterControllerTest extends BaseTest {
                 .returns("janus.user", OutboxEvent::topic)
                 .returns("user.updated", OutboxEvent::type)
                 .returns("door", OutboxEvent::subject)
-                .returns("{\"times\": 3}", OutboxEvent::data)
+                .returns(PAYLOAD, OutboxEvent::data)
                 .returns(letter.createdAt(), OutboxEvent::occurredAt)
                 .returns(letter.traceparent(), OutboxEvent::traceparent);
         as(operator).post("/v1/dead-letter/" + letter.id() + "/resend").then().statusCode(404);

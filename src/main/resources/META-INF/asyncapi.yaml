@@ -847,6 +847,9 @@ components:
           data:
             type: object
             required:
+              - commandId
+              - source
+              - command
               - actor
             properties:
               commandId:

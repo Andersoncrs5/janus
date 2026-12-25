@@ -4,6 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationConfig;
 import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.metadata.PropertyDescriptor;
 import org.janus.modules.authorization.adapter.in.messaging.AccessCommands;
 import org.janus.modules.authorization.application.dto.access.PermissionsOfRoleDTO;
 import org.janus.modules.authorization.application.dto.access.RolesOfUserDTO;
@@ -53,6 +59,8 @@ class AsyncApiTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
+    private static final Set<Class<?>> NEEDED = Set.of(NotNull.class, NotBlank.class, NotEmpty.class);
     private static JsonNode document;
 
     @BeforeAll
@@ -182,5 +190,15 @@ class AsyncApiTest {
         // Where a command keeps the fields that it refuses
         fields.remove("unknown");
         assertThat(fieldsOf(data)).isEqualTo(fields);
+        assertThat(textsOf(resolve(data).path("required")))
+                .as("what nobody may leave out").containsExactlyInAnyOrderElementsOf(neededIn(command.dataType()));
+    }
+
+    private static List<String> neededIn(Class<?> type) {
+        return VALIDATOR.getConstraintsForClass(type).getConstrainedProperties().stream()
+                .filter(property -> property.getConstraintDescriptors().stream()
+                        .anyMatch(constraint -> NEEDED.contains(constraint.getAnnotation().annotationType())))
+                .map(PropertyDescriptor::getPropertyName)
+                .toList();
     }
 }

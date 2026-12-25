@@ -31,6 +31,7 @@
         <!-- Test libraries -->
         <assertj.version>3.27.7</assertj.version>
         <archunit.version>1.5.1</archunit.version>
+        <json-schema-validator.version>2.0.1</json-schema-validator.version>
         <jsoup.version>1.24.1</jsoup.version>
         <jacoco.version>0.8.16</jacoco.version>
 
@@ -221,6 +222,12 @@
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit</artifactId>
             <version>${archunit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${json-schema-validator.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
