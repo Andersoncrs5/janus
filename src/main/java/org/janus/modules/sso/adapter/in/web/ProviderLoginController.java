@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.port.in.auth.ILoginWithProviderUseCase;
 import org.janus.modules.social.domain.entity.SocialLoginEntity;
@@ -54,6 +55,7 @@ public class ProviderLoginController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @Operation(hidden = true)
     public Response leave(
             @RestPath String provider, @RestQuery("continue") String next, @RestQuery String stay) {
         Visit visit = Visit.of(next, stay);
@@ -65,6 +67,7 @@ public class ProviderLoginController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @Operation(hidden = true)
     public Response comeBack(
             @RestPath String provider,
             @RestQuery String state,
@@ -117,6 +120,7 @@ public class ProviderLoginController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @Operation(hidden = true)
     public Response comeBackWithForm(
             @RestPath String provider,
             @RestForm String state,

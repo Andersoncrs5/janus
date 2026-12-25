@@ -15,6 +15,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.modules.identity.application.dto.user.EmailDTO;
 import org.janus.modules.identity.application.dto.user.SetPasswordDTO;
@@ -42,6 +45,7 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
+@Tag(name = "Users")
 @Path("/v1/user")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -61,6 +65,8 @@ public class UserController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("users:read")
+    @Operation(summary = "Search the users")
+    @APIResponse(responseCode = "200", description = "A page of users")
     public RestResponse<Page<UserDTO>> findAll(@Valid @BeanParam UserFilterDTO dto) {
         Result<Page<UserEntity>> result = findAllUsers.execute(dto);
 
@@ -71,6 +77,8 @@ public class UserController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "Find your account")
+    @APIResponse(responseCode = "200", description = "Your account")
     public RestResponse<Answer<UserDTO>> getMe() {
         Result<UserEntity> result = findUserById.execute(currentUser.id());
 
@@ -81,6 +89,8 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
+    @Operation(summary = "Delete your account")
+    @APIResponse(responseCode = "200", description = "The account was deleted, and all its sessions ended")
     public RestResponse<Answer<Void>> delete() {
         var result = deleteUserById.execute(currentUser.id());
 
@@ -91,6 +101,11 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "Change your account", description = "What is missing stays as it is.")
+    @APIResponse(responseCode = "200", description = "Your account as it is now")
+    @APIResponse(responseCode = "409", description =
+            "Somebody else has this username\n"
+            + "Somebody else changed it at the same time")
     public RestResponse<Answer<UserDTO>> update(@NotNull @Valid UpdateUserDTO dto) {
         Result<UserEntity> result = updateUser.execute(currentUser.id(), dto);
 
@@ -102,6 +117,10 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession(recent = true)
+    @Operation(summary = "Change your e-mail",
+            description = "It changes when you open the link that goes to the new address.")
+    @APIResponse(responseCode = "202", description = "A link is on its way to the new e-mail")
+    @APIResponse(responseCode = "409", description = "Another account has this e-mail")
     public RestResponse<Answer<Void>> changeEmail(@NotNull @Valid EmailDTO dto) {
         Result<Void> result = changeEmail.execute(currentUser.id(), dto.email());
         return Responses.of(result, "A link is on its way to the new e-mail!");
@@ -111,6 +130,10 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:create")
+    @Operation(summary = "Create a user")
+    @APIResponse(responseCode = "201", description = "The new user")
+    @APIResponse(responseCode = "400", description = "The password is easy to guess (`weak_password`)")
+    @APIResponse(responseCode = "409", description = "Another account has this e-mail or this username")
     public RestResponse<Answer<UserDTO>> create(@NotNull @Valid CreateUserDTO dto) {
         Result<UserEntity> result = createUser.execute(dto);
 
@@ -121,6 +144,9 @@ public class UserController {
     @Path("/{userId}")
     @RunOnVirtualThread
     @RequiresPermission("users:read")
+    @Operation(summary = "Find a user")
+    @APIResponse(responseCode = "200", description = "The user")
+    @APIResponse(responseCode = "404", description = "There is no such user")
     public RestResponse<Answer<UserDTO>> findById(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = findUserById.execute(userId);
 
@@ -132,6 +158,13 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
+    @Operation(summary = "Change a user", description = "What is missing stays as it is.")
+    @APIResponse(responseCode = "200", description = "The user as it is now")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
+    @APIResponse(responseCode = "409", description =
+            "Somebody else has this username\n"
+            + "Somebody else changed it at the same time")
     public RestResponse<Answer<UserDTO>> updateById(
             @PathParam("userId") UUID userId, @NotNull @Valid UpdateUserDTO dto) {
         Result<UserEntity> result = administration.update(userId, dto, currentUser.caller());
@@ -144,6 +177,10 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:delete")
+    @Operation(summary = "Delete a user")
+    @APIResponse(responseCode = "200", description = "The user was deleted, and all their sessions ended")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
     public RestResponse<Answer<Void>> deleteById(@PathParam("userId") UUID userId) {
         Result<Void> result = administration.delete(userId, currentUser.caller());
 
@@ -155,6 +192,10 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
+    @Operation(summary = "Let a user log in again")
+    @APIResponse(responseCode = "200", description = "The user as it is now")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
     public RestResponse<Answer<UserDTO>> activate(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = administration.activate(userId, currentUser.caller());
 
@@ -166,6 +207,10 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("users:update")
+    @Operation(summary = "Keep a user out", description = "Ends every session of the user.")
+    @APIResponse(responseCode = "200", description = "The user as it is now")
+    @APIResponse(responseCode = "403", description = "You cannot do this to yourself\nThe user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
     public RestResponse<Answer<UserDTO>> deactivate(@PathParam("userId") UUID userId) {
         Result<UserEntity> result = administration.deactivate(userId, currentUser.caller());
 
@@ -177,6 +222,15 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
+    @Operation(summary = "Choose another password for a user", description = "Ends every session of the user.")
+    @APIResponse(responseCode = "200", description = "The password is new")
+    @APIResponse(responseCode = "400", description =
+            "The password is easy to guess (`weak_password`)\n"
+            + "It is one of the last ones (`repeated_password`)")
+    @APIResponse(responseCode = "403", description =
+            "You change your own password with the current one\n"
+            + "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
     public RestResponse<Answer<Void>> setPassword(
             @PathParam("userId") UUID userId, @NotNull @Valid SetPasswordDTO dto) {
         Result<Void> result = administration.setPassword(userId, dto.password(), currentUser.caller());
@@ -189,6 +243,12 @@ public class UserController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "users:update", recent = true)
+    @Operation(summary = "Change the e-mail of a user",
+            description = "It changes when the user opens the link that goes to the new address.")
+    @APIResponse(responseCode = "202", description = "A link is on its way to the new e-mail")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such user")
+    @APIResponse(responseCode = "409", description = "Another account has this e-mail")
     public RestResponse<Answer<Void>> changeEmailById(@PathParam("userId") UUID userId, @NotNull @Valid EmailDTO dto) {
         Result<Void> result = administration.changeEmail(userId, dto.email(), currentUser.caller());
         return Responses.of(result, "A link is on its way to the new e-mail!");

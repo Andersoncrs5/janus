@@ -14,6 +14,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterDTO;
 import org.janus.modules.reliability.application.dto.deadletter.DeadLetterFilterDTO;
 import org.janus.modules.reliability.application.dto.deadletter.ResentLettersDTO;
@@ -30,6 +33,7 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
+@Tag(name = "Dead letters")
 @Path("/v1/dead-letter")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -43,6 +47,8 @@ public class DeadLetterController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:read")
+    @Operation(summary = "Search the dead letters")
+    @APIResponse(responseCode = "200", description = "A page of them, the newest first")
     public RestResponse<Page<DeadLetterDTO>> findAll(@Valid @BeanParam DeadLetterFilterDTO filter) {
         return Responses.page(Result.ok(deadLetters.findAll(filter)), DeadLetterDTO::withoutPayload);
     }
@@ -51,6 +57,9 @@ public class DeadLetterController {
     @Path("/{id}")
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:read")
+    @Operation(summary = "Find a dead letter")
+    @APIResponse(responseCode = "200", description = "The dead letter, with the whole message")
+    @APIResponse(responseCode = "404", description = "There is no such dead letter")
     public RestResponse<Answer<DeadLetterDTO>> findById(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.findById(id), "Dead letter found!");
     }
@@ -60,6 +69,8 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
+    @Operation(summary = "Send many dead letters again")
+    @APIResponse(responseCode = "200", description = "How many went back to their queue")
     public RestResponse<Answer<ResentLettersDTO>> resendAll(@NotBlank @QueryParam("queue") String queue) {
         return Responses.of(
                 Result.ok(resendDeadLetters.execute(queue, currentUser.caller())), "Dead letters sent again!");
@@ -70,6 +81,11 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:resend")
+    @Operation(summary = "Send a dead letter again")
+    @APIResponse(responseCode = "200", description = "It went back to its queue")
+    @APIResponse(responseCode = "404", description = "There is no such dead letter")
+    @APIResponse(responseCode = "409", description =
+            "Its queue does not take it, because the events of its kind are turned off")
     public RestResponse<Answer<Void>> resend(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.resend(id, currentUser.caller()), "Dead letter sent again!");
     }
@@ -79,6 +95,9 @@ public class DeadLetterController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("dead-letters:discard")
+    @Operation(summary = "Throw a dead letter away")
+    @APIResponse(responseCode = "200", description = "It is not here anymore")
+    @APIResponse(responseCode = "404", description = "There is no such dead letter")
     public RestResponse<Answer<Void>> discard(@PathParam("id") UUID id) {
         return Responses.of(deadLetters.discard(id), "Dead letter thrown away!");
     }

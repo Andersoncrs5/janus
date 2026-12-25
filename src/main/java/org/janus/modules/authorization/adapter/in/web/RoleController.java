@@ -14,6 +14,9 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
 import org.janus.modules.authorization.application.dto.role.RoleDTO;
 import org.janus.modules.authorization.application.dto.role.RoleFilterDTO;
@@ -36,6 +39,7 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 import java.util.UUID;
 
+@Tag(name = "Roles")
 @Path("/v1/role")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -54,6 +58,9 @@ public class RoleController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("roles:create")
+    @Operation(summary = "Create a role")
+    @APIResponse(responseCode = "201", description = "The new role")
+    @APIResponse(responseCode = "409", description = "Another role has this name or this slug")
     public RestResponse<Answer<RoleDTO>> create(@NotNull @Valid CreateRoleDTO dto) {
         Result<RoleEntity> result = createRole.execute(dto);
 
@@ -64,6 +71,9 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
+    @Operation(summary = "Find a role")
+    @APIResponse(responseCode = "200", description = "The role")
+    @APIResponse(responseCode = "404", description = "There is no such role")
     public RestResponse<Answer<RoleDTO>> get(UUID id) {
         Result<RoleEntity> result = findRoleById.execute(id);
 
@@ -75,6 +85,10 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:delete")
+    @Operation(summary = "Delete a role")
+    @APIResponse(responseCode = "200", description = "The role was deleted")
+    @APIResponse(responseCode = "403", description = "It belongs to Janus itself")
+    @APIResponse(responseCode = "404", description = "There is no such role")
     public RestResponse<Answer<Void>> delete(UUID id) {
         Result<Void> result = roleByIdUseCase.execute(id);
 
@@ -86,6 +100,13 @@ public class RoleController {
     @Path("{id}")
     @RunOnVirtualThread
     @RequiresPermission("roles:update")
+    @Operation(summary = "Change a role", description = "What is missing stays as it is.")
+    @APIResponse(responseCode = "200", description = "The role as it is now")
+    @APIResponse(responseCode = "403", description = "It belongs to Janus itself")
+    @APIResponse(responseCode = "404", description = "There is no such role")
+    @APIResponse(responseCode = "409", description =
+            "Another role has this name or this slug\n"
+            + "Somebody else changed it at the same time")
     public RestResponse<Answer<RoleDTO>> update(
             UUID id,
             @NotNull @Valid UpdateRoleDTO dto) {
@@ -97,6 +118,8 @@ public class RoleController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
+    @Operation(summary = "Search the roles")
+    @APIResponse(responseCode = "200", description = "A page of roles")
     public RestResponse<Page<RoleDTO>> findAll(
             @Valid @BeanParam RoleFilterDTO dto
     ) {
@@ -107,6 +130,8 @@ public class RoleController {
     @Path("/exists/name")
     @RunOnVirtualThread
     @RequiresPermission("roles:read")
+    @Operation(summary = "Ask whether a role has this name")
+    @APIResponse(responseCode = "200", description = "Whether there is one")
     public RestResponse<Answer<Boolean>> existsByName(@QueryParam("name") String name) {
         Result<Boolean> result = existsRoleByName.execute(name);
 

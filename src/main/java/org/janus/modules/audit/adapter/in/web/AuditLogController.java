@@ -14,6 +14,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.audit.application.dto.record.AuditFilterDTO;
 import org.janus.modules.audit.application.dto.record.AuditIntegrityDTO;
 import org.janus.modules.audit.application.dto.record.AuditRecordDTO;
@@ -38,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+@Tag(name = "Audit log")
 @Path("/v1/audit-log")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
@@ -52,6 +59,8 @@ public class AuditLogController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("audit:read")
+    @Operation(summary = "Search what happened")
+    @APIResponse(responseCode = "200", description = "The records, the newest first")
     public RestResponse<Slice<AuditRecordDTO>> find(
             @BeanParam AuditFilterDTO filter,
             @QueryParam("before") Long before,
@@ -68,6 +77,8 @@ public class AuditLogController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "List what happened to your account")
+    @APIResponse(responseCode = "200", description = "The records, the newest first")
     public RestResponse<Slice<OwnActivityDTO>> findMine(
             @QueryParam("event") String event,
             @QueryParam("before") Long before,
@@ -86,6 +97,9 @@ public class AuditLogController {
     @Path("/integrity")
     @RunOnVirtualThread
     @RequiresPermission("audit:read")
+    @Operation(summary = "Check that nobody changed the log",
+            description = "Reads the whole log, so it may take a while.")
+    @APIResponse(responseCode = "200", description = "What was found")
     public RestResponse<AuditIntegrityDTO> check() {
         return RestResponse.ok(AuditIntegrityDTO.of(checkLog.execute()));
     }
@@ -98,6 +112,12 @@ public class AuditLogController {
     @Produces({"application/x-ndjson", "text/csv"})
     @RunOnVirtualThread
     @RequiresPermission("audit:export")
+    @Operation(summary = "Download the log",
+            description = "Leaves out the records of the last moments, which have no place in the chain yet.")
+    @APIResponse(responseCode = "200", description = "The file, one record in each line", content = {
+            @Content(mediaType = "application/x-ndjson", schema = @Schema(ref = "ChainedAuditRecord")),
+            @Content(mediaType = "text/csv", schema = @Schema(type = SchemaType.STRING)),
+    })
     public Response export(
             @BeanParam AuditFilterDTO filter,
             @QueryParam("format") @DefaultValue("ndjson") AuditExportFormat format

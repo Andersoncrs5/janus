@@ -11,6 +11,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.authentication.application.dto.session.SessionDTO;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.application.dto.session.UserSessionDTO;
@@ -29,6 +32,7 @@ import org.jboss.resteasy.reactive.RestResponse;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Sessions")
 @Path("/v1/session")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -42,6 +46,8 @@ public class SessionController {
     @GET
     @RunOnVirtualThread
     @RequiresPermission("sessions:read")
+    @Operation(summary = "Search the sessions of everybody")
+    @APIResponse(responseCode = "200", description = "A page of sessions")
     public RestResponse<Page<SessionDTO>> findAll(@Valid @BeanParam SessionFilterDTO filter) {
         return Responses.page(Result.ok(administration.find(filter)), SessionDTO::of);
     }
@@ -51,6 +57,10 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
+    @Operation(summary = "End the session of anybody")
+    @APIResponse(responseCode = "200", description = "The session ended")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such session")
     public RestResponse<Answer<Void>> end(@PathParam("id") UUID id) {
         return Responses.of(administration.end(id, currentUser.caller()), "Session ended!");
     }
@@ -60,6 +70,9 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("sessions:revoke")
+    @Operation(summary = "End all the sessions of a user")
+    @APIResponse(responseCode = "200", description = "How many sessions ended")
+    @APIResponse(responseCode = "403", description = "The user can do more than you")
     public RestResponse<Answer<Integer>> endAll(@PathParam("userId") UUID userId) {
         return Responses.of(administration.endAll(userId, currentUser.caller()), "All sessions of the user ended!");
     }
@@ -68,6 +81,8 @@ public class SessionController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "List where you are logged in")
+    @APIResponse(responseCode = "200", description = "Your sessions")
     public RestResponse<Answer<List<UserSessionDTO>>> findMine() {
         UUID current = currentUser.caller().credentialId();
         List<UserSessionDTO> mine = sessions.findActive(currentUser.id()).stream()
@@ -82,6 +97,8 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "End all your sessions but this one")
+    @APIResponse(responseCode = "200", description = "How many sessions ended")
     public RestResponse<Answer<Integer>> endOthers() {
         int ended = sessions.endOthers(currentUser.id(), currentUser.caller().credentialId());
 
@@ -93,6 +110,9 @@ public class SessionController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "End one of your sessions")
+    @APIResponse(responseCode = "200", description = "The session ended")
+    @APIResponse(responseCode = "404", description = "You have no such session")
     public RestResponse<Answer<Void>> endMine(@PathParam("id") UUID id) {
         return Responses.of(sessions.end(currentUser.id(), id), "Session ended!");
     }

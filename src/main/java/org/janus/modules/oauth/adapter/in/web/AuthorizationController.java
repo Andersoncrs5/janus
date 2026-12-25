@@ -13,6 +13,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.janus.modules.oauth.port.in.login.IAuthorizeUseCase;
 import org.janus.shared.infrastructure.web.page.Pages;
 
@@ -34,6 +35,7 @@ public class AuthorizationController {
     @GET
     @PermitAll
     @RunOnVirtualThread
+    @Operation(hidden = true)
     public Response open(@Context UriInfo uri) {
         String query = Objects.requireNonNullElse(uri.getRequestUri().getRawQuery(), "");
         return responses.of(
@@ -48,7 +50,8 @@ public class AuthorizationController {
     @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
     @PermitAll
     @RunOnVirtualThread
-    public Response open(MultivaluedMap<String, String> form) {
+    @Operation(hidden = true)
+    public Response openWithForm(MultivaluedMap<String, String> form) {
         return pages.redirect("/oauth2/authorize?" + new OAuthParameters(form).toQuery());
     }
 }

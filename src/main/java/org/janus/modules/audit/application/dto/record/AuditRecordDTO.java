@@ -1,6 +1,8 @@
 package org.janus.modules.audit.application.dto.record;
 
 import com.fasterxml.jackson.annotation.JsonRawValue;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.janus.modules.audit.domain.record.AuditRecord;
 import org.janus.modules.audit.domain.record.Outcome;
 import org.janus.shared.domain.client.Actor;
@@ -25,7 +27,9 @@ public record AuditRecordDTO(
         String ipAddress,
         String userAgent,
         String traceId,
-        @JsonRawValue String data
+        @JsonRawValue
+        @Schema(type = SchemaType.OBJECT, additionalProperties = Schema.True.class)
+        String data
 ) {
 
     public static AuditRecordDTO of(AuditRecord record, String summary) {

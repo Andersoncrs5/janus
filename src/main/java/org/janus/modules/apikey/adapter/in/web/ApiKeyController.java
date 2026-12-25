@@ -13,6 +13,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.apikey.application.dto.key.ApiKeyDTO;
 import org.janus.modules.apikey.application.dto.key.ApiKeyFilterDTO;
 import org.janus.modules.apikey.application.dto.key.CreateApiKeyDTO;
@@ -33,6 +36,7 @@ import org.jboss.resteasy.reactive.RestResponse;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "API keys")
 @Path("/v1/api-key")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
@@ -48,13 +52,20 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission(value = "api-keys:create", recent = true)
+    @Operation(summary = "Create an API key for yourself")
+    @APIResponse(responseCode = "201", description = "The key. Nobody can show it again")
+    @APIResponse(responseCode = "403", description = "You do not have one of the permissions yourself")
+    @APIResponse(responseCode = "409", description = "You have too many keys (`too_many_api_keys`)")
     public RestResponse<Answer<NewApiKeyDTO>> create(@NotNull @Valid CreateApiKeyDTO dto) {
-        return Responses.of(createApiKey.execute(dto, currentUser.caller()), "Keep the key now: nobody can show it again!");
+        return Responses.of(createApiKey.execute(dto, currentUser.caller()),
+                "Keep the key now: nobody can show it again!");
     }
 
     @GET
     @RunOnVirtualThread
     @RequiresPermission("api-keys:read")
+    @Operation(summary = "Search the API keys of everybody")
+    @APIResponse(responseCode = "200", description = "A page of keys")
     public RestResponse<Page<ApiKeyDTO>> findAll(@Valid @BeanParam ApiKeyFilterDTO filter) {
         return Responses.page(Result.ok(administration.find(filter)), ApiKeyDTO::of);
     }
@@ -64,6 +75,10 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresPermission("api-keys:revoke")
+    @Operation(summary = "Revoke the API key of anybody")
+    @APIResponse(responseCode = "200", description = "The key does not work anymore")
+    @APIResponse(responseCode = "403", description = "The owner can do more than you")
+    @APIResponse(responseCode = "404", description = "There is no such key")
     public RestResponse<Answer<Void>> revoke(@PathParam("id") UUID id) {
         return Responses.of(administration.revoke(id, currentUser.caller()), "API key revoked!");
     }
@@ -72,6 +87,8 @@ public class ApiKeyController {
     @Path("/me")
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "List your API keys")
+    @APIResponse(responseCode = "200", description = "Your keys")
     public RestResponse<Answer<List<ApiKeyDTO>>> findMine() {
         List<ApiKeyDTO> mine = apiKeys.find(currentUser.id()).stream().map(ApiKeyDTO::of).toList();
         return Responses.of(Result.ok(mine), "API keys found!");
@@ -82,6 +99,9 @@ public class ApiKeyController {
     @Idempotent
     @RunOnVirtualThread
     @RequiresSession
+    @Operation(summary = "Revoke one of your API keys")
+    @APIResponse(responseCode = "200", description = "The key does not work anymore")
+    @APIResponse(responseCode = "404", description = "You have no such key")
     public RestResponse<Answer<Void>> revokeMine(@PathParam("id") UUID id) {
         return Responses.of(apiKeys.revoke(currentUser.id(), id), "API key revoked!");
     }

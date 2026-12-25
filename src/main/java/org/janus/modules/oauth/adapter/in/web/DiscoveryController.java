@@ -9,6 +9,11 @@ import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.janus.modules.authentication.port.in.auth.IRegisterUseCase;
 import org.janus.modules.oauth.domain.client.GrantType;
 import org.janus.modules.oauth.domain.login.CodeChallenge;
@@ -30,6 +35,7 @@ import java.util.function.Function;
  * Tells applications where everything is and what Janus can do, so they only need to know its address (OpenID Connect
  * Discovery 1.0, and RFC 8414 for OAuth 2.0).
  */
+@Tag(name = "OAuth 2.0 and OpenID Connect")
 @Path("/.well-known")
 @Produces(MediaType.APPLICATION_JSON)
 @RequiredArgsConstructor
@@ -48,6 +54,9 @@ public class DiscoveryController {
     @Path("/openid-configuration")
     @PermitAll
     @RunOnVirtualThread
+    @Operation(summary = "Find the endpoints and what they know how to do (OpenID Connect)")
+    @APIResponse(responseCode = "200", description = "The metadata",
+            content = @Content(schema = @Schema(ref = "ServerMetadata")))
     public Response openIdConfiguration() {
         return Response.ok(metadata()).header(HttpHeaders.CACHE_CONTROL, CACHE_CONTROL).build();
     }
@@ -56,6 +65,9 @@ public class DiscoveryController {
     @Path("/oauth-authorization-server")
     @PermitAll
     @RunOnVirtualThread
+    @Operation(summary = "Find the endpoints and what they know how to do (OAuth 2.0)")
+    @APIResponse(responseCode = "200", description = "The metadata",
+            content = @Content(schema = @Schema(ref = "ServerMetadata")))
     public Response authorizationServer() {
         return openIdConfiguration();
     }
