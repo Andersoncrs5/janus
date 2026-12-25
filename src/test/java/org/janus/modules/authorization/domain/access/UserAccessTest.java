@@ -52,6 +52,19 @@ class UserAccessTest {
     }
 
     @Test
+    @DisplayName("only has what it may do in any case: neither what a condition allows, nor what a condition denies")
+    void conditions() {
+        String condition = "{\"scope\": \"own\"}";
+        UserAccess access = new UserAccess(ROLES, List.of(
+                new Grant("support", "users:update", ALLOW, condition),
+                grant("support", "users:read", ALLOW),
+                new Grant("suspended", "users:read", DENY, condition),
+                grant("support", "roles:read", ALLOW)));
+
+        assertThat(access.permissions()).containsExactly("roles:read");
+    }
+
+    @Test
     @DisplayName("knows the roles by their slug")
     void roles() {
         UserAccess access = new UserAccess(ROLES, List.of());

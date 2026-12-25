@@ -5,6 +5,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -22,9 +23,14 @@ public record UserAccess(Set<String> roles, List<Grant> grants) {
         grants = List.copyOf(grants);
     }
 
+    /**
+     * What the user may do in any case. Nobody knows here whether a condition holds, so it never allows anything, and may
+     * always deny.
+     */
     public Set<String> permissions() {
-        Set<String> permissions = new TreeSet<>(having(PermissionEffectEnum.ALLOW));
-        permissions.removeAll(having(PermissionEffectEnum.DENY));
+        Set<String> permissions = permissionsOf(
+                grant -> grant.effect() == PermissionEffectEnum.ALLOW && grant.conditions() == null);
+        permissions.removeAll(permissionsOf(grant -> grant.effect() == PermissionEffectEnum.DENY));
         return permissions;
     }
 
@@ -36,10 +42,7 @@ public record UserAccess(Set<String> roles, List<Grant> grants) {
         return roles.contains(slug);
     }
 
-    private Set<String> having(PermissionEffectEnum effect) {
-        return grants.stream()
-                .filter(grant -> grant.effect() == effect)
-                .map(Grant::permission)
-                .collect(Collectors.toSet());
+    private Set<String> permissionsOf(Predicate<Grant> wanted) {
+        return grants.stream().filter(wanted).map(Grant::permission).collect(Collectors.toCollection(TreeSet::new));
     }
 }
