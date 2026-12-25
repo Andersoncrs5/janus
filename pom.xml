@@ -16,6 +16,8 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
         <skipITs>true</skipITs>
+        <clean-plugin.version>3.5.0</clean-plugin.version>
+        <resources-plugin.version>3.5.0</resources-plugin.version>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
 
         <!-- Versions for Annotation Processors & Libs -->
@@ -34,6 +36,7 @@
 
         <!-- What looks at the code. See the profile "quality" -->
         <spotless.version>3.12.0</spotless.version>
+        <enforcer-plugin.version>3.7.0</enforcer-plugin.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>14.5.0</checkstyle.version>
 
@@ -307,6 +310,52 @@
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
+            </plugin>
+            <plugin>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>${clean-plugin.version}</version>
+            </plugin>
+            <plugin>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>${resources-plugin.version}</version>
+            </plugin>
+            <!-- What the build needs, and what it may never contain -->
+            <plugin>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                                <requireJavaVersion>
+                                    <version>[25,)</version>
+                                </requireJavaVersion>
+                                <requirePluginVersions>
+                                    <unCheckedPluginList>org.apache.maven.plugins:maven-site-plugin</unCheckedPluginList>
+                                </requirePluginVersions>
+                                <banDuplicatePomDependencyVersions/>
+                                <dependencyConvergence/>
+                                <banDynamicVersions/>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>commons-logging:commons-logging</exclude>
+                                        <exclude>log4j:log4j</exclude>
+                                        <exclude>junit:junit</exclude>
+                                        <exclude>javax.*:*:*:*:compile</exclude>
+                                        <exclude>javax.*:*:*:*:runtime</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <!-- ./mvnw spotless:apply puts everything in order, and spotless:check complains -->
             <plugin>
