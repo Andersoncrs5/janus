@@ -90,7 +90,8 @@ Within modules, the code commonly separates:
 
 The API uses JSON request and response bodies. Most protected resources require a bearer access token in the
 `Authorization` header. Endpoints that support idempotency can also accept an `Idempotency-Key` header. All lists have
-the same kinds of filters, orders and pages ([guide](docs/LISTS.md)).
+the same kinds of filters, orders and pages ([guide](docs/LISTS.md)). A request with a field that does not exist, or
+with a value that does not fit, is refused with the name of each such field ([rules](docs/VALIDATION.md)).
 
 | Area                         | Base path                           | Main operations                                                                                                                                                                          |
 |------------------------------|-------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
