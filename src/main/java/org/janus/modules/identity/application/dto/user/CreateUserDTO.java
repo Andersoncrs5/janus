@@ -2,12 +2,13 @@ package org.janus.modules.identity.application.dto.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 import org.janus.shared.domain.validations.NullOrNotBlank;
+import org.janus.shared.domain.validations.SingleLine;
+import org.janus.shared.domain.validations.Username;
 
 @Getter
 @Setter
@@ -16,14 +17,15 @@ public class CreateUserDTO {
     @NotBlank
     @Email
     @Size(max = 320)
+    @SingleLine
     private String email;
 
-    @Pattern(regexp = "\\S+", message = "must not be empty or have spaces")
-    @Size(max = 100)
+    @Username
     private String username;
 
     @NullOrNotBlank
     @Size(max = 150)
+    @SingleLine
     private String fullName;
 
 

@@ -4,6 +4,7 @@ import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -66,7 +67,7 @@ public class AccessController {
     @Operation(summary = "Say who has the token or the key that came")
     @APIResponse(responseCode = "200", description = "Who they are and what they may do")
     @APIResponse(responseCode = "401", description = "The token is for another API than `audience`")
-    public RestResponse<Answer<AccessHolderDTO>> me(@RestQuery String audience) {
+    public RestResponse<Answer<AccessHolderDTO>> me(@Size(max = 500) @RestQuery String audience) {
         return Responses.of(Result.ok(tokenHolder.find(audience)), AccessHolderDTO::of, "OK!");
     }
 
@@ -129,7 +130,7 @@ public class AccessController {
     @APIResponse(responseCode = "200", description = "The answer to each part of the question")
     @APIResponse(responseCode = "401", description = "The token is for another API than `audience`")
     public RestResponse<Answer<AccessAnswer>> check(
-            @RestQuery String audience, @NotNull @Valid AccessQuestionDTO question) {
+            @Size(max = 500) @RestQuery String audience, @NotNull @Valid AccessQuestionDTO question) {
         Caller holder = tokenHolder.find(audience);
         return Responses.of(Result.ok(question.toQuestion().ask(holder.roles(), holder.permissions())), "OK!");
     }

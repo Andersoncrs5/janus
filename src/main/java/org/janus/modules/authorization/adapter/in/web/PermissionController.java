@@ -2,7 +2,9 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -138,7 +140,7 @@ public class PermissionController {
     @RequiresPermission("permissions:read")
     @Operation(summary = "Ask whether a permission has this name")
     @APIResponse(responseCode = "200", description = "Whether there is one")
-    public RestResponse<Answer<Boolean>> existsByName(@QueryParam("name") String name) {
+    public RestResponse<Answer<Boolean>> existsByName(@NotBlank @Size(max = 100) @QueryParam("name") String name) {
         Result<Boolean> result = existsPermissionByName.execute(name);
 
         return Responses.of(result, "OK!");
@@ -150,7 +152,7 @@ public class PermissionController {
     @RequiresPermission("permissions:read")
     @Operation(summary = "Ask whether a permission has this slug")
     @APIResponse(responseCode = "200", description = "Whether there is one")
-    public RestResponse<Answer<Boolean>> existsBySlug(@QueryParam("slug") String slug) {
+    public RestResponse<Answer<Boolean>> existsBySlug(@NotBlank @Size(max = 150) @QueryParam("slug") String slug) {
         Result<Boolean> result = existsPermissionBySlug.execute(slug);
 
         return Responses.of(result, "OK!");

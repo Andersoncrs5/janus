@@ -3,6 +3,7 @@ package org.janus.modules.reliability.adapter.in.web;
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -71,7 +72,7 @@ public class DeadLetterController {
     @RequiresPermission("dead-letters:resend")
     @Operation(summary = "Send many dead letters again")
     @APIResponse(responseCode = "200", description = "How many went back to their queue")
-    public RestResponse<Answer<ResentLettersDTO>> resendAll(@NotBlank @QueryParam("queue") String queue) {
+    public RestResponse<Answer<ResentLettersDTO>> resendAll(@NotBlank @Size(max = 100) @QueryParam("queue") String queue) {
         return Responses.of(
                 Result.ok(resendDeadLetters.execute(queue, currentUser.caller())), "Dead letters sent again!");
     }

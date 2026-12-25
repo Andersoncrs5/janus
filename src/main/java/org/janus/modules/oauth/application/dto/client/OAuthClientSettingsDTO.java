@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 import org.janus.modules.oauth.domain.client.ClientType;
 import org.janus.modules.oauth.domain.client.GrantType;
+import org.janus.shared.domain.validations.SingleLine;
 
 import java.util.List;
 import java.util.Set;
@@ -33,11 +34,11 @@ public record OAuthClientSettingsDTO(
         @Size(min = 3, max = 100)
         @Pattern(regexp = "[A-Za-z0-9._~-]*", message = "must have only letters, numbers and . _ ~ -")
         String clientId,
-        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Size(max = 100) @SingleLine String name,
         @NotNull ClientType type,
         @NotEmpty Set<@NotNull GrantType> grantTypes,
         @Size(max = 200) Set<@NotBlank @Size(max = 150) String> scopes,
-        @Size(max = 50) List<@NotBlank @Size(max = 500) String> audiences,
+        @Size(max = 50) List<@NotBlank @Size(max = 500) @SingleLine String> audiences,
         @Size(max = 50) Set<@NotNull @Size(max = 2000) String> redirectUris,
         @Size(max = 50) Set<@NotNull @Size(max = 2000) String> postLogoutRedirectUris,
         @Size(max = 2000) String backchannelLogoutUri,

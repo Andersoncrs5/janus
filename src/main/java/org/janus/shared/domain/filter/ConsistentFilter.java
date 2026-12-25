@@ -4,6 +4,8 @@ import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
+import org.janus.shared.domain.validations.SingleLine;
+import org.janus.shared.domain.validations.Texts;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -38,7 +40,9 @@ public @interface ConsistentFilter {
             boolean valid = true;
             for (String name : parameters.names()) {
                 String problem = null;
-                if (name.endsWith(FilterParameters.MIN)) {
+                if (parameters.read(filter, name) instanceof String text && !Texts.isSingleLine(text)) {
+                    problem = SingleLine.MESSAGE;
+                } else if (name.endsWith(FilterParameters.MIN)) {
                     problem = problemOfRange(filter, name, parameters);
                 } else if (name.endsWith(FilterParameters.MATCH)) {
                     problem = problemOfText(filter, name, parameters);

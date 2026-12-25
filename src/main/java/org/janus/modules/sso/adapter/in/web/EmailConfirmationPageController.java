@@ -62,7 +62,7 @@ public class EmailConfirmationPageController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
-    public Response confirm(@RestForm @NotNull String token) {
+    public Response confirm(@RestForm @NotNull @Size(max = 128) String token) {
         Result<Void> result = confirmEmail.complete(token);
         return result.isSuccess()
                 ? pages.notice(200, "E-mail confirmed", "Thank you. This address is yours.",

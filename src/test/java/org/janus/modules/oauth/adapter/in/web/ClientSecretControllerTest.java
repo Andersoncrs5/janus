@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
@@ -51,7 +52,7 @@ class ClientSecretControllerTest extends BaseTest {
                 .body("data[0].expiresAt", nullValue())
                 .extract().path("data[0].id");
 
-        ExtractableResponse<Response> added = as(master).body(Map.of("expiresAt", "2999-01-01T00:00:00Z"))
+        ExtractableResponse<Response> added = as(master).body(Map.of("expiresAt", "2099-01-01T00:00:00Z"))
                 .when().post(path).then().statusCode(201).extract();
         String secret = added.path("data.clientSecret");
         assertThat(ClientSecret.parse(secret)).isPresent();

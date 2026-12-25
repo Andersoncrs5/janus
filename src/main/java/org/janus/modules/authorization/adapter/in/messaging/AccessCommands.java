@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authorization.application.dto.permission.CreatePermissionDTO;
 import org.janus.modules.authorization.application.dto.role.CreateRoleDTO;
@@ -15,6 +16,9 @@ import org.janus.modules.authorization.port.in.role.ICreateRoleUseCase;
 import org.janus.shared.domain.command.CommandHandler;
 import org.janus.shared.domain.command.Commands;
 import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
+import org.janus.shared.domain.validations.JsonObjectText;
+import org.janus.shared.domain.validations.SingleLine;
+import org.janus.shared.domain.validations.WithinYears;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -31,10 +35,14 @@ public class AccessCommands implements Commands {
     private final ICreatePermissionUseCase createPermission;
     private final IManageAccessBySlugUseCase access;
 
-    record NewUserRole(@NotNull UUID userId, @NotBlank String role, @Future OffsetDateTime expiresAt) {
+    record NewUserRole(
+            @NotNull UUID userId,
+            @NotBlank @Size(max = 150) @SingleLine String role,
+            @Future @WithinYears(100) OffsetDateTime expiresAt
+    ) {
     }
 
-    record OldUserRole(@NotNull UUID userId, @NotBlank String role) {
+    record OldUserRole(@NotNull UUID userId, @NotBlank @Size(max = 150) @SingleLine String role) {
     }
 
     /**
@@ -42,15 +50,18 @@ public class AccessCommands implements Commands {
      * @param conditions as in the API, a text with JSON
      */
     record NewRolePermission(
-            @NotBlank String role,
-            @NotBlank String permission,
+            @NotBlank @Size(max = 150) @SingleLine String role,
+            @NotBlank @Size(max = 150) @SingleLine String permission,
             PermissionEffectEnum effect,
-            String conditions,
-            @Future OffsetDateTime expiresAt
+            @Size(max = 10_000) @JsonObjectText String conditions,
+            @Future @WithinYears(100) OffsetDateTime expiresAt
     ) {
     }
 
-    record OldRolePermission(@NotBlank String role, @NotBlank String permission) {
+    record OldRolePermission(
+            @NotBlank @Size(max = 150) @SingleLine String role,
+            @NotBlank @Size(max = 150) @SingleLine String permission
+    ) {
     }
 
     @Override

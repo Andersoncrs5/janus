@@ -5,12 +5,16 @@ import jakarta.validation.constraints.Size;
 import lombok.Builder;
 import org.janus.modules.authorization.domain.permission.PermissionPart;
 import org.janus.shared.domain.enums.permission.PermissionRiskLevel;
+import org.janus.shared.domain.validations.JsonObjectText;
 import org.janus.shared.domain.validations.NullOrNotBlank;
+import org.janus.shared.domain.validations.PlainText;
+import org.janus.shared.domain.validations.SingleLine;
 
 @Builder
 public record UpdatePermissionDTO(
         @Size(max = 100)
         @NullOrNotBlank
+        @SingleLine
         String name,
 
         @Size(max = 150)
@@ -18,6 +22,7 @@ public record UpdatePermissionDTO(
         String slug,
 
         @Size(max = 500)
+        @PlainText
         String description,
 
         @Size(max = 50)
@@ -37,6 +42,8 @@ public record UpdatePermissionDTO(
 
         Boolean isActive,
 
+        @Size(max = 10_000)
+        @JsonObjectText
         String metadata
 ) {
     public UpdatePermissionDTO {

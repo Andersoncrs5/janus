@@ -87,7 +87,10 @@ public class PasswordPageController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
-    public Response reset(@RestForm @NotNull String token, @RestForm @NotNull String password) {
+    public Response reset(
+            @RestForm @NotNull @Size(max = 128) String token,
+            @RestForm @NotNull @Size(max = 128) String password
+    ) {
         Result<Void> result = recoverPassword.complete(token, password);
         if (result.isSuccess()) {
             return pages.notice(200, "Password changed", "You can log in with it now.", new Link("Log in", "/login"));

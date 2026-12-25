@@ -2,7 +2,9 @@ package org.janus.modules.authorization.adapter.in.web;
 
 import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
@@ -132,7 +134,7 @@ public class RoleController {
     @RequiresPermission("roles:read")
     @Operation(summary = "Ask whether a role has this name")
     @APIResponse(responseCode = "200", description = "Whether there is one")
-    public RestResponse<Answer<Boolean>> existsByName(@QueryParam("name") String name) {
+    public RestResponse<Answer<Boolean>> existsByName(@NotBlank @Size(max = 100) @QueryParam("name") String name) {
         Result<Boolean> result = existsRoleByName.execute(name);
 
         return Responses.of(result, "OK!");
