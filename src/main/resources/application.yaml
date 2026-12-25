@@ -94,6 +94,17 @@ quarkus:
 
 mp:
   messaging:
+    incoming:
+      # What applications ask for in messages, instead of calling the API
+      commands:
+        connector: smallrye-kafka
+        enabled: ${COMMANDS_ENABLED:false}
+        topic: ${COMMANDS_TOPIC:janus.commands}
+        group.id: ${COMMANDS_GROUP:janus}
+        auto.offset.reset: earliest
+        # Each command is safe in the database before Kafka hears that it is done
+        commit-strategy: latest
+        health-enabled: false
     outgoing:
       # What other systems are told. The events wait in the database while Kafka is out, which does not stop anything else
       events:
@@ -152,6 +163,9 @@ janus:
       oauth-client:
         enabled: ${EVENTS_OAUTH_CLIENT_ENABLED:true}
         name: ${EVENTS_OAUTH_CLIENT_TOPIC:janus.oauth-client}
+      command-result:
+        enabled: ${EVENTS_COMMAND_RESULT_ENABLED:true}
+        name: ${EVENTS_COMMAND_RESULT_TOPIC:janus.command-result}
       signing-key:
         enabled: ${EVENTS_SIGNING_KEY_ENABLED:true}
         name: ${EVENTS_SIGNING_KEY_TOPIC:janus.signing-key}
@@ -163,6 +177,7 @@ janus:
     # A bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15)
     keep-access-records-for: ${KEEP_ACCESS_RECORDS_FOR:P185D}
     keep-audit-log-for: ${KEEP_AUDIT_LOG_FOR:P730D}
+    keep-inbox-for: ${KEEP_INBOX_FOR:P30D}
     keep-dead-letters-for: ${KEEP_DEAD_LETTERS_FOR:P90D}
 
   # The pages that the links in the e-mails open. They get a token in the query, and send it to the API
@@ -217,6 +232,7 @@ janus:
           - "system:metrics:read"
           - "system:settings:read"
           - "dead-letters:*"
+          - "inbox:read"
 
       - name: USER
         slug: user
@@ -514,6 +530,17 @@ janus:
         is-system: true
         is-active: true
 
+      # --- Inbox ---
+      - name: "View Inbox"
+        slug: "inbox:read"
+        description: "View what applications asked for in messages, and what became of it"
+        module: "reliability"
+        resource: "inbox"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
       # --- Dead letters ---
       - name: "View Dead Letters"
         slug: "dead-letters:read"
@@ -737,6 +764,11 @@ janus:
         telemetry: true
 
 "%dev":
+  mp:
+    messaging:
+      incoming:
+        commands:
+          enabled: ${COMMANDS_ENABLED:true}
   quarkus:
     http:
       cors:
@@ -757,6 +789,11 @@ janus:
         key: ${JANUS_ENCRYPTION_KEY:amFudXMtZGV2ZWxvcG1lbnQta2V5LW5vdC1zZWNyZXQ=}
 
 "%test":
+  mp:
+    messaging:
+      incoming:
+        commands:
+          enabled: true
   quarkus:
     # The tests run the jobs themselves
     scheduler:

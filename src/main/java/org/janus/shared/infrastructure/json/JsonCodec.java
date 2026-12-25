@@ -3,10 +3,12 @@ package org.janus.shared.infrastructure.json;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Writes and reads the JSON that the application keeps for itself or gives to others. A problem with it is an error of
@@ -33,6 +35,22 @@ public class JsonCodec {
         ObjectNode object = mapper.valueToTree(value);
         fields.forEach((name, field) -> object.set(name, mapper.valueToTree(field)));
         return write(object);
+    }
+
+    /**
+     * For what others send.
+     *
+     * @return nothing when the text is not what it should be
+     */
+    public <T> Optional<T> tryRead(@Nullable String text, Class<T> type) {
+        if (text == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.ofNullable(mapper.readValue(text, type));
+        } catch (JsonProcessingException e) {
+            return Optional.empty();
+        }
     }
 
     public <T> T read(String text, Class<T> type) {

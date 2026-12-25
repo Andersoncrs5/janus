@@ -59,6 +59,9 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 
 | Variable                         | Default                 | What it is                                                             |
 |----------------------------------|-------------------------|------------------------------------------------------------------------|
+| `COMMANDS_ENABLED`               | `false`                 | Whether Janus takes [commands](COMMANDS.md) through Kafka              |
+| `COMMANDS_TOPIC`                 | `janus.commands`        | Where the commands come from                                           |
+| `COMMANDS_GROUP`                 | `janus`                 | Consumer group of all instances                                        |
 | `EVENTS_ENABLED`                 | `false`                 | Whether other systems are told, through Kafka, about what happens here |
 | `EVENTS_PERSONAL_DATA`           | `true`                  | Whether the events say the name and the e-mail of the users            |
 | `EVENTS_USER_ENABLED`            | `true`                  | Whether the events `user.*` are told                                   |
@@ -77,6 +80,8 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 | `EVENTS_API_KEY_TOPIC`           | `janus.api-key`         | Their topic                                                            |
 | `EVENTS_OAUTH_CLIENT_ENABLED`    | `true`                  | Whether the events `oauth-client.*` are told                           |
 | `EVENTS_OAUTH_CLIENT_TOPIC`      | `janus.oauth-client`    | Their topic                                                            |
+| `EVENTS_COMMAND_RESULT_ENABLED`  | `true`                  | Whether applications hear what became of their commands                |
+| `EVENTS_COMMAND_RESULT_TOPIC`    | `janus.command-result`  | Where they hear it                                                     |
 | `EVENTS_SIGNING_KEY_ENABLED`     | `true`                  | Whether the events `signing-key.*` are told                            |
 | `EVENTS_SIGNING_KEY_TOPIC`       | `janus.signing-key`     | Their topic                                                            |
 | `KAFKA_BOOTSTRAP_SERVERS`        | `localhost:9092`        | The brokers, separated by commas                                       |
@@ -87,7 +92,8 @@ The e-mails wait in the database, encrypted, while the mail server is out. In de
 |---------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `KEEP_ACCESS_RECORDS_FOR` | `P185D` | How long to know who logged in, when and from where. The default is a bit more than the six months of the Brazilian law (Marco Civil da Internet, article 15) |
 | `KEEP_AUDIT_LOG_FOR`      | `P730D` | How long to know what happened and who did it: the records of the audit log                                                                                   |
-| `KEEP_DEAD_LETTERS_FOR` | `P90D` | How long what could not be delivered waits for an operator |
+| `KEEP_INBOX_FOR`          | `P30D`  | How long to know which commands came through Kafka, so that none is done twice                                                                                |
+| `KEEP_DEAD_LETTERS_FOR`   | `P90D`  | How long what could not be delivered waits for an operator                                                                                                    |
 
 ## Telemetry
 

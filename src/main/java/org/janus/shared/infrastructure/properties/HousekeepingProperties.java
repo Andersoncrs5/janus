@@ -21,6 +21,12 @@ public interface HousekeepingProperties {
     Duration keepAuditLogFor();
 
     /**
+     * How long to know which commands came through Kafka, so that Janus does none of them twice.
+     */
+    @WithDefault("P30D")
+    Duration keepInboxFor();
+
+    /**
      * How long what could not be delivered waits for an operator.
      */
     @WithDefault("P90D")
