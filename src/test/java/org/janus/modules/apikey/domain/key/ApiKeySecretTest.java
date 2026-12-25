@@ -19,6 +19,8 @@ class ApiKeySecretTest {
         assertThat(secret.text()).matches("janus_[0-9A-Za-z]{42}");
         assertThat(ApiKeySecret.parse(secret.text())).contains(secret);
         assertThat(ApiKeySecret.parse(secret.text() + "a")).isEmpty();
+        assertThat(ApiKeySecret.looksLikeOne(secret.text() + "a")).isTrue();
+        assertThat(ApiKeySecret.looksLikeOne("eyJhbGciOiJSUzI1NiJ9.e30.c2ln")).isFalse();
     }
 
     @Test

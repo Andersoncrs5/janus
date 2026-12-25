@@ -14,7 +14,7 @@ info:
     | You are | Send |
     |---|---|
     | A person who logged in | `Authorization: Bearer <access token>`, from `POST /v1/auth/login` or from `/oauth2/token` |
-    | A program that acts for a person | `X-API-Key: <key>`, from `POST /v1/api-key` |
+    | A program that acts for a person | `X-API-Key: <key>` or `Authorization: Bearer <key>`, from `POST /v1/api-key` |
     | An application that acts for itself | `Authorization: Bearer <access token>`, from `/oauth2/token` with `client_credentials` |
 
     An access token lasts a few minutes. Change the refresh token for new ones at `POST /v1/auth/refresh`, and keep only
@@ -167,7 +167,7 @@ components:
       type: apiKey
       in: header
       name: X-API-Key
-      description: The key of a program that acts for a user
+      description: The key of a program that acts for a user. It may also come as a bearer token
     application:
       type: http
       scheme: basic

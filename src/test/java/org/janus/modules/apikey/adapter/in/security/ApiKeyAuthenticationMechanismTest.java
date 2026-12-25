@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -46,6 +47,7 @@ class ApiKeyAuthenticationMechanismTest {
     void readsKey() {
         SecurityIdentity identity = mock(SecurityIdentity.class);
         when(context.request()).thenReturn(http);
+        when(http.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn(null);
         when(http.getHeader("X-API-Key")).thenReturn(" janus_abc ");
         when(http.getHeader(HttpHeaders.USER_AGENT)).thenReturn("payroll/1.0");
         when(http.remoteAddress()).thenReturn(SocketAddress.inetSocketAddress(4711, "203.0.113.9"));
@@ -60,6 +62,32 @@ class ApiKeyAuthenticationMechanismTest {
     }
 
     @Test
+    @DisplayName("takes a key that comes as a bearer token, for the systems that send nothing else")
+    void bearer() {
+        when(context.request()).thenReturn(http);
+        when(http.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer janus_abc");
+        when(http.remoteAddress()).thenReturn(SocketAddress.inetSocketAddress(4711, "203.0.113.9"));
+        when(identityProviders.authenticate(any())).thenReturn(Uni.createFrom().item(mock(SecurityIdentity.class)));
+
+        mechanism.authenticate(context, identityProviders).await().indefinitely();
+
+        verify(identityProviders).authenticate(request.capture());
+        assertThat(request.getValue().getKey()).isEqualTo("janus_abc");
+    }
+
+    @Test
+    @DisplayName("leaves every other bearer token alone, and then does not look at the header of the keys")
+    void accessToken() {
+        when(context.request()).thenReturn(http);
+        when(http.getHeader(HttpHeaders.AUTHORIZATION)).thenReturn("Bearer eyJhbGciOiJSUzI1NiJ9.e30.c2ln");
+
+        assertThat(mechanism.authenticate(context, identityProviders).await().indefinitely()).isNull();
+
+        verify(http, never()).getHeader("X-API-Key");
+        verifyNoInteractions(identityProviders);
+    }
+
+    @Test
     @DisplayName("lets a request without a key go on as anonymous")
     void withoutKey() {
         when(context.request()).thenReturn(http);
@@ -70,9 +98,9 @@ class ApiKeyAuthenticationMechanismTest {
     }
 
     @Test
-    @DisplayName("comes after the access token, and leaves to it to tell how to authenticate")
-    void afterTheToken() {
-        assertThat(mechanism.getPriority()).isLessThan(new BearerAuthenticationMechanism().getPriority());
+    @DisplayName("comes before the access token, which would take a key for a bad token, and leaves to it to tell how to authenticate")
+    void beforeTheToken() {
+        assertThat(mechanism.getPriority()).isGreaterThan(new BearerAuthenticationMechanism().getPriority());
         assertThat(mechanism.getChallenge(context).await().indefinitely()).isNull();
         assertThat(mechanism.getCredentialTypes()).containsExactly(ApiKeyAuthenticationRequest.class);
         assertThat(mechanism.getCredentialTransport(context).await().indefinitely().getTypeTarget())

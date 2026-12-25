@@ -83,6 +83,22 @@ class ApiKeyAccessTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("may send it as a bearer token, and hears the same about a wrong one")
+    void asBearer() {
+        TokenResponse owner = createOperatorHTTP("api-keys:create", "users:read");
+        Key key = keyOf(owner, "users:read");
+
+        request().header("Authorization", "Bearer " + key.text()).when().get("/v1/user").then().statusCode(200);
+        request().header("Authorization", "Bearer " + key.text()).queryParam("audience", "https://shop.example.com")
+                .when().get("/v1/access/me").then()
+                .statusCode(200)
+                .body("data.type", equalTo("API_KEY"));
+        request().header("Authorization", "Bearer " + ApiKeySecret.generate().text()).when().get("/v1/user").then()
+                .statusCode(401)
+                .body("code", equalTo("invalid_api_key"));
+    }
+
+    @Test
     @DisplayName("cannot give away what it may not do itself, even when its owner may")
     void roles() {
         TokenResponse owner = createOperatorHTTP("api-keys:create", "user-roles:assign", "users:read");

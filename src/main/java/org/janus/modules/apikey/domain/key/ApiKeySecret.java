@@ -10,10 +10,18 @@ import java.util.Optional;
  */
 public record ApiKeySecret(String text) {
 
-    private static final SecretForm FORM = new SecretForm("janus_");
+    private static final String START = "janus_";
+    private static final SecretForm FORM = new SecretForm(START);
 
     public static ApiKeySecret generate() {
         return new ApiKeySecret(FORM.generate());
+    }
+
+    /**
+     * @return whether somebody sent the text as a key, and not as an access token. It may still be a wrong one
+     */
+    public static boolean looksLikeOne(String text) {
+        return text.startsWith(START);
     }
 
     /**

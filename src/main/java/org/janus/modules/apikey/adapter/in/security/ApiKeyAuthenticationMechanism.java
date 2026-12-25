@@ -9,7 +9,11 @@ import io.quarkus.vertx.http.runtime.security.HttpCredentialTransport;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.RoutingContext;
+import jakarta.annotation.Nullable;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.ws.rs.core.HttpHeaders;
+import org.janus.modules.apikey.domain.key.ApiKeySecret;
+import org.janus.shared.infrastructure.security.access.BearerToken;
 import org.janus.shared.infrastructure.web.CurrentClient;
 
 import java.util.Set;
@@ -26,11 +30,22 @@ public class ApiKeyAuthenticationMechanism implements HttpAuthenticationMechanis
     @Override
     public Uni<SecurityIdentity> authenticate(RoutingContext context, IdentityProviderManager identityProviders) {
         HttpServerRequest request = context.request();
-        String key = request.getHeader(HEADER);
+        String key = keyIn(request);
         return key == null
                 ? Uni.createFrom().nullItem()
                 : identityProviders.authenticate(
                         new ApiKeyAuthenticationRequest(key.strip(), CurrentClient.infoOf(request)));
+    }
+
+    /**
+     * Some systems only know how to send a bearer token. In a key, this is where it says that it is one.
+     */
+    private static @Nullable String keyIn(HttpServerRequest request) {
+        String token = BearerToken.in(request.getHeader(HttpHeaders.AUTHORIZATION));
+        if (token == null) {
+            return request.getHeader(HEADER);
+        }
+        return ApiKeySecret.looksLikeOne(token) ? token : null;
     }
 
     /**
@@ -53,6 +68,6 @@ public class ApiKeyAuthenticationMechanism implements HttpAuthenticationMechanis
 
     @Override
     public int getPriority() {
-        return DEFAULT_PRIORITY - 1;
+        return DEFAULT_PRIORITY + 1;
     }
 }

@@ -40,10 +40,17 @@ public class TokenHolder {
      */
     public Caller find(@Nullable String audience) {
         String token = BearerToken.in(request.request().getHeader(HttpHeaders.AUTHORIZATION));
-        Caller holder = token == null || audience == null || audience.equals(tokens.audience())
+        Caller holder = token == null || isKey(token) || audience == null || audience.equals(tokens.audience())
                 ? currentUser.caller()
                 : findTokenHolder.execute(token, audience).orElseThrow(() -> RefusedCredential.because(INVALID_TOKEN));
         requestCaller.setCaller(holder);
         return holder;
+    }
+
+    /**
+     * An access token has three parts with a dot between them, and a key has none.
+     */
+    private static boolean isKey(String token) {
+        return token.indexOf('.') < 0;
     }
 }
