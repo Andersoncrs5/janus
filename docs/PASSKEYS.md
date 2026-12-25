@@ -10,10 +10,10 @@ them.
 
 ## Before you start
 
-| Setting          | What it is                                                                                                           |
-|------------------|----------------------------------------------------------------------------------------------------------------------|
-| `PASSKEY_DOMAIN` | The domain of the passkeys, such as `example.com`. It is the host of `JANUS_ISSUER` when it is not set                 |
-| `FRONT_URL`      | The addresses of the pages that call Janus, separated by commas. Each one must be in that domain or in a subdomain    |
+| Setting          | What it is                                                                                                         |
+|------------------|--------------------------------------------------------------------------------------------------------------------|
+| `PASSKEY_DOMAIN` | The domain of the passkeys, such as `example.com`. It is the host of `JANUS_ISSUER` when it is not set             |
+| `FRONT_URL`      | The addresses of the pages that call Janus, separated by commas. Each one must be in that domain or in a subdomain |
 
 - Choose the domain once. **All the passkeys stop working if it changes**, and nobody can convert them.
 - Browsers only allow passkeys over HTTPS. `http://localhost` is the exception, for development.
@@ -136,13 +136,13 @@ await PublicKeyCredential.signalAllAcceptedCredentials?.({
 
 ## When something goes wrong
 
-| Code                | Where                 | What the page does                                                                       |
-|---------------------|-----------------------|------------------------------------------------------------------------------------------|
-| `invalid_challenge` | All of them           | More than 5 minutes went by, or the answer was already used. Start again                 |
-| `invalid_passkey`   | All of them           | The answer cannot be trusted. The log of Janus says why                                  |
-| `unknown_passkey`   | Login and step-up     | The passkey was removed, or is of another user                                           |
-| `passkey_exists`    | Adding                | It was already added                                                                     |
-| `too_many_passkeys` | Adding                | The user has 20 and has to remove one                                                    |
+| Code                | Where             | What the page does                                                       |
+|---------------------|-------------------|--------------------------------------------------------------------------|
+| `invalid_challenge` | All of them       | More than 5 minutes went by, or the answer was already used. Start again |
+| `invalid_passkey`   | All of them       | The answer cannot be trusted. The log of Janus says why                  |
+| `unknown_passkey`   | Login and step-up | The passkey was removed, or is of another user                           |
+| `passkey_exists`    | Adding            | It was already added                                                     |
+| `too_many_passkeys` | Adding            | The user has 20 and has to remove one                                    |
 
 The browser has errors of its own: `NotAllowedError` when the user gives up or takes too long, and `InvalidStateError` when
 the device already has a passkey of the user.

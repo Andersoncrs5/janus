@@ -155,6 +155,11 @@ janus:
       client-id: ${GITLAB_CLIENT_ID:}
       client-secret: ${GITLAB_CLIENT_SECRET:}
       address: ${GITLAB_ADDRESS:https://gitlab.com}
+    apple:
+      client-id: ${APPLE_CLIENT_ID:}
+      team-id: ${APPLE_TEAM_ID:}
+      key-id: ${APPLE_KEY_ID:}
+      private-key: ${APPLE_PRIVATE_KEY:}
 
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:

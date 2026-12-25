@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.janus.modules.social.port.out.SocialProvider;
 import org.janus.modules.social.port.out.SocialProviders;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.SocialProperties;
 
 import java.net.URI;
@@ -28,21 +29,24 @@ public class ConfiguredProviders implements SocialProviders {
     /**
      * The ones that have settings of their own.
      */
-    private static final Set<String> KNOWN = Set.of("google", "microsoft", "gitlab", "linkedin");
+    private static final Set<String> KNOWN = Set.of("google", "microsoft", "apple", "gitlab", "linkedin");
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,39}");
     private static final Set<String> THIS_MACHINE = Set.of("localhost", "127.0.0.1", "[::1]");
 
     private final ProviderHttp http;
+    private final JsonCodec json;
     private final Clock clock;
     private final List<SocialProvider> providers;
 
     @Inject
-    public ConfiguredProviders(SocialProperties properties, ProviderHttp http, Clock clock) {
+    public ConfiguredProviders(SocialProperties properties, ProviderHttp http, JsonCodec json, Clock clock) {
         this.http = http;
+        this.json = json;
         this.clock = clock;
         Stream<Optional<SocialProvider>> known = Stream.of(
                 google(properties.google()),
                 microsoft(properties.microsoft()),
+                apple(properties.apple()),
                 gitlab(properties.gitlab()),
                 linkedin(properties.linkedin()));
         Stream<Optional<SocialProvider>> others = properties.oidc().entrySet().stream()
@@ -86,6 +90,39 @@ public class ConfiguredProviders implements SocialProviders {
         return openId("gitlab", "gitlab", client, settings -> settings
                 .name("GitLab")
                 .issuer(secure("gitlab.address", client.address())));
+    }
+
+    /**
+     * It takes a form for the answer, because of the name that comes with it.
+     */
+    private Optional<SocialProvider> apple(SocialProperties.Apple client) {
+        List<String> parts = Stream.of(client.clientId(), client.teamId(), client.keyId(), client.privateKey())
+                .flatMap(Optional::stream).toList();
+        if (parts.isEmpty()) {
+            return Optional.empty();
+        }
+        if (parts.size() < 4) {
+            throw problem("apple", "needs a client-id, a team-id, a key-id and a private-key");
+        }
+        OidcSettings settings = OidcSettings.builder()
+                .id("apple")
+                .name("Apple")
+                .issuer("https://appleid.apple.com")
+                .clientId(parts.get(0))
+                .clientSecret(appleSecret(parts))
+                .scopes(List.of("name", "email"))
+                .more(Map.of("response_mode", "form_post"))
+                .quirks(Set.of(Quirk.WITHOUT_PKCE, Quirk.SECRET_IN_FORM))
+                .build();
+        return Optional.of(new AppleProvider(new OidcProvider(settings, http, clock), json));
+    }
+
+    private AppleClientSecret appleSecret(List<String> parts) {
+        try {
+            return new AppleClientSecret(parts.get(0), parts.get(1), parts.get(2), parts.get(3), clock);
+        } catch (IllegalArgumentException e) {
+            throw problem("apple.private-key", e.getMessage());
+        }
     }
 
     private Optional<SocialProvider> another(String id, SocialProperties.OpenId provider) {

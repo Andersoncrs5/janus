@@ -21,6 +21,8 @@ public interface SocialProperties {
 
     Gitlab gitlab();
 
+    Apple apple();
+
     /**
      * Any OpenID provider, by the name that it has in the addresses of Janus. It never changes: people are known by it.
      */
@@ -52,6 +54,26 @@ public interface SocialProperties {
          */
         @WithDefault("https://gitlab.com")
         String address();
+    }
+
+    /**
+     * It has a key in place of a secret.
+     */
+    interface Apple {
+
+        /**
+         * The "Services ID".
+         */
+        Optional<String> clientId();
+
+        Optional<String> teamId();
+
+        Optional<String> keyId();
+
+        /**
+         * The text of the .p8 file.
+         */
+        Optional<String> privateKey();
     }
 
     interface OpenId extends Client {

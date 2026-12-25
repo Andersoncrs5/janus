@@ -1,9 +1,11 @@
 package org.janus.modules.social.adapter.out.provider;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.smallrye.config.EnvConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 import org.janus.modules.social.domain.visit.ProviderRequest;
 import org.janus.modules.social.port.out.SocialProvider;
+import org.janus.shared.infrastructure.json.JsonCodec;
 import org.janus.shared.infrastructure.properties.SocialProperties;
 import org.janus.support.ConfigMappings;
 import org.janus.support.TestClock;
@@ -39,7 +41,8 @@ class ConfiguredProvidersTest {
         Map<String, String> properties = new HashMap<>();
         settings.forEach((name, value) -> properties.put("janus.social." + name, value));
         return new ConfiguredProviders(
-                ConfigMappings.of(SocialProperties.class, properties), http, new TestClock());
+                ConfigMappings.of(SocialProperties.class, properties),
+                http, new JsonCodec(new ObjectMapper()), new TestClock());
     }
 
     @Test
@@ -100,6 +103,9 @@ class ConfiguredProvidersTest {
                         Map.of("gitlab.client-id", "janus", "gitlab.client-secret", "secret",
                                 "gitlab.address", "https://git.example.com"),
                         "https://git.example.com/.well-known/openid-configuration?", List.of("response_type=code")),
+                argumentSet("Apple", "apple", apple(AppleKeys.file(AppleKeys.generate())),
+                        "https://appleid.apple.com/.well-known/openid-configuration?",
+                        List.of("scope=name+email", "response_mode=form_post", "nonce=nonce")),
                 argumentSet("the Microsoft of a company", "microsoft",
                         Map.of("microsoft.client-id", "janus", "microsoft.client-secret", "secret",
                                 "microsoft.tenant", "contoso.com"),
@@ -129,12 +135,22 @@ class ConfiguredProvidersTest {
                         "JANUS_SOCIAL_OIDC_ACME_CLIENT_SECRET", "secret"), 300))
                 .build().getConfigMapping(SocialProperties.class);
 
-        assertThat(new ConfiguredProviders(properties, mock(ProviderHttp.class), new TestClock()).all())
+        assertThat(new ConfiguredProviders(
+                properties, mock(ProviderHttp.class), new JsonCodec(new ObjectMapper()), new TestClock()).all())
                 .extracting(SocialProvider::id).containsExactly("acme");
+    }
+
+    private static Map<String, String> apple(String privateKey) {
+        return Map.of("apple.client-id", "janus", "apple.team-id", "TEAM123456",
+                "apple.key-id", "KEY1234567", "apple.private-key", privateKey);
     }
 
     static Stream<Arguments> mistakes() {
         return Stream.of(
+                argumentSet("an Apple without all that it takes", Map.of("apple.client-id", "janus"),
+                        "janus.social.apple needs a client-id, a team-id, a key-id and a private-key"),
+                argumentSet("an Apple with something else as key", apple("secret"),
+                        "janus.social.apple.private-key must be the text of the .p8 file"),
                 argumentSet("an id without a secret", Map.of("google.client-id", "janus"),
                         "janus.social.google has a client-id and no client-secret"),
                 argumentSet("a secret without an id", Map.of("google.client-secret", "secret"),

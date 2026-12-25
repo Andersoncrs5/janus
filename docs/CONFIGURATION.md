@@ -61,6 +61,10 @@ secret that it gives to who registers Janus there; the address to register is
 | `GITLAB_CLIENT_ID`        |                      | GitLab, from [your applications](https://gitlab.com/-/user_settings/applications), with the scopes `openid`, `email` and `profile`                                                          |
 | `GITLAB_CLIENT_SECRET`    |                      | Its secret                                                                                                                                                                                  |
 | `GITLAB_ADDRESS`          | `https://gitlab.com` | The address of a GitLab of your own                                                                                                                                                         |
+| `APPLE_CLIENT_ID`         |                      | Apple: the "Services ID", from [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list/serviceId)                                             |
+| `APPLE_TEAM_ID`           |                      | The id of your team there                                                                                                                                                                   |
+| `APPLE_KEY_ID`            |                      | The id of a key for "Sign in with Apple"                                                                                                                                                    |
+| `APPLE_PRIVATE_KEY`       |                      | The text of the .p8 file of that key. The lines may be joined with `\n`                                                                                                                     |
 
 Any other system that speaks OpenID Connect, such as Keycloak, Okta or Auth0, takes four settings and a short name that
 you choose, here `ACME`. The name is in the address to register, and people are known by it: do not change it later.
