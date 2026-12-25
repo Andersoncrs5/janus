@@ -44,7 +44,7 @@ class JobRepositoriesJdbcTest {
     void state() {
         JobState clean = JobSamples.state("clean", NOW);
         JobState changed = clean.toBuilder().cron(null).isCustomized(true).isEnabled(false).nextRunAt(null)
-                .description("Cleans").build();
+                .description("Cleans").failures(2).build();
 
         jobs.save(clean);
         assertThat(jobs.find("clean")).contains(clean);

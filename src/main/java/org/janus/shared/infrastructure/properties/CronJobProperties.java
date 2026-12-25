@@ -16,6 +16,12 @@ public interface CronJobProperties {
     ZoneId timeZone();
 
     /**
+     * How often a job that failed runs again before it waits for its schedule: a minute later, then two, four and so on.
+     */
+    @WithDefault("5")
+    int retries();
+
+    /**
      * What the history calls this instance.
      */
     @WithDefault("local")

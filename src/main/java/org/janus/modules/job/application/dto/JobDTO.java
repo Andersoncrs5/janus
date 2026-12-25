@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
  * @param cron         when it runs, {@code null} when only operators start it
  * @param isCustomized whether an operator chose the schedule, so that the settings do not count
  * @param isEnabled    whether it runs by itself
+ * @param failures     how often it failed since it was time. While there are any it runs again soon
  */
 public record JobDTO(
         String name,
@@ -18,6 +19,7 @@ public record JobDTO(
         boolean isCustomized,
         boolean isEnabled,
         OffsetDateTime nextRunAt,
+        int failures,
         JobRunDTO lastRun
 ) {
 
@@ -34,6 +36,6 @@ public record JobDTO(
 
     private static JobDTO of(JobState job, @Nullable JobRunDTO lastRun) {
         return new JobDTO(job.name(), job.description(), job.cron(), job.isCustomized(), job.isEnabled(),
-                job.nextRunAt(), lastRun);
+                job.nextRunAt(), job.failures(), lastRun);
     }
 }

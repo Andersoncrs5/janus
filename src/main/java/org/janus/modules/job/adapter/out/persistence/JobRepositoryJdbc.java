@@ -45,13 +45,13 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
     @Override
     public void save(JobState job) {
         jdbc.execute(new SqlStatement("""
-                INSERT INTO cron_jobs (name, description, cron, is_customized, is_enabled, next_run_at)
-                VALUES (?, ?, ?, ?, ?, CAST(? AS timestamptz))
+                INSERT INTO cron_jobs (name, description, cron, is_customized, is_enabled, next_run_at, failures)
+                VALUES (?, ?, ?, ?, ?, CAST(? AS timestamptz), ?)
                 ON CONFLICT (name) DO UPDATE SET description = excluded.description, cron = excluded.cron,
                 is_customized = excluded.is_customized, is_enabled = excluded.is_enabled,
-                next_run_at = excluded.next_run_at""",
+                next_run_at = excluded.next_run_at, failures = excluded.failures""",
                 Arrays.asList(job.name(), job.description(), job.cron(), job.isCustomized(), job.isEnabled(),
-                        job.nextRunAt())));
+                        job.nextRunAt(), job.failures())));
     }
 
     @Override
@@ -79,6 +79,7 @@ public class JobRepositoryJdbc implements JobRepository, HasQueue {
                 rs.getString("cron"),
                 rs.getBoolean("is_customized"),
                 rs.getBoolean("is_enabled"),
-                rs.getObject("next_run_at", OffsetDateTime.class));
+                rs.getObject("next_run_at", OffsetDateTime.class),
+                rs.getInt("failures"));
     }
 }

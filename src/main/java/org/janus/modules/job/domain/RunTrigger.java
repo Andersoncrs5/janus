@@ -14,6 +14,11 @@ public enum RunTrigger implements EnumValue {
     SCHEDULE("schedule"),
 
     /**
+     * It failed some minutes before.
+     */
+    RETRY("retry"),
+
+    /**
      * Somebody wanted it.
      */
     OPERATOR("operator");

@@ -32,6 +32,7 @@ the one of the application only needs to read and write the tables.
 | `RESET_PASSWORD_PAGE` | `<JANUS_ISSUER>/reset-password` | The page that the links to choose a password open, with a `token` in the query. Janus has one. Another one sends the token and the password to `POST /v1/auth/password-reset/complete`                                                   |
 | `CONFIRM_EMAIL_PAGE`  | `<JANUS_ISSUER>/confirm-email`  | The page that the links to confirm an e-mail open, with a `token` in the query. Janus has one. Another one sends the token to `POST /v1/auth/email-verification/complete`, after a click: some mail servers open the links to check them |
 | `JOBS_TIME_ZONE`      | `UTC`                           | The time zone of the schedules of the [jobs](JOBS.md), such as `America/Sao_Paulo`                                                                                                                                                       |
+| `JOB_RETRIES`         | `5`                             | How often a [job](JOBS.md) that failed runs again before it waits for its schedule: after 1, 2, 4, 8 and 16 minutes                                                                                                                      |
 | `HOSTNAME`            | `local`                         | What the history of the jobs calls this instance. Docker and Kubernetes set it                                                                                                                                                           |
 
 ## Who gets in

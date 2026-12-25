@@ -36,9 +36,12 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.janus.modules.job.JobSamples.job;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("JobRunner")
@@ -52,6 +55,9 @@ class JobRunnerTest {
 
     @Captor
     ArgumentCaptor<JobRun> finished;
+
+    @Captor
+    ArgumentCaptor<Boolean> mayRecover;
 
     TestClock clock = new TestClock();
     MeterRegistry meters = new SimpleMeterRegistry();
@@ -67,7 +73,7 @@ class JobRunnerTest {
             return work.get();
         }))), runs, archive, tracer, meters, clock);
         runner.run(JobSamples.run("clean", clock.now()));
-        verify(archive).finish(finished.capture());
+        verify(archive).finish(finished.capture(), mayRecover.capture());
         assertThat(spans.find(span -> true)).returns("job clean", SpanData::getName);
     }
 
@@ -92,25 +98,40 @@ class JobRunnerTest {
 
     static Stream<Arguments> failures() {
         return Stream.of(
-                argumentSet("the job found something wrong",
-                        (Supplier<JobReport>) () -> JobReport.failed("Somebody changed the audit log"),
-                        "Somebody changed the audit log"),
+                argumentSet("the job found something that somebody has to look at",
+                        (Supplier<JobReport>) () -> JobReport.needsSomebody("Somebody changed the audit log"),
+                        "Somebody changed the audit log", false),
+                argumentSet("the job could not do all of it",
+                        (Supplier<JobReport>) () -> JobReport.failed("2 users forgotten, but not 1 other"),
+                        "2 users forgotten, but not 1 other", true),
                 argumentSet("the job broke", (Supplier<JobReport>) () -> {
                     throw new IllegalStateException("no such table");
-                }, "IllegalStateException: no such table"));
+                }, "IllegalStateException: no such table", true));
     }
 
     @ParameterizedTest
     @MethodSource("failures")
     @DisplayName("writes down why it failed: ")
-    void fails(Supplier<JobReport> work, String why) {
+    void fails(Supplier<JobReport> work, String why, boolean again) {
         try (CapturedLog log = new CapturedLog(JobRunner.class)) {
             run(work);
 
             assertThat(log.lines()).singleElement().asString().startsWith("ERROR The job clean failed: " + why);
         }
         assertThat(finished.getValue()).returns(RunStatus.FAILED, JobRun::status).returns(why, JobRun::report);
+        assertThat(mayRecover.getValue()).isEqualTo(again);
         assertThat(count("failed")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("counts a failure apart when the job runs again soon, because nobody has to do anything yet")
+    void runsAgain() {
+        when(archive.finish(any(), anyBoolean())).thenReturn(true);
+
+        run(() -> JobReport.failed("The database is away"));
+
+        assertThat(count("postponed")).isEqualTo(1);
+        assertThat(count("failed")).isZero();
     }
 
     @Test

@@ -217,6 +217,8 @@ janus:
   # What Janus does from time to time, in one instance only. Operators see and change it at /v1/job
   cron-jobs:
     time-zone: ${JOBS_TIME_ZONE:UTC}
+    # How often a job that failed runs again: a minute later, then two, four, eight and sixteen
+    retries: ${JOB_RETRIES:5}
     # What the history calls this instance. Docker and Kubernetes set the variable
     instance: ${HOSTNAME:local}
     schedules:

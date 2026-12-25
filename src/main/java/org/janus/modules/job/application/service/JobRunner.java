@@ -29,6 +29,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @ApplicationScoped
 public class JobRunner {
 
+    /**
+     * It failed, but runs again soon, so nobody has to do anything yet.
+     */
+    private static final String POSTPONED = "postponed";
+
     private final JobCatalog catalog;
     private final JobRunRepository runs;
     private final JobArchive archive;
@@ -53,15 +58,16 @@ public class JobRunner {
      */
     private void beginWithZero() {
         for (String job : catalog.names()) {
-            timer(job, RunStatus.SUCCEEDED);
-            timer(job, RunStatus.FAILED);
+            timer(job, RunStatus.SUCCEEDED.getValue());
+            timer(job, RunStatus.FAILED.getValue());
+            timer(job, POSTPONED);
         }
     }
 
-    private Timer timer(String job, RunStatus status) {
+    private Timer timer(String job, String outcome) {
         return Timer.builder("janus.job.runs")
                 .tag("name", job)
-                .tag("outcome", status.getValue())
+                .tag("outcome", outcome)
                 .register(meters);
     }
 
@@ -105,9 +111,9 @@ public class JobRunner {
     private void finish(JobRun run, JobReport report) {
         RunStatus status = report.isGood() ? RunStatus.SUCCEEDED : RunStatus.FAILED;
         OffsetDateTime now = OffsetDateTime.now(clock);
-        timer(run.job(), status).record(Duration.between(run.startedAt(), now));
-        archive.finish(run.toBuilder().status(status).report(report.text()).finishedAt(now)
-                .traceparent(RequestTrace.current()).build());
+        boolean runsAgain = archive.finish(run.toBuilder().status(status).report(report.text()).finishedAt(now)
+                .traceparent(RequestTrace.current()).build(), report.mayRecover());
+        timer(run.job(), runsAgain ? POSTPONED : status.getValue()).record(Duration.between(run.startedAt(), now));
     }
 
     /**

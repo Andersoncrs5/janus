@@ -44,8 +44,8 @@ public class JobStarter {
     public Optional<JobRun> startNext() {
         OffsetDateTime now = OffsetDateTime.now(clock);
         return jobs.findDueForUpdate(catalog.names(), now).flatMap(job -> {
-            jobs.save(job.nextAfter(now, properties.timeZone()));
-            return start(job.name(), RunTrigger.SCHEDULE, null);
+            jobs.save(job.startedAt(now, properties.timeZone()));
+            return start(job.name(), job.isRetry() ? RunTrigger.RETRY : RunTrigger.SCHEDULE, null);
         });
     }
 

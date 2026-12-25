@@ -48,7 +48,7 @@ class CheckAuditLogJobTest {
                 argumentSet("that somebody changed the log",
                         new IntegrityReport(40, 0, last,
                                 List.of(new IntegrityProblem(IntegrityProblem.Kind.MISSING, 7, 9))),
-                        JobReport.failed("Somebody changed the audit log: [MISSING 7 to 9]"),
+                        JobReport.needsSomebody("Somebody changed the audit log: [MISSING 7 to 9]"),
                         1));
     }
 

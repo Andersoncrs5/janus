@@ -42,6 +42,6 @@ public class CheckAuditLogJob implements Job {
         return report.isIntact()
                 ? JobReport.done("The audit log is intact: it has %d records, and the hash of the last one, %d, is %s"
                         .formatted(report.records(), report.last().position(), report.last().hash()))
-                : JobReport.failed("Somebody changed the audit log: " + report.problems());
+                : JobReport.needsSomebody("Somebody changed the audit log: " + report.problems());
     }
 }

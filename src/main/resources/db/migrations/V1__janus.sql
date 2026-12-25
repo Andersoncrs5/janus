@@ -935,7 +935,9 @@ CREATE TABLE cron_jobs (
     cron TEXT,
     is_customized BOOLEAN NOT NULL DEFAULT FALSE,
     is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
-    next_run_at TIMESTAMPTZ
+    next_run_at TIMESTAMPTZ,
+    -- Since it was time. While there are any it runs again soon
+    failures INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE cron_job_runs (
@@ -955,7 +957,7 @@ CREATE TABLE cron_job_runs (
     CONSTRAINT ck_cron_job_runs_started_by_type
         CHECK (started_by_type IN ('user', 'api_key', 'application', 'delegated', 'operator', 'anonymous', 'system')),
     CONSTRAINT ck_cron_job_runs_status CHECK (status IN ('running', 'succeeded', 'failed', 'lost')),
-    CONSTRAINT ck_cron_job_runs_trigger CHECK (trigger IN ('schedule', 'operator'))
+    CONSTRAINT ck_cron_job_runs_trigger CHECK (trigger IN ('schedule', 'retry', 'operator'))
 );
 
 -- A job runs once at a time, wherever that is

@@ -106,6 +106,19 @@ class JobStarterTest {
     }
 
     @Test
+    @DisplayName("notes when a job only runs again because it failed")
+    void retry() {
+        JobState failed = state("clean", clock.now()).toBuilder().failures(1).build();
+        when(jobs.findDueForUpdate(any(), any())).thenReturn(Optional.of(failed));
+        when(runs.start(any())).thenReturn(true);
+
+        assertThat(starter.startNext()).get().returns(RunTrigger.RETRY, JobRun::trigger);
+
+        verify(jobs).save(saved.capture());
+        assertThat(saved.getValue().failures()).as("until it works").isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("has nothing to do when no job is due")
     void nothingDue() {
         when(jobs.findDueForUpdate(any(), any())).thenReturn(Optional.empty());

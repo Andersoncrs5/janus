@@ -17,7 +17,7 @@ public interface Job {
     String description();
 
     /**
-     * May run again after it failed in the middle. An exception means that it failed, too.
+     * Runs again some minutes after it failed, also when it failed in the middle. An exception means that it failed, too.
      */
     JobReport run();
 }
