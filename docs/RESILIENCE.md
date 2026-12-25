@@ -12,6 +12,27 @@ What Janus does so that one client, one busy minute or one broken neighbour does
 | An instance stops                                 | [Ends what it began](#when-janus-stops), and takes nothing new      |
 | Kafka or the mail server is out                   | [Keeps the messages](#what-waits), and goes on                      |
 
+## Every guard
+
+Janus works with other systems only through one class for each of them, which has all of the guards. A test keeps it that
+way. The circuit breakers, the bulkheads, the timeouts and most of the retries are those of
+[SmallRye Fault Tolerance](https://quarkus.io/guides/smallrye-fault-tolerance), which is part of Quarkus.
+
+| Of                                     | Timeout                                         | Retry                                                             | Circuit breaker                | Bulkhead                                          | When all of it fails                                          |
+|----------------------------------------|-------------------------------------------------|-------------------------------------------------------------------|--------------------------------|---------------------------------------------------|---------------------------------------------------------------|
+| [The database](#the-database)          | 5 s for a connection, 30 s for a statement      | Up to 3 times: a lost connection, or two that wait for each other | None: nothing works without it | The pool, with 30 connections                     | 503 with `Retry-After`                                        |
+| [Redis](#many-instances)               | 100 ms                                          | Once more                                                         | Half of 20 requests, for 10 s  | None: no thread waits                             | Each instance counts for itself                               |
+| [Other systems](#other-systems) (HTTP) | 10 s                                            | Up to 3 times, when it only reads                                 | Half of 10 requests, for 30 s  | 20 at a time and 100 that wait, for each host     | The queue, or an error that says which system does not answer |
+| [The mail server](#what-waits)         | 30 s                                            | 30 s, doubling up to an hour, until the link in it ends           | 4 in a row, for 30 s           | One at a time in each instance                    | [Dead letter](DEAD_LETTERS.md)                                |
+| [Kafka](#what-waits), what goes out    | 20 s, with the retries of its client            | Every 30 s, for ever                                              | Each topic alone, for 30 s     | 100 at a time, from one instance only             | The events wait in the database                               |
+| [Kafka](#what-waits), what comes in    | 30 s for a statement                            | 5 times, after a second, doubling                                 | None: the message waits        | One after the other in each partition             | [Dead letter](DEAD_LETTERS.md)                                |
+| [Jobs](JOBS.md)                        | None: 2 minutes without a sign of life end them | 5 times, after a minute, doubling                                 | None                           | One of each at the same time, among all instances | An alert, and the next time of its schedule                   |
+| [Passwords](#passwords)                | 5 s until it is their turn                      | None                                                              | None                           | As many at a time as there are processors         | 503                                                           |
+| [Clients](#limits-of-requests)         | None                                            | Up to them, with an `Idempotency-Key`                             | None                           | [Limits per minute](#limits-of-requests)          | 429 with `Retry-After`                                        |
+
+The guards count what they do in the metrics `ft_*`, such as `ft_circuitbreaker_state_current`, `ft_retry_retries_total`
+and `ft_bulkhead_calls_total`. Their `method` says whose guard it is: `limits in Redis`, `mail server` or `outbound` and the host.
+
 ## Limits of requests
 
 Janus counts the requests of each client and lets no more through than there may be in a minute:
@@ -149,6 +170,10 @@ Nothing of this is lost while the other side is out. It waits in the database an
 | [Commands from Kafka](COMMANDS.md) | A second, doubling                 | After the fifth attempt. While the database is out: never |
 
 E-mails and logouts wait up to a fifth longer, by chance, so that what failed together does not come back together.
+
+When the mail server fails four times in a row nobody asks it for 30 seconds (`janus.outbound.pause`), and then one
+e-mail finds out whether it works again. The others do not lose an attempt meanwhile, so they do not wait an hour when
+it is back after two. An address that does not exist says nothing about the server.
 
 What Janus gives up is a [dead letter](DEAD_LETTERS.md), which an operator can send again.
 

@@ -97,6 +97,16 @@ class SendEmailsUseCaseTest {
     }
 
     @Test
+    @DisplayName("takes no e-mail from the queue while the mail server gets a pause, so that none of them loses an attempt")
+    void pause() {
+        when(sender.isPaused()).thenReturn(true);
+
+        useCase.execute();
+
+        verifyNoInteractions(repository, deliveries);
+    }
+
+    @Test
     @DisplayName("sends one e-mail at a time, which nobody else can take meanwhile, and then forgets it")
     void sends() {
         QueuedEmail first = queued(1);
@@ -139,7 +149,7 @@ class SendEmailsUseCaseTest {
 
         useCase.execute();
 
-        verifyNoInteractions(sender);
+        verify(sender, never()).send(any(), any());
     }
 
     @ParameterizedTest(name = "after attempt {0} waits {1}")

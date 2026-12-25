@@ -2,58 +2,102 @@ package org.janus.modules.notification.adapter.out.mail;
 
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.reactive.ReactiveMailer;
+import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.mutiny.Uni;
 import io.vertx.ext.mail.SMTPException;
 import org.janus.modules.notification.domain.email.Delivery;
 import org.janus.modules.notification.domain.email.EmailMessage;
-import org.janus.shared.infrastructure.properties.PublicAddress;
+import org.janus.shared.infrastructure.properties.OutboundProperties;
 import org.janus.shared.infrastructure.properties.PublicAddressSamples;
+import org.janus.support.ConfigMappings;
+import org.janus.support.TestClock;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.net.ConnectException;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@QuarkusTest
 @DisplayName("SmtpEmailSender")
 class SmtpEmailSenderTest {
 
     private static final UUID ID = UUID.randomUUID();
     private static final EmailMessage EMAIL = new EmailMessage("ana@example.org", "Hello", List.of("Hi."), null, List.of());
 
-    @Mock
-    ReactiveMailer mailer;
+    ReactiveMailer mailer = mock();
+    EmailLayout layout = mock();
 
-    @Mock
-    EmailLayout layout;
-
-    @Spy
-    PublicAddress address = PublicAddressSamples.address("https://id.janus.org");
-
-    @InjectMocks
+    TestClock clock = new TestClock();
     SmtpEmailSender sender;
 
-    @Captor
-    ArgumentCaptor<Mail> mail;
+    ArgumentCaptor<Mail> mail = ArgumentCaptor.captor();
+
+    @BeforeEach
+    void setUp() {
+        sender = new SmtpEmailSender(mailer, layout, PublicAddressSamples.address("https://id.janus.org"),
+                ConfigMappings.of(OutboundProperties.class, Map.of("janus.outbound.pause", "PT0.3S")), clock);
+    }
+
+    private void serverAnswers(Uni<Void> answer) {
+        when(mailer.send(any(Mail.class))).thenReturn(answer);
+    }
+
+    private void fails(int times) {
+        for (int i = 0; i < times; i++) {
+            assertThat(sender.isPaused()).as("before e-mail " + (i + 1)).isFalse();
+            assertThat(sender.send(ID, EMAIL).status()).isEqualTo(Delivery.Status.FAILED);
+        }
+    }
+
+    @Test
+    @DisplayName("gives a server that failed four times in a row a pause, and then finds out with one e-mail if it works")
+    void pause() {
+        serverAnswers(Uni.createFrom().failure(new ConnectException("Connection refused")));
+        fails(4);
+
+        assertThat(sender.isPaused()).isTrue();
+        assertThat(sender.send(ID, EMAIL))
+                .isEqualTo(Delivery.failed("The mail server did not work the last times, and gets a pause"));
+        verify(mailer, times(4)).send(any(Mail.class));
+
+        clock.advance(Duration.ofMillis(300));
+        assertThat(sender.isPaused()).isFalse();
+        serverAnswers(Uni.createFrom().voidItem());
+        await().atMost(Duration.ofSeconds(5)).until(() -> sender.send(ID, EMAIL).equals(Delivery.sent()));
+        assertThat(sender.isPaused()).isFalse();
+    }
+
+    @Test
+    @DisplayName("does not blame the server for an address that does not exist")
+    void refusals() {
+        serverAnswers(Uni.createFrom().failure(smtp(550)));
+
+        for (int i = 0; i < 10; i++) {
+            assertThat(sender.send(ID, EMAIL).status()).isEqualTo(Delivery.Status.REFUSED);
+        }
+
+        assertThat(sender.isPaused()).isFalse();
+        verify(mailer, times(10)).send(any(Mail.class));
+    }
 
     @Test
     @DisplayName("sends text and HTML, says that no person wrote it and gives the same id at each attempt")

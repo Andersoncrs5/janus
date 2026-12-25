@@ -17,7 +17,6 @@ import org.janus.shared.infrastructure.observability.RequestTrace;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
-import java.util.Optional;
 
 /**
  * Not a transaction, so that nothing in the database waits for a mail server. An e-mail may go twice, if the instance
@@ -45,11 +44,11 @@ public class SendEmailsUseCase implements ISendEmailsUseCase {
 
     @Override
     public void execute() {
-        Optional<QueuedEmail> email;
-        do {
+        boolean goesOn = true;
+        while (goesOn && !sender.isPaused()) {
             OffsetDateTime now = OffsetDateTime.now(clock);
-            email = repository.claim(now, now.plus(CLAIM));
-        } while (email.isPresent() && deliver(email.get()));
+            goesOn = repository.claim(now, now.plus(CLAIM)).map(this::deliver).orElse(false);
+        }
     }
 
     /**
