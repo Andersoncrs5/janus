@@ -1,6 +1,7 @@
 package org.janus.modules.oauth.adapter.in.web;
 
 import io.quarkus.test.junit.QuarkusTest;
+import org.janus.modules.authentication.application.dto.auth.TokenResponse;
 import org.janus.modules.oauth.OAuthClientSamples;
 import org.janus.modules.oauth.RelyingParty;
 import org.janus.support.BaseTest;
@@ -23,11 +24,13 @@ class ConnectedApplicationsPageControllerTest extends BaseTest {
 
     private RelyingParty shop;
     private Browser browser;
+    private TokenResponse user;
 
     @BeforeEach
     void setUp() {
+        user = createUserHTTP();
         shop = new RelyingParty(register(OAuthClientSamples.webApp().name("Shop <b>")
-                .homePage("https://app.example.com/home"))).logIn(createUserHTTP());
+                .homePage("https://app.example.com/home"))).logIn(user);
         browser = shop.getBrowser();
     }
 
@@ -90,9 +93,9 @@ class ConnectedApplicationsPageControllerTest extends BaseTest {
     void twice() {
         allow("openid");
         String id = browser.open(PAGE).typed("id");
-        browser.submit();
+        as(user).when().delete("/v1/connected-application/" + id).then().statusCode(200);
 
-        given().header("Sec-Fetch-Site", "same-origin").formParam("id", id).when().post(PAGE).then().statusCode(200);
-        assertThat(browser.open(PAGE).status()).isEqualTo(200);
+        assertThat(browser.submit().status()).isEqualTo(303);
+        assertThat(browser.follow().text()).contains("No application uses your account");
     }
 }
