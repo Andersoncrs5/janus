@@ -80,7 +80,8 @@ public class SessionTokens {
                 refreshToken,
                 stored.getExpiresAt(),
                 userMapper.toDTO(user),
-                access.roles().stream().sorted().toList());
+                access.roles().stream().sorted().toList(),
+                null);
     }
 
     private static OffsetDateTime earliest(OffsetDateTime a, OffsetDateTime b) {

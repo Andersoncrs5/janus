@@ -15,6 +15,7 @@ import org.janus.modules.authorization.application.dto.userrole.UserRoleColumn;
 import org.janus.modules.authorization.domain.entity.RoleEntity;
 import org.janus.modules.authorization.domain.entity.RolePermissionEntity;
 import org.janus.modules.authorization.domain.entity.UserRoleEntity;
+import org.janus.modules.device.application.dto.DeviceColumn;
 import org.janus.modules.identity.application.dto.user.UserColumn;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.job.application.dto.JobRunColumn;
@@ -72,6 +73,8 @@ class FiltersTest extends BaseTest {
             entry("/v1/role-permission", RolePermissionColumn.class),
             entry("/v1/user-role", UserRoleColumn.class),
             entry("/v1/session", SessionColumn.class),
+            entry("/v1/device", DeviceColumn.class),
+            entry("/v1/device/user", DeviceColumn.class),
             entry("/v1/api-key", ApiKeyColumn.class),
             entry("/v1/oauth-client", OAuthClientColumn.class),
             entry("/v1/inbox", InboxColumn.class),

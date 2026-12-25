@@ -60,7 +60,7 @@ class SessionControllerTest extends BaseTest {
                 .body("data[0].ipAddress", equalTo("127.0.0.1"))
                 .body("data[0].authenticationMethods", contains("pwd"))
                 .body("data[0].keySet()", containsInAnyOrder(
-                        "id", "ipAddress", "userAgent", "createdAt", "lastUsedAt", "expiresAt", "current",
+                        "id", "deviceId", "ipAddress", "userAgent", "createdAt", "lastUsedAt", "expiresAt", "current",
                         "authenticationMethods", "operatorReason"));
     }
 

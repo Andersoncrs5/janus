@@ -33,6 +33,11 @@ public class SessionEntity extends BaseEntity {
      */
     private String operatorReason;
 
+    /**
+     * What the user logged in with, {@code null} when nobody knows it anymore.
+     */
+    private UUID deviceId;
+
     private Authentication authentication;
 
     @Builder.Default

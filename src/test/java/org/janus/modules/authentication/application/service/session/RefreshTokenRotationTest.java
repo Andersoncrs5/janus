@@ -5,6 +5,7 @@ import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -45,7 +46,8 @@ class RefreshTokenRotationTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
-    private static final SessionEntity SESSION = SessionEntity.builder().id(UUID.randomUUID()).build();
+    private static final SessionEntity SESSION = SessionEntity.builder()
+            .id(UUID.randomUUID()).deviceId(UUID.randomUUID()).build();
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).build();
     private static final RefreshTokenEntity TOKEN = RefreshTokenEntity.builder()
             .sessionId(SESSION.getId()).userId(USER.getId()).build();
@@ -55,6 +57,9 @@ class RefreshTokenRotationTest {
 
     @Mock
     SessionRepository sessions;
+
+    @Mock
+    IRecognizeDeviceUseCase devices;
 
     @Mock
     IFindUserByIdUseCase findUser;
@@ -74,13 +79,13 @@ class RefreshTokenRotationTest {
         assertThat(rotation.rotate("hash", CLIENT))
                 .returns(401, Result::getStatus)
                 .returns("The refresh token is invalid or has expired", Result::getError);
-        verifyNoInteractions(tokens);
+        verifyNoInteractions(devices, tokens);
     }
 
     @Test
     @DisplayName("renews the session and exchanges the token, which it locks first")
     void rotates() {
-        TokenResponse response = new TokenResponse("access", null, "refresh", null, null, List.of());
+        TokenResponse response = new TokenResponse("access", null, "refresh", null, null, List.of(), null);
         when(refreshTokens.findUsableForUpdate("hash", NOW)).thenReturn(Optional.of(TOKEN));
         when(sessions.renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7))).thenReturn(Optional.of(SESSION));
         when(findUser.execute(USER.getId())).thenReturn(Result.ok(USER));
@@ -88,9 +93,10 @@ class RefreshTokenRotationTest {
 
         assertThat(rotation.rotate("hash", CLIENT).getData()).isSameAs(response);
 
-        InOrder order = inOrder(refreshTokens, sessions, tokens);
+        InOrder order = inOrder(refreshTokens, sessions, devices, tokens);
         order.verify(refreshTokens).findUsableForUpdate("hash", NOW);
         order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7));
+        order.verify(devices).see(SESSION.getDeviceId(), CLIENT);
         order.verify(tokens).renew(TOKEN, SESSION, USER);
     }
 

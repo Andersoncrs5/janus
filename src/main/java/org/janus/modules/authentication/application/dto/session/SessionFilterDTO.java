@@ -49,6 +49,9 @@ public class SessionFilterDTO extends FilterBaseDTO {
     @QueryParam("operatorId")
     private @Nullable UUID operatorId;
 
+    @QueryParam("deviceId")
+    private @Nullable UUID deviceId;
+
     @QueryParam("isRevoked")
     private @Nullable Boolean isRevoked;
 

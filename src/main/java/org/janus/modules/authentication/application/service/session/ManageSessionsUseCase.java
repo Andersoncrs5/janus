@@ -50,6 +50,12 @@ public class ManageSessionsUseCase implements IManageSessionsUseCase {
 
     @Override
     @ResultTransaction
+    public void endOnDevice(UUID userId, UUID deviceId) {
+        announce(userId, repository.revokeAllByDeviceId(deviceId));
+    }
+
+    @Override
+    @ResultTransaction
     public int endAll(UUID userId) {
         logins.deleteByUserId(userId);
         repository.revokeAllByOperatorId(userId).forEach(session ->

@@ -58,6 +58,7 @@ public class AuthenticateAccessTokenUseCase implements IAuthenticateAccessTokenU
                 .roles(access.access().roles())
                 .permissions(access.access().permissions())
                 .secondFactorMissing(access.secondFactorMissing())
+                .withTwoFactors(session.getAuthentication().isMultiFactor())
                 .loggedInAt(session.getAuthentication().at())
                 .expiresAt(expiresAt)
                 .build();

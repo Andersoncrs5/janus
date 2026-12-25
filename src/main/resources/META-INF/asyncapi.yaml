@@ -52,6 +52,12 @@ channels:
     messages:
       SessionEvent:
         $ref: '#/components/messages/SessionEvent'
+  device:
+    address: janus.device
+    description: What the users log in with. EVENTS_DEVICE_TOPIC gives it another name.
+    messages:
+      DeviceEvent:
+        $ref: '#/components/messages/DeviceEvent'
   apiKey:
     address: janus.api-key
     description: What happened to an API key. EVENTS_API_KEY_TOPIC gives it another name.
@@ -161,6 +167,11 @@ operations:
     summary: Logins and their end
     channel:
       $ref: '#/channels/session'
+  tellDevice:
+    action: send
+    summary: What happened to a device
+    channel:
+      $ref: '#/channels/device'
   tellApiKey:
     action: send
     summary: What happened to an API key
@@ -662,10 +673,90 @@ components:
                     - NEW_PLACE
                     - NEW_PROGRAM
                     - MANY_FAILURES
+                    - COPIED_DEVICE
+                    - REVOKED_DEVICE
                 description: What was not as always. Only in org.janus.session.unusual
               reason:
                 type: string
                 description: Why an operator acts as the user. Only in org.janus.session.impersonated
+              actor:
+                $ref: '#/components/schemas/Actor'
+    DeviceEvent:
+      name: DeviceEvent
+      title: What happened to a device
+      contentType: application/cloudevents+json
+      headers:
+        $ref: '#/components/schemas/EventHeaders'
+      payload:
+        type: object
+        required:
+          - specversion
+          - id
+          - source
+          - type
+          - subject
+          - time
+          - data
+        properties:
+          specversion:
+            const: '1.0'
+          id:
+            type: string
+            format: uuid
+            description: The same when the event comes twice
+          source:
+            type: string
+            format: uri
+            description: The address of Janus
+          type:
+            type: string
+            enum:
+              - org.janus.device.registered
+              - org.janus.device.trusted
+              - org.janus.device.trust-ended
+              - org.janus.device.suspected
+              - org.janus.device.revoked
+              - org.janus.device.forgotten
+          subject:
+            type: string
+            description: The user. It is also the key of the message.
+          time:
+            type: string
+            format: date-time
+            description: When it happened
+          datacontenttype:
+            const: application/json
+          data:
+            type: object
+            required:
+              - actor
+            properties:
+              userId:
+                type: string
+                format: uuid
+              deviceId:
+                type: string
+                format: uuid
+              platform:
+                type: string
+                enum:
+                  - WEB
+                  - ANDROID
+                  - IOS
+                  - DESKTOP
+                  - OTHER
+                description: Only in org.janus.device.registered
+              until:
+                type: string
+                format: date-time
+                description: Until then a login with it needs no second factor. Only in org.janus.device.trusted
+              reason:
+                type: string
+                enum:
+                  - COPIED_TOKEN
+                  - REVOKED_TOKEN
+                  - COPIED_SESSION
+                description: Why somebody else may have it. Only in org.janus.device.suspected
               actor:
                 $ref: '#/components/schemas/Actor'
     ApiKeyEvent:

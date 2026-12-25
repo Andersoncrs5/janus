@@ -67,7 +67,7 @@ class ChangePasswordUseCaseTest {
     @DisplayName("sets the password and opens a session after the user confirms who they are")
     void changes() {
         OpenedSession opened = new OpenedSession(SessionEntity.builder().build(), USER);
-        TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of());
+        TokenResponse tokens = new TokenResponse("token", null, "refresh", null, null, List.of(), null);
         when(confirmation.confirm(USER, "current", "123456", CLIENT)).thenReturn(Result.ok(METHODS));
         when(setPassword.execute(USER.getId(), "next")).thenReturn(Result.ok());
         when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(opened));

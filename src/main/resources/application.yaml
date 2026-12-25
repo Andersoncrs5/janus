@@ -338,6 +338,9 @@ janus:
       session:
         enabled: ${EVENTS_SESSION_ENABLED:true}
         name: ${EVENTS_SESSION_TOPIC:janus.session}
+      device:
+        enabled: ${EVENTS_DEVICE_ENABLED:true}
+        name: ${EVENTS_DEVICE_TOPIC:janus.device}
       api-key:
         enabled: ${EVENTS_API_KEY_ENABLED:true}
         name: ${EVENTS_API_KEY_TOPIC:janus.api-key}
@@ -435,6 +438,7 @@ janus:
           - "role-permissions:*"
           - "user-roles:*"
           - "sessions:*"
+          - "devices:*"
           - "mfa:reset"
           - "passkeys:*"
           - "social-logins:*"
@@ -475,6 +479,27 @@ janus:
         description: "End the sessions of any user"
         module: "authentication"
         resource: "session"
+        action: "revoke"
+        risk-level: "HIGH"
+        is-system: true
+        is-active: true
+
+      # --- Devices ---
+      - name: "View Devices"
+        slug: "devices:read"
+        description: "View what any user logs in with"
+        module: "device"
+        resource: "device"
+        action: "read"
+        risk-level: "MEDIUM"
+        is-system: true
+        is-active: true
+
+      - name: "Revoke Devices"
+        slug: "devices:revoke"
+        description: "Throw out the devices of any user"
+        module: "device"
+        resource: "device"
         action: "revoke"
         risk-level: "HIGH"
         is-system: true
@@ -1083,6 +1108,13 @@ janus:
       lifetime: ${IMPERSONATION_LIFETIME:PT15M}
       # Whether the user hears about it, with the reason, when it happens
       tell-user: ${IMPERSONATION_TELLS_USER:true}
+    device:
+      # A client that never sends its token is another device at each login. The ones that nobody used for longest go first
+      max-per-user: ${DEVICES_PER_USER:100}
+      trust:
+        # Whether the users may choose devices where a login needs no second factor, and for how long
+        enabled: ${DEVICE_TRUST_ENABLED:true}
+        lifetime: ${DEVICE_TRUST_FOR:P30D}
     unusual-login:
       # Whether the users hear about logins that are not as always
       enabled: ${UNUSUAL_LOGIN_ALERTS:true}

@@ -63,6 +63,8 @@ public interface SessionRepository extends GenericRepository<SessionEntity, UUID
 
     List<UUID> revokeAllByUserId(UUID userId);
 
+    List<UUID> revokeAllByDeviceId(UUID deviceId);
+
     /**
      * Ends the sessions in which this operator acts as somebody.
      */

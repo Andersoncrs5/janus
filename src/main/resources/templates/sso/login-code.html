@@ -9,6 +9,10 @@
   <input type="hidden" name="mfaToken" value="{mfaToken}">
   <label for="code">Code of your authenticator app</label>
   <input id="code" name="code" inputmode="numeric" maxlength="40" autocomplete="one-time-code" required autofocus>
+  {#if trustedDays}
+  <label class="choice"><input type="checkbox" name="trust" value="yes"> Do not ask again in this browser for
+    {trustedDays} days. Only where nobody else can use it</label>
+  {/if}
   <button>Log in</button>
 </form>
 <details>

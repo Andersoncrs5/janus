@@ -46,7 +46,7 @@ class AuditLogControllerTest extends BaseTest {
         UUID id = user.user().getId();
 
         Integer next = get(auditor, Map.of("subject", id, "size", 2)).statusCode(200)
-                .body("content.event", contains("session.started", "user-role.created"))
+                .body("content.event", contains("session.started", "device.registered"))
                 .body("content[0].data.userId", equalTo(id.toString()))
                 .body("content[0].data.sessionId", notNullValue())
                 .body("content[0].outcome", equalTo("SUCCESS"))
@@ -55,7 +55,7 @@ class AuditLogControllerTest extends BaseTest {
                 .extract().path("next");
 
         get(auditor, Map.of("subject", id, "size", 2, "before", next)).statusCode(200)
-                .body("content.event", contains("user.created"))
+                .body("content.event", contains("user-role.created", "user.created"))
                 .body("next", nullValue());
     }
 

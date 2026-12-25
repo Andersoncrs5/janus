@@ -13,6 +13,7 @@ public enum SessionColumn implements SortColumn {
 
     ID("id"),
     USER_ID("userId"),
+    DEVICE_ID("deviceId"),
     IP_ADDRESS("ipAddress"),
     USER_AGENT("userAgent"),
     IS_REVOKED("isRevoked"),

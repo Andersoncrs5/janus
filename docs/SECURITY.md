@@ -93,6 +93,11 @@ somebody takes the protection away, and the ones in bold find new endpoints, tab
   the next wait 30 seconds, and longer each time, up to an hour. Ten recovery codes, stored as hashes, replace the app
   when it is lost, and an operator with `mfa:reset` can remove it. The roles in `MFA_REQUIRED_ROLES` only work after a
   login with a second factor: until then the user can do no more than add an app.
+- **Devices:** Janus knows a device by a random token that it gave to it, and only keeps the hash. A user may trust a
+  device, which then needs no second factor for 30 days. That takes a recent login with the second factor, sends an
+  e-mail, ends when the password changes, and does not count as a second factor for the roles and the changes that need
+  one. A token that comes from another program or from a device that was thrown out makes the device suspicious, and the
+  user gets an urgent notice ([guide](DEVICES.md)).
 - **Passkeys:** a user may log in with a passkey (WebAuthn) instead of the password. Janus only keeps the public key,
   the browser only offers it to the domain it was made for, and the device has to recognize the user, so it is worth two
   factors. Each challenge works once, for five minutes. The login does not ask for an e-mail, so it does not tell who
@@ -168,12 +173,12 @@ What Janus cannot do for itself:
 
 - [ ] `JANUS_ISSUER` is the public address, with HTTPS. Something in front of Janus ends the TLS, and its address is in
   `TRUSTED_PROXIES`. The headers of anybody else about where a request comes from do not count.
-- [ ] `JANUS_ENCRYPTION_KEY`, the password of the first operator and the ones of the database, of Redis and of Kafka come
-  from a secret manager, and none of them was in a repository.
+- [ ] `JANUS_ENCRYPTION_KEY`, the password of the first operator and the ones of the database, of Redis and of Kafka
+  come from a secret manager, and none of them was in a repository.
 - [ ] The way to the database is encrypted, and Janus knows who answers: add
   `?sslmode=verify-full&sslrootcert=/path/to/ca.crt` to `QUARKUS_DATASOURCE_JDBC_URL`, and use `rediss://` for Redis.
-- [ ] Nobody outside reaches the port 9000, which has the health and the metrics, nor the ones of the database, Redis and
-  Kafka.
+- [ ] Nobody outside reaches the port 9000, which has the health and the metrics, nor the ones of the database, Redis
+  and Kafka.
 - [ ] `FRONT_URL` only has the sites that need the API.
 - [ ] Operators have a second factor (`MFA_REQUIRED_ROLES`), and each of them only the permissions for their work.
   `audit:read`, `audit:export` and `request-log:read` show personal data.

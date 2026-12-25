@@ -3,6 +3,8 @@ package org.janus.modules.authentication.application.service.watch;
 import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authentication.port.out.LoginAttemptRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.application.dto.RecognizedDevice;
+import org.janus.modules.device.domain.recognition.DeviceState;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.infrastructure.properties.UnusualLoginProperties;
 import org.janus.support.ConfigMappings;
@@ -58,6 +60,10 @@ class UnusualLoginsTest {
         when(attempts.countFailuresInARow(ANA, clock.now().minusHours(1))).thenReturn(failures);
     }
 
+    private static RecognizedDevice device(DeviceState state, boolean trusted) {
+        return new RecognizedDevice(UUID.randomUUID(), null, state, trusted);
+    }
+
     static Stream<Arguments> logins() {
         return Stream.of(
                 argumentSet("the same as ever", HOME, 0, "198.51.100.7", CHROME, Set.of()),
@@ -83,14 +89,34 @@ class UnusualLoginsTest {
     void looks(List<ClientInfo> places, long failures, String address, String program, Set<LoginOddity> expected) {
         history(places, failures);
 
-        assertThat(watch(true).look(ANA, new ClientInfo(address, program))).isEqualTo(expected);
+        assertThat(watch(true).look(ANA, new ClientInfo(address, program), device(DeviceState.NEW, false))).isEqualTo(expected);
     }
 
     @Test
     @DisplayName("looks at nothing when it is turned off")
     void turnedOff() {
-        assertThat(watch(false).look(ANA, new ClientInfo("203.0.113.9", FIREFOX))).isEmpty();
+        assertThat(watch(false).look(ANA, new ClientInfo("203.0.113.9", FIREFOX), device(DeviceState.COPIED, false))).isEmpty();
 
         verifyNoInteractions(sessions, attempts);
+    }
+
+    static Stream<Arguments> devices() {
+        return Stream.of(
+                argumentSet("a known device in another place, whose program changed its name",
+                        device(DeviceState.KNOWN, false), Set.of(LoginOddity.NEW_PLACE)),
+                argumentSet("a trusted device in another place", device(DeviceState.KNOWN, true), Set.of()),
+                argumentSet("a copy of a device", device(DeviceState.COPIED, false),
+                        Set.of(LoginOddity.NEW_PLACE, LoginOddity.NEW_PROGRAM, LoginOddity.COPIED_DEVICE)),
+                argumentSet("a device that the user threw out", device(DeviceState.REVOKED, false),
+                        Set.of(LoginOddity.NEW_PLACE, LoginOddity.NEW_PROGRAM, LoginOddity.REVOKED_DEVICE)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("devices")
+    @DisplayName("knows from the device what is not as usual with ")
+    void knowsDevices(RecognizedDevice device, Set<LoginOddity> expected) {
+        history(HOME, 0);
+
+        assertThat(watch(true).look(ANA, new ClientInfo("203.0.113.9", FIREFOX), device)).isEqualTo(expected);
     }
 }

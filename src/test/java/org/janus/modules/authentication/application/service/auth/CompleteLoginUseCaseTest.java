@@ -6,6 +6,7 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
+import org.janus.modules.device.port.in.ITrustDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
@@ -27,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
@@ -43,11 +45,12 @@ class CompleteLoginUseCaseTest {
 
     private static final ClientInfo CLIENT = new ClientInfo("10.0.0.7", "JUnit");
     private static final String EMAIL = "user@janus.org";
-    private static final CompleteLoginDTO DTO = new CompleteLoginDTO("mfa", "123456");
+    private static final CompleteLoginDTO DTO = new CompleteLoginDTO("mfa", "123456", null);
     private static final Set<AuthenticationMethod> METHODS =
             Set.of(AuthenticationMethod.PASSWORD, AuthenticationMethod.ONE_TIME_CODE);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).email(EMAIL).build();
-    private static final OpenedSession OPENED = new OpenedSession(SessionEntity.builder().build(), USER);
+    private static final OpenedSession OPENED =
+            new OpenedSession(SessionEntity.builder().deviceId(UUID.randomUUID()).build(), USER);
 
     @Mock
     LoginChallenges challenges;
@@ -60,6 +63,9 @@ class CompleteLoginUseCaseTest {
 
     @Mock
     IOpenSessionUseCase openSession;
+
+    @Mock
+    ITrustDeviceUseCase devices;
 
     @Mock
     LoginJournal journal;
@@ -88,6 +94,7 @@ class CompleteLoginUseCaseTest {
         order.verify(challenges).finish("mfa");
         order.verify(openSession).execute(USER, CLIENT, METHODS);
         order.verify(journal).record(eq(USER), eq(CLIENT), argThat(Result::isSuccess));
+        verifyNoInteractions(devices);
     }
 
     @Test
@@ -101,7 +108,7 @@ class CompleteLoginUseCaseTest {
         assertThat(result).returns(403, Result::getStatus).returns("invalid_code", Result::getCode);
         verify(journal).record(USER, CLIENT, result);
         verify(challenges, never()).finish(any());
-        verifyNoInteractions(openSession);
+        verifyNoInteractions(openSession, devices);
     }
 
     private void assertStartsAgain() {
@@ -130,5 +137,32 @@ class CompleteLoginUseCaseTest {
         when(challenges.finish("mfa")).thenReturn(false);
 
         assertStartsAgain();
+    }
+
+    @Test
+    @DisplayName("trusts the device when the user asks for it, once they are in")
+    void trustsDevice() {
+        when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
+        when(challenges.finish("mfa")).thenReturn(true);
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(OPENED));
+        when(devices.trust(any(), any(), anyBoolean())).thenReturn(Result.forbidden("nobody may do it here"));
+
+        assertThat(useCase.execute(new CompleteLoginDTO("mfa", "123456", true), CLIENT).getData()).isSameAs(OPENED);
+
+        InOrder order = inOrder(openSession, devices);
+        order.verify(openSession).execute(USER, CLIENT, METHODS);
+        order.verify(devices).trust(USER.getId(), OPENED.session().getDeviceId(), true);
+    }
+
+    @Test
+    @DisplayName("trusts nothing when nobody gets in")
+    void refusedLogin() {
+        when(secondFactor.execute(USER.getId(), "123456")).thenReturn(Result.ok());
+        when(challenges.finish("mfa")).thenReturn(true);
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.forbidden("not active"));
+
+        assertThat(useCase.execute(new CompleteLoginDTO("mfa", "123456", true), CLIENT).isFailure()).isTrue();
+
+        verifyNoInteractions(devices);
     }
 }

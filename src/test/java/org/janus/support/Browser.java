@@ -39,6 +39,14 @@ public class Browser {
     }
 
     /**
+     * What a browser does with a cookie that ends before the others.
+     */
+    public Browser forget(String cookie) {
+        cookies.remove(cookie);
+        return this;
+    }
+
+    /**
      * Goes where the answer sends the browser, which is another page of Janus.
      */
     public Browser follow() {

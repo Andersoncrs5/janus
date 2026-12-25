@@ -47,6 +47,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
                 .filterText("ip_address", filter.getIpAddress(), filter.getIpAddressMatch())
                 .filterText("user_agent", filter.getUserAgent(), filter.getUserAgentMatch())
                 .filterEqual("operator_id", filter.getOperatorId())
+                .filterEqual("device_id", filter.getDeviceId())
                 .filterEqual("is_revoked", filter.getIsRevoked())
                 .filterBetween("expires_at", filter.getExpiresAtMin(), filter.getExpiresAtMax())
                 .filterBetween("last_used_at", filter.getLastUsedAtMin(), filter.getLastUsedAtMax());
@@ -142,6 +143,11 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
     }
 
     @Override
+    public List<UUID> revokeAllByDeviceId(UUID deviceId) {
+        return idsOf(revoke().where("device_id", deviceId));
+    }
+
+    @Override
     public List<UUID> revokeLeastUsed(UUID userId, int kept, OffsetDateTime now) {
         return idsOf(revoke().and("""
                 id IN (SELECT id FROM sessions
@@ -188,6 +194,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
         columns.setOnInsert("user_id", session.getUserId())
                 .setOnInsert("operator_id", session.getOperatorId())
                 .setOnInsert("operator_reason", session.getOperatorReason())
+                .setOnInsert("device_id", session.getDeviceId())
                 .set("ip_address", session.getIpAddress())
                 .set("user_agent", session.getUserAgent())
                 .set("authenticated_at", session.getAuthentication().at())
@@ -204,6 +211,7 @@ public class SessionRepositoryJdbc extends GenericJdbcRepository<SessionEntity>
         session.setUserId(rs.getObject("user_id", UUID.class));
         session.setOperatorId(rs.getObject("operator_id", UUID.class));
         session.setOperatorReason(rs.getString("operator_reason"));
+        session.setDeviceId(rs.getObject("device_id", UUID.class));
         session.setIpAddress(rs.getString("ip_address"));
         session.setUserAgent(rs.getString("user_agent"));
         session.setAuthentication(new Authentication(

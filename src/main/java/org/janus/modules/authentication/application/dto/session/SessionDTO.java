@@ -11,6 +11,7 @@ import java.util.UUID;
  * A session, as an operator sees it.
  *
  * @param operatorId            who acts as the user in this session, {@code null} when it is the user
+ * @param deviceId              what the user logged in with, {@code null} when nobody knows it anymore
  * @param authenticationMethods how the user logged in, with the names of RFC 8176
  */
 public record SessionDTO(
@@ -18,6 +19,7 @@ public record SessionDTO(
         UUID userId,
         @Nullable UUID operatorId,
         @Nullable String operatorReason,
+        @Nullable UUID deviceId,
         String ipAddress,
         String userAgent,
         OffsetDateTime authenticatedAt,
@@ -33,6 +35,7 @@ public record SessionDTO(
                 session.getUserId(),
                 session.getOperatorId(),
                 session.getOperatorReason(),
+                session.getDeviceId(),
                 session.getIpAddress(),
                 session.getUserAgent(),
                 session.getAuthentication().at(),

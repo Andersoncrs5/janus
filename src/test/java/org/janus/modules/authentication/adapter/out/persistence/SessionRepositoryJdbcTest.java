@@ -1,10 +1,12 @@
 package org.janus.modules.authentication.adapter.out.persistence;
 
 import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
 import org.janus.modules.authentication.application.dto.session.SessionFilterDTO;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.Authentication;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.shared.domain.client.ClientInfo;
 import org.janus.shared.domain.exception.OptimisticLockException;
@@ -31,6 +33,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Tag("integration")
 @DisplayName("The sessions in the database")
 public class SessionRepositoryJdbcTest extends BaseTest {
+
+    @Inject
+    IRecognizeDeviceUseCase recognizeDevice;
 
     @Nested
     @DisplayName("searches")
@@ -375,6 +380,32 @@ public class SessionRepositoryJdbcTest extends BaseTest {
             assertThat(sessionRepository.revokeAllByUserId(userId)).containsExactly(kept.getId());
             assertThat(isActive(kept)).isFalse();
             assertThat(isActive(ofAnotherUser)).isTrue();
+        }
+
+        @Test
+        @DisplayName("revokeAllByDeviceId ends what is open on one device")
+        void revokesOnDevice() {
+            UUID userId = initUser().getId();
+            UUID device = initDevice(userId);
+            SessionEntity onDevice = sessionOn(userId, device);
+            SessionEntity elsewhere = sessionOn(userId, initDevice(userId));
+            SessionEntity unknown = initSession(userId);
+
+            assertThat(sessionRepository.revokeAllByDeviceId(device)).containsExactly(onDevice.getId());
+
+            assertThat(isActive(onDevice)).isFalse();
+            assertThat(List.of(elsewhere, unknown)).allMatch(this::isActive);
+            assertThat(sessionRepository.revokeAllByDeviceId(device)).isEmpty();
+        }
+
+        private SessionEntity sessionOn(UUID userId, UUID device) {
+            SessionEntity session = createSampleSession(userId);
+            session.setDeviceId(device);
+            return sessionRepository.insert(session);
+        }
+
+        private UUID initDevice(UUID userId) {
+            return recognizeDevice.execute(userId, new ClientInfo("203.0.113.9", "curl/8")).id();
         }
     }
 

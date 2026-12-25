@@ -6,6 +6,7 @@ import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.domain.session.WaitingLogin;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
+import org.janus.modules.device.port.in.ITrustDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.mfa.port.in.IVerifySecondFactorUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -43,6 +44,9 @@ class LoginStepsTest {
 
     @Mock
     IVerifySecondFactorUseCase secondFactor;
+
+    @Mock
+    ITrustDeviceUseCase devices;
 
     @Mock
     LoginChallenges challenges;
@@ -101,6 +105,20 @@ class LoginStepsTest {
                 .returns("account_not_active", Result::getCode);
 
         verify(journal).record(inactive, CLIENT, refusal);
-        verifyNoInteractions(secondFactor, challenges);
+        verifyNoInteractions(secondFactor, devices, challenges);
+    }
+
+    @Test
+    @DisplayName("ask for no second factor on a device that the user trusts, and do not say that there were two")
+    void trustedDevice() {
+        when(secondFactor.isEnabled(USER.getId())).thenReturn(true);
+        when(devices.isTrusted(USER.getId(), CLIENT)).thenReturn(true);
+        when(openSession.execute(USER, CLIENT, METHODS)).thenReturn(Result.ok(OPENED));
+
+        assertThat(steps.afterFirst(AuthenticationMethod.PASSWORD, USER, CLIENT).getData())
+                .isEqualTo(new LoginOutcome.Authenticated(OPENED));
+
+        verify(openSession).execute(USER, CLIENT, METHODS);
+        verifyNoInteractions(challenges);
     }
 }

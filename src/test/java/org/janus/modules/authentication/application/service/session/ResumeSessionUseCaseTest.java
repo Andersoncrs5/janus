@@ -3,6 +3,7 @@ package org.janus.modules.authentication.application.service.session;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -48,10 +49,12 @@ class ResumeSessionUseCaseTest {
     private static final OffsetDateTime NOW = OffsetDateTime.ofInstant(TestClock.START, ZoneOffset.UTC);
     private static final UserEntity USER = UserEntity.builder().id(UUID.randomUUID()).isActive(true).build();
     private static final SessionEntity SESSION = SessionEntity.builder()
-            .id(UUID.randomUUID()).userId(USER.getId()).build();
+            .id(UUID.randomUUID()).userId(USER.getId()).deviceId(UUID.randomUUID()).build();
 
     @Mock
     SessionRepository sessions;
+    @Mock
+    IRecognizeDeviceUseCase devices;
     @Mock
     IFindUserByIdUseCase findUser;
     @Spy
@@ -69,8 +72,9 @@ class ResumeSessionUseCaseTest {
 
         assertThat(useCase.execute(SESSION.getId(), CLIENT)).contains(new OpenedSession(SESSION, USER));
 
-        InOrder order = inOrder(sessions, findUser);
+        InOrder order = inOrder(sessions, devices, findUser);
         order.verify(sessions).renew(SESSION.getId(), CLIENT, NOW, NOW.minusDays(7));
+        order.verify(devices).see(SESSION.getDeviceId(), CLIENT);
         order.verify(findUser).execute(USER.getId());
     }
 

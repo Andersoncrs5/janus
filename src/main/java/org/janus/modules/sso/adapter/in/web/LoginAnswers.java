@@ -8,6 +8,7 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import org.janus.modules.authentication.application.dto.auth.LoginOutcome;
 import org.janus.modules.authentication.application.dto.auth.OpenedSession;
+import org.janus.shared.infrastructure.properties.DeviceProperties;
 import org.janus.shared.infrastructure.web.page.Link;
 import org.janus.shared.infrastructure.web.page.Pages;
 
@@ -24,9 +25,11 @@ public class LoginAnswers {
 
     private final CurrentBrowser browser;
     private final Pages pages;
+    private final DeviceProperties devices;
 
     @CheckedTemplate(basePath = "sso", defaultName = CheckedTemplate.HYPHENATED_ELEMENT_NAME)
-    record LoginCode(Visit visit, String mfaToken, @Nullable String problem) implements TemplateInstance {
+    record LoginCode(Visit visit, String mfaToken, @Nullable String problem, @Nullable Long trustedDays)
+            implements TemplateInstance {
     }
 
     Response to(LoginOutcome outcome, Visit visit) {
@@ -45,7 +48,15 @@ public class LoginAnswers {
     }
 
     Response askForCode(int status, Visit visit, String mfaToken, @Nullable String problem) {
-        return pages.show(status, "Enter your code", new LoginCode(visit, mfaToken, problem));
+        return pages.show(status, "Enter your code", new LoginCode(visit, mfaToken, problem, trustedDays()));
+    }
+
+    /**
+     * @return for how long a browser may need no code, {@code null} where each login does
+     */
+    @Nullable
+    private Long trustedDays() {
+        return devices.trust().enabled() ? devices.trust().lifetime().toDays() : null;
     }
 
     Response askToConfirmEmail() {

@@ -121,10 +121,11 @@ public class LoginPageController {
             @RestForm("continue") String next,
             @RestForm String stay,
             @RestForm @NotBlank @Size(max = 128) String mfaToken,
-            @RestForm @NotBlank @Size(max = 40) String code
+            @RestForm @NotBlank @Size(max = 40) String code,
+            @RestForm String trust
     ) {
         Visit visit = Visit.of(next, stay);
-        Result<OpenedSession> result = completeLogin.execute(new CompleteLoginDTO(mfaToken, code), client.info());
+        Result<OpenedSession> result = completeLogin.execute(new CompleteLoginDTO(mfaToken, code, trust != null), client.info());
         if (result.isSuccess()) {
             return answers.enter(result.getData(), visit);
         }

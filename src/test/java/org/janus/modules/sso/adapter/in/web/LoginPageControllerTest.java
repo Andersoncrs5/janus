@@ -220,6 +220,39 @@ class LoginPageControllerTest extends BaseTest {
         }
 
         @Test
+        @DisplayName("does not ask again on a device that the user trusts")
+        void trusts() {
+            Authenticator app = addAuthenticatorHTTP(user);
+
+            browser.open(LOGIN).submit(credentials());
+            assertThat(browser.text()).contains("Do not ask again in this browser for 30 days");
+            browser.submit(Map.of("code", app.secret().codeAt(Instant.now().plusSeconds(30)), "trust", "yes"));
+            Cookie device = browser.answer().getDetailedCookie("janus-device");
+            assertThat(device)
+                    .returns(true, Cookie::isHttpOnly)
+                    .returns("Lax", Cookie::getSameSite)
+                    .returns((long) Duration.ofDays(400).toSeconds(), Cookie::getMaxAge);
+            assertLoggedIn();
+
+            browser.forget(COOKIE).open(LOGIN).submit(credentials());
+
+            assertThat(browser.answer().getCookie("janus-device")).isEqualTo(device.getValue());
+            assertLoggedIn();
+        }
+
+        @Test
+        @DisplayName("asks again on a device that the user does not trust")
+        void doesNotTrust() {
+            Authenticator app = addAuthenticatorHTTP(user);
+
+            browser.open(LOGIN).submit(credentials()).submit(Map.of("code", app.secret().codeAt(Instant.now().plusSeconds(30))));
+            assertLoggedIn();
+            browser.forget(COOKIE).open(LOGIN).submit(credentials());
+
+            assertThat(browser.title()).isEqualTo("Enter your code");
+        }
+
+        @Test
         @DisplayName("takes a recovery code instead of the one of the app")
         void recoveryCode() {
             Authenticator app = addAuthenticatorHTTP(user);

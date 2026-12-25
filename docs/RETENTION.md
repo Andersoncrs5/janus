@@ -4,15 +4,15 @@ Janus writes down who logged in, who did what, which jobs ran and which messages
 some of it is about people. So every history has two answers: whether what is old may go away, and how long it stays
 before that.
 
-| History          | What it has                                                               | Stays for | May it go away?                  | For how long              |
-|------------------|---------------------------------------------------------------------------|-----------|----------------------------------|---------------------------|
-| `access-records` | Sessions that ended, API keys that expired, and attempts to log in        | 185 days  | `DELETE_OLD_ACCESS_RECORDS=true` | `KEEP_ACCESS_RECORDS_FOR` |
-| `audit-log`      | [What happened, and who did it](AUDIT.md)                                 | 2 years   | `DELETE_OLD_AUDIT_LOG=true`      | `KEEP_AUDIT_LOG_FOR`      |
-| `request-log`    | [Every request to the API](AUDIT.md#every-request)                        | 185 days  | `DELETE_OLD_REQUEST_LOG=true`    | `KEEP_REQUEST_LOG_FOR`    |
-| `job-runs`       | [When each job ran, and what it did](JOBS.md)                             | 90 days   | `DELETE_OLD_JOB_RUNS=true`       | `KEEP_JOB_RUNS_FOR`       |
-| `inbox`          | [The commands that came through Kafka](COMMANDS.md), and how they ended   | 30 days   | `DELETE_OLD_INBOX=true`          | `KEEP_INBOX_FOR`          |
-| `outbox`         | [The events that went to Kafka](EVENTS.md#see-what-went)                  | 30 days   | `DELETE_OLD_OUTBOX=true`         | `KEEP_OUTBOX_FOR`         |
-| `dead-letters`   | [What could not be delivered](DEAD_LETTERS.md), and waits for an operator | 90 days   | `DELETE_OLD_DEAD_LETTERS=true`   | `KEEP_DEAD_LETTERS_FOR`   |
+| History          | What it has                                                                                  | Stays for | May it go away?                  | For how long              |
+|------------------|----------------------------------------------------------------------------------------------|-----------|----------------------------------|---------------------------|
+| `access-records` | Sessions that ended, devices that nobody used, API keys that expired, and attempts to log in | 185 days  | `DELETE_OLD_ACCESS_RECORDS=true` | `KEEP_ACCESS_RECORDS_FOR` |
+| `audit-log`      | [What happened, and who did it](AUDIT.md)                                                    | 2 years   | `DELETE_OLD_AUDIT_LOG=true`      | `KEEP_AUDIT_LOG_FOR`      |
+| `request-log`    | [Every request to the API](AUDIT.md#every-request)                                           | 185 days  | `DELETE_OLD_REQUEST_LOG=true`    | `KEEP_REQUEST_LOG_FOR`    |
+| `job-runs`       | [When each job ran, and what it did](JOBS.md)                                                | 90 days   | `DELETE_OLD_JOB_RUNS=true`       | `KEEP_JOB_RUNS_FOR`       |
+| `inbox`          | [The commands that came through Kafka](COMMANDS.md), and how they ended                      | 30 days   | `DELETE_OLD_INBOX=true`          | `KEEP_INBOX_FOR`          |
+| `outbox`         | [The events that went to Kafka](EVENTS.md#see-what-went)                                     | 30 days   | `DELETE_OLD_OUTBOX=true`         | `KEEP_OUTBOX_FOR`         |
+| `dead-letters`   | [What could not be delivered](DEAD_LETTERS.md), and waits for an operator                    | 90 days   | `DELETE_OLD_DEAD_LETTERS=true`   | `KEEP_DEAD_LETTERS_FOR`   |
 
 The variables are in `janus.retention` of `application.yaml`. A time is a number of days, such as `P400D`. With
 `DELETE_OLD_…=false` nothing of that history ever goes away, whatever the time says.

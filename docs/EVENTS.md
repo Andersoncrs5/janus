@@ -1,8 +1,8 @@
 # Events for Other Systems
 
-Janus tells other systems what happens to users, roles, permissions, sessions and signing keys through Kafka topics. An
-application can use them to welcome a new user, to delete the data of one who is gone, or to forget what it knows about
-the permissions of somebody.
+Janus tells other systems what happens to users, roles, permissions, sessions, devices and signing keys through Kafka
+topics. An application can use them to welcome a new user, to delete the data of one who is gone, or to forget what it
+knows about the permissions of somebody.
 
 Who has to reach the users, by e-mail, SMS or push, finds what to tell them in topics of its own:
 [Notifications](NOTIFICATIONS.md).
@@ -25,6 +25,7 @@ with as many partitions as you want. Each kind has two variables, with its name 
 | `janus.role-permission` | What each role may do                                             | `EVENTS_ROLE_PERMISSION_ENABLED`, `EVENTS_ROLE_PERMISSION_TOPIC` |
 | `janus.permission`      | Permissions                                                       | `EVENTS_PERMISSION_ENABLED`, `EVENTS_PERMISSION_TOPIC`           |
 | `janus.session`         | Logins and their end                                              | `EVENTS_SESSION_ENABLED`, `EVENTS_SESSION_TOPIC`                 |
+| `janus.device`          | With what users log in                                            | `EVENTS_DEVICE_ENABLED`, `EVENTS_DEVICE_TOPIC`                   |
 | `janus.api-key`         | API keys                                                          | `EVENTS_API_KEY_ENABLED`, `EVENTS_API_KEY_TOPIC`                 |
 | `janus.oauth-client`    | Applications                                                      | `EVENTS_OAUTH_CLIENT_ENABLED`, `EVENTS_OAUTH_CLIENT_TOPIC`       |
 | `janus.command-result`  | What became of the [commands](COMMANDS.md) that applications sent | `EVENTS_COMMAND_RESULT_ENABLED`, `EVENTS_COMMAND_RESULT_TOPIC`   |
@@ -159,10 +160,16 @@ The `data` of all of them has the id of the subject. The third column has what e
 | `org.janus.api-key.revoked`               | user        | `keyId`                                            | An API key of the user does not work anymore                                                                                                                 |
 | `org.janus.api-key.expiring`              | user        | `keyId`, `start`, `expiresAt`                      | An API key of the user stops working soon                                                                                                                    |
 | `org.janus.session.started`               | user        | `sessionId`                                        | The user logged in                                                                                                                                           |
-| `org.janus.session.unusual`               | user        | `sessionId`, `oddities`                            | The user logged in, but not as always: `NEW_PLACE`, `NEW_PROGRAM`, `MANY_FAILURES`                                                                           |
+| `org.janus.session.unusual`               | user        | `sessionId`, `oddities`                            | The user logged in, but not as always: `NEW_PLACE`, `NEW_PROGRAM`, `MANY_FAILURES`, `COPIED_DEVICE`, `REVOKED_DEVICE`                                        |
 | `org.janus.session.impersonated`          | user        | `sessionId`, `reason`                              | An operator [acts as the user](IMPERSONATION.md) for a short time. The user did not log in                                                                   |
 | `org.janus.session.ended`                 | user        | `sessionId`                                        | Somebody or something ended a session. Nothing tells about one that expires                                                                                  |
 | `org.janus.session.refresh-token-reused`  | user        | `sessionId`                                        | The session seems to be copied, so it ended                                                                                                                  |
+| `org.janus.device.registered`             | user        | `deviceId`, `platform`                             | The user logged in with a [device](DEVICES.md) for the first time                                                                                            |
+| `org.janus.device.trusted`                | user        | `deviceId`, `until`                                | A login with the device needs no second factor for a while                                                                                                   |
+| `org.janus.device.trust-ended`            | user        | `deviceId`                                         | A login with the device needs the second factor again                                                                                                        |
+| `org.janus.device.suspected`              | user        | `deviceId`, `reason`                               | Somebody else may have the device or its token: `COPIED_TOKEN`, `REVOKED_TOKEN`, `COPIED_SESSION`                                                            |
+| `org.janus.device.revoked`                | user        | `deviceId`                                         | The device was thrown out, and its sessions ended                                                                                                            |
+| `org.janus.device.forgotten`              | user        | `deviceId`                                         | The device is gone, and its sessions ended                                                                                                                   |
 | `org.janus.role.created`                  | role        | `change`                                           | There is a new role                                                                                                                                          |
 | `org.janus.role.updated`                  | role        | `change`, `changes`                                | The role changed, which includes to turn it on or off                                                                                                        |
 | `org.janus.role.deleted`                  | role        | `change`                                           | The role is gone, and nobody has it anymore                                                                                                                  |

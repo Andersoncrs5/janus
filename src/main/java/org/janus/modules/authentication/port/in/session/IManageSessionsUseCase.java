@@ -26,6 +26,11 @@ public interface IManageSessionsUseCase {
     int endOthers(UUID userId, UUID keptSessionId);
 
     /**
+     * Ends the sessions that the user has on a device.
+     */
+    void endOnDevice(UUID userId, UUID deviceId);
+
+    /**
      * Ends the sessions of the user, and the logins that wait for the second factor.
      *
      * @return how many sessions ended

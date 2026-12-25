@@ -20,6 +20,7 @@ import java.util.UUID;
  *                            has none
  * @param permissions         slugs of the permissions in force right now
  * @param secondFactorMissing whether they have more permissions, which wait for a login with a second factor
+ * @param withTwoFactors      whether the user proved who they are in two ways
  * @param loggedInAt          when the user proved who they are for the last time, {@code null} for a program
  * @param expiresAt           when the token or the key stops working, {@code null} when they show neither
  */
@@ -33,6 +34,7 @@ public record Caller(
         Set<String> roles,
         Set<String> permissions,
         boolean secondFactorMissing,
+        boolean withTwoFactors,
         @Nullable OffsetDateTime loggedInAt,
         @Nullable OffsetDateTime expiresAt
 ) {

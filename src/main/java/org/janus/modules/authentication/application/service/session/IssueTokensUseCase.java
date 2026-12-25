@@ -16,6 +16,6 @@ public class IssueTokensUseCase implements IIssueTokensUseCase {
     @Override
     @ResultTransaction
     public TokenResponse execute(OpenedSession opened) {
-        return tokens.issue(opened.session(), opened.user());
+        return tokens.issue(opened.session(), opened.user()).withDeviceToken(opened.deviceToken());
     }
 }

@@ -41,7 +41,7 @@ class RefreshSessionUseCaseTest {
     @DisplayName("gives the new tokens")
     void refreshes() {
         Result<TokenResponse> tokens =
-                Result.ok(new TokenResponse("access", null, "refresh", null, null, List.of()));
+                Result.ok(new TokenResponse("access", null, "refresh", null, null, List.of(), null));
         when(rotation.rotate(HASH, CLIENT)).thenReturn(tokens);
 
         assertThat(useCase.execute("token", CLIENT)).isSameAs(tokens);

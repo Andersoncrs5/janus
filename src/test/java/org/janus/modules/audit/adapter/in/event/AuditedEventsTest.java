@@ -94,7 +94,8 @@ class AuditedEventsTest extends BaseTest {
                 .then().statusCode(200);
 
         assertThat(about(id)).extracting(AuditRecord::event)
-                .containsExactly("user.created", "user-role.created", "session.started", "session.started");
+                .containsExactly("user.created", "user-role.created", "device.registered", "session.started",
+                        "device.registered", "session.started");
         assertThat(about(id)).extracting(it -> it.actor().type()).containsOnly(Actor.Type.ANONYMOUS);
     }
 

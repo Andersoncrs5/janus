@@ -24,7 +24,7 @@ public class EventMetrics {
      * What seldom happens, and what the alerts look for. Prometheus sees what goes up, but not what begins with one.
      */
     private static final List<String> RARE = List.of("session.refresh-token-reused", "user.application-token-reused",
-            "session.impersonated", "session.unusual");
+            "session.impersonated", "session.unusual", "device.suspected");
 
     private final MeterRegistry meters;
 

@@ -1,6 +1,8 @@
 package org.janus.modules.authentication.adapter.in.event;
 
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
+import org.janus.modules.device.domain.event.DeviceForgotten;
+import org.janus.modules.device.domain.event.DeviceRevoked;
 import org.janus.modules.identity.domain.event.AccountClaimed;
 import org.janus.modules.identity.domain.event.PasswordChanged;
 import org.janus.modules.identity.domain.event.UserDeactivated;
@@ -20,6 +22,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
 @Tag("unit")
@@ -27,6 +30,7 @@ import static org.mockito.Mockito.verify;
 class IdentityEventsTest {
 
     private static final UUID USER = UUID.randomUUID();
+    private static final UUID DEVICE = UUID.randomUUID();
 
     @Mock
     IManageSessionsUseCase sessions;
@@ -49,5 +53,21 @@ class IdentityEventsTest {
         happening.accept(events);
 
         verify(sessions).endAll(USER);
+    }
+
+    static Stream<Named<Consumer<IdentityEvents>>> deviceEvents() {
+        return Stream.of(
+                Named.of("thrown out", events -> events.endSessions(new DeviceRevoked(USER, DEVICE))),
+                Named.of("forgotten", events -> events.endSessions(new DeviceForgotten(USER, DEVICE))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("deviceEvents")
+    @DisplayName("only the ones of a device end when it is ")
+    void endOnDevice(Consumer<IdentityEvents> happening) {
+        happening.accept(events);
+
+        verify(sessions).endOnDevice(USER, DEVICE);
+        verifyNoMoreInteractions(sessions);
     }
 }

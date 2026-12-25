@@ -58,6 +58,8 @@ tags:
     description: Get a copy of everything that Janus knows about a user, or have it erased
   - name: Sessions
     description: Where the users are logged in
+  - name: Devices
+    description: What the users log in with, which of it they trust, and what they threw out
   - name: Second factor
     description: Authenticator app and recovery codes
   - name: Passkeys
@@ -178,6 +180,25 @@ components:
         type: string
         format: uuid
       example: 3f1c0a52-8d8f-4a56-9f0e-2a4f1f7c9b11
+    DeviceToken:
+      name: X-Device-Token
+      in: header
+      required: false
+      description: >-
+        The `deviceToken` that an earlier login gave to this device. Without it the device is a new one at each login
+      schema:
+        type: string
+        maxLength: 100
+    DeviceFingerprint:
+      name: X-Device-Fingerprint
+      in: header
+      required: false
+      description: >-
+        What the client knows about its device, as any text that stays the same, such as the identifier of the
+        installation. Janus keeps only a hash of it. A trusted device with another one needs the second factor again
+      schema:
+        type: string
+        maxLength: 1000
   headers:
     RetryAfter:
       description: How many seconds to wait

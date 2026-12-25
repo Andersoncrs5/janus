@@ -14,6 +14,8 @@ import org.janus.modules.authentication.domain.session.AuthenticationMethod;
 import org.janus.modules.authentication.domain.session.LoginOddity;
 import org.janus.modules.authentication.port.in.session.IOpenSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.application.dto.RecognizedDevice;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IRecordLoginUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -32,6 +34,7 @@ import java.util.Set;
 public class OpenSessionUseCase implements IOpenSessionUseCase {
 
     private final SessionRepository sessions;
+    private final IRecognizeDeviceUseCase devices;
     private final UnusualLogins unusualLogins;
     private final IRecordLoginUseCase recordLogin;
     private final SessionProperties properties;
@@ -49,11 +52,13 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         if (loginProperties.requireVerifiedEmail() && !user.getIsEmailVerified()) {
             return Result.<OpenedSession>forbidden("Confirm your e-mail to log in").withCode("email_not_verified");
         }
-        Set<LoginOddity> oddities = unusualLogins.look(user.getId(), client);
+        RecognizedDevice device = devices.execute(user.getId(), client);
+        Set<LoginOddity> oddities = unusualLogins.look(user.getId(), client, device);
         SessionEntity session = sessions.insert(SessionEntity.builder()
                 .userId(user.getId())
                 .ipAddress(client.ipAddress())
                 .userAgent(client.userAgent())
+                .deviceId(device.id())
                 .authentication(new Authentication(now, methods))
                 .lastUsedAt(now)
                 .expiresAt(now.plus(properties.lifetime()))
@@ -64,6 +69,6 @@ public class OpenSessionUseCase implements IOpenSessionUseCase {
         }
         sessions.revokeLeastUsed(user.getId(), properties.maxPerUser(), now)
                 .forEach(ended -> events.fire(new SessionEnded(user.getId(), ended)));
-        return Result.ok(new OpenedSession(session, user));
+        return Result.ok(new OpenedSession(session, user, device.newToken()));
     }
 }

@@ -2,9 +2,13 @@ package org.janus.modules.authentication.application.service.session;
 
 import jakarta.enterprise.event.Event;
 import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
+import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.domain.event.RefreshTokenReused;
 import org.janus.modules.authentication.port.in.session.IManageSessionsUseCase;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
+import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.domain.recognition.DeviceSuspicion;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.SecretTokens;
@@ -45,6 +49,12 @@ class ReusedRefreshTokensTest {
     @Mock
     IManageSessionsUseCase sessions;
 
+    @Mock
+    SessionRepository repository;
+
+    @Mock
+    IRecognizeDeviceUseCase devices;
+
     @Spy
     SessionProperties properties = ConfigMappings.of(SessionProperties.class, Map.of());
 
@@ -63,15 +73,19 @@ class ReusedRefreshTokensTest {
     }
 
     @Test
-    @DisplayName("ends the session of a token that comes back after it was exchanged, and tells the others")
+    @DisplayName("ends the session of a token that comes back after it was exchanged, suspects its device, and tells the others")
     void reused() {
         givenTokenUsedAt(clock.now().minusSeconds(11));
+        UUID device = UUID.randomUUID();
         when(sessions.end(USER, SESSION)).thenReturn(Result.ok());
+        when(repository.findById(SESSION))
+                .thenReturn(Optional.of(SessionEntity.builder().id(SESSION).deviceId(device).build()));
 
         reused.check(HASH);
 
-        InOrder order = inOrder(sessions, events);
+        InOrder order = inOrder(sessions, devices, events);
         order.verify(sessions).end(USER, SESSION);
+        order.verify(devices).suspect(device, DeviceSuspicion.COPIED_SESSION);
         order.verify(events).fire(new RefreshTokenReused(USER, SESSION));
     }
 
@@ -83,7 +97,7 @@ class ReusedRefreshTokensTest {
 
         reused.check(HASH);
 
-        verifyNoInteractions(events);
+        verifyNoInteractions(devices, events);
     }
 
     @Test
@@ -93,7 +107,7 @@ class ReusedRefreshTokensTest {
 
         reused.check(HASH);
 
-        verifyNoInteractions(sessions, events);
+        verifyNoInteractions(sessions, devices, events);
     }
 
     @Test
@@ -103,7 +117,7 @@ class ReusedRefreshTokensTest {
 
         reused.check(HASH);
 
-        verifyNoInteractions(sessions, events);
+        verifyNoInteractions(sessions, devices, events);
     }
 
     @Test
@@ -113,6 +127,6 @@ class ReusedRefreshTokensTest {
 
         reused.check(HASH);
 
-        verifyNoInteractions(sessions, events);
+        verifyNoInteractions(sessions, devices, events);
     }
 }

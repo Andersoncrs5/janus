@@ -9,11 +9,13 @@ import org.janus.modules.sso.port.in.IManageBrowserSessionsUseCase;
 import org.janus.shared.infrastructure.properties.SessionProperties;
 import org.janus.shared.infrastructure.security.access.RequestCaller;
 import org.janus.shared.infrastructure.web.CurrentClient;
+import org.janus.shared.infrastructure.web.page.DeviceCookie;
 import org.janus.shared.infrastructure.web.page.SessionCookie;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Knows who is logged in in the browser that makes the current request.
@@ -24,6 +26,7 @@ public class CurrentBrowser {
 
     private final IManageBrowserSessionsUseCase browserSessions;
     private final SessionCookie cookie;
+    private final DeviceCookie deviceCookie;
     private final CurrentClient client;
     private final RequestCaller requestCaller;
     private final SessionProperties properties;
@@ -48,11 +51,15 @@ public class CurrentBrowser {
     }
 
     /**
-     * @return the cookie that lets the browser go on with the session, instead of the one that it had
+     * @return the cookie that lets the browser go on with the session, instead of the one that it had, and the one that
+     *         tells it apart from others at the next login
      */
-    NewCookie keep(OpenedSession opened, boolean staysLoggedIn) {
+    NewCookie[] keep(OpenedSession opened, boolean staysLoggedIn) {
         BrowserToken token = browserSessions.open(opened, staysLoggedIn, cookie.token().orElse(null));
-        return cookie.with(token.value(), token.expiresAt());
+        return Stream.concat(
+                        Stream.of(cookie.with(token.value(), token.expiresAt())),
+                        Optional.ofNullable(opened.deviceToken()).or(deviceCookie::token).map(deviceCookie::with).stream())
+                .toArray(NewCookie[]::new);
     }
 
     /**

@@ -60,6 +60,7 @@ happened to the account is at `GET /v1/audit-log/me`, page by page.
 | `login_challenges`      |                       | Goes away                                                       |
 | `refresh_tokens`        |                       | Goes away                                                       |
 | `sessions`              | `sessions`            | Stays: who logged in, when and from where                       |
+| `devices`               | `devices`             | Goes away                                                       |
 | `login_attempts`        | `loginAttempts`       | Changes                                                         |
 | `request_records`       | `requests`            | Stays: who asked for what                                       |
 | `audit_logs`            | `activity`            | Stays: what happened, without names                             |

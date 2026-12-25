@@ -182,6 +182,7 @@ class EndpointAccessTest extends BaseTest {
                         "PasskeyController.revoke",
                         "SocialLoginController.remove",
                         "SocialLoginController.revoke",
+                        "DeviceController.trust",
                         "ApiKeyController.create",
                         "OAuthClientController.create",
                         "OAuthClientController.update",

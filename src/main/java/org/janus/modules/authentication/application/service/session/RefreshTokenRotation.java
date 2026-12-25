@@ -7,6 +7,7 @@ import org.janus.modules.authentication.domain.entity.RefreshTokenEntity;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.out.RefreshTokenRepository;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -26,6 +27,7 @@ public class RefreshTokenRotation {
 
     private final RefreshTokenRepository refreshTokens;
     private final SessionRepository sessions;
+    private final IRecognizeDeviceUseCase devices;
     private final IFindUserByIdUseCase findUser;
     private final SessionTokens tokens;
     private final SessionProperties properties;
@@ -48,6 +50,7 @@ public class RefreshTokenRotation {
         if (user == null || !user.getIsActive()) {
             return refused();
         }
+        devices.see(session.getDeviceId(), client);
         return Result.ok(tokens.renew(token, session, user));
     }
 

@@ -65,7 +65,7 @@ class AuditExportTest extends BaseTest {
         assertThat(text).endsWith("\n");
         List<JsonPath> records = text.lines().map(JsonPath::new).toList();
         assertThat(records).extracting(record -> record.getString("event"))
-                .containsExactly("user.created", "user-role.created", "session.started");
+                .containsExactly("user.created", "user-role.created", "device.registered", "session.started");
         assertThat(records).extracting(record -> record.getString("data.userId")).containsOnly(user.toString());
         assertThat(text.lines()).allSatisfy(line -> {
             int hash = line.lastIndexOf(",\"hash\":");

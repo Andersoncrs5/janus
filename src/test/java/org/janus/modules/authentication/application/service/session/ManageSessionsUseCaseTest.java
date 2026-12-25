@@ -34,6 +34,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -112,6 +113,19 @@ class ManageSessionsUseCaseTest {
         verify(events, times(5)).fire(event.capture());
         assertThat(event.getAllValues())
                 .containsExactlyElementsOf(ended.stream().map(session -> new SessionEnded(USER, session)).toList());
+    }
+
+    @Test
+    @DisplayName("ends the sessions of one device, and tells the others")
+    void endsOnDevice() {
+        UUID device = UUID.randomUUID();
+        when(repository.revokeAllByDeviceId(device)).thenReturn(List.of(SESSION));
+
+        useCase.endOnDevice(USER, device);
+
+        verify(events).fire(new SessionEnded(USER, SESSION));
+        verifyNoMoreInteractions(repository, events);
+        verifyNoInteractions(logins);
     }
 
     @Test

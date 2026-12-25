@@ -278,6 +278,47 @@ CREATE TABLE login_challenges (
 CREATE INDEX idx_login_challenges_expires_at ON login_challenges (expires_at);
 CREATE INDEX idx_login_challenges_user_id ON login_challenges (user_id);
 
+-- What the users log in with: a browser or an application, on one device. Two users of the same browser have a row each.
+-- The device has the token, and only its hash is here
+CREATE TABLE devices (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    platform VARCHAR(20) NOT NULL,
+    token_hash VARCHAR(43) NOT NULL,
+    fingerprint_hash VARCHAR(43),
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    last_seen_at TIMESTAMPTZ NOT NULL,
+    trusted_until TIMESTAMPTZ,
+    revoked_at TIMESTAMPTZ,
+    suspicious_at TIMESTAMPTZ,
+    version BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ,
+
+    CONSTRAINT uk_devices_user_token_hash UNIQUE (user_id, token_hash),
+    CONSTRAINT ck_devices_name_not_empty CHECK (TRIM(name) <> ''),
+    CONSTRAINT ck_devices_platform CHECK (platform IN ('web', 'android', 'ios', 'desktop', 'other')),
+    CONSTRAINT ck_devices_revoked_is_not_trusted CHECK (revoked_at IS NULL OR trusted_until IS NULL),
+    CONSTRAINT ck_devices_version CHECK (version >= 0),
+    CONSTRAINT fk_devices_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_devices_created_at ON devices (created_at DESC);
+-- For the job that deletes the old ones
+CREATE INDEX idx_devices_last_seen_at ON devices (last_seen_at);
+CREATE INDEX idx_devices_token_hash ON devices (token_hash);
+
+CREATE TRIGGER trg_devices_updated_at BEFORE UPDATE ON devices
+    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+COMMENT ON COLUMN devices.fingerprint_hash IS 'Of what the client knows about the device, when it says it';
+COMMENT ON COLUMN devices.trusted_until IS 'Until then a login with this device needs no second factor';
+COMMENT ON COLUMN devices.revoked_at IS 'When the user threw it out. It stays here for the history';
+COMMENT ON COLUMN devices.suspicious_at IS 'When something happened that looks like somebody else';
+
 -- An operator may act as a user for a short time, to see what the user sees. The session says who the operator is, and
 -- why, so that nothing that happens in it looks like something that the user did
 CREATE TABLE sessions (
@@ -292,6 +333,7 @@ CREATE TABLE sessions (
     authentication_methods TEXT[] NOT NULL,
     operator_id UUID,
     operator_reason VARCHAR(200),
+    device_id UUID,
     version BIGINT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -305,9 +347,11 @@ CREATE TABLE sessions (
     CONSTRAINT ck_sessions_operator_is_another CHECK (operator_id <> user_id),
     CONSTRAINT ck_sessions_version CHECK (version >= 0),
     CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
-    CONSTRAINT fk_sessions_operator FOREIGN KEY (operator_id) REFERENCES users (id) ON DELETE CASCADE
+    CONSTRAINT fk_sessions_operator FOREIGN KEY (operator_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_sessions_device FOREIGN KEY (device_id) REFERENCES devices (id) ON DELETE SET NULL
 );
 
+CREATE INDEX idx_sessions_device_id ON sessions (device_id) WHERE device_id IS NOT NULL;
 CREATE INDEX idx_sessions_created_at ON sessions (created_at DESC);
 -- For the job that deletes the old ones
 CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
@@ -319,6 +363,8 @@ CREATE TRIGGER trg_sessions_updated_at BEFORE UPDATE ON sessions
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 COMMENT ON COLUMN sessions.last_used_at IS 'When the session was opened or renewed for the last time';
+COMMENT ON COLUMN sessions.device_id IS
+    'What the user logged in with. None when an operator acts as the user, or when nobody knows the device anymore';
 COMMENT ON COLUMN sessions.operator_id IS 'Who really is in the session, when it is not the user';
 
 -- They stop working when their session ends, so nobody has to revoke them

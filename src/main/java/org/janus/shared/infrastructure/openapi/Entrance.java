@@ -24,14 +24,16 @@ import java.util.stream.Stream;
  * @param isPersonal whether only a person who logged in gets in
  * @param isRecent   whether the login has to be recent
  * @param isOnce     whether the same request does not run twice
+ * @param hasDevice  whether it recognizes the device of the user
  */
 record Entrance(
-        @Nullable String permission, boolean isOpen, boolean isPersonal, boolean isRecent, boolean isOnce) {
+        @Nullable String permission, boolean isOpen, boolean isPersonal, boolean isRecent, boolean isOnce,
+        boolean hasDevice) {
 
     /**
      * Of what has no method here, because {@code openapi.yaml} describes it.
      */
-    static final Entrance OPEN = new Entrance(null, true, false, false, false);
+    static final Entrance OPEN = new Entrance(null, true, false, false, false, false);
 
     private static final String TOKEN = "token";
     private static final String API_KEY = "apiKey";
@@ -46,7 +48,8 @@ record Entrance(
                 needed == null && session == null && operation.getSecurity() == null,
                 session != null || isRecent,
                 isRecent,
-                endpoint.hasAnnotation(DotName.createSimple(Idempotent.class)));
+                endpoint.hasAnnotation(DotName.createSimple(Idempotent.class)),
+                endpoint.hasAnnotation(DotName.createSimple(KnowsDevice.class)));
     }
 
     void describe(Operation operation) {
@@ -61,6 +64,10 @@ record Entrance(
         }
         if (isOnce) {
             operation.addParameter(OASFactory.createParameter().ref("IdempotencyKey"));
+        }
+        if (hasDevice) {
+            operation.addParameter(OASFactory.createParameter().ref("DeviceToken"));
+            operation.addParameter(OASFactory.createParameter().ref("DeviceFingerprint"));
         }
         String notes = Stream.of(
                         permission == null ? null : "Needs the permission `" + permission + "`.",

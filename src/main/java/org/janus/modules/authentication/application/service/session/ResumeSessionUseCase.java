@@ -6,6 +6,7 @@ import org.janus.modules.authentication.application.dto.auth.OpenedSession;
 import org.janus.modules.authentication.domain.entity.SessionEntity;
 import org.janus.modules.authentication.port.in.session.IResumeSessionUseCase;
 import org.janus.modules.authentication.port.out.SessionRepository;
+import org.janus.modules.device.port.in.IRecognizeDeviceUseCase;
 import org.janus.modules.identity.domain.entity.UserEntity;
 import org.janus.modules.identity.port.in.user.IFindUserByIdUseCase;
 import org.janus.shared.domain.client.ClientInfo;
@@ -22,6 +23,7 @@ import java.util.UUID;
 public class ResumeSessionUseCase implements IResumeSessionUseCase {
 
     private final SessionRepository sessions;
+    private final IRecognizeDeviceUseCase devices;
     private final IFindUserByIdUseCase findUser;
     private final SessionProperties properties;
     private final Clock clock;
@@ -30,7 +32,10 @@ public class ResumeSessionUseCase implements IResumeSessionUseCase {
     @ResultTransaction
     public Optional<OpenedSession> execute(UUID sessionId, ClientInfo client) {
         OffsetDateTime now = OffsetDateTime.now(clock);
-        return sessions.renew(sessionId, client, now, now.minus(properties.idleTimeout())).flatMap(this::withUser);
+        Optional<SessionEntity> session =
+                sessions.renew(sessionId, client, now, now.minus(properties.idleTimeout()));
+        session.ifPresent(renewed -> devices.see(renewed.getDeviceId(), client));
+        return session.flatMap(this::withUser);
     }
 
     @Override

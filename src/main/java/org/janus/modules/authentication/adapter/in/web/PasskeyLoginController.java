@@ -19,6 +19,7 @@ import org.janus.modules.passkey.application.dto.AuthenticationCredentialDTO;
 import org.janus.modules.passkey.application.dto.RequestOptionsDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;
+import org.janus.shared.infrastructure.openapi.KnowsDevice;
 import org.janus.shared.infrastructure.web.Answer;
 import org.janus.shared.infrastructure.web.CurrentClient;
 import org.janus.shared.infrastructure.web.Responses;
@@ -50,6 +51,7 @@ public class PasskeyLoginController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @KnowsDevice
     @Operation(summary = "Log in with a passkey")
     @APIResponse(responseCode = "200", description = "The tokens")
     @APIResponse(responseCode = "401", description =

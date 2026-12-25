@@ -30,6 +30,7 @@ import org.janus.modules.authentication.port.in.session.IRefreshSessionUseCase;
 import org.janus.modules.identity.application.dto.user.CreateUserDTO;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.infrastructure.limits.StrictlyLimited;
+import org.janus.shared.infrastructure.openapi.KnowsDevice;
 import org.janus.shared.infrastructure.security.access.CurrentUser;
 import org.janus.shared.infrastructure.security.access.RequiresSession;
 import org.janus.shared.infrastructure.web.Answer;
@@ -61,6 +62,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @KnowsDevice
     @Operation(summary = "Create an account for yourself")
     @APIResponse(responseCode = "201", description =
             "The new account, which is logged in unless it has to confirm the e-mail first")
@@ -78,6 +80,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @KnowsDevice
     @Operation(summary = "Log in with e-mail and password")
     @APIResponse(responseCode = "200", description = "The tokens, or what is missing: look at `status`")
     @APIResponse(responseCode = "401", description = "The e-mail or the password is wrong (`invalid_credentials`)")
@@ -97,6 +100,7 @@ public class AuthController {
     @RunOnVirtualThread
     @PermitAll
     @StrictlyLimited
+    @KnowsDevice
     @Operation(summary = "Finish a login with the second factor")
     @APIResponse(responseCode = "200", description = "The tokens")
     @APIResponse(responseCode = "401", description =
@@ -127,6 +131,7 @@ public class AuthController {
     @Path("/password")
     @RunOnVirtualThread
     @RequiresSession(personal = true)
+    @KnowsDevice
     @Operation(summary = "Change your password",
             description = "Ends every session, this one included, and opens a new one.")
     @APIResponse(responseCode = "200", description = "The tokens of the new session")

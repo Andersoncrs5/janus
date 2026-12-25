@@ -7,6 +7,8 @@ import org.janus.support.contract.ApiDocument.Operation;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +49,16 @@ class ApiDescriptionTest {
 
         assertThat(document.findValuesAsText("$ref")).hasSizeGreaterThan(100).allSatisfy(reference ->
                 assertThat(document.at(reference.substring(1)).isMissingNode()).as(reference).isFalse());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"parameters", "headers", "responses"})
+    @DisplayName("talks about all the parts that it has: ")
+    void parts(String kind) {
+        JsonNode document = ApiDocument.read().root();
+
+        assertThat(namesIn(document.at("/components/" + kind))).isNotEmpty().allSatisfy(name ->
+                assertThat(document.findValuesAsText("$ref")).contains("#/components/" + kind + "/" + name));
     }
 
     @Test
