@@ -1,0 +1,20 @@
+<p id="problem" class="problem" role="alert" {#if !problem}hidden{/if}>{problem}</p>
+<section>
+  <h2>Get a copy</h2>
+  <p>A file with everything that is known here about {email}: your account, where you logged in, what you did, and how
+    you log in. It has no passwords.</p>
+  <form method="post" action="/account/data/copy">
+    <button class="second">Get my data</button>
+  </form>
+</section>
+<section>
+  <h2>Be forgotten</h2>
+  <p>Your account, and everything that says who you are, goes away at once. You cannot log in anywhere with it again.
+    What the law says must stay for some time does not have your name.</p>
+  <form method="post" action="/account/data/erase">
+    <label class="choice"><input type="checkbox" name="sure" value="yes" required> I know that there is no way
+      back</label>
+    <button class="second">Delete my account</button>
+  </form>
+</section>
+<p><a href="/account">Back to your account</a></p>
