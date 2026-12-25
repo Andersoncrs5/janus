@@ -1,7 +1,6 @@
 package org.janus.modules.scim.domain.patch;
 
 import jakarta.annotation.Nullable;
-import org.assertj.core.api.InstanceOfAssertFactories;
 import org.janus.modules.scim.domain.schema.ResourceType;
 import org.janus.shared.domain.result.Result;
 import org.junit.jupiter.api.DisplayName;
@@ -10,14 +9,17 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.assertj.core.api.InstanceOfAssertFactories.list;
 import static org.mockito.Mockito.inOrder;
 
 @Tag("unit")
@@ -72,6 +74,13 @@ class ResourcePatchTest {
 
     private static Result<Map<String, Object>> refused(PatchOperation change) {
         return ResourcePatch.apply(ANA, List.of(change), ResourceType.USER.getSchema());
+    }
+
+    static Stream<PatchOperation> withoutANewPrimary() {
+        return Stream.of(
+                add("emails", Map.of("value", "new@example.com")),
+                add("emails", Map.of("value", "new@example.com", "primary", false)),
+                replace("emails[type eq \"home\"]", Map.of("value", "new@example.com")));
     }
 
     @Nested
@@ -183,7 +192,7 @@ class ResourcePatchTest {
         void partOfSome() {
             assertThat(user(ResourcePatchTest.add("emails", Map.of("value", "home@example.com", "type", "home")),
                     replace("emails[type eq \"home\"].value", "new@example.com")))
-                    .extractingByKey("emails", InstanceOfAssertFactories.list(Map.class))
+                    .extractingByKey("emails", list(Map.class))
                     .extracting(email -> email.get("value"))
                     .containsExactly("ana@example.com", "new@example.com");
         }
@@ -192,9 +201,42 @@ class ResourcePatchTest {
         @DisplayName("have one primary value, which is the last one that says so")
         void primary() {
             assertThat(user(ResourcePatchTest.add("emails", Map.of("value", "new@example.com", "primary", true))))
-                    .extractingByKey("emails", InstanceOfAssertFactories.list(Map.class))
+                    .extractingByKey("emails", list(Map.class))
                     .extracting(email -> email.get("value"), email -> email.get("primary"))
                     .containsExactly(tuple("ana@example.com", false), tuple("new@example.com", true));
+        }
+
+        @ParameterizedTest
+        @MethodSource("org.janus.modules.scim.domain.patch.ResourcePatchTest#withoutANewPrimary")
+        @DisplayName("keep the primary one when the new one says nothing about it, or that it is not")
+        void stillPrimary(PatchOperation change) {
+            assertThat(user(change)).extractingByKey("emails", list(Map.class))
+                    .extracting(email -> email.get("value"), email -> email.get("primary"))
+                    .contains(tuple("ana@example.com", true))
+                    .doesNotContain(tuple("new@example.com", true));
+        }
+
+        @Test
+        @DisplayName("keep the words of the one that is there already, and get the new ones")
+        void sameValue() {
+            assertThat(user(ResourcePatchTest.add("emails", Map.of("value", "ana@example.com", "type", "home"))))
+                    .containsEntry("emails", List.of(
+                            Map.of("value", "ana@example.com", "type", "home", "primary", true)));
+        }
+
+        @Test
+        @DisplayName("lose a part, all of them, when the path does not say which")
+        void partOfAll() {
+            Map<String, Object> two = Map.of("userName", "ana", "emails", List.of(
+                    Map.of("value", "ana@example.com", "type", "work"),
+                    Map.of("value", "home@example.com", "type", "home")));
+
+            assertThat(patch(ResourceType.USER, two, ResourcePatchTest.remove("emails.type")))
+                    .containsEntry("emails", List.of(
+                            Map.of("value", "ana@example.com"), Map.of("value", "home@example.com")));
+            assertThat(patch(ResourceType.USER, two, ResourcePatchTest.remove("emails[type eq \"home\"].type")))
+                    .containsEntry("emails", List.of(
+                            Map.of("value", "ana@example.com", "type", "work"), Map.of("value", "home@example.com")));
         }
     }
 
@@ -207,7 +249,7 @@ class ResourcePatchTest {
         void dottedNames() {
             assertThat(user(replace(null, Map.of("name.givenName", "Bea", "emails[type eq \"work\"].value", "b@x.org"))))
                     .containsEntry("name", Map.of("givenName", "Bea", "familyName", "Silva"))
-                    .extractingByKey("emails", InstanceOfAssertFactories.list(Map.class))
+                    .extractingByKey("emails", list(Map.class))
                     .extracting(email -> email.get("value")).containsExactly("b@x.org");
         }
 

@@ -54,6 +54,16 @@ class SocialProfileTest {
     }
 
     @Test
+    @DisplayName("has the e-mail that the provider verified, however long the database takes it")
+    void verified() {
+        String longest = "a".repeat(320 - "@example.org".length()) + "@example.org";
+
+        assertThat(new SocialProfile("x", "7", longest, true, null)).returns(longest, SocialProfile::email)
+                .returns(true, SocialProfile::emailVerified);
+        assertThat(new SocialProfile("x", "7", longest, false, null).emailVerified()).isFalse();
+    }
+
+    @Test
     @DisplayName("without an e-mail has none that is verified")
     void nothingToVerify() {
         assertThat(new SocialProfile("x", "7", null, true, null).emailVerified()).isFalse();

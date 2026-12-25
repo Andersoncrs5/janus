@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.OffsetDateTime;
+import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -155,12 +156,14 @@ class FilterParserTest {
             assertThat(parse("(".repeat(19) + "active eq true" + ")".repeat(19))).isNotNull();
             assertThat(FilterParser.parse("(".repeat(20) + "active eq true" + ")".repeat(20), USER))
                     .returns("It has too many parentheses", Result::getError);
+            assertThat(parse(String.join(" or ", Collections.nCopies(30, "(active eq true)")))).isNotNull();
         }
 
         @Test
         @DisplayName("a text that is too long, before looking at it")
         void length() {
-            assertThat(FilterParser.parse("userName eq \"" + "a".repeat(4000) + "\"", USER))
+            assertThat(parse("userName eq \"" + "a".repeat(4000 - 14) + "\"")).isNotNull();
+            assertThat(FilterParser.parse("userName eq \"" + "a".repeat(4000 - 13) + "\"", USER))
                     .returns("invalidFilter", Result::getCode)
                     .returns("It is longer than 4000 characters", Result::getError);
         }

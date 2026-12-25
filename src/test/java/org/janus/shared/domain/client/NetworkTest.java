@@ -28,6 +28,8 @@ class NetworkTest {
             "203.0.113.7,    ::ffff:203.0.113.7, true",
             "fe80::/10,      fe80::1%eth0,       true",
             "203.0.113.7,    unknown,            false",
+            "0.0.0.0/0,      %203.0.113.7,       false",
+            "::1,            0.0.0.1,            false",
             "203.0.113.7,    ,                   false"})
     @DisplayName("contains the addresses that start like it")
     void contains(String network, String address, boolean expected) {

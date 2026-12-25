@@ -43,6 +43,13 @@ class UserAttributesTest {
     }
 
     @Test
+    @DisplayName("has its first and its last name")
+    void parts() {
+        assertThat(attributesOf(ANA))
+                .containsEntry("name", Map.of("formatted", "Ana Souza", "givenName", "Ana", "familyName", "Souza"));
+    }
+
+    @Test
     @DisplayName("says nothing about what nobody knows")
     void unknown() {
         UserProfile bare = UserProfile.builder().userName("ana").email("ana@example.com").build();
@@ -74,6 +81,8 @@ class UserAttributesTest {
 
             assertThat(UserAttributes.read(Map.of("userName", "ana", "emails", List.of(home, work)), null).getData())
                     .returns("work@example.com", UserProfile::email).returns("ana", UserProfile::userName);
+            assertThat(UserAttributes.read(Map.of("userName", "ana", "emails", List.of(work, home)), null).getData())
+                    .returns("work@example.com", UserProfile::email);
             assertThat(UserAttributes.read(Map.of("userName", "ana", "emails", List.of(home)), null).getData().email())
                     .isEqualTo("home@example.com");
         }
@@ -84,6 +93,7 @@ class UserAttributesTest {
             assertThat(UserAttributes.read(Map.of("userName", "ana@example.com"), null).getData().email())
                     .isEqualTo("ana@example.com");
             assertThat(UserAttributes.read(Map.of("userName", "ana"), null)).returns("invalidValue", Result::getCode);
+            assertThat(UserAttributes.read(Map.of("userName", "@ana"), null)).returns("invalidValue", Result::getCode);
             assertThat(UserAttributes.read(Map.of("userName", "ana", "emails", List.of(Map.of("type", "work"))), null))
                     .returns("invalidValue", Result::getCode);
         }
