@@ -98,6 +98,14 @@ a deployment:
   on without the user only when they allowed it (`offline_access`), for 180 days at most, and until they change their
   password. An API that has to know whether a token is still good asks Janus, which only answers who the token is of or
   for.
+- **Access of applications:** at `/account/applications` users see which applications may use their account, what each one
+  may have and when it was last there, and take the access away. Operators with `connected-applications:revoke` do it for
+  them. All the tokens of the application for that user end at once.
+- **Logout everywhere:** an application sends its users to `/oauth2/logout` to log them out of Janus. Without the ID
+  token of that login Janus asks the user first, so no page can log somebody out without them. When a login ends in any
+  way, Janus tells it with a signed token to the applications that registered an address for that (OpenID Connect
+  Back-Channel Logout), and tries for a day when one does not answer. A login that ends by itself, because nobody used it,
+  tells nothing.
 - **Sensitive changes:** what somebody could do with a device that was left open, such as deleting the account, needs a
   login of the last 10 minutes. So does what lets an operator into the account of somebody else, creating or changing an
   application, and revoking a signing key. After that the answer is a 401 with `insufficient_user_authentication` (RFC 9470), and
