@@ -33,16 +33,4 @@ public class RolePermissionEntity extends BaseEntity {
 
     @Builder.Default
     private OffsetDateTime assignedAt = OffsetDateTime.now();
-
-    public boolean isExpired() {
-        return expiresAt != null && OffsetDateTime.now().isAfter(expiresAt);
-    }
-
-    public boolean isAllowed() {
-        return PermissionEffectEnum.ALLOW.equals(effect) && !isExpired() && !isDeleted();
-    }
-
-    public boolean isDenied() {
-        return PermissionEffectEnum.DENY.equals(effect) && !isDeleted();
-    }
 }
