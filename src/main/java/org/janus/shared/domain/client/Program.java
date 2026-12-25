@@ -4,6 +4,7 @@ import jakarta.annotation.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * What somebody uses, as people call it. It does not repeat what the program says it is, which could be any text, and
@@ -22,6 +23,7 @@ public record Program(@Nullable String name, @Nullable String system) {
     private static final Map<String, String> BROWSERS = new LinkedHashMap<>();
     private static final Map<String, String> SYSTEMS = new LinkedHashMap<>();
     private static final Map<String, String> OTHERS = new LinkedHashMap<>();
+    private static final Map<String, String> DISGUISES = Map.of("Android", "Linux", "iPhone", "Mac", "iPad", "Mac");
 
     static {
         BROWSERS.put("Edg", "Edge");
@@ -67,6 +69,19 @@ public record Program(@Nullable String name, @Nullable String system) {
             return "another program";
         }
         return system == null ? name : name + " on " + system;
+    }
+
+    /**
+     * @return whether both can be the same program on the same device. A phone or a tablet that asks for the pages of a
+     *         computer says that it is one
+     */
+    public boolean couldBe(Program other) {
+        return Objects.equals(name, other.name) && Objects.equals(familyOf(system), familyOf(other.system));
+    }
+
+    @Nullable
+    private static String familyOf(@Nullable String system) {
+        return system == null ? null : DISGUISES.getOrDefault(system, system);
     }
 
     @Nullable
