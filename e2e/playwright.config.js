@@ -6,6 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 30_000,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  webServer: { command: 'node support/provider.js', url: 'http://localhost:8099', reuseExistingServer: true },
   use: {
     baseURL: process.env.JANUS_URL ?? 'http://localhost:8080',
     trace: process.env.CI ? 'retain-on-failure' : 'off',

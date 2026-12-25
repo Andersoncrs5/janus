@@ -22,7 +22,7 @@ test('everybody can use the pages of an account', async ({ page, janus }) => {
   await logIn(page, email);
   await expect(page).toHaveURL('/account');
 
-  for (const path of ['/account', '/account/applications', '/login/account', '/login/confirm', '/logout']) {
+  for (const path of ['/account', '/account/applications', '/account/logins', '/login/account', '/login/confirm', '/logout']) {
     await page.goto(path);
     await expectForEverybody(page);
   }
