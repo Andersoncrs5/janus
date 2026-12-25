@@ -10,4 +10,16 @@ import java.util.UUID;
 public interface OperatorLimits {
 
     Result<Void> checkUser(UUID userId, Caller operator);
+
+    /**
+     * For another system that looks after the user, such as the one of the staff. What the user may do because of a group
+     * that the system decides about does not count, because the system can take it away in any case.
+     */
+    Result<Void> checkProvisioning(UUID userId, Caller operator);
+
+    /**
+     * For another system that ends the access of the user. Nobody gets more in that way, so it only cannot do it to an
+     * administrator.
+     */
+    Result<Void> checkLockout(UUID userId, Caller operator);
 }

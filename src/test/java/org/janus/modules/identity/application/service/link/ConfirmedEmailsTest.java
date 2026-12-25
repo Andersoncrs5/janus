@@ -116,6 +116,20 @@ class ConfirmedEmailsTest {
     }
 
     @Test
+    @DisplayName("changes the address before anybody confirms it, when who asks for it may do so")
+    void unconfirmed() {
+        UserEntity user = user(true);
+        when(repository.save(user)).thenReturn(user);
+
+        assertThat(confirmedEmails.change(user, "new@janus.org", false).getData()).isSameAs(user);
+
+        assertThat(user)
+                .returns("new@janus.org", UserEntity::getEmail)
+                .returns(false, UserEntity::getIsEmailVerified);
+        verify(mail).emailChanged(ID, "ana@janus.org");
+    }
+
+    @Test
     @DisplayName("is a conflict when somebody got the address in the meantime")
     void takenMeanwhile() {
         UserEntity user = user(true);

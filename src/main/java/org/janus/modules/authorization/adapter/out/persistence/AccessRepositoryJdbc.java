@@ -25,7 +25,16 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     @Override
     public Set<String> findRoles(UUID userId) {
-        return Set.copyOf(jdbc.list(rolesOf(userId).columns("DISTINCT r.slug").toSql(), rs -> rs.getString("slug")));
+        return slugsOf(rolesOf(userId));
+    }
+
+    @Override
+    public Set<String> findOwnRoles(UUID userId) {
+        return slugsOf(ownRolesOf(userId));
+    }
+
+    private Set<String> slugsOf(Select roles) {
+        return Set.copyOf(jdbc.list(roles.columns("DISTINCT r.slug").toSql(), rs -> rs.getString("slug")));
     }
 
     @Override
@@ -45,7 +54,16 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     @Override
     public List<Grant> findGrants(UUID userId) {
-        Select grants = grantsOf(rolesOf(userId))
+        return grantsIn(rolesOf(userId));
+    }
+
+    @Override
+    public List<Grant> findOwnGrants(UUID userId) {
+        return grantsIn(ownRolesOf(userId));
+    }
+
+    private List<Grant> grantsIn(Select roles) {
+        Select grants = grantsOf(roles)
                 .columns("r.slug AS role, p.slug AS permission, rp.effect, rp.conditions");
         return jdbc.list(grants.toSql(), rs -> new Grant(
                 rs.getString("role"),
@@ -108,6 +126,10 @@ public class AccessRepositoryJdbc implements AccessRepository {
 
     private static Select rolesOf(UUID userId) {
         return rolesInForce().where("ur.user_id", userId);
+    }
+
+    private static Select ownRolesOf(UUID userId) {
+        return rolesOf(userId).and("NOT ur.is_provisioned");
     }
 
     /**

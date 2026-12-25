@@ -47,6 +47,21 @@ class ResolveUserAccessUseCaseTest {
     }
 
     @Test
+    @DisplayName("leaves out what comes from the groups of another system")
+    void withoutProvisionedGroups() {
+        UUID userId = UUID.randomUUID();
+        List<Grant> grants = List.of(new Grant("support", "users:read", PermissionEffectEnum.ALLOW, null));
+        when(repository.findOwnRoles(userId)).thenReturn(Set.of("support")).thenReturn(Set.of());
+        when(repository.findOwnGrants(userId)).thenReturn(grants);
+
+        assertThat(useCase.withoutProvisionedGroups(userId)).isEqualTo(new UserAccess(Set.of("support"), grants));
+        assertThat(useCase.withoutProvisionedGroups(userId)).isEqualTo(UserAccess.NONE);
+
+        verify(repository, never()).findRoles(any());
+        verify(repository, never()).findGrants(any());
+    }
+
+    @Test
     @DisplayName("does not look for grants when the user has no role")
     void withoutRoles() {
         when(repository.findRoles(any())).thenReturn(Set.of());

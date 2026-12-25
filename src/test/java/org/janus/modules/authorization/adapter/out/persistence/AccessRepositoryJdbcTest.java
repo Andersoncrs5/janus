@@ -97,6 +97,23 @@ class AccessRepositoryJdbcTest extends BaseTest {
     }
 
     @Test
+    @DisplayName("tells apart what comes from a group of another system")
+    void ownRoles() {
+        RoleEntity shared = initRoleWith("users:read");
+        GroupEntity group = initGroup(shared, user.getId());
+
+        assertThat(repository.findOwnRoles(user.getId())).contains(shared.getSlug());
+        assertThat(repository.findOwnGrants(user.getId())).extracting(Grant::permission).contains("users:read");
+
+        group.setIsProvisioned(true);
+        groupRepository.save(group);
+
+        assertThat(repository.findRoles(user.getId())).contains(shared.getSlug());
+        assertThat(repository.findOwnRoles(user.getId())).containsExactly(role.getSlug());
+        assertThat(repository.findOwnGrants(user.getId())).extracting(Grant::permission).doesNotContain("users:read");
+    }
+
+    @Test
     @DisplayName("finds who has a permission from a role, whatever another role says")
     void usersGranted() {
         assertThat(repository.findUsersGranted(permission.getSlug())).as("it is denied").isEmpty();

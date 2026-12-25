@@ -22,4 +22,11 @@ public interface ICreateUserUseCase {
      * @param emailVerified whether somebody made sure of the e-mail. If not, the user has to confirm it
      */
     Result<UserEntity> withoutPassword(CreateUserDTO dto, boolean emailVerified);
+
+    /**
+     * Creates a user who may not log in yet, and hears nothing until somebody activates them.
+     *
+     * @param emailVerified whether somebody made sure of the e-mail
+     */
+    Result<UserEntity> inactive(CreateUserDTO dto, boolean emailVerified);
 }

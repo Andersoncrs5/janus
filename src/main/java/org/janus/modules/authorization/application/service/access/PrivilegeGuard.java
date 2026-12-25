@@ -17,6 +17,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Keeps operators from giving, to anybody, more than they have themselves. What counts is what the request may do, because
@@ -35,18 +36,55 @@ public class PrivilegeGuard implements OperatorLimits {
      */
     @Override
     public Result<Void> checkUser(UUID userId, Caller operator) {
-        if (userId.equals(operator.userId())) {
-            return Result.ok();
-        }
-        UserAccess owner = operator.userId() == null
-                ? UserAccess.NONE
-                : resolveUserAccess.execute(operator.userId());
+        return userId.equals(operator.userId())
+                ? Result.ok()
+                : compare(operator, () -> resolveUserAccess.execute(userId));
+    }
+
+    @Override
+    public Result<Void> checkProvisioning(UUID userId, Caller operator) {
+        return checkOther(userId, operator).flatMap(other ->
+                compare(operator, () -> resolveUserAccess.withoutProvisionedGroups(userId)));
+    }
+
+    @Override
+    public Result<Void> checkLockout(UUID userId, Caller operator) {
+        return checkOther(userId, operator).flatMap(other ->
+                isAdministrator(resolveUserAccess.withoutProvisionedGroups(userId))
+                        && !accessOf(operator).hasRole(SystemRoles.MASTER)
+                        ? onlyMaster()
+                        : Result.ok());
+    }
+
+    /**
+     * Whoever gets the key of another system does not get the account behind it too.
+     */
+    private static Result<Void> checkOther(UUID userId, Caller operator) {
+        return userId.equals(operator.userId())
+                ? Result.forbidden("A system cannot do this to the account whose key it uses")
+                : Result.ok();
+    }
+
+    private UserAccess accessOf(Caller operator) {
+        return operator.userId() == null ? UserAccess.NONE : resolveUserAccess.execute(operator.userId());
+    }
+
+    private static boolean isAdministrator(UserAccess user) {
+        return user.hasRole(SystemRoles.MASTER) || user.hasRole(SystemRoles.ADMIN);
+    }
+
+    private static Result<Void> onlyMaster() {
+        return Result.forbidden("Only a master can do this to an administrator");
+    }
+
+    private Result<Void> compare(Caller operator, Supplier<UserAccess> resolveUser) {
+        UserAccess owner = accessOf(operator);
         if (owner.hasRole(SystemRoles.MASTER)) {
             return Result.ok();
         }
-        UserAccess user = resolveUserAccess.execute(userId);
-        if (user.hasRole(SystemRoles.MASTER) || user.hasRole(SystemRoles.ADMIN)) {
-            return Result.forbidden("Only a master can do this to an administrator");
+        UserAccess user = resolveUser.get();
+        if (isAdministrator(user)) {
+            return onlyMaster();
         }
         Set<String> missing = new TreeSet<>(user.permissions());
         missing.removeAll(operator.userId() == null ? operator.permissions() : owner.permissions());

@@ -35,7 +35,7 @@ public class ConfirmedEmails {
             return Result.notFound("User not found");
         }
         if (!link.email().equals(user.getEmail())) {
-            return change(user, link.email());
+            return change(user, link.email(), true);
         }
         if (user.getIsEmailVerified()) {
             return Result.ok(user);
@@ -45,10 +45,15 @@ public class ConfirmedEmails {
                 .onSuccess(saved -> events.fire(new EmailVerified(user.getId())));
     }
 
-    private Result<UserEntity> change(UserEntity user, String email) {
+    /**
+     * @param user     locked, so that nobody else changes it
+     * @param verified whether somebody made sure that the new address is of the user
+     */
+    @ResultTransaction
+    public Result<UserEntity> change(UserEntity user, String email, boolean verified) {
         String previous = user.getEmail();
         user.setEmail(email);
-        user.setIsEmailVerified(true);
+        user.setIsEmailVerified(verified);
         return guard(() -> Result.ok(repository.save(user)), UserConstraints.ERRORS).onSuccess(saved -> {
             links.keepOnly(user.getId(), email);
             mail.emailChanged(user.getId(), previous);

@@ -32,6 +32,16 @@ public interface AccessRepository {
     List<Grant> findGrants(UUID userId);
 
     /**
+     * @return the slugs of the roles that do not come from a group of another system
+     */
+    Set<String> findOwnRoles(UUID userId);
+
+    /**
+     * @return what the roles that do not come from a group of another system say
+     */
+    List<Grant> findOwnGrants(UUID userId);
+
+    /**
      * Permissions that the role allows right now.
      */
     Set<String> findPermissionsOfRole(UUID roleId);

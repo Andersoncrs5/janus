@@ -34,27 +34,35 @@ public class CreateUserUseCase implements ICreateUserUseCase {
     @ResultTransaction
     public Result<UserEntity> execute(CreateUserDTO dto) {
         // One link is enough: who uses the one that chooses the password reads the mailbox too
-        return create(dto, false, dto.getPassword() == null ? links::sendInvitation : links::sendConfirmation);
+        return create(dto, true, false, dto.getPassword() == null ? links::sendInvitation : links::sendConfirmation);
     }
 
     @Override
     @ResultTransaction
     public Result<UserEntity> withVerifiedEmail(CreateUserDTO dto) {
-        return create(dto, true, links::sendConfirmation);
+        return create(dto, true, true, links::sendConfirmation);
     }
 
     @Override
     @ResultTransaction
     public Result<UserEntity> withoutPassword(CreateUserDTO dto, boolean emailVerified) {
-        return create(dto, emailVerified, links::sendConfirmation);
+        return create(dto, true, emailVerified, links::sendConfirmation);
+    }
+
+    @Override
+    @ResultTransaction
+    public Result<UserEntity> inactive(CreateUserDTO dto, boolean emailVerified) {
+        return create(dto, false, emailVerified, silence -> { });
     }
 
     /**
      * @param sendLink for who has an e-mail that nobody checked
      */
-    private Result<UserEntity> create(CreateUserDTO dto, boolean emailVerified, Consumer<UserEntity> sendLink) {
+    private Result<UserEntity> create(
+            CreateUserDTO dto, boolean active, boolean emailVerified, Consumer<UserEntity> sendLink) {
         UserEntity user = mapper.toEntity(dto);
         user.setEmail(UserEntity.normalizeEmail(dto.getEmail()));
+        user.setIsActive(active);
         user.setIsEmailVerified(emailVerified);
         return guard(() -> Result.ok(repository.insert(user)), UserConstraints.ERRORS)
                 .flatMap(stored -> setPassword(stored, dto.getPassword())

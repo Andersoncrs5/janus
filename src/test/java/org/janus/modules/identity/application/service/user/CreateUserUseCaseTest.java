@@ -94,6 +94,24 @@ class CreateUserUseCaseTest {
                 .returns(false, UserEntity::getIsEmailVerified);
     }
 
+    @ParameterizedTest(name = "verified: {0}")
+    @ValueSource(booleans = {true, false})
+    @DisplayName("creates a user who may not log in yet, and sends them no link")
+    void inactive(boolean verified) {
+        UserEntity stored = UserEntity.builder().id(UUID.randomUUID()).isEmailVerified(verified).build();
+        when(repository.insert(any())).thenReturn(stored);
+
+        assertThat(useCase.inactive(new CreateUserDTO("ana@janus.org", null, null, null), verified).getStatus())
+                .isEqualTo(201);
+
+        verify(repository).insert(user.capture());
+        assertThat(user.getValue())
+                .returns(false, UserEntity::getIsActive)
+                .returns(verified, UserEntity::getIsEmailVerified);
+        verify(events).fire(new UserCreated(stored.getId()));
+        verifyNoInteractions(links, setPassword);
+    }
+
     @Test
     @DisplayName("does not create a user whose password is refused")
     void refusedPassword() {

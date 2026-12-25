@@ -7,4 +7,9 @@ import java.util.UUID;
 public interface IResolveUserAccessUseCase {
 
     UserAccess execute(UUID userId);
+
+    /**
+     * @return what the user has whatever another system decides about its groups
+     */
+    UserAccess withoutProvisionedGroups(UUID userId);
 }

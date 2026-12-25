@@ -20,4 +20,10 @@ public class ResolveUserAccessUseCase implements IResolveUserAccessUseCase {
         Set<String> roles = repository.findRoles(userId);
         return roles.isEmpty() ? UserAccess.NONE : new UserAccess(roles, repository.findGrants(userId));
     }
+
+    @Override
+    public UserAccess withoutProvisionedGroups(UUID userId) {
+        Set<String> roles = repository.findOwnRoles(userId);
+        return roles.isEmpty() ? UserAccess.NONE : new UserAccess(roles, repository.findOwnGrants(userId));
+    }
 }

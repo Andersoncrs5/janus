@@ -10,6 +10,7 @@ import org.janus.shared.domain.enums.permission.PermissionEffectEnum;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -223,5 +225,59 @@ class PrivilegeGuardTest {
         assertThat(guard.checkUser(user, application)).returns(error, Result::getError);
 
         verifyNoMoreInteractions(resolveUserAccess);
+    }
+
+    @Nested
+    @DisplayName("for another system that looks after the users")
+    class OtherSystems {
+
+        private static final String MORE = "You cannot do this to a user who can do more than you: audit:read";
+        private static final String ADMINISTRATOR = "Only a master can do this to an administrator";
+
+        private final UUID user = UUID.randomUUID();
+        private final Caller system = Caller.builder().userId(OPERATOR).build();
+
+        @ParameterizedTest
+        @CsvSource(nullValues = "-", value = {
+                "support, users:read, support, users:read,            -,             -",
+                "support, users:read, support, users:read audit:read, " + MORE + ", -",
+                "support, users:read, admin,   users:read, " + ADMINISTRATOR + ", " + ADMINISTRATOR,
+                "admin,   users:read, master,  '', " + ADMINISTRATOR + ", " + ADMINISTRATOR,
+                "master,  '',         admin,   audit:read,            -,             -",
+        })
+        @DisplayName("compares with what the user has outside of its groups, and only administrators are safe from a "
+                + "lockout")
+        void limits(String ownerRole, String ownerPermissions, String userRole, String userPermissions,
+                    String change, String lockout) {
+            givenOperator(ownerRole, ownerPermissions.split(" "));
+            lenient().when(resolveUserAccess.withoutProvisionedGroups(user))
+                    .thenReturn(access(userRole, userPermissions.split(" ")));
+
+            assertThat(guard.checkProvisioning(user, system)).returns(change, Result::getError);
+            assertThat(guard.checkLockout(user, system)).returns(lockout, Result::getError);
+
+            verify(resolveUserAccess, never()).execute(user);
+        }
+
+        @Test
+        @DisplayName("keeps it away from the account behind its key, even when that one is a master")
+        void itself() {
+            assertForbidden(guard.checkProvisioning(OPERATOR, system),
+                    "A system cannot do this to the account whose key it uses");
+            assertForbidden(guard.checkLockout(OPERATOR, system),
+                    "A system cannot do this to the account whose key it uses");
+            verifyNoInteractions(resolveUserAccess);
+        }
+
+        @Test
+        @DisplayName("takes an application for what it is, with nobody behind it")
+        void application() {
+            Caller application = Caller.builder().type(Caller.Type.APPLICATION).applicationId(UUID.randomUUID())
+                    .permissions(Set.of("users:read")).build();
+            when(resolveUserAccess.withoutProvisionedGroups(user)).thenReturn(access("support", "audit:read"));
+
+            assertForbidden(guard.checkProvisioning(user, application), MORE);
+            assertThat(guard.checkLockout(user, application).isSuccess()).isTrue();
+        }
     }
 }

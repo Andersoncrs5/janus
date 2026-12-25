@@ -1,16 +1,11 @@
 package org.janus.modules.identity.application.service.user;
 
-import jakarta.enterprise.event.Event;
 import org.janus.modules.identity.application.dto.user.UpdateUserDTO;
 import org.janus.modules.identity.domain.entity.UserEntity;
-import org.janus.modules.identity.domain.event.UserActivated;
-import org.janus.modules.identity.domain.event.UserDeactivated;
 import org.janus.modules.identity.port.in.credential.ISetPasswordUseCase;
 import org.janus.modules.identity.port.in.user.IChangeEmailUseCase;
 import org.janus.modules.identity.port.in.user.IDeleteUserByIdUseCase;
 import org.janus.modules.identity.port.in.user.IUpdateUserUseCase;
-import org.janus.modules.identity.port.out.UserRepository;
-import org.janus.shared.domain.event.DomainEvent;
 import org.janus.shared.domain.result.Result;
 import org.janus.shared.domain.security.Caller;
 import org.janus.shared.domain.security.OperatorLimits;
@@ -27,16 +22,13 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -54,7 +46,7 @@ class AdministerUsersUseCaseTest {
     OperatorLimits limits;
 
     @Mock
-    UserRepository repository;
+    UserActivation activation;
 
     @Mock
     IUpdateUserUseCase updateUser;
@@ -68,9 +60,6 @@ class AdministerUsersUseCaseTest {
     @Mock
     IChangeEmailUseCase changeEmail;
 
-    @Mock
-    Event<DomainEvent> events;
-
     @InjectMocks
     AdministerUsersUseCase useCase;
 
@@ -79,7 +68,6 @@ class AdministerUsersUseCaseTest {
     @BeforeEach
     void setUp() {
         lenient().when(limits.checkUser(USER, OPERATOR)).thenReturn(Result.ok());
-        lenient().when(repository.findByIdForUpdate(USER)).thenReturn(Optional.of(user));
     }
 
     static Stream<Named<Function<AdministerUsersUseCase, Result<?>>>> operations() {
@@ -101,7 +89,7 @@ class AdministerUsersUseCaseTest {
         assertThat(operation.apply(useCase))
                 .returns(403, Result::getStatus)
                 .returns("no", Result::getError);
-        verifyNoInteractions(repository, updateUser, deleteUser, setPassword, changeEmail, events);
+        verifyNoInteractions(activation, updateUser, deleteUser, setPassword, changeEmail);
     }
 
     @Test
@@ -129,47 +117,19 @@ class AdministerUsersUseCaseTest {
     }
 
     @Test
-    @DisplayName("deactivates a user and then tells the others")
-    void deactivates() {
-        assertThat(useCase.deactivate(USER, OPERATOR).isSuccess()).isTrue();
+    @DisplayName("lets a user log in and stops them, after looking at the limits")
+    void activation() {
+        when(activation.change(USER, true)).thenReturn(Result.ok(user));
+        when(activation.change(USER, false)).thenReturn(Result.ok(user));
 
-        assertThat(user.getIsActive()).isFalse();
-        InOrder order = inOrder(repository, events);
-        order.verify(repository).save(user);
-        order.verify(events).fire(new UserDeactivated(USER));
-    }
-
-    @Test
-    @DisplayName("activates a user again")
-    void activates() {
-        user.setIsActive(false);
-
-        assertThat(useCase.activate(USER, OPERATOR).isSuccess()).isTrue();
-
-        assertThat(user.getIsActive()).isTrue();
-        InOrder order = inOrder(repository, events);
-        order.verify(repository).save(user);
-        order.verify(events).fire(new UserActivated(USER));
-    }
-
-    @Test
-    @DisplayName("changes nothing in a user who is already as asked")
-    void unchanged() {
         assertThat(useCase.activate(USER, OPERATOR).getData()).isSameAs(user);
+        assertThat(useCase.deactivate(USER, OPERATOR).getData()).isSameAs(user);
 
-        verify(repository, never()).save(any());
-        verifyNoInteractions(events);
-    }
-
-    @Test
-    @DisplayName("has nothing to activate when there is no such user")
-    void unknownUser() {
-        when(repository.findByIdForUpdate(USER)).thenReturn(Optional.empty());
-
-        assertThat(useCase.activate(USER, OPERATOR)).returns(404, Result::getStatus);
-        assertThat(useCase.deactivate(USER, OPERATOR)).returns(404, Result::getStatus);
-        verify(repository, never()).save(any());
-        verifyNoInteractions(events);
+        InOrder order = inOrder(limits, activation);
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(activation).change(USER, true);
+        order.verify(limits).checkUser(USER, OPERATOR);
+        order.verify(activation).change(USER, false);
     }
 
     @Test
@@ -181,6 +141,6 @@ class AdministerUsersUseCaseTest {
         assertThat(useCase.setPassword(OPERATOR.userId(), "the password", OPERATOR))
                 .returns(403, Result::getStatus)
                 .returns("Change your own password with the current one", Result::getError);
-        verifyNoInteractions(limits, repository, setPassword, events);
+        verifyNoInteractions(limits, activation, setPassword);
     }
 }

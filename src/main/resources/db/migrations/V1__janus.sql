@@ -280,9 +280,9 @@ CREATE INDEX idx_group_roles_role_id ON group_roles (role_id);
 
 -- Which roles a user has, wherever they come from. What a user may do is asked here and nowhere else
 CREATE VIEW held_roles AS
-    SELECT user_id, role_id, expires_at FROM user_roles WHERE deleted_at IS NULL
+    SELECT user_id, role_id, expires_at, FALSE AS is_provisioned FROM user_roles WHERE deleted_at IS NULL
     UNION ALL
-    SELECT m.user_id, gr.role_id, NULL
+    SELECT m.user_id, gr.role_id, NULL, g.is_provisioned
     FROM group_members m
     JOIN groups g ON g.id = m.group_id AND g.deleted_at IS NULL
     JOIN group_roles gr ON gr.group_id = g.id;
