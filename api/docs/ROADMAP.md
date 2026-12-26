@@ -25,7 +25,8 @@ so](https://github.com/Andersoncrs5/janus/issues/new/choose).
 
 ## For operators
 
-- A console in the browser. It has its place in `web`.
+- A console in the browser, and an application for the phone. They have their places in [`web`](../../web/README.md) and
+  [`mobile`](../../mobile/README.md).
 - A role for some hours, which another operator has to approve.
 - Roles that must not meet in one person, such as the one who orders and the one who pays.
 - Roles that have other roles in them.
