@@ -9,6 +9,10 @@ The first version is what was on the main branch before Janus had a release: use
 tokens, and an inbox. Almost everything around it is another one, so begin with the settings, then the database, then
 the applications.
 
+The files are in other places, too, for who builds Janus or has changes of their own. Everything of the API is in `api`,
+with the same names as before: `./mvnw` starts there. The `Dockerfile` and the Compose file are in `ops/docker`, and
+Docker Compose starts there.
+
 ### 1. The settings
 
 Janus does not start without these any more, because the first version had values for them that everybody can read:
