@@ -1,9 +1,0 @@
-# Nothing gets into an image by accident: what it needs is here
-*
-!pom.xml
-!src
-src/test
-!target/*-runner
-!target/*-runner.jar
-!target/lib/*
-!target/quarkus-app/*

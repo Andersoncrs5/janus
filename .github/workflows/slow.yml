@@ -30,12 +30,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/java
-      - run: ./mvnw --batch-mode --no-transfer-progress test-compile -Pmutation
+      - working-directory: api
+        run: ./mvnw --batch-mode --no-transfer-progress test-compile -Pmutation
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: mutations
-          path: target/pit-reports
+          path: api/target/pit-reports
           if-no-files-found: ignore
 
   running:
@@ -53,7 +54,7 @@ jobs:
           - what: load
             name: A busy day, with k6
     env:
-      COMPOSE_FILE: compose.yaml:tools/unlimited.compose.yaml
+      COMPOSE_FILE: ops/docker/compose.yaml:ops/docker/compose.unlimited.yaml
       TIME: ${{ inputs.time || '5m' }}
       WHAT: ${{ matrix.what }}
     steps:
@@ -63,13 +64,14 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: api
+          file: ops/docker/api/Dockerfile
           load: true
           tags: janus:local
           cache-from: type=gha
       - name: Start Janus and everything that it uses
         run: docker compose up --detach --wait --wait-timeout 180
-      - run: tools/"$WHAT".sh
+      - run: ops/cicd/"$WHAT".sh
       - name: The last lines of Janus
         if: failure()
         run: docker compose logs --tail 500 janus
@@ -77,5 +79,5 @@ jobs:
         if: ${{ matrix.what == 'zap' && !cancelled() }}
         with:
           name: zap
-          path: target/zap
+          path: api/target/zap
           if-no-files-found: ignore

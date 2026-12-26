@@ -1,0 +1,17 @@
+# How the guides are written
+globs:
+  - "**/*.md"
+ignores:
+  - "**/node_modules/**"
+  - api/target/**
+  - api/e2e/test-results/**
+  - api/e2e/playwright-report/**
+  # Becomes a part of a pull request, which has its title already
+  - .github/pull_request_template.md
+config:
+  MD013:
+    line_length: 120
+    code_blocks: false
+    tables: false
+  MD024:
+    siblings_only: true

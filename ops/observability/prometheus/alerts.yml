@@ -1,0 +1,352 @@
+# What somebody has to know about, and what to do then: docs/RUNBOOKS.md
+#
+#   critical  somebody has to look now, at any hour
+#   warning   somebody has to look today
+#
+# alerts.test.yml proves that they do what they say:  promtool test rules alerts.test.yml
+
+groups:
+  # Of 1000 requests, 999 must not fail because of Janus. Over a month that is 43 minutes of nothing but errors
+  - name: janus-requests
+    rules:
+      - record: janus:requests_failed:ratio_rate5m
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="janus", outcome="SERVER_ERROR"}[5m]))
+            / sum(rate(http_server_requests_seconds_count{job="janus"}[5m]))
+      - record: janus:requests_failed:ratio_rate30m
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="janus", outcome="SERVER_ERROR"}[30m]))
+            / sum(rate(http_server_requests_seconds_count{job="janus"}[30m]))
+      - record: janus:requests_failed:ratio_rate1h
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="janus", outcome="SERVER_ERROR"}[1h]))
+            / sum(rate(http_server_requests_seconds_count{job="janus"}[1h]))
+      - record: janus:requests_failed:ratio_rate6h
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="janus", outcome="SERVER_ERROR"}[6h]))
+            / sum(rate(http_server_requests_seconds_count{job="janus"}[6h]))
+
+      # The long time says that it matters, and the short one that it still goes on
+      - alert: JanusManyErrors
+        expr: janus:requests_failed:ratio_rate1h > 14.4 * 0.001 and janus:requests_failed:ratio_rate5m > 14.4 * 0.001
+        for: 2m
+        labels: { severity: critical, service: janus }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests fail"
+          description: At this pace the errors that a month may have are gone in two days.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmanyerrors
+
+      - alert: JanusSomeErrors
+        expr: janus:requests_failed:ratio_rate6h > 6 * 0.001 and janus:requests_failed:ratio_rate30m > 6 * 0.001
+        for: 15m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests fail, for hours"
+          description: At this pace the errors that a month may have are gone in five days.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janussomeerrors
+
+      - alert: JanusSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="janus"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "One of 20 requests takes longer than {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusslow
+
+  - name: janus-instances
+    rules:
+      - alert: JanusDown
+        expr: sum(up{job="janus"}) == 0 or absent(up{job="janus"})
+        for: 1m
+        labels: { severity: critical, service: janus }
+        annotations:
+          summary: No instance of Janus answers
+          description: Nobody can log in, and applications that ask Janus about tokens get no answer.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusdown
+
+      - alert: JanusInstanceDown
+        expr: up{job="janus"} == 0
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $labels.instance }} does not answer"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusinstancedown
+
+      - alert: JanusRestarts
+        expr: changes(process_start_time_seconds{job="janus"}[30m]) > 2
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $labels.instance }} began {{ $value }} times in half an hour"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusrestarts
+
+      - alert: JanusWaitsForDatabase
+        expr: max by (instance) (agroal_awaiting_count{job="janus"}) > 0
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value }} requests on {{ $labels.instance }} wait for a connection to the database"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januswaitsfordatabase
+
+      - alert: JanusMemoryFull
+        expr: max by (instance) (jvm_memory_usage_after_gc{job="janus"}) > 0.85
+        for: 10m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $labels.instance }} uses {{ $value | humanizePercentage }} of its memory after it cleaned up"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmemoryfull
+
+  # Every instance says the same about what is in the database, so one of them is enough
+  - name: janus-background
+    rules:
+      - alert: JanusQueueStuck
+        expr: |
+          max by (queue) (janus_queue_age_seconds{job="janus", queue=~"emails|events|commands|logout-notices|audit-records"}) > 900
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "The oldest of the {{ $labels.queue }} waits for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusqueuestuck
+
+      - alert: JanusDeadLetters
+        expr: max(janus_queue_size{job="janus", queue="dead-letters"}) > 0
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value }} messages could not be delivered, and wait for a decision"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusdeadletters
+
+      - alert: JanusJobsLate
+        expr: max(janus_queue_age_seconds{job="janus", queue="jobs"}) > 600
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "A job should have run {{ $value | humanizeDuration }} ago"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusjobslate
+
+      - alert: JanusJobFailed
+        expr: sum by (name) (increase(janus_job_runs_seconds_count{job="janus", outcome="failed"}[1h])) > 0
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "The job {{ $labels.name }} failed"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusjobfailed
+
+      - alert: JanusRequestRecordsLost
+        expr: sum(increase(janus_request_records_lost_total{job="janus"}[1h])) > 0
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanize }} requests are only in the log, and not in the database"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusrequestrecordslost
+
+  - name: janus-others
+    rules:
+      - alert: JanusOtherSystemOut
+        expr: |
+          sum by (system) (rate(janus_outbound_requests_seconds_count{job="janus", outcome=~"failed|5.."}[10m]))
+            / sum by (system) (rate(janus_outbound_requests_seconds_count{job="janus"}[10m])) > 0.5
+        for: 10m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests to {{ $labels.system }} fail"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusothersystemout
+
+      - alert: JanusCountsAlone
+        expr: sum(rate(janus_rate_limit_fallbacks_total{job="janus"}[5m])) > 0
+        for: 10m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: The instances do not reach the Redis where they count the requests together
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januscountsalone
+
+  - name: janus-security
+    rules:
+      - alert: JanusAuditLogChanged
+        expr: max(janus_audit_problems{job="janus"}) > 0
+        labels: { severity: critical, service: janus }
+        annotations:
+          summary: "Somebody changed the audit log, in {{ $value }} places"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusauditlogchanged
+
+      - alert: JanusStolenToken
+        expr: |
+          sum by (type) (increase(janus_events_total{job="janus", type=~"session.refresh-token-reused|user.application-token-reused"}[15m])) > 0
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: Somebody used a refresh token for the second time, which looks like a stolen one
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusstolentoken
+
+      - alert: JanusManyRefusedLogins
+        expr: |
+          sum(increase(janus_refusals_total{job="janus", type="login.refused"}[10m])) > 100
+            and sum(increase(janus_refusals_total{job="janus", type="login.refused"}[10m]))
+              > 3 * (sum(increase(janus_events_total{job="janus", type="session.started"}[10m])) or vector(0))
+        for: 5m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanize }} logins were refused in 10 minutes, many more than got through"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmanyrefusedlogins
+
+      - alert: JanusManyUnusualLogins
+        expr: sum(increase(janus_events_total{job="janus", type="session.unusual"}[1h])) > 20
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanize }} logins in an hour did not look like the user"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmanyunusuallogins
+
+      - alert: JanusManyImpersonations
+        expr: sum(increase(janus_events_total{job="janus", type="session.impersonated"}[1h])) > 10
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "Operators acted as a user {{ $value | humanize }} times in an hour"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmanyimpersonations
+
+      - alert: JanusTooManyRequests
+        expr: sum by (action) (rate(janus_throttled_total{job="janus"}[5m])) > 1
+        for: 10m
+        labels: { severity: warning, service: janus }
+        annotations:
+          summary: "{{ $value | humanize }} requests in a second are refused by the limit {{ $labels.action }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janustoomanyrequests
+
+  # What Janus needs, seen from outside. While one of these is on, the alerts of Janus itself tell what follows from it
+  - name: janus-postgres
+    rules:
+      - alert: JanusDatabaseOut
+        expr: min by (instance) (pg_up{job="postgres"}) == 0
+        for: 1m
+        labels: { severity: critical, service: postgres }
+        annotations:
+          summary: PostgreSQL lets nobody in
+          description: Janus answers 503 to everything until it is back.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusdatabaseout
+
+      - alert: JanusFewConnectionsLeft
+        expr: |
+          sum by (instance) (pg_stat_activity_count{job="postgres", backend_type="client backend"})
+            / min by (instance) (pg_settings_max_connections{job="postgres"}) > 0.85
+        for: 5m
+        labels: { severity: warning, service: postgres }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the connections of PostgreSQL are taken"
+          description: The next instance of Janus, or the next operator, may not get in.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusfewconnectionsleft
+
+      - alert: JanusLongTransaction
+        expr: max by (instance, datname) (pg_stat_activity_max_tx_duration{job="postgres", datname!=""}) > 900
+        for: 1m
+        labels: { severity: warning, service: postgres }
+        annotations:
+          summary: "A transaction in {{ $labels.datname }} goes on for {{ $value | humanizeDuration }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januslongtransaction
+
+  - name: janus-redis
+    rules:
+      - alert: JanusRedisOut
+        expr: min by (instance) (redis_up{job="redis"}) == 0
+        for: 5m
+        labels: { severity: warning, service: redis }
+        annotations:
+          summary: Redis does not answer
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusredisout
+
+      - alert: JanusRedisForgets
+        expr: sum by (instance) (increase(redis_evicted_keys_total{job="redis"}[15m])) > 0
+        labels: { severity: warning, service: redis }
+        annotations:
+          summary: "Redis had no room for {{ $value | humanize }} counts, and forgot them"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusredisforgets
+
+  - name: janus-kafka
+    rules:
+      - alert: JanusKafkaOut
+        expr: max(kafka_brokers{job="kafka"}) == 0
+        for: 5m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: No broker of Kafka answers
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januskafkaout
+
+      - alert: JanusKafkaWithoutCopies
+        expr: sum by (topic) (kafka_topic_partition_under_replicated_partition{job="kafka"}) > 0
+        for: 10m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: "{{ $value }} partitions of {{ $labels.topic }} have fewer copies than they should"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januskafkawithoutcopies
+
+      - alert: JanusReaderBehind
+        expr: sum by (consumergroup, topic) (kafka_consumergroup_lag{job="kafka"}) > 1000
+        for: 15m
+        labels: { severity: warning, service: kafka }
+        annotations:
+          summary: "{{ $labels.consumergroup }} still has to read {{ $value | humanize }} messages of {{ $labels.topic }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusreaderbehind
+
+  - name: janus-machines
+    rules:
+      - alert: JanusContainerFull
+        expr: |
+          max by (name) (container_memory_working_set_bytes{job="containers", name!=""})
+            / (max by (name) (container_spec_memory_limit_bytes{job="containers", name!=""}) > 0) > 0.9
+        for: 10m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.name }} uses {{ $value | humanizePercentage }} of the memory that it may have"
+          description: The machine ends it at 100 %.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#januscontainerfull
+
+      - alert: JanusProcessKilled
+        expr: sum by (instance) (increase(node_vmstat_oom_kill{job="machines"}[15m])) > 0
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.instance }} ended a process, because there was no memory left"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusprocesskilled
+
+      - alert: JanusMachineFull
+        expr: min by (instance) (node_memory_MemAvailable_bytes{job="machines"} / node_memory_MemTotal_bytes{job="machines"}) < 0.05
+        for: 10m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory left"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmachinefull
+
+      - alert: JanusMachineBusy
+        expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{job="machines", mode="idle"}[5m])) > 0.9
+        for: 15m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "The processors of {{ $labels.instance }} are busy for {{ $value | humanizePercentage }} of the time"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusmachinebusy
+
+      - alert: JanusDiskFills
+        expr: |
+          min by (instance, device) (predict_linear(node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}[6h], 86400)) < 0
+            and min by (instance, device) (node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}
+              / node_filesystem_size_bytes{job="machines"} unless node_filesystem_readonly{job="machines"} == 1) < 0.3
+        for: 30m
+        labels: { severity: warning, service: machines }
+        annotations:
+          summary: "{{ $labels.device }} of {{ $labels.instance }} is full in less than a day"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusdiskfills
+
+      - alert: JanusDiskFull
+        expr: |
+          min by (instance, device) (node_filesystem_avail_bytes{job="machines", fstype!~"tmpfs|ramfs|overlay|squashfs"}
+            / node_filesystem_size_bytes{job="machines"} unless node_filesystem_readonly{job="machines"} == 1) < 0.05
+        for: 5m
+        labels: { severity: critical, service: machines }
+        annotations:
+          summary: "{{ $labels.device }} of {{ $labels.instance }} has {{ $value | humanizePercentage }} left"
+          description: PostgreSQL and Kafka stop when there is no room.
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusdiskfull
+
+  # An alert that hears nothing is quiet, which looks like all is well
+  - name: janus-watchers
+    rules:
+      - alert: JanusNobodyWatches
+        expr: up{job=~"postgres|redis|kafka|containers|machines|watchers"} == 0
+        for: 10m
+        labels: { severity: warning, service: watchers }
+        annotations:
+          summary: "{{ $labels.instance }} says nothing, so nobody knows about {{ $labels.job }}"
+          runbook_url: https://github.com/Andersoncrs5/janus/blob/master/ops/docs/RUNBOOKS.md#janusnobodywatches

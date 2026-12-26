@@ -12,6 +12,7 @@ runs:
     # The server that has Maven does not always answer at the first time
     - name: Maven
       shell: bash
+      working-directory: api
       run: |
         for pause in 5 20 60; do
           ./mvnw --version && exit

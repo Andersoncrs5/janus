@@ -1,0 +1,5 @@
+# Nothing gets into the image by accident: what it needs is here
+*
+!pom.xml
+!src
+src/test

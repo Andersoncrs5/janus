@@ -4,7 +4,7 @@
 version: 2
 updates:
   - package-ecosystem: maven
-    directories: [ /, /examples/notes ]
+    directories: [ /api, /api/examples/notes ]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
@@ -34,7 +34,7 @@ updates:
         patterns: [ "*" ]
 
   - package-ecosystem: docker
-    directories: [ /, /src/main/docker ]
+    directories: [ /ops/docker/api, /api/src/main/docker ]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     commit-message: { prefix: "build(deps)" }
@@ -44,7 +44,7 @@ updates:
         update-types: [ version-update:semver-major ]
 
   - package-ecosystem: docker-compose
-    directories: [ /, /tools ]
+    directories: [ /ops/docker, /ops/cicd ]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     commit-message: { prefix: "build(deps)" }
@@ -57,7 +57,7 @@ updates:
         update-types: [ version-update:semver-major ]
 
   - package-ecosystem: npm
-    directories: [ /e2e, /tools/contracts ]
+    directories: [ /api/e2e, /ops/cicd/contracts ]
     schedule: { interval: weekly, day: monday }
     cooldown: { default-days: 7 }
     commit-message: { prefix: "test(deps)" }

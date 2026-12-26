@@ -1,0 +1,199 @@
+# What it takes to see how Janus is. It goes on top of the other file:
+#   docker compose -f compose.yaml -f compose.observability.yaml up --build
+#
+#   http://localhost:3001  Grafana: dashboards, traces and logs. Nobody has to log in
+#   http://localhost:9090  Prometheus: the metrics and the alerts
+#   http://localhost:9093  Alertmanager, whose e-mails are at http://localhost:8025
+#
+# The files in ../observability work outside of Compose too: they only expect the names of the services.
+#
+# Tempo, the collector and the exporter of Redis have nothing inside that could ask them how they are. Prometheus does it
+# for them, as for all the others: http://localhost:9090/targets
+
+services:
+  janus:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4317
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=compose
+      LOG_JSON: "true"
+
+  postgres:
+    # Says which statements take the time, but not those that may have a password in them, such as CREATE ROLE
+    command: [ postgres, -c, shared_preload_libraries=pg_stat_statements, -c, pg_stat_statements.track_utility=off ]
+
+  # Takes the traces and the logs of Janus, and gives them to who keeps them
+  collector:
+    image: otel/opentelemetry-collector:0.167.0
+    command: [ --config=/etc/collector.yaml ]
+    volumes:
+      - ../observability/collector/collector.yaml:/etc/collector.yaml:ro
+    depends_on: [ tempo, loki ]
+
+  tempo:
+    image: grafana/tempo:2.10.11
+    command: [ -config.file=/etc/tempo.yaml ]
+    volumes:
+      - ../observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo:/var/tempo
+
+  loki:
+    image: grafana/loki:3.7.11
+    command: [ -config.file=/etc/loki/loki.yaml ]
+    volumes:
+      - ../observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki:/loki
+    healthcheck:
+      test: [ CMD, /usr/bin/loki, -health ]
+      interval: 10s
+      start_period: 60s
+      start_interval: 2s
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ../observability/prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9090/-/ready ]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    depends_on:
+      alertmanager: { condition: service_healthy }
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      # How much it forgets when it is killed. It writes everything down when it stops by itself
+      - --data.maintenance-interval=1m
+    volumes:
+      - ../observability/alertmanager:/etc/alertmanager:ro
+      # The silences, and who already heard about what. Without it everybody hears about everything again after a restart
+      - alertmanager:/alertmanager
+    ports:
+      - "127.0.0.1:9093:9093"
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9093/-/ready ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/service.json
+    volumes:
+      - ../observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../observability/grafana/dashboards:/etc/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    healthcheck:
+      test: [ CMD, curl, -fs, -o, /dev/null, http://localhost:3000/api/health ]
+      interval: 10s
+      start_period: 90s
+      start_interval: 2s
+    depends_on:
+      prometheus: { condition: service_healthy }
+      loki: { condition: service_healthy }
+      tempo: { condition: service_started }
+
+  # The systems around Janus say how they are in ways of their own. Each of these makes metrics out of it
+
+  # Makes the user that reads the metrics of PostgreSQL, also in a database that is older than this file. Then it is done
+  postgres-monitor:
+    image: postgres:17-alpine
+    command: [ psql, -q, -v, ON_ERROR_STOP=1, -v, password=monitor, -f, /monitor.sql ]
+    environment: { PGHOST: postgres, PGUSER: janus, PGPASSWORD: janus, PGDATABASE: janus }
+    volumes:
+      - ./postgres/monitor.sql:/monitor.sql:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.21.1
+    command:
+      - --collector.long_running_transactions
+      - --collector.stat_statements
+      - --collector.stat_statements.include_query
+      - --collector.stat_statements.query_length=200
+    environment:
+      DATA_SOURCE_URI: postgres:5432/janus?sslmode=disable
+      DATA_SOURCE_USER: janus_monitor
+      DATA_SOURCE_PASS: monitor
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9187/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      postgres-monitor: { condition: service_completed_successfully }
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis: { condition: service_healthy }
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.12.0
+    command: [ --kafka.server=kafka:19092, --topic.exclude=^__ ]
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9308/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  # Each container, by its name. It has to see the files of the machine for that, and changes none of them.
+  # Does it only show the machine? Then Docker keeps its containerd somewhere else, and CONTAINERD_SOCKET has to say where
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    command:
+      - --containerd=${CONTAINERD_SOCKET:-/run/containerd/containerd.sock}
+      - --docker_only=true
+      - --store_container_labels=false
+      - --housekeeping_interval=15s
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+
+  # The machine itself. With Docker Desktop that is the one that Docker runs in, and not yours
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    command: [ --path.rootfs=/host ]
+    # Else it only knows the disks of its own container
+    pid: host
+    volumes:
+      - /:/host:ro
+    healthcheck:
+      test: [ CMD, wget, -q, --spider, http://localhost:9100/ ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+volumes:
+  tempo:
+  loki:
+  prometheus:
+  alertmanager:
+  grafana:

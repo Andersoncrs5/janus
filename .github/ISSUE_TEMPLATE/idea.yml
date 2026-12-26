@@ -19,5 +19,5 @@ body:
     attributes:
       label: Before you send it
       options:
-        - label: It is not in the [list of ideas](https://github.com/Andersoncrs5/janus/blob/master/docs/ROADMAP.md) yet
+        - label: It is not in the [list of ideas](https://github.com/Andersoncrs5/janus/blob/master/api/docs/ROADMAP.md) yet
           required: true

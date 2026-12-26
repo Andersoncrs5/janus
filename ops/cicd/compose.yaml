@@ -1,0 +1,82 @@
+# What looks at the files that are not Java. ops/cicd/lint.sh runs all of them, and so does GitHub.
+# Each one is an image with its digest, so everybody has the same version, and Dependabot brings the next one
+
+name: janus-tools
+
+x-tool: &tool
+  working_dir: /janus
+  volumes: [ "../..:/janus:ro" ]
+  network_mode: none
+
+services:
+  actionlint:
+    <<: *tool
+    image: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+
+  hadolint:
+    <<: *tool
+    image: hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569
+
+  shellcheck:
+    <<: *tool
+    image: koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+
+  markdownlint:
+    <<: *tool
+    image: davidanson/markdownlint-cli2:v0.25.0@sha256:b08223e17462fa15145e5ec429cd965cda4f9bc006ead6cd4dacc7de1a4edb06
+
+  gitleaks:
+    <<: *tool
+    image: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+  promtool:
+    <<: *tool
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    entrypoint: promtool
+
+  amtool:
+    <<: *tool
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    entrypoint: amtool
+
+  collector:
+    <<: *tool
+    image: otel/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
+
+  oasdiff:
+    <<: *tool
+    image: tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf
+
+  # These two use a Janus that runs on this machine
+  k6:
+    <<: *tool
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    network_mode: host
+
+  zap:
+    <<: *tool
+    image: zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+    network_mode: host
+
+  # The only one without a digest: the database is in the image, and a digest would keep the one of that day for ever.
+  # That is why it gets no network either
+  dependency-check:
+    <<: *tool
+    image: owasp/dependency-check-action:latest
+
+  # The database of vulnerabilities comes from the network, and stays for the next time
+  trivy:
+    <<: *tool
+    image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    network_mode: bridge
+    environment:
+      TRIVY_QUIET: "true"
+      TRIVY_DISABLE_TELEMETRY: "true"
+      TRIVY_SKIP_VERSION_CHECK: "true"
+    volumes:
+      - ../..:/janus:ro
+      - trivy:/root/.cache/trivy
+      - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  trivy:

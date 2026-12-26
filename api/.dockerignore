@@ -1,0 +1,6 @@
+# For the images in src/main/docker, which take what ./mvnw package left in target
+*
+!target/*-runner
+!target/*-runner.jar
+!target/lib/*
+!target/quarkus-app/*

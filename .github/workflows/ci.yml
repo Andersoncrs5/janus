@@ -32,7 +32,7 @@ jobs:
           persist-credentials: false
           # A secret in an old commit is still a secret
           fetch-depth: 0
-      - run: tools/lint.sh
+      - run: ops/cicd/lint.sh
       - name: Workflows, with the eyes of an attacker
         run: pipx run zizmor==1.33.1 --offline --persona=pedantic .github
 
@@ -46,18 +46,20 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/java
       - name: Format
+        working-directory: api
         run: ./mvnw spotless:check
       - name: Checkstyle, PMD, CPD, SpotBugs and Find Security Bugs
+        working-directory: api
         run: ./mvnw verify -Pquality -DskipTests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: quality
           path: |
-            target/checkstyle-result.xml
-            target/pmd.xml
-            target/cpd.xml
-            target/spotbugsXml.xml
+            api/target/checkstyle-result.xml
+            api/target/pmd.xml
+            api/target/cpd.xml
+            api/target/spotbugsXml.xml
           if-no-files-found: ignore
           retention-days: 7
 
@@ -77,17 +79,18 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/java
-      - run: >
+      - working-directory: api
+        run: >
           ./mvnw test -Pcoverage
           -Dcoverage.file="$PWD/target/coverage/part-$PART.exec"
-          -Dtest="$(tools/test-parts.py "$PART/4")"
+          -Dtest="$(../ops/cicd/test-parts.py "$PART/4")"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: tests-${{ matrix.part }}
           path: |
-            target/coverage/*.exec
-            target/surefire-reports/TEST-*.xml
+            api/target/coverage/*.exec
+            api/target/surefire-reports/TEST-*.xml
           if-no-files-found: ignore
           retention-days: 7
 
@@ -105,20 +108,22 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: tests-*
-          path: target
+          path: api/target
           merge-multiple: true
       - name: Coverage of all parts together
+        working-directory: api
         run: ./mvnw compile jacoco:merge@merge jacoco:report@report -Pcoverage
       - name: What the tests say
         if: always()
-        run: tools/test-summary.py >> "$GITHUB_STEP_SUMMARY"
+        run: ops/cicd/test-summary.py >> "$GITHUB_STEP_SUMMARY"
       - name: Is it enough?
         if: needs.test.result == 'success'
+        working-directory: api
         run: ./mvnw jacoco:check@minimum -Pcoverage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
-          path: target/site/jacoco
+          path: api/target/site/jacoco
           retention-days: 7
 
   contracts:
@@ -135,24 +140,24 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - name: Write the description of the API
-        run: tools/openapi.sh target/openapi
+        run: ops/cicd/openapi.sh api/target/openapi
       - name: Are both good?
         env:
           REDOCLY_TELEMETRY: "off"
         run: |
-          npm ci --prefix tools/contracts
-          npm --prefix tools/contracts run check
+          npm ci --prefix ops/cicd/contracts
+          npm --prefix ops/cicd/contracts run check
       - name: What changes for those who use the API
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.base_ref }}
-        run: tools/api-changes.sh "$BASE" >> "$GITHUB_STEP_SUMMARY"
+        run: ops/cicd/api-changes.sh "$BASE" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contracts
           path: |
-            target/openapi/openapi.yaml
-            src/main/resources/META-INF/asyncapi.yaml
+            api/target/openapi/openapi.yaml
+            api/src/main/resources/META-INF/asyncapi.yaml
           retention-days: 7
 
   browser:
@@ -160,7 +165,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      COMPOSE_FILE: compose.yaml:e2e/compose.yaml
+      COMPOSE_FILE: ops/docker/compose.yaml:ops/docker/compose.e2e.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -168,7 +173,8 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
+          context: api
+          file: ops/docker/api/Dockerfile
           load: true
           tags: janus:local
           cache-from: type=gha
@@ -181,14 +187,15 @@ jobs:
         run: docker compose up --detach --wait --wait-timeout 180
       - uses: ./.github/actions/java
       - name: Build and test the application that shows how to use Janus
-        run: ./mvnw --batch-mode --no-transfer-progress --file examples/notes/pom.xml verify
+        working-directory: api/examples/notes
+        run: ../../mvnw --batch-mode --no-transfer-progress verify
       - name: Install the browser
-        working-directory: e2e
+        working-directory: api/e2e
         run: |
           npm ci
           npx playwright install --with-deps chromium
       - name: Use the pages
-        working-directory: e2e
+        working-directory: api/e2e
         run: npm test
       - name: The last lines of Janus
         if: failure()
@@ -198,8 +205,8 @@ jobs:
         with:
           name: browser
           path: |
-            e2e/playwright-report
-            e2e/test-results
+            api/e2e/playwright-report
+            api/e2e/test-results
           if-no-files-found: ignore
           retention-days: 7
 

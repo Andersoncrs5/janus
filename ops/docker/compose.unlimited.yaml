@@ -1,0 +1,10 @@
+# Janus without limits of requests, for the tests that ask for a lot at once:
+#
+#   docker compose -f ops/docker/compose.yaml -f ops/docker/compose.unlimited.yaml up --build --wait
+#   ops/cicd/load.sh
+#   ops/cicd/zap.sh
+
+services:
+  janus:
+    environment:
+      RATE_LIMIT_ENABLED: "false"
