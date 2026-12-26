@@ -1,5 +1,5 @@
-# What takes too long for every change: attacks on a whole Janus, a busy day, and small mistakes in the code that a test
-# has to notice. Every Saturday, and whenever somebody asks for it
+# What takes too long for every change: attacks on a whole Janus, a busy day, a new version in Kubernetes, and small
+# mistakes in the code that a test has to notice. Every Saturday, and whenever somebody asks for it
 
 name: Slow checks
 
@@ -53,6 +53,8 @@ jobs:
             name: Attacks, with OWASP ZAP
           - what: load
             name: A busy day, with k6
+          - what: kubernetes
+            name: A new version in Kubernetes, with kind
     env:
       COMPOSE_FILE: ops/docker/compose.yaml:ops/docker/compose.unlimited.yaml
       TIME: ${{ inputs.time || '5m' }}
@@ -70,10 +72,11 @@ jobs:
           tags: janus:local
           cache-from: type=gha
       - name: Start Janus and everything that it uses
+        if: matrix.what != 'kubernetes'
         run: docker compose up --detach --wait --wait-timeout 180
       - run: ops/cicd/"$WHAT".sh
       - name: The last lines of Janus
-        if: failure()
+        if: ${{ matrix.what != 'kubernetes' && failure() }}
         run: docker compose logs --tail 500 janus
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ matrix.what == 'zap' && !cancelled() }}

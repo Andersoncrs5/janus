@@ -1,0 +1,34 @@
+# One installation. Copy this folder, and change what is in it
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: janus
+
+resources:
+  - namespace.yaml
+  - ingress.yaml
+  - ../base
+
+# With the operator of Prometheus:
+# components:
+#   - ../monitoring
+
+images:
+  - name: ghcr.io/andersoncrs5/janus
+    newTag: 1.0.0
+
+# Whatever changes in here starts Janus again, one after the other
+configMapGenerator:
+  - name: janus
+    envs: [ settings.env ]
+
+# The certificate of who signed the one of the database:
+# kubectl create configmap database-ca --namespace janus --from-file database.crt
+patches:
+  - target: { kind: Deployment, name: janus }
+    patch: |
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value: { name: database-ca, configMap: { name: database-ca } }
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value: { name: database-ca, mountPath: /ca, readOnly: true }

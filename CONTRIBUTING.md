@@ -67,14 +67,15 @@ In the folder `api`:
 The workflow does the same and more, and *Good to merge* turns green when all of it is fine. These are for when you
 changed something that they look at:
 
-| Command                                             | When                                                                                        |
-|-----------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `./mvnw verify -Pcoverage`                          | You want to see which lines no test runs                                                    |
-| `./mvnw test-compile -Pmutation`                    | You changed rules in a `domain`                                                             |
-| `ops/cicd/api-changes.sh master`                    | You changed the API, and want to know what breaks for others                                |
-| `ops/cicd/dependency-check.sh`, `ops/cicd/trivy.sh` | You added a library, or changed the image                                                   |
-| `ops/cicd/load.sh`, `ops/cicd/zap.sh`               | You changed what happens in every request ([how](api/docs/TESTING.md#what-a-real-one-does)) |
-| `cd e2e && npm test`                                | You changed a page ([how](api/docs/TESTING.md#tests-in-the-browser))                        |
+| Command                                             | When                                                                                         |
+|-----------------------------------------------------|----------------------------------------------------------------------------------------------|
+| `./mvnw verify -Pcoverage`                          | You want to see which lines no test runs                                                     |
+| `./mvnw test-compile -Pmutation`                    | You changed rules in a `domain`                                                              |
+| `ops/cicd/api-changes.sh master`                    | You changed the API, and want to know what breaks for others                                 |
+| `ops/cicd/dependency-check.sh`, `ops/cicd/trivy.sh` | You added a library, or changed the image                                                    |
+| `ops/cicd/load.sh`, `ops/cicd/zap.sh`               | You changed what happens in every request ([how](api/docs/TESTING.md#what-a-real-one-does))  |
+| `ops/cicd/kubernetes.sh`                            | You changed `ops/k8s`, or how Janus starts and stops ([how](ops/k8s/README.md#try-a-change)) |
+| `cd e2e && npm test`                                | You changed a page ([how](api/docs/TESTING.md#tests-in-the-browser))                         |
 
 [Testing](api/docs/TESTING.md) says how to write a test that fits.
 

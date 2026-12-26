@@ -1,0 +1,6 @@
+# For who has the operator of Prometheus (kube-prometheus-stack, for example)
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - service-monitor.yaml

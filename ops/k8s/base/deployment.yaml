@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: janus
+spec:
+  # How many there are is up to scaling.yaml
+  revisionHistoryLimit: 5
+  strategy:
+    rollingUpdate:
+      # A new one has to work before an old one goes
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    spec:
+      serviceAccountName: janus
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # It says that it goes away, waits SHUTDOWN_DELAY, and ends what it began
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      # When a machine breaks, some of them are somewhere else
+      topologySpreadConstraints:
+        - topologyKey: kubernetes.io/hostname
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: janus
+        - topologyKey: topology.kubernetes.io/zone
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: janus
+      containers:
+        - name: janus
+          image: ghcr.io/andersoncrs5/janus
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000
+          envFrom:
+            - configMapRef:
+                name: janus
+            - secretRef:
+                name: janus
+          env:
+            # The history of the jobs has the name of who ran them
+            - name: HOSTNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1536Mi
+            # No limit for the processor: a password takes a tenth of a second of it, and Janus says no to too many
+            limits:
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ ALL ]
+          # The first start creates the tables
+          startupProbe:
+            httpGet:
+              path: /q/health/started
+              port: management
+            periodSeconds: 2
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: management
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+          # Another start does not repair the database, so this one only looks at Janus
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: management
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Argon2 is a native library, which Java runs from there
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

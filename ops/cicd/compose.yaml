@@ -43,6 +43,23 @@ services:
     <<: *tool
     image: otel/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
 
+  kubectl:
+    <<: *tool
+    image: alpine/kubectl:1.35.0@sha256:862d86046bbcad03c252bbc10ab8bf893e7aa50aa7a20de8bfc46727dd645883
+
+  # It gets the descriptions of what Kubernetes and the operator of Prometheus know from the internet
+  kubeconform:
+    <<: *tool
+    network_mode: bridge
+    image: ghcr.io/yannh/kubeconform:v0.8.0@sha256:faffaf43f95aa6425306e1ab8d6fcad72acb9049158f38e574c085ea1ec0f64e
+    entrypoint:
+      - /kubeconform
+      - -strict
+      - -summary
+      - -kubernetes-version=1.35.0
+      - -schema-location=default
+      - -schema-location=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+
   oasdiff:
     <<: *tool
     image: tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf

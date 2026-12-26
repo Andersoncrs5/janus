@@ -48,3 +48,6 @@ api/.quarkus/cli/plugins/
 node_modules/
 api/e2e/playwright-report/
 api/e2e/test-results/
+
+# What is secret in an installation
+secrets.env

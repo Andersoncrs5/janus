@@ -1,0 +1,21 @@
+# Who may talk to Janus. Where Janus goes is not in here: to the database, to Kafka and to the mail server, but also to the
+# applications that hear about a logout and to Google and the others
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: janus
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: janus
+  policyTypes: [ Ingress ]
+  ingress:
+    - ports:
+        - port: http
+    # Health and metrics are for who watches. Another name than monitoring? Then change it in your overlay
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: management

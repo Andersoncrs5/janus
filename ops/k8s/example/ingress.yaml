@@ -1,0 +1,24 @@
+# The address of JANUS_ISSUER, with HTTPS
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: janus
+  annotations:
+    # With cert-manager. Without it, put the certificate in the secret janus-tls yourself
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: [ id.example.com ]
+      secretName: janus-tls
+  rules:
+    - host: id.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: janus
+                port:
+                  name: http

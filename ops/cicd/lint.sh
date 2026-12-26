@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Looks at everything that is not Java: workflows, Dockerfiles, scripts, guides, alerts, the collector, secrets and Compose files.
+# Looks at everything that is not Java: workflows, Dockerfiles, scripts, guides, alerts, the collector, secrets, Compose
+# files and the manifests for Kubernetes.
 #
 #   ops/cicd/lint.sh             all of them
 #   ops/cicd/lint.sh markdown    only this one
@@ -26,8 +27,15 @@ compose() {
     docker compose --file ops/docker/compose.yaml --file ops/docker/compose.observability.yaml config --quiet &&
         docker compose --file ops/docker/compose.yaml --file ops/docker/compose.e2e.yaml config --quiet
 }
+kubernetes() {
+    local folder
+    for folder in ops/k8s/example ops/cicd/kubernetes; do
+        tool --no-TTY kubectl kustomize "$folder" | tool --no-TTY kubeconform || return
+    done
+    tool kubeconform ops/k8s/monitoring/service-monitor.yaml
+}
 
-all=(workflows dockerfiles scripts markdown secrets alerts collector compose)
+all=(workflows dockerfiles scripts markdown secrets alerts collector compose kubernetes)
 problems=()
 for check in "${@:-${all[@]}}"; do
     if [[ " ${all[*]} " != *" $check "* ]]; then

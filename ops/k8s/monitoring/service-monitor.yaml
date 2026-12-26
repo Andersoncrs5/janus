@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: janus
+  labels:
+    app.kubernetes.io/name: janus
+spec:
+  # The dashboards and the alerts look for the job janus
+  jobLabel: app.kubernetes.io/name
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: janus
+      app.kubernetes.io/component: management
+  endpoints:
+    - port: management
+      path: /q/metrics
+      interval: 15s

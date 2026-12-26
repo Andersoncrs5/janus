@@ -76,6 +76,14 @@ of the file. They are for the small machines of GitHub, so better ones prove lit
 who wants to break in, with the rights of an operator. It fails when it finds something of medium risk or more, and also
 when Janus answers with a 500: then nobody thought of what it sent.
 
+The [manifests for Kubernetes](../../ops/k8s/README.md#try-a-change) have a test, too. It starts a small Kubernetes with
+[kind](https://kind.sigs.k8s.io), changes the version, and fails when one request in between gets no answer:
+
+```bash
+docker build --file ../ops/docker/api/Dockerfile --tag janus:local .
+../ops/cicd/kubernetes.sh                        # two or three minutes
+```
+
 ## Write one
 
 First the test, then the code. It has to fail for the right reason before it passes.

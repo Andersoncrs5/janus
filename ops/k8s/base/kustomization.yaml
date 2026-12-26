@@ -1,0 +1,18 @@
+# Janus, without anything that is different in each installation. See ../example for one
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: janus
+      app.kubernetes.io/part-of: janus
+    includeSelectors: true
+    includeTemplates: true
+
+resources:
+  - service-account.yaml
+  - deployment.yaml
+  - services.yaml
+  - disruption.yaml
+  - scaling.yaml
+  - network.yaml

@@ -1,0 +1,11 @@
+# When machines get updates, one of them stays
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: janus
+spec:
+  minAvailable: 1
+  # One that does not work must not keep a machine from its update
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels: {}
