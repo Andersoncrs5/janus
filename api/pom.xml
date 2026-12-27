@@ -7,7 +7,7 @@
     <packaging>quarkus</packaging>
 
     <properties>
-        <compiler-plugin.version>3.15.0</compiler-plugin.version>
+        <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <dependency-plugin.version>3.11.0</dependency-plugin.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -18,7 +18,7 @@
         <skipITs>true</skipITs>
         <clean-plugin.version>3.5.0</clean-plugin.version>
         <resources-plugin.version>3.5.0</resources-plugin.version>
-        <surefire-plugin.version>3.5.6</surefire-plugin.version>
+        <surefire-plugin.version>3.7.0</surefire-plugin.version>
 
         <!-- Versions for Annotation Processors & Libs -->
         <lombok.version>1.18.46</lombok.version>
