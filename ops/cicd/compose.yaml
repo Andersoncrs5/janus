@@ -45,7 +45,7 @@ services:
 
   kubectl:
     <<: *tool
-    image: alpine/kubectl:1.35.0@sha256:862d86046bbcad03c252bbc10ab8bf893e7aa50aa7a20de8bfc46727dd645883
+    image: alpine/kubectl:1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba
 
   # It gets the descriptions of what Kubernetes and the operator of Prometheus know from the internet
   kubeconform:
