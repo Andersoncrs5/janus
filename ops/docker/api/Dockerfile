@@ -3,7 +3,7 @@
 # The ones in api/src/main/docker take what ./mvnw package left in target
 
 # Java is the same for all processors, so this part never has to pretend to be another one
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-25 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.2-eclipse-temurin-27 AS build
 WORKDIR /build
 COPY pom.xml .
 COPY src src
